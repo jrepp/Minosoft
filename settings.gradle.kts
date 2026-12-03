@@ -17,6 +17,8 @@ include("debug-core")
 include("play-util")
 project(":play-util").projectDir = file("util/play")
 include("debug-server-fabric")
+include("character-test-fabric")
+include("guardrails")
 
 pluginManagement {
     repositories {

@@ -1,0 +1,24 @@
+#!/bin/sh
+# Minosoft
+# Copyright (C) 2026 Jacob Repp
+#
+# This program is free software: you can redistribute it and/or modify it under
+# the terms of the GNU General Public License as published by the Free Software
+# Foundation, either version 3 of the License, or (at your option) any later
+# version.
+#
+# Enforces the Conventional Commits subject required by Contributing.md.
+set -eu
+subject="$(sed -n '/^#/d;/^$/d;p;q' "$1")"
+case "$subject" in
+    Merge\ *|Revert\ *|fixup!\ *|squash!\ *) exit 0 ;;
+esac
+if ! printf '%s\n' "$subject" | grep -Eq '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9][a-z0-9._/-]*\))?!?: [^ ].*$'; then
+    echo "commit-msg: subject must follow Conventional Commits, e.g. 'fix(rendering): keep water opaque under shadow'." >&2
+    echo "  got: $subject" >&2
+    exit 1
+fi
+if [ "$(printf '%s' "$subject" | wc -c)" -gt 100 ]; then
+    echo "commit-msg: subject exceeds 100 characters." >&2
+    exit 1
+fi

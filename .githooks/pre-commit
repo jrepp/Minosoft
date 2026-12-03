@@ -1,0 +1,39 @@
+#!/bin/sh
+# Minosoft
+# Copyright (C) 2026 Jacob Repp
+#
+# This program is free software: you can redistribute it and/or modify it under
+# the terms of the GNU General Public License as published by the Free Software
+# Foundation, either version 3 of the License, or (at your option) any later
+# version.
+#
+# Commit gate. Enable once per clone with: ./dev/install-hooks.sh
+#   1. Structural guardrails over the working tree (about one second).
+#   2. Error Prone (`-Werror`) for each Java module with staged changes.
+# Rules and the exception process: doc/agents/guides/guardrails.md
+set -eu
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+
+./dev/guardrails.sh
+
+staged="$(git diff --cached --name-only --diff-filter=ACMR)"
+tasks=""
+add_module() {
+    tasks="$tasks :$1:compileJava :$1:compileTestJava"
+}
+if printf '%s\n' "$staged" | grep -q '^debug-core/.*\.java$'; then add_module debug-core; fi
+if printf '%s\n' "$staged" | grep -q '^util/play/.*\.java$'; then add_module play-util; fi
+if printf '%s\n' "$staged" | grep -q '^debug-server-fabric/.*\.java$'; then add_module debug-server-fabric; fi
+if printf '%s\n' "$staged" | grep -q '^character-test-fabric/.*\.java$'; then add_module character-test-fabric; fi
+if printf '%s\n' "$staged" | grep -q '^guardrails/.*\.java$'; then tasks="$tasks :guardrails:test"; fi
+if printf '%s\n' "$staged" | grep -Eq '^(build\.gradle\.kts|settings\.gradle\.kts)$'; then
+    add_module debug-core
+    add_module play-util
+fi
+
+if [ -n "$tasks" ]; then
+    echo "pre-commit: Java lint (Error Prone):$tasks"
+    # shellcheck disable=SC2086
+    ./gradlew --quiet --console=plain $tasks
+fi

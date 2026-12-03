@@ -14,7 +14,9 @@ code. Repository-wide contribution, review, and commit expectations are in
 3. For Java or Kotlin changes, follow the
    [JVM implementation guidance](doc/agents/guides/java-kotlin.md).
 4. Keep the change scoped and preserve unrelated work already in the tree.
-5. Keep GUI-independent render graph, resource, generation-lifecycle, and
+5. For work beyond a narrow fix, find its deliverable in the
+   [program](doc/agents/program/README.md) and cite the ID.
+6. Keep GUI-independent render graph, resource, generation-lifecycle, and
    telemetry contracts in `render-contracts`; do not add application, Minecraft,
    window, LWJGL, or OpenGL dependencies to that module.
 
@@ -118,7 +120,17 @@ CI, Gradle, tests, launch tooling, and emitted bytecode use Java 25. Use a Java
 ./gradlew integrationTest
 ./gradlew assemble
 ./gradlew :debug-core:test :play-util:installDist :debug-server-fabric:remapJar
+./dev/guardrails.sh
+./gradlew :guardrails:check
 ```
+
+Commit hooks enforce the [structural guardrails](doc/agents/guides/guardrails.md),
+Error Prone on the Java modules, and Conventional Commits; enable them once per
+clone with `./dev/install-hooks.sh` and run `./dev/guardrails.sh` while
+designing. When a gate fails, change the design. Never pass `--no-verify`, add
+or raise an entry in `guardrails/baseline.tsv`, add a name to `javaLintDebt`,
+or add a suppression to get a commit through; ask the repository owner if a
+rule looks wrong.
 
 Run the smallest relevant check first, then broaden in proportion to risk.
 Document checks you could not run and why.

@@ -124,6 +124,10 @@ Common verification commands are:
 
 Document checks that could not be run and explain why.
 
+Enable the commit hooks once per clone with `./dev/install-hooks.sh`. They run
+the [structural guardrails](doc/agents/guides/guardrails.md), Error Prone for
+changed Java modules, and the Conventional Commits check below.
+
 ## Review guidance
 
 Before requesting review, inspect the complete diff line by line, including new

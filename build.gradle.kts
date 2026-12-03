@@ -56,6 +56,7 @@ plugins {
     `jvm-test-suite`
     application
     id("com.github.ben-manes.versions") version "0.54.0"
+    id("net.ltgt.errorprone") version "5.2.0" apply false
 }
 
 val minosoftJavaVersion = JavaLanguageVersion.of(25)
@@ -81,6 +82,40 @@ allprojects {
         extensions.configure<KotlinJvmProjectExtension> {
             compilerOptions.jvmTarget.set(JvmTarget.JVM_25)
             compilerOptions.allWarningsAsErrors.set(true)
+        }
+    }
+}
+
+// Error Prone is the Java lint gate. It runs inside javac for the Java-only modules, so `-Werror` turns every enabled
+// check into a build failure; the pre-commit hook compiles whichever of these modules a commit touches.
+val errorProneVersion = "2.53.0"
+val javaLintProjects = setOf("debug-core", "play-util", "debug-server-fabric", "character-test-fabric", "guardrails")
+
+// Checks that existing code violated when the gate was introduced (2026-12-03). They stay off only for the listed
+// module so that every other check is enforced there today. This is debt: fix the findings and delete the entry; never
+// add a name to make a change compile.
+val javaLintDebt = mapOf(
+    "play-util" to listOf(
+        "DefaultPackage", "PatternMatchingInstanceof", "EmptyCatch", "StringSplitter", "UnusedVariable", "NonApiType",
+        "CanonicalDuration", "ReferenceEquality", "FutureReturnValueIgnored", "SystemConsoleNull", "StringConcatToTextBlock",
+        "StringCaseLocaleUsage", "RefactorSwitch", "OperatorPrecedence", "Finally", "DefaultCharset", "ArrayRecordComponent",
+    ),
+    "debug-server-fabric" to listOf("FutureReturnValueIgnored", "ArrayRecordComponent"),
+)
+
+subprojects {
+    if (name !in javaLintProjects) return@subprojects
+    pluginManager.withPlugin("java") {
+        pluginManager.apply("net.ltgt.errorprone")
+        dependencies.add("errorprone", "com.google.errorprone:error_prone_core:$errorProneVersion")
+        // Guava and other libraries reference these annotations from class files; `-Xlint:classfile` needs them resolvable.
+        dependencies.add("compileOnly", "com.google.errorprone:error_prone_annotations:$errorProneVersion")
+        dependencies.add("testCompileOnly", "com.google.errorprone:error_prone_annotations:$errorProneVersion")
+        tasks.withType<JavaCompile>().configureEach {
+            (options as ExtensionAware).extensions.configure<net.ltgt.gradle.errorprone.ErrorProneOptions> {
+                disableWarningsInGeneratedCode.set(true)
+                javaLintDebt[project.name].orEmpty().forEach { disable(it) }
+            }
         }
     }
 }
