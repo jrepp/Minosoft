@@ -19,6 +19,7 @@ fails, change the design; do not weaken the gate.
 | Gate | Runs | Cost | Covers |
 | --- | --- | --- | --- |
 | Structural guardrails | pre-commit, `./gradlew check`, `./dev/guardrails.sh` | about 1 s, no Gradle | All Kotlin and Java sources |
+| Compliance matrices | with the structural guardrails (same command) | included | `modpacks/compliance/*.tsv` against the pack definitions; conventions in [`modpacks/README.md`](../../../modpacks/README.md#compliance-matrices) |
 | Error Prone (`-Werror`) | pre-commit for staged Java modules, every Gradle Java compile | seconds with a warm daemon | `debug-core`, `play-util`, `debug-server-fabric`, `character-test-fabric`, `guardrails` |
 | Compiler warnings as errors | every compile | — | All Kotlin and Java |
 | Conventional Commits subject | commit-msg | instant | Commit messages |

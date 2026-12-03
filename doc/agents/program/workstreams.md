@@ -102,14 +102,14 @@ The [compliance matrices](../../../modpacks/compliance/) are this stream's
 scoreboard: one per family (client mods, content, shader packs, server). A
 deliverable is done when the cells it targets move, with evidence.
 
-| ID | Deliverable | Gate |
-| --- | --- | --- |
-| LOADOUT-1 | `modpacks/capstone` composed from `fabric-stack`, the Distant Horizons resource packs and the `standalone` content stack; ladder created | `modpack prepare` and `verify-pair` pass; every client artifact reports an adapter |
-| LOADOUT-2 | Naturalist on a fresh world (a previous attempt on an existing world was rejected) | Registry sync and spawning verified on the capstone world |
-| LOADOUT-3 | Deferred (decision 5): Tech Reborn against the server. Tracked only through its `deferred` rows in the compliance matrices until after the capstone | None for the capstone |
-| LOADOUT-4 | Refresh `modpacks/catalog.tsv` dispositions | Catalog matches ladders |
-| LOADOUT-5 | Freeze the stack and lock for M7 | No pack change without re-running M2 |
-| LOADOUT-6 | Check the compliance matrices mechanically: every pinned artifact has a row in its families, every row names an existing pack and evidence path, values use the vocabulary | A `play-util` test fails on a missing or stale row |
+| ID | Deliverable | Gate | Status |
+| --- | --- | --- | --- |
+| LOADOUT-1 | `modpacks/capstone` composed from `fabric-stack`, the Distant Horizons resource packs and the `standalone` content stack; ladder created | `modpack prepare` and `verify-pair` pass; every client artifact reports an adapter | |
+| LOADOUT-2 | Naturalist on a fresh world (a previous attempt on an existing world was rejected) | Registry sync and spawning verified on the capstone world | |
+| LOADOUT-3 | Deferred (decision 5): Tech Reborn against the server. Tracked only through its `deferred` rows in the compliance matrices until after the capstone | None for the capstone | |
+| LOADOUT-4 | Refresh `modpacks/catalog.tsv` dispositions | Catalog matches ladders | |
+| LOADOUT-5 | Freeze the stack and lock for M7 | No pack change without re-running M2 | |
+| LOADOUT-6 | Check the compliance matrices mechanically: every pinned artifact has a row in its families, every row names an existing pack and evidence path, values use the vocabulary | `./dev/guardrails.sh` and `./gradlew :guardrails:check` fail on a missing or stale row | In progress (branch loadout-6-matrix-check) |
 
 ## Harvest: survival and harvest loop (M3, M4)
 

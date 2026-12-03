@@ -15,6 +15,6 @@ geckolib	4.4.4	fabric-stack	required	ready	ready	n/a	n/a	none	n/a	n/a	none	None 
 jei	17.3.1.5	fabric-stack	required	ready	none	n/a	n/a	partial	n/a	n/a	none	Server-side load not separately evidenced	fabric-stack/ladder.tsv:56
 inventory-management	1.5.0+1.20.3	fabric-stack	required	ready	ready	n/a	n/a	adapted	ready	n/a	none	None recorded	fabric-stack/ladder.tsv:55
 techreborn	5.10.4	tech-reborn	deferred	none	blocked	none	blocked	blocked	blocked	none	none	Never run on the managed server; ladder records the server rung as blocked	tech-reborn/ladder.tsv:50,60
-reborn-core	5.10.4	tech-reborn	deferred	none	blocked	n/a	n/a	blocked	blocked	none	none	As Tech Reborn	tech-reborn/ladder.tsv:50,60
+reborncore	5.10.4	tech-reborn	deferred	none	blocked	n/a	n/a	blocked	blocked	none	none	As Tech Reborn	tech-reborn/ladder.tsv:50,60
 character-test	0.1.0	character-lab	optional	ready	ready	n/a	n/a	none	ready	none	ready	Runs on its own flat creative server on port 25566	character-lab/ladder.tsv:10
 distant-horizons-lod-server	repository module	debug-server-fabric	required	ready	ready	partial	n/a	adapted	n/a	partial	none	Owned LOD protocol only; upstream server protocol gated	distant-horizons-bliss/ladder.tsv:10
