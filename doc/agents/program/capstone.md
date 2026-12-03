@@ -64,6 +64,7 @@ Per-surface status for every row above is tracked in the
 | 8 | Minecraft version | **Decided 2026-12-03: stay on 1.20.4 for now.** | All pins target it; revisit after the capstone. |
 | 9 | Reproducibility | **Decided 2026-12-03: someone cloning the repository must be able to reproduce the capstone easily.** No step may depend on a machine-local cache, sibling checkout or unpublished artifact. A modpack-aware launcher is the likely user-facing route (COURIER-12). | Today the Naturalist port, wizard pack, character-test mod and content-forge output resolve only from local caches or sibling directories. |
 | 10 | Working model | **Decided 2026-12-03: one worktree per deliverable**, merged by pull request. First priority is landing all in-flight changes on `origin/main`. | Keeps deliverables independently reviewable and avoids another large mixed working tree. |
+| 11 | Content producer | **Decided 2026-12-03: content-forge is the upstream producer of the modpack Minosoft consumes.** The two repositories agree on one pack format (decision 6), and the content-forge build is the process that drives the outputs consumed by the Minosoft runtime and by the server. Minosoft consumes a published, hashed pack; it does not read a sibling checkout. | Today the link is a git-ignored local path to `content-forge/out`, with no pinned producer revision or output hash, and server data is not produced at all. |
 
 ## Exit gate (M7)
 

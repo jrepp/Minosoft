@@ -38,3 +38,6 @@ it/
 .*~
 
 *.perf
+
+# Agent worktrees (one per deliverable)
+.claude/worktrees/

@@ -154,6 +154,21 @@ mode; survival scenarios need their own reference setup.
 
 ## Forge: generated content (M6)
 
+content-forge (`github.com/jrepp/content-forge`) is the upstream producer
+(decision 11): its build emits the pack, and Minosoft and the server consume
+that pack. Deliverables marked (cf) land in the content-forge repository.
+
+| ID | Deliverable | Gate |
+| --- | --- | --- |
+| FORGE-5 | Asset provenance map in `doc/agents/`: per asset family (blocks, items, textures, characters, resource packs), the source repository and producer, the generate command, the output location, how it is mounted and how it is pinned | A reader can trace any capstone asset from authoring tool to runtime |
+| FORGE-6 | Pack format contract shared by both repositories: the manifest format (Packwiz source, `.mrpack` interchange), required metadata (producer revision, content hash, Minecraft and loader versions), the client view (resource pack) and the server view (data pack: loot, recipes, tags, worldgen), and versioning rules | Contract document committed in both repositories with a shared fixture pack that each side's tests read |
+| FORGE-7 | (cf) content-forge build emits the contract pack: one command produces the client and server views with hashes, replacing the loose `out/` directory handoff | Output validates against the contract fixture tests |
+| FORGE-8 | (cf) content-forge publishes versioned pack releases at stable URLs | A release resolves by URL and hash with no checkout |
+| FORGE-9 | Minosoft consumes the published pack through the modpack store like any other pinned artifact; `content-stacks/standalone.local.json` is no longer needed for the capstone | Clean-clone job (GUARD-11) composes the same pack hash |
+| FORGE-10 | The managed server installs the pack's server view | Generated content has drops and recipes on the capstone world (FORGE-2) |
+
+Earlier deliverables, now sequenced after the contract:
+
 | ID | Deliverable | Gate |
 | --- | --- | --- |
 | FORGE-1 | Generation contract for the missing textures (about 454) closed or explicitly excluded | No missing-texture render in the capstone world |
