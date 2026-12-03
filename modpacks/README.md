@@ -63,6 +63,58 @@ still has a source-controlled definition, and a ready-to-run launch command.
 `modpack list` remains the inventory of source-controlled pack definitions,
 including packs that have not been prepared into a trajectory yet.
 
+## Client and server views
+
+A pack is one manifest. Each `mods/*.pw.toml` carries a `side`, and the two
+sides of a session are views of that manifest:
+
+| View | Contains | Used by |
+| --- | --- | --- |
+| Server view | `server` and `both` mods | The managed Fabric server (`MINOSOFT_SERVER_MODPACK`, default `fabric-stack`) |
+| Client view | `client` and `both` mods | The Minosoft client (`--modpack`) |
+
+The client view must be a non-strict superset of the server view's `both`
+mods: everything the server marks `both` is on the client as the same
+artifact, and the client may add `client` mods freely. A `both` mod registers
+content the server must also know, so a client `both` mod that the server
+lacks is a registry disagreement, not a cosmetic extra.
+
+The client pack and the server pack are still selected independently, and a
+launch does not check them. Check a pair by hand, offline:
+
+```sh
+./play.sh modpack verify-pair fabric-stack fabric-stack
+./play.sh modpack verify-pair distant-horizons-bliss fabric-stack --json
+```
+
+`verify-pair CLIENT_PACK SERVER_PACK` reads only the two definitions under the
+manifests directory. It downloads nothing and touches neither the artifact
+store nor a trajectory. It exits 0 when the pair is compatible and non-zero
+otherwise, and reports:
+
+| Finding | Meaning | Result |
+| --- | --- | --- |
+| `missing` | A server `both` mod is not in the client view | Fail |
+| `mismatched` | The mod is in both views but is not the same artifact | Fail |
+| `clientRegistryExtras` | A client `both` mod is not in the server view | Fail |
+| `packProblems` | The packs target different Minecraft versions | Fail |
+| `clientOnly` | A client `client` mod the server does not have | Allowed, listed |
+| `serverOnly` | A server `server` mod the client does not have | Allowed, listed |
+| `matched` | The same artifact is in both views | Allowed, listed |
+
+Mods are paired by the file stem of their metadata file: `mods/fabric-api.pw.toml`
+is `fabric-api` in every pack. The stem is used because it is the only identity
+every mod has; locally built and cache-only mods have no `[update]` project id.
+Keep the file name the same wherever a mod appears. When both packs do name an
+upstream project, one project under two different stems is rejected. Paired
+mods are compared by download hash format and hash; filenames are reported for
+reading only. Only `mods/` is compared: resource packs and shader packs are
+never part of the server view.
+
+`--json` prints one object with `schema` (1), `compatible`, `identityKey`,
+`scope`, a `client` and `server` pack summary (id, name, version, Minecraft and
+Fabric versions, index hash), and one array per finding above.
+
 ## Compliance matrices
 
 `compliance/` tracks how each artifact maps onto implemented engine support,

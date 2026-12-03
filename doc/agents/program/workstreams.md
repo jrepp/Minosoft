@@ -81,20 +81,20 @@ a trajectory isolates client state but not the dedicated server's directory,
 port or level; the server is the official Minecraft 1.20.4 Fabric server and
 requires its EULA.
 
-| ID | Deliverable | Gate |
-| --- | --- | --- |
-| COURIER-1 | Delivery model written down: a pack is one manifest with per-artifact `side`; the server view is the `server` and `both` artifacts; the client view is the `client` and `both` artifacts plus client-only additions. The client view is a non-strict superset of the server view's `both` artifacts. | Recorded in map 08 and `modpacks/README.md` |
-| COURIER-2 | Standard formats, open first. Packwiz stays the source-of-truth authoring format (already used by every pack here). Add Modrinth `.mrpack` as the interchange format: `./play.sh modpack import FILE.mrpack` produces a Packwiz pack with hashes preserved, and `modpack export` writes an `.mrpack`. | Round trip of `fabric-stack` preserves every artifact URL, hash and side; an upstream `.mrpack` imports without hand edits |
-| COURIER-3 | Side mapping: `.mrpack` per-file `env` (client and server each `required`, `optional` or `unsupported`) maps to and from the Packwiz `side` field, including optional client extras; `overrides`, `client-overrides` and `server-overrides` map to the client and server views | Fixture packs for each combination in `play-util` tests |
-| COURIER-4 | `./play.sh modpack verify-pair CLIENT SERVER`: every `both` artifact on the server is present on the client at a compatible version; registry-affecting client extras are rejected; cosmetic client extras are allowed and listed | Passing and failing fixture pairs in `play-util` tests |
-| COURIER-5 | Launch refuses an unverified pair and prints the difference; `status --json` reports both pack identities and hashes | Scenario assertion |
-| COURIER-6 | Isolated server instance per trajectory: own directory, port, level, `server.properties` and mods (trajectory backlog P1) | Two trajectories run concurrently without sharing a world |
-| COURIER-7 | One command provisions a fresh world: seed, game mode, pack pair, EULA acknowledgement, safe spawn, start and readiness | Empty store to joined client with no manual step |
-| COURIER-8 | Join-time handshake: the server bridge advertises pack id and index hash; the client compares it with its prepared view before play | Mismatch is reported in the client and through the debug channel |
-| COURIER-9 | Shader pack options, resource-pack order and the composed generated-content hash are part of the pack lock | Options no longer live only in a cache directory |
-| COURIER-10 | Document the server dependency and its boundary (capstone decision 2) | Recorded in map 04 |
-| COURIER-11 | Reproducible from a clone (decision 9): every capstone artifact resolves from a public URL and hash or is built by the repository. Covers the Naturalist local port, the wizard pack, the character-test mod, content-forge output and the VoxeLibre base, which today need a local cache or sibling checkout | GUARD-11 clean-clone job passes |
-| COURIER-12 | Modpack-aware launcher, design first: what a user-facing launcher must do (select or import a pack, prepare client and server views, provision and start the server, accept the EULA, launch, update), and whether it extends `play-util` or is a new front end | Design recorded and agreed before any build work; needed for M7 |
+| ID | Deliverable | Gate | Status |
+| --- | --- | --- | --- |
+| COURIER-1 | Delivery model written down: a pack is one manifest with per-artifact `side`; the server view is the `server` and `both` artifacts; the client view is the `client` and `both` artifacts plus client-only additions. The client view is a non-strict superset of the server view's `both` artifacts. | Recorded in map 08 and `modpacks/README.md` | In progress (branch courier-4-verify-pair) |
+| COURIER-2 | Standard formats, open first. Packwiz stays the source-of-truth authoring format (already used by every pack here). Add Modrinth `.mrpack` as the interchange format: `./play.sh modpack import FILE.mrpack` produces a Packwiz pack with hashes preserved, and `modpack export` writes an `.mrpack`. | Round trip of `fabric-stack` preserves every artifact URL, hash and side; an upstream `.mrpack` imports without hand edits | |
+| COURIER-3 | Side mapping: `.mrpack` per-file `env` (client and server each `required`, `optional` or `unsupported`) maps to and from the Packwiz `side` field, including optional client extras; `overrides`, `client-overrides` and `server-overrides` map to the client and server views | Fixture packs for each combination in `play-util` tests | |
+| COURIER-4 | `./play.sh modpack verify-pair CLIENT SERVER`: every `both` artifact on the server is present on the client at a compatible version; registry-affecting client extras are rejected; cosmetic client extras are allowed and listed | Passing and failing fixture pairs in `play-util` tests | In progress (branch courier-4-verify-pair) |
+| COURIER-5 | Launch refuses an unverified pair and prints the difference; `status --json` reports both pack identities and hashes | Scenario assertion | |
+| COURIER-6 | Isolated server instance per trajectory: own directory, port, level, `server.properties` and mods (trajectory backlog P1) | Two trajectories run concurrently without sharing a world | |
+| COURIER-7 | One command provisions a fresh world: seed, game mode, pack pair, EULA acknowledgement, safe spawn, start and readiness | Empty store to joined client with no manual step | |
+| COURIER-8 | Join-time handshake: the server bridge advertises pack id and index hash; the client compares it with its prepared view before play | Mismatch is reported in the client and through the debug channel | |
+| COURIER-9 | Shader pack options, resource-pack order and the composed generated-content hash are part of the pack lock | Options no longer live only in a cache directory | |
+| COURIER-10 | Document the server dependency and its boundary (capstone decision 2) | Recorded in map 04 | |
+| COURIER-11 | Reproducible from a clone (decision 9): every capstone artifact resolves from a public URL and hash or is built by the repository. Covers the Naturalist local port, the wizard pack, the character-test mod, content-forge output and the VoxeLibre base, which today need a local cache or sibling checkout | GUARD-11 clean-clone job passes | |
+| COURIER-12 | Modpack-aware launcher, design first: what a user-facing launcher must do (select or import a pack, prepare client and server views, provision and start the server, accept the EULA, launch, update), and whether it extends `play-util` or is a new front end | Design recorded and agreed before any build work; needed for M7 | |
 
 ## Loadout: unified capstone stack (M2, M4)
 

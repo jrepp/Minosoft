@@ -3217,6 +3217,14 @@ public final class Play {
             runModpackCache(arguments);
             return;
         }
+        if (action.equals("verify-pair")) {
+            try {
+                require(ModpackPairVerifier.run(modpacksDirectory, arguments, System.out), "The client and server packs are not a compatible pair.");
+            } catch (IllegalArgumentException error) {
+                throw failure(error.getMessage());
+            }
+            return;
+        }
         require(action.equals("prepare") || action.equals("inspect"), "Unknown modpack action: " + action);
         require(!arguments.isEmpty(), "Usage: ./play.sh modpack " + action + " NAME [--trajectory NAME]");
         modpackName = arguments.remove(0);
@@ -4874,15 +4882,15 @@ public final class Play {
         require(Files.isRegularFile(indexFile), "Pack '" + packName + "' index not found: " + indexFile);
         require(hash(indexFormat, indexFile).equals(expectedIndexHash), "Pack '" + packName + "' index hash does not match pack.toml. Run packwiz refresh.");
 
-        List<IndexEntry> indexEntries = readIndex(indexFile);
+        List<PackwizManifest.IndexEntry> indexEntries = PackwizManifest.readIndex(indexFile, Play::failure);
         require(!indexEntries.isEmpty(), "Pack '" + packName + "' index contains no files.");
         Set<String> indexedPaths = new HashSet<>();
-        for (IndexEntry entry : indexEntries) {
-            Path relative = safeRelativePath(entry.file, "Pack '" + packName + "' has an unsafe index path: " + entry.file);
+        for (PackwizManifest.IndexEntry entry : indexEntries) {
+            Path relative = safeRelativePath(entry.file(), "Pack '" + packName + "' has an unsafe index path: " + entry.file());
             Path indexedFile = packDirectory.resolve(relative);
             require(Files.isRegularFile(indexedFile), "Pack '" + packName + "' index entry is missing: " + indexedFile);
-            String expected = normalizedHash(indexFormat, entry.hash);
-            require(hash(indexFormat, indexedFile).equals(expected), "Pack '" + packName + "' index hash does not match " + entry.file + ". Run packwiz refresh.");
+            String expected = normalizedHash(indexFormat, entry.hash());
+            require(hash(indexFormat, indexedFile).equals(expected), "Pack '" + packName + "' index hash does not match " + entry.file() + ". Run packwiz refresh.");
             indexedPaths.add(relative.toString().replace('\\', '/'));
         }
         require(indexedPaths.contains("fabric.mod.json"), "Pack '" + packName + "' index does not include fabric.mod.json.");
@@ -5274,31 +5282,6 @@ public final class Play {
         return staged;
     }
 
-    private List<IndexEntry> readIndex(Path indexFile) throws IOException {
-        require(Files.size(indexFile) <= MAX_SCENARIO_BYTES, "Pack index exceeds the 4 MiB limit: " + indexFile);
-        List<IndexEntry> entries = new ArrayList<>();
-        String file = null;
-        String hash = null;
-        boolean inFile = false;
-        try (var reader = Files.newBufferedReader(indexFile, StandardCharsets.UTF_8)) {
-            for (String line; (line = reader.readLine()) != null;) {
-                if (line.trim().equals("[[files]]")) {
-                    if (inFile) entries.add(new IndexEntry(file, hash));
-                    file = null;
-                    hash = null;
-                    inFile = true;
-                } else if (inFile && line.trim().startsWith("file")) {
-                    file = quotedValue(line);
-                } else if (inFile && line.trim().startsWith("hash")) {
-                    hash = quotedValue(line);
-                }
-            }
-        }
-        if (inFile) entries.add(new IndexEntry(file, hash));
-        for (IndexEntry entry : entries) require(entry.file != null && entry.hash != null, "Pack index has an incomplete file entry: " + indexFile);
-        return entries;
-    }
-
     private String packFingerprint(Path packDirectory) throws Exception {
         List<Path> files = new ArrayList<>(List.of(
             packDirectory.resolve("pack.toml"),
@@ -5406,12 +5389,6 @@ public final class Play {
             if (matcher.matches()) return matcher.group(1);
         }
         return null;
-    }
-
-    private String quotedValue(String line) {
-        int first = line.indexOf('"');
-        int last = line.lastIndexOf('"');
-        return first >= 0 && last > first ? line.substring(first + 1, last) : null;
     }
 
     private String normalizedHash(String format, String value) {
@@ -5601,6 +5578,7 @@ public final class Play {
               ./play.sh modpack cache add FILE [--hash-format sha256|sha512]
               ./play.sh modpack prepare NAME [--trajectory NAME]
               ./play.sh modpack inspect NAME [--trajectory NAME]
+              ./play.sh modpack verify-pair CLIENT_PACK SERVER_PACK [--json]
               ./play.sh content compose [--manifest NAME] [--stage SOURCE] [ORDERED SOURCES] [--json]
               ./play.sh content queue [--manifest NAME | --no-manifest --name NAME --audit PATH] [--stage SOURCE] [--top K] [--authoring] [--csv [--csv-output FILE]] [--output FILE] [--json]
               ./play.sh content audit [--trajectory NAME] [--stage NAME] [--output FILE] [--json]
@@ -5639,6 +5617,7 @@ public final class Play {
               modpack cache   Add a hash-addressed artifact to a portable cache
               modpack prepare Resolve and verify a pack without starting Minosoft
               modpack inspect Resolve a pack and run Minosoft's Fabric compatibility preflight
+              modpack verify-pair  Check offline that a client pack and a server pack are compatible
               content compose Build one immutable resource-pack layout from ordered local sources
               content queue   Triage audited missing targets; --top K ranks, --csv exports for handoff
               content audit   Write a deterministic missing model and texture report from a live client
@@ -5825,16 +5804,6 @@ public final class Play {
         private HostAndPort(String host, int port) {
             this.host = host;
             this.port = port;
-        }
-    }
-
-    private static final class IndexEntry {
-        private final String file;
-        private final String hash;
-
-        private IndexEntry(String file, String hash) {
-            this.file = file;
-            this.hash = hash;
         }
     }
 

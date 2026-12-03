@@ -42,6 +42,8 @@ sourceSets {
         java.include("GeneratedContentPack.java")
         java.include("GeneratedTextureLibrary.java")
         java.include("MotionNoiseAnalyzer.java")
+        java.include("ModpackPairVerifier.java")
+        java.include("PackwizManifest.java")
         java.include("TrajectoryDiagnostics.java")
         java.include("TrajectoryCheckpointStore.java")
         java.include("TrajectoryLeaseStore.java")
