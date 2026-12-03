@@ -24,10 +24,12 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
@@ -50,6 +52,7 @@ public final class DebugChannelServer implements AutoCloseable {
     private final DebugOperationRegistry operations = new DebugOperationRegistry();
     private final DebugMetrics metrics = new DebugMetrics();
     private final ExecutorService acceptExecutor;
+    private final Set<DebugTransportConnection> activeConnections = ConcurrentHashMap.newKeySet();
     private final ExecutorService connectionExecutor;
     private volatile Supplier<JsonNode> statusSupplier = () -> DebugJson.MAPPER.createObjectNode();
     private volatile Supplier<JsonNode> metricsSupplier = () -> DebugJson.MAPPER.createObjectNode();
@@ -278,7 +281,10 @@ public final class DebugChannelServer implements AutoCloseable {
 
     private void handleConnection(DebugTransportConnection connection) {
         DebugConnectionLifecycle lifecycle = null;
+        activeConnections.add(connection);
         try (connection) {
+            // A connection accepted while the server was closing must not outlive it.
+            if (server == null) return;
             InputStream input = connection.input;
             OutputStream output = connection.output;
             if (!authenticate(input, output)) return;
@@ -299,6 +305,7 @@ public final class DebugChannelServer implements AutoCloseable {
         } catch (IOException ignored) {
             // A local debugging client can disconnect at any point.
         } finally {
+            activeConnections.remove(connection);
             if (lifecycle != null) lifecycle.close();
         }
     }
@@ -437,7 +444,19 @@ public final class DebugChannelServer implements AutoCloseable {
         if (opened != null) opened.close();
         acceptExecutor.shutdownNow();
         connectionExecutor.shutdownNow();
+        // Interrupting a handler does not wake a blocking named-pipe read, so a retired generation would keep
+        // answering its existing clients. Close every live connection explicitly.
+        IOException failure = null;
+        for (DebugTransportConnection connection : activeConnections) {
+            try {
+                connection.close();
+            } catch (IOException error) {
+                if (failure == null) failure = error; else failure.addSuppressed(error);
+            }
+        }
+        activeConnections.clear();
         discovery.remove(endpoint);
         if ("unix".equals(endpoint.getTransport())) Files.deleteIfExists(paths.socket(endpoint.getId()));
+        if (failure != null) throw failure;
     }
 }
