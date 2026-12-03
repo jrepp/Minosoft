@@ -1,0 +1,83 @@
+{
+  "name": "content-place-blocks-lighting-isolate",
+  "steps": [
+    {
+      "name": "client has joined and rendered",
+      "type": "wait",
+      "predicate": "client.render-ready",
+      "timeout": "3m"
+    },
+    {
+      "name": "night reference with HUD suppressed",
+      "type": "request",
+      "role": "client",
+      "operation": "visual.prepare-reference",
+      "body": { "timeOfDay": 18000, "clearWeather": true, "hideHud": true, "hideClouds": true, "hideHitboxes": true },
+      "assert": [
+        { "pointer": "/hudEnabled", "equals": false },
+        { "pointer": "/time", "equals": 18000 }
+      ]
+    },
+    {
+      "name": "place a bare stone block",
+      "type": "request",
+      "role": "client",
+      "operation": "content.place-blocks",
+      "body": {
+        "blocks": [ { "x": 0, "y": 19, "z": 0, "state": "minecraft:stone" } ],
+        "origin": { "x": 0.5, "y": 20.5, "z": 0.5, "yaw": 0.0, "pitch": 0.0 },
+        "camera": { "x": -4, "y": 21.0, "z": 0.5, "yaw": -90.0, "pitch": 27.0 }
+      },
+      "assert": [ { "pointer": "/placed", "equals": 1 } ]
+    },
+    { "type": "sleep", "duration": "3s" },
+    {
+      "name": "re-clear UI before bare stone capture",
+      "type": "request",
+      "role": "client",
+      "operation": "visual.prepare-reference",
+      "body": { "timeOfDay": 18000, "clearWeather": true, "hideHud": true, "hideClouds": true, "hideHitboxes": true },
+      "assert": [ { "pointer": "/overlaysCleared", "equals": true } ]
+    },
+    {
+      "name": "bare stone at night renders dark",
+      "type": "screenshot",
+      "baseline": "../baselines/content-place-blocks/isolate-stone-only.png",
+      "pixelThreshold": 0,
+      "maxChangedRatio": 0.0,
+      "maxMeanError": 0.0
+    },
+    {
+      "name": "place an adjacent glowstone",
+      "type": "request",
+      "role": "client",
+      "operation": "content.place-blocks",
+      "body": {
+        "blocks": [
+          { "x": 0, "y": 19, "z": 0, "state": "minecraft:stone" },
+          { "x": 1, "y": 19, "z": 0, "state": "minecraft:glowstone" }
+        ],
+        "origin": { "x": 0.5, "y": 20.5, "z": 0.5, "yaw": 0.0, "pitch": 0.0 },
+        "camera": { "x": -4, "y": 21.0, "z": 0.5, "yaw": -90.0, "pitch": 27.0 }
+      },
+      "assert": [ { "pointer": "/placed", "equals": 2 } ]
+    },
+    { "type": "sleep", "duration": "3s" },
+    {
+      "name": "re-clear UI before lit capture",
+      "type": "request",
+      "role": "client",
+      "operation": "visual.prepare-reference",
+      "body": { "timeOfDay": 18000, "clearWeather": true, "hideHud": true, "hideClouds": true, "hideHitboxes": true },
+      "assert": [ { "pointer": "/overlaysCleared", "equals": true } ]
+    },
+    {
+      "name": "stone is lit by the adjacent glowstone",
+      "type": "screenshot",
+      "baseline": "../baselines/content-place-blocks/isolate-stone-glowstone.png",
+      "pixelThreshold": 0,
+      "maxChangedRatio": 0.0,
+      "maxMeanError": 0.0
+    }
+  ]
+}

@@ -51,7 +51,7 @@ import java.util.TreeSet;
 /** Builds a deterministic resource-pack scaffold from cumulative live content audits. */
 final class GeneratedContentPack {
     private static final ObjectMapper JSON = new ObjectMapper();
-    private static final String GENERATOR_VERSION = "3";
+    private static final String GENERATOR_VERSION = "4";
     private static final int MAX_AUDITS = 64;
     private static final long MAX_AUDIT_BYTES = 32L * 1024 * 1024;
     private static final int MAX_TARGETS = 50_000;
@@ -444,7 +444,7 @@ final class GeneratedContentPack {
             double radius = nx * nx + ny * ny;
             int alpha = clamp((int) Math.round(180.0 * Math.exp(-3.4 * radius)));
             if (radius >= 1.0) alpha = 0;
-            image.setRGB(x, y, argb(alpha, 255, 255, 255));
+            image.setRGB(x, y, argb(alpha, 0, 0, 0));
         }
         return image;
     }

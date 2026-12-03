@@ -30,6 +30,11 @@ sourceSets {
     main {
         java.setSrcDirs(listOf("."))
         java.include("Play.java")
+        java.include("AgentDebugRuntime.java")
+        java.include("DebugProbeRunner.java")
+        java.include("AgentDebugTools.java")
+        java.include("AgentDebugMcp.java")
+        java.include("DebugProbeEvidence.java")
         java.include("ContentPackAdapter.java")
         java.include("ContentPackComposer.java")
         java.include("ContentStackManifest.java")

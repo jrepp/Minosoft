@@ -155,6 +155,7 @@ public final class Play {
     private boolean jsonOutput;
     private long worldSeed;
     private String worldGenerator;
+    private boolean itemPreviewDataPack;
     private int clientGeneration = 1;
     private volatile Path activeClientDistribution;
     private String sessionId;
@@ -243,6 +244,15 @@ public final class Play {
     }
 
     private void run(List<String> arguments) throws Exception {
+        if (!arguments.isEmpty() && arguments.get(0).equals("agent")) {
+            require(arguments.size() == 1, "Usage: ./play.sh agent (MCP stdio)");
+            AgentDebugMcp.serve(project, DebugPaths.system(), System.in, System.out);
+            return;
+        }
+        if (!arguments.isEmpty() && arguments.get(0).equals("probe")) {
+            runProbe(arguments.subList(1, arguments.size()));
+            return;
+        }
         if (!arguments.isEmpty() && arguments.get(0).equals("debug")) {
             runDebug(arguments.subList(1, arguments.size()));
             return;
@@ -535,6 +545,7 @@ public final class Play {
         require(Files.isRegularFile(queueFile), "Content queue not found: " + queueFile
             + " — run './play.sh content queue --manifest " + definition.name() + " --json' first.");
         PreviewAsset resolved = resolvePreviewAsset(asset, queueFile);
+        itemPreviewDataPack = resolved.kind().equals("item");
         if (output == null) {
             output = runDirectory.resolve("previews").resolve(safeFileName(resolved.id().replace(':', '_')) + ".png");
         }
@@ -621,6 +632,7 @@ public final class Play {
                     writePreviewCapture(output, capture.response());
                     ObjectNode result = capture.response().result().deepCopy();
                     result.put("output", output.toString());
+                    result.set("placement", capture.placement().deepCopy());
                     captures.add(result);
                 }
             }
@@ -695,6 +707,7 @@ public final class Play {
     ) throws Exception {
         client.request("visual.prepare-reference", reference, 10_000);
         JsonNode placementResult = client.request(placementOperation, placement, 10_000);
+        validatePreviewPlacement(placementOperation, placementResult);
         ObjectNode flush = DebugJson.MAPPER.createObjectNode();
         flush.put("condition", "ALL").put("timeoutMs", settleMillis);
         try {
@@ -714,9 +727,15 @@ public final class Play {
         client.request("visual.prepare-reference", reference, 10_000);
         if (!placementOperation.equals("content.execute-local")) {
             placementResult = client.request(placementOperation, placement, 10_000);
+        } else {
+            ObjectNode cameraOnly = placement.deepCopy();
+            cameraOnly.put("function", "content_preview:camera");
+            JsonNode cameraResult = client.request("content.execute-local", cameraOnly, 10_000);
+            validatePreviewPlacement("content.execute-local", cameraResult);
+            ((ObjectNode) placementResult).set("captureCamera", cameraResult);
         }
         DebugResponse response = client.requestWithAttachment(
-            "visual.capture", DebugJson.MAPPER.createObjectNode(), 15_000
+            "visual.capture", DebugJson.MAPPER.createObjectNode().put("includeScene", true), 15_000
         );
         require(response.hasAttachment(), "visual.capture returned no PNG.");
         return new PreviewPageCapture(placementResult, response);
@@ -731,6 +750,27 @@ public final class Play {
             "visual.capture attachment hash did not match its metadata.");
         if (output.getParent() != null) Files.createDirectories(output.getParent());
         Files.write(output, attachment);
+    }
+
+    static void validatePreviewPlacement(String operation, JsonNode placement) {
+        if (operation.equals("content.execute-local")) {
+            require(placement.path("executed").asInt(0) > 0,
+                "Item preview function did not execute; verify that the content-preview data pack is mounted.");
+        }
+    }
+
+    static ArrayNode configurePreviewDataPack(ArrayNode configured, Path previewPack, boolean enabled) {
+        Path normalized = previewPack.toAbsolutePath().normalize();
+        ArrayNode result = DebugJson.MAPPER.createArrayNode();
+        for (JsonNode entry : configured) {
+            String path = entry.path("path").asText("");
+            if (!path.equals(normalized.toString())) result.add(entry.deepCopy());
+        }
+        if (enabled) {
+            require(Files.isRegularFile(normalized.resolve("pack.mcmeta")), "Content-preview data pack is missing: " + normalized);
+            result.addObject().put("type", "DIRECTORY").put("path", normalized.toString());
+        }
+        return result;
     }
 
     private ObjectNode previewCaptureManifest(
@@ -1326,6 +1366,39 @@ public final class Play {
             }
         } catch (IllegalArgumentException | IllegalStateException error) {
             throw failure(error.getMessage());
+        }
+    }
+
+    private void runProbe(List<String> rawArguments) throws Exception {
+        List<String> arguments = new ArrayList<>(rawArguments);
+        require(arguments.size() >= 2 && arguments.remove(0).equals("run"),
+            "Usage: ./play.sh probe run FILE --trajectory NAME [--json]");
+        Path planPath = resolveProjectPath(arguments.remove(0));
+        String selectedTrajectory = null;
+        while (!arguments.isEmpty()) {
+            String option = arguments.remove(0);
+            if (option.equals("--trajectory") && !arguments.isEmpty()) selectedTrajectory = arguments.remove(0);
+            else require(option.equals("--json"), "Unknown probe option: " + option);
+        }
+        require(selectedTrajectory != null, "An exact --trajectory is required for probes");
+        require(Files.size(planPath) <= 262144, "Probe plan exceeds 256 KiB");
+        JsonNode plan = DebugProbeRunner.parse(readBoundedFile(planPath, 262144, "Probe"));
+        try (AgentDebugTools tools = new AgentDebugTools(project, DebugPaths.system())) {
+            Thread shutdown = tools.shutdownHook();
+            Runtime.getRuntime().addShutdownHook(shutdown);
+            try {
+                String runtime = tools.invoke("runtime_resolve", DebugProbeRunner.object("trajectory", selectedTrajectory)).path("runtime").asText();
+                ObjectNode request = DebugProbeRunner.object("runtime", runtime);
+                request.set("plan", plan);
+                String job = tools.invoke("probe_run", request).path("job").asText();
+                ObjectNode state;
+                do {
+                    Thread.sleep(100);
+                    state = tools.invoke("probe_status", DebugProbeRunner.object("job", job));
+                } while (state.path("status").asText().equals("running"));
+                System.out.println(state);
+                require(state.path("status").asText().equals("passed"), "Probe ended: " + state.path("status").asText());
+            } finally { Runtime.getRuntime().removeShutdownHook(shutdown); }
         }
     }
 
@@ -2345,7 +2418,32 @@ public final class Play {
         printDebugJson(client.request(operation, body, 10_000), json);
     }
 
+    private record ScenarioConnection(String endpointId, DebugClient client) { }
+    private final Map<DebugEndpointRole, ScenarioConnection> scenarioConnections = new java.util.EnumMap<>(DebugEndpointRole.class);
+
     private void runScenario(List<String> rawArguments) throws Exception {
+        try { runScenarioConnected(rawArguments); }
+        finally {
+            IOException failure = null;
+            for (ScenarioConnection connection : scenarioConnections.values()) {
+                try { connection.client().close(); }
+                catch (IOException error) { if (failure == null) failure = error; else failure.addSuppressed(error); }
+            }
+            scenarioConnections.clear();
+            if (failure != null) throw failure;
+        }
+    }
+
+    private DebugClient scenarioClient(DebugEndpointDescriptor endpoint) throws IOException {
+        ScenarioConnection previous = scenarioConnections.get(endpoint.getRole());
+        if (previous != null && previous.endpointId().equals(endpoint.getId())) return previous.client();
+        if (previous != null) previous.client().close();
+        DebugClient client = DebugClient.connect(DebugPaths.system(), endpoint);
+        scenarioConnections.put(endpoint.getRole(), new ScenarioConnection(endpoint.getId(), client));
+        return client;
+    }
+
+    private void runScenarioConnected(List<String> rawArguments) throws Exception {
         List<String> arguments = new ArrayList<>(rawArguments);
         require(!arguments.isEmpty() && arguments.remove(0).equals("run"),
             "Usage: ./play.sh scenario run FILE [--artifacts PATH] [--update-screenshots] [--jfr MODE] [--json]");
@@ -2629,11 +2727,9 @@ public final class Play {
                     String fileName = safeFileName(caseName + "-" + (index + 1) + "-" + name) + ".png";
                     Path actual = artifacts.resolve("screenshots").resolve(fileName);
                     DebugEndpointDescriptor endpoint = selectedEndpoint(DebugEndpointRole.CLIENT);
-                    try (DebugClient client = DebugClient.connect(DebugPaths.system(), endpoint)) {
-                        DebugResponse response = client.requestWithAttachment("visual.capture", DebugJson.MAPPER.createObjectNode(), 10_000);
-                        require(response.hasAttachment(), "visual.capture returned no PNG.");
-                        Files.write(actual, response.attachment());
-                    }
+                    DebugResponse response = scenarioClient(endpoint).requestWithAttachment("visual.capture", DebugJson.MAPPER.createObjectNode(), 10_000);
+                    require(response.hasAttachment(), "visual.capture returned no PNG.");
+                    Files.write(actual, response.attachment());
                     JsonNode regionNode = step.path("region");
                     if (!regionNode.isMissingNode()) {
                         ScreenshotRegion region = parseScreenshotRegion(regionNode);
@@ -2684,9 +2780,7 @@ public final class Play {
 
     private JsonNode scenarioRequest(DebugEndpointRole role, String operation, JsonNode body, long deadlineMs) throws Exception {
         DebugEndpointDescriptor endpoint = selectedEndpoint(role);
-        try (DebugClient client = DebugClient.connect(DebugPaths.system(), endpoint)) {
-            return client.request(operation, body, deadlineMs);
-        }
+        return scenarioClient(endpoint).request(operation, body, deadlineMs);
     }
 
     private DebugEndpointDescriptor selectedEndpoint(DebugEndpointRole role) throws IOException {
@@ -4160,6 +4254,8 @@ public final class Play {
             entry.put("path", fixture.dataPacks.toAbsolutePath().normalize().toString());
         }
         configuredData.addAll(preservedData);
+        configuredData = configurePreviewDataPack(configuredData, project.resolve("acceptance/datapacks/content-preview"), itemPreviewDataPack);
+        assets.set("data_packs", configuredData);
 
         Files.createDirectories(profile.getParent());
         Path candidate = profile.resolveSibling("." + profile.getFileName() + ".resourcepacks." + ProcessHandle.current().pid());
@@ -4171,7 +4267,7 @@ public final class Play {
         }
         System.out.println(
             "Configured " + managedResourcePacks.size()
-                + " managed resource pack(s) and " + pack.contentFixtures.size()
+                + " managed resource pack(s) and " + (pack.contentFixtures.size() + (itemPreviewDataPack ? 1 : 0))
                 + " managed data pack(s) in " + profile + "."
         );
     }
@@ -5493,6 +5589,8 @@ public final class Play {
             Control the local Minecraft server and Minosoft client independently.
 
             Usage:
+              ./play.sh agent                          Native agent tools over MCP stdio
+              ./play.sh probe run FILE --trajectory NAME [--json]
               ./play.sh ACTION [TARGET] [--modpack NAME] [--trajectory NAME]
               ./play.sh setup list [--json]
               ./play.sh modpack list

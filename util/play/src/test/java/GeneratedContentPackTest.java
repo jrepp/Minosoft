@@ -75,6 +75,7 @@ final class GeneratedContentPackTest {
         assertEquals(32, water.getWidth());
         assertEquals(64, glint.getWidth());
         assertEquals(0, shadow.getRGB(0, 0) >>> 24);
+        assertEquals(0, shadow.getRGB(shadow.getWidth() / 2, shadow.getHeight() / 2) & 0xFFFFFF);
         assertTrue((shadow.getRGB(shadow.getWidth() / 2, shadow.getHeight() / 2) >>> 24) > 150);
         assertEquals(0, vignette.getRGB(vignette.getWidth() / 2, vignette.getHeight() / 2) >>> 24);
         assertTrue((vignette.getRGB(0, 0) >>> 24) > 200);

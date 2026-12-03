@@ -49,7 +49,7 @@ elif [[ -n "$(find "$project_dir/util/play" "$project_dir/debug-core/src" "$proj
 fi
 
 if [[ "$needs_build" == true ]]; then
-    JAVA_HOME="$java_home_dir" PATH="$java_home_dir/bin:$PATH" "$project_dir/gradlew" -q :play-util:installDist
+    JAVA_HOME="$java_home_dir" PATH="$java_home_dir/bin:$PATH" "$project_dir/gradlew" -q :play-util:installDist >&2
 fi
 
 exec "$java_bin" -Dminosoft.project="$project_dir" -cp "$project_dir/util/play/build/install/play-util/lib/*" Play "$@"
