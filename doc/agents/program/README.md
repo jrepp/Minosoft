@@ -21,6 +21,10 @@ program decides sequence and scope across them.
 - [CI and checks plan](ci-plan.md): which checks run at which tier (GUARD-7).
 - [Launcher design](launcher-design.md): the proposed modpack-aware launcher
   (COURIER-12), its journeys, options and delivery plan.
+- [Pack contract](pack-contract.md): draft, awaiting owner approval, of the
+  pack format shared by content-forge and Minosoft (FORGE-6).
+- [Asset provenance map](../guides/asset-provenance.md): where each asset
+  family is authored, generated, mounted and pinned today (FORGE-5).
 
 Established 2026-12-03. Statuses below are as of that date.
 

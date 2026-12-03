@@ -61,6 +61,12 @@ control-plane map plus every sampled or mutated owner layer.
   source-level rules for bounds, numeric safety, concurrency, transactions,
   resource ownership, and focused verification.
 
+- [Asset provenance](guides/asset-provenance.md) maps where each asset family
+  is authored, generated, stored, mounted and pinned across content-forge and
+  Minosoft, with the environment variables and review records involved. The
+  proposed producer and consumer format is the
+  [pack contract draft](program/pack-contract.md).
+
 Use the [map template](templates/area.md) when a layer needs a narrower map.
 Split a map when it stops being quickly scannable or gains distinct evidence and
 acceptance gates. Add a nested `AGENTS.md` only when a subtree needs enforceable
