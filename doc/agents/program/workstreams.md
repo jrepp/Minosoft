@@ -166,6 +166,9 @@ that pack. Deliverables marked (cf) land in the content-forge repository.
 | FORGE-8 | (cf) content-forge publishes versioned pack releases at stable URLs | A release resolves by URL and hash with no checkout |
 | FORGE-9 | Minosoft consumes the published pack through the modpack store like any other pinned artifact; `content-stacks/standalone.local.json` is no longer needed for the capstone | Clean-clone job (GUARD-11) composes the same pack hash |
 | FORGE-10 | The managed server installs the pack's server view | Generated content has drops and recipes on the capstone world (FORGE-2) |
+| FORGE-11 | (cf) Whole-content lens: one view in content-forge over every target asset (its quality backlog records 4,146 audited targets, 2,816 resolved and 1,330 open), driven by the asset database (`db/asset-index.db`) that records generation progress. Per asset: family, generation state, review state, Minosoft preview state and whether it ships in the current pack release. Category sheets remain the per-family drill-down from this view | The whole-content view totals match the database, and every asset links to its sheet and its Minosoft preview |
+| FORGE-12 | Minosoft preview results feed the content-forge database: the preview capture reports, per asset, loaded, rendered and baseline-accepted against the pack release it previewed | A preview run updates the whole-content view without manual entry |
+| FORGE-13 | Coverage rolls up into the program: the content compliance matrix row for generated content cites the whole-content totals for the pinned pack release instead of a hand-written gap | The matrix validator checks the cited release exists |
 
 Earlier deliverables, now sequenced after the contract:
 
