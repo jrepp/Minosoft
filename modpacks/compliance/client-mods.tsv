@@ -1,0 +1,15 @@
+# Copyright (C) 2026 Jacob Repp
+#
+# Mod compliance matrix, client engine and interface mods.
+# Columns, value vocabulary and the update rule: modpacks/README.md#compliance-matrices.
+# Established 2026-12-03 from the pack ladders and evidence maps. A cell is a claim; it needs the cited evidence.
+
+name	version	packs	capstone	resolve	adapter	render_hooks	interface	network	upstream_parity	reload	next_gap	evidence
+fabric-api	0.97.3	all but sodium	required	ready	adapted	n/a	n/a	partial	blocked	ready	Fabric networking beyond pinned payload contracts; arbitrary entrypoints and mixins stay blocked	fabric-stack/ladder.tsv:20,60,70
+sodium	0.5.8	sodium;fabric-stack;distant-horizons-bliss;character-lab	required	ready	adapted	partial	none	n/a	partial	partial	Provider still delegates scheduling, meshing, upload and batching to the core	fabric-stack/ladder.tsv:30; sodium/ladder.tsv:50-70
+entity-culling	1.10.5	fabric-stack	required	ready	adapted	adapted	n/a	n/a	adapted	ready	None recorded	fabric-stack/ladder.tsv:40
+immediatelyfast	1.5.5	fabric-stack	required	ready	adapted	adapted	n/a	n/a	adapted	ready	None recorded	fabric-stack/ladder.tsv:50
+iris	1.7.2	fabric-stack;distant-horizons-bliss;character-lab	required	ready	adapted	partial	partial	n/a	partial	ready	Qualified per pack; see shader-packs.tsv	fabric-stack/ladder.tsv:57,91
+distant-horizons	2.4.4-b	fabric-stack;distant-horizons-bliss;character-lab	required	ready	adapted	partial	none	partial	partial	partial	Native-to-LOD seam, cold-load gaps, motion defects; upstream database, network and generator stay gated	fabric-stack/ladder.tsv:57.5; distant-horizons-bliss/ladder.tsv:10,40
+jei	17.3.1.5	fabric-stack	required	ready	adapted	n/a	partial	partial	partial	ready	Overlay, search, transfer, bookmarks, plugin APIs	fabric-stack/ladder.tsv:56
+inventory-management	1.5.0+1.20.3	fabric-stack	required	ready	adapted	n/a	adapted	adapted	partial	ready	Slot locking and auto-replace	fabric-stack/ladder.tsv:55

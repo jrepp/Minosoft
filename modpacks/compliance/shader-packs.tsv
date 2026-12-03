@@ -1,0 +1,10 @@
+# Copyright (C) 2026 Jacob Repp
+#
+# Mod compliance matrix, shader packs under the Iris adapter.
+# Columns, value vocabulary and the update rule: modpacks/README.md#compliance-matrices.
+# Established 2026-12-03 from the pack ladders and evidence maps. A cell is a claim; it needs the cited evidence.
+
+name	version	packs	capstone	pinned	ingest	compile	terrain_lighting	shadows	water	sky_clouds	entities_hand	distant_terrain	temporal_stability	performance	options_baseline	next_gap	evidence
+bliss	2.1.0	fabric-stack;distant-horizons-bliss;character-lab	candidate	ready	ready	ready	partial	partial	partial	partial	partial	partial	partial	blocked	none	Water re-check across real-OpenGL poses; single-digit frame rate measured in August; tuned options live only in a cache directory	distant-horizons-bliss/ladder.tsv:20-40; doc/agents/evidence/2026-09-07-shadow-bliss-fixes.md
+complementary-unbound	r5.8.1	(external override since 2026-08-05)	candidate	none	ready	ready	ready	ready	ready	ready	partial	partial	partial	ready	none	Re-pin and re-qualify on the capstone world; fine motion grain; options were in the removed manifest	doc/agents/areas/05-graphics.md; acceptance/scenarios/iris-complementary-diverse-medium.json
+photon	unpinned	(none)	out	none	partial	blocked	none	none	none	none	none	none	none	none	none	Compute stage rejected on Apple OpenGL; planner test only	doc/agents/areas/05-graphics.md

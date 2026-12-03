@@ -1,0 +1,175 @@
+<!--
+  Minosoft
+  Copyright (C) 2026 Jacob Repp
+
+  This program is free software: you can redistribute it and/or modify it under
+  the terms of the GNU General Public License as published by the Free Software
+  Foundation, either version 3 of the License, or (at your option) any later
+  version.
+-->
+
+# Workstreams
+
+Deliverables are listed in delivery order within each stream. Status is
+`Not started` unless stated. See the [program index](README.md) for milestones
+and tracking rules.
+
+## Trunk: integration and branch hygiene (M0)
+
+Outcome: one clean `main` that every stream builds on. This is the immediate
+priority: land everything quickly, then pivot to M2. From here on, each
+deliverable is developed in its own worktree.
+
+| ID | Deliverable | Gate |
+| --- | --- | --- |
+| TRUNK-1 | Commit the in-flight work on `agent/content-pipeline-hardening` (162 changed files on 2026-12-03) as reviewable, independently buildable commits | `test` and affected module tests pass per commit group |
+| TRUNK-2 | Bring the branch up to `origin/main` (12 commits behind) and merge by pull request | CI green on the pull request |
+| TRUNK-3 | Retire merged branches and the stale worktree | `git branch -a` shows only live work |
+
+## Guardrail: code health, guardrails and CI (M0, M1, then continuous)
+
+Outcome: structure improves monotonically; agents get design feedback at
+commit time. Rules are in [the guardrails guide](../guides/guardrails.md).
+
+| ID | Deliverable | Gate | Status |
+| --- | --- | --- | --- |
+| GUARD-1 | Structural guardrails with a ratcheted baseline, Error Prone on Java modules, commit hooks | Hooks pass on the current tree | Done 2026-12-03 |
+| GUARD-2 | Clear the Error Prone debt list for `play-util` and `debug-server-fabric` (about 70 findings); move `util/play` out of the default package | `javaLintDebt` is empty | |
+| GUARD-3 | Split the three largest production files along existing seams: `Play.java` (5,947 lines), `ClientDebugChannel.kt` (5,330), `IrisLegacyShaderTransformer.kt` (5,032) | Each below 1,500 lines with unchanged tests | |
+| GUARD-4 | Remove Fabric imports from `protocol`, `data` and `input` by introducing neutral session and world hooks | `layer.mod-adapters-at-the-edge` baseline has no entries outside `gui` | |
+| GUARD-5 | Move the ten fork-added OpenGL users behind the render-system abstraction | `backend.graphics-api-containment` baseline is upstream's one file | |
+| GUARD-6 | Kotlin lint once a linter supports the project's Kotlin version; evaluate type-aware dependency rules | Runs in `check` with a baseline | |
+
+### M1: gates in CI
+
+The local hooks can be skipped, so until these land the guardrails are
+advisory. GUARD-7 is a planning deliverable; the rest deliver its plan.
+
+| ID | Deliverable | Gate |
+| --- | --- | --- |
+| GUARD-7 | CI and checks plan: which checks run where (hook, pull request, `main`, nightly), time budget per tier, runner needs for GL and live-server jobs, and what is a required check | Plan recorded here and agreed |
+| GUARD-8 | `./gradlew check` on `main` and on pull requests, including guardrails, Error Prone and every subproject's tests | A deliberately violating pull request fails |
+| GUARD-9 | Required status checks and branch protection on `main` | A failing check blocks merge |
+| GUARD-10 | Pack checks in CI: every pack prepares from an empty store, pairs verify (COURIER-4), compliance matrices validate (LOADOUT-6) | Runs on pull requests that touch `modpacks/` |
+| GUARD-11 | Clean-clone job: a fresh checkout with an empty store builds and prepares the capstone pack with no local cache (decision 9) | Nightly on `main` |
+| GUARD-12 | Headless scenario smoke tier, then a nightly live tier for the Harvest and Lantern scenarios | Results published as artifacts |
+
+GUARD-3 to GUARD-5 are scheduled opportunistically: do the split when a
+milestone deliverable next needs to grow the file, since the size rule will
+block that growth anyway.
+
+## Courier: content and pack delivery (M2, M7)
+
+Outcome: one definition produces a verified client view and server view, a
+provisioned server instance, and a join that is proven compatible.
+
+Format policy: prefer formats with a public specification and open-source
+tooling, and no platform account or API key to resolve artifacts. Packwiz
+(text manifests, MIT-licensed tooling) and Modrinth `.mrpack` (published
+specification, direct download URLs with hashes) meet that. CurseForge
+`manifest.json` packs reference project and file IDs that need the CurseForge
+API and honour per-mod distribution opt-outs, so they are import-only and
+deferred until a pack we want exists nowhere else. Mounting a pack does not
+grant redistribution rights; exported packs reference artifacts by URL and
+hash and never embed third-party JARs.
+
+Observed today: client pack (`--modpack`) and server pack
+(`MINOSOFT_SERVER_MODPACK`, default `fabric-stack`) are chosen independently;
+artifacts carry a `side` field (12 both, 14 client, 5 server across packs);
+a trajectory isolates client state but not the dedicated server's directory,
+port or level; the server is the official Minecraft 1.20.4 Fabric server and
+requires its EULA.
+
+| ID | Deliverable | Gate |
+| --- | --- | --- |
+| COURIER-1 | Delivery model written down: a pack is one manifest with per-artifact `side`; the server view is the `server` and `both` artifacts; the client view is the `client` and `both` artifacts plus client-only additions. The client view is a non-strict superset of the server view's `both` artifacts. | Recorded in map 08 and `modpacks/README.md` |
+| COURIER-2 | Standard formats, open first. Packwiz stays the source-of-truth authoring format (already used by every pack here). Add Modrinth `.mrpack` as the interchange format: `./play.sh modpack import FILE.mrpack` produces a Packwiz pack with hashes preserved, and `modpack export` writes an `.mrpack`. | Round trip of `fabric-stack` preserves every artifact URL, hash and side; an upstream `.mrpack` imports without hand edits |
+| COURIER-3 | Side mapping: `.mrpack` per-file `env` (client and server each `required`, `optional` or `unsupported`) maps to and from the Packwiz `side` field, including optional client extras; `overrides`, `client-overrides` and `server-overrides` map to the client and server views | Fixture packs for each combination in `play-util` tests |
+| COURIER-4 | `./play.sh modpack verify-pair CLIENT SERVER`: every `both` artifact on the server is present on the client at a compatible version; registry-affecting client extras are rejected; cosmetic client extras are allowed and listed | Passing and failing fixture pairs in `play-util` tests |
+| COURIER-5 | Launch refuses an unverified pair and prints the difference; `status --json` reports both pack identities and hashes | Scenario assertion |
+| COURIER-6 | Isolated server instance per trajectory: own directory, port, level, `server.properties` and mods (trajectory backlog P1) | Two trajectories run concurrently without sharing a world |
+| COURIER-7 | One command provisions a fresh world: seed, game mode, pack pair, EULA acknowledgement, safe spawn, start and readiness | Empty store to joined client with no manual step |
+| COURIER-8 | Join-time handshake: the server bridge advertises pack id and index hash; the client compares it with its prepared view before play | Mismatch is reported in the client and through the debug channel |
+| COURIER-9 | Shader pack options, resource-pack order and the composed generated-content hash are part of the pack lock | Options no longer live only in a cache directory |
+| COURIER-10 | Document the server dependency and its boundary (capstone decision 2) | Recorded in map 04 |
+| COURIER-11 | Reproducible from a clone (decision 9): every capstone artifact resolves from a public URL and hash or is built by the repository. Covers the Naturalist local port, the wizard pack, the character-test mod, content-forge output and the VoxeLibre base, which today need a local cache or sibling checkout | GUARD-11 clean-clone job passes |
+| COURIER-12 | Modpack-aware launcher, design first: what a user-facing launcher must do (select or import a pack, prepare client and server views, provision and start the server, accept the EULA, launch, update), and whether it extends `play-util` or is a new front end | Design recorded and agreed before any build work; needed for M7 |
+
+## Loadout: unified capstone stack (M2, M4)
+
+The [compliance matrices](../../../modpacks/compliance/) are this stream's
+scoreboard: one per family (client mods, content, shader packs, server). A
+deliverable is done when the cells it targets move, with evidence.
+
+| ID | Deliverable | Gate |
+| --- | --- | --- |
+| LOADOUT-1 | `modpacks/capstone` composed from `fabric-stack`, the Distant Horizons resource packs and the `standalone` content stack; ladder created | `modpack prepare` and `verify-pair` pass; every client artifact reports an adapter |
+| LOADOUT-2 | Naturalist on a fresh world (a previous attempt on an existing world was rejected) | Registry sync and spawning verified on the capstone world |
+| LOADOUT-3 | Deferred (decision 5): Tech Reborn against the server. Tracked only through its `deferred` rows in the compliance matrices until after the capstone | None for the capstone |
+| LOADOUT-4 | Refresh `modpacks/catalog.tsv` dispositions | Catalog matches ladders |
+| LOADOUT-5 | Freeze the stack and lock for M7 | No pack change without re-running M2 |
+| LOADOUT-6 | Check the compliance matrices mechanically: every pinned artifact has a row in its families, every row names an existing pack and evidence path, values use the vocabulary | A `play-util` test fails on a missing or stale row |
+
+## Harvest: survival and harvest loop (M3, M4)
+
+Each verb is a scenario under `acceptance/scenarios/` asserting server-side
+state, run in survival mode on the capstone world.
+
+| ID | Verb | Evidence today |
+| --- | --- | --- |
+| HARVEST-1 | Break blocks with correct speed per tool and block | Mining cadence and one stone break |
+| HARVEST-2 | Item drop, pickup and stack merge | Drop render canary only |
+| HARVEST-3 | Inventory and container moves in survival | Sort, transfer, right-drag |
+| HARVEST-4 | Craft in the 2x2 and 3x3 grids and take the output | None |
+| HARVEST-5 | Tool tiers and durability | None |
+| HARVEST-6 | Furnace smelting with fuel | None |
+| HARVEST-7 | Till, plant, grow and harvest crops | None |
+| HARVEST-8 | Hunger, eating, health and regeneration | None |
+| HARVEST-9 | Combat, damage and mob drops | None |
+| HARVEST-10 | Sleep, day and night cycle, death and respawn | Death screen and respawn |
+| HARVEST-11 | Modded verbs: Naturalist animal harvest, JEI lookup, Inventory Management on storage | None |
+
+Note that `acceptance/probes/material-biome-isolation.json` asserts creative
+mode; survival scenarios need their own reference setup.
+
+## Lantern: shaders, lighting and water (M5)
+
+| ID | Deliverable | Gate |
+| --- | --- | --- |
+| LANTERN-1 | Named capstone visual workload: fixed poses for open water, shoreline, underwater, cave, forest dusk, noon vista; names the reference machine, window size and view distance for the 60 FPS target | Repeatable per the performance-measurement guidance |
+| LANTERN-2 | Qualify both candidate packs on LANTERN-1 and record capstone decision 1 | Median and p95 frame time, checked screenshots |
+| LANTERN-3 | Water: complete the multi-pose real-OpenGL re-check opened by the August audit | Checked baselines |
+| LANTERN-4 | 60 FPS for the chosen pack (decision 7) | 30-minute soak at or above 60 FPS on the LANTERN-1 reference setup |
+| LANTERN-5 | Close the defects that affect a moving player: native-to-LOD band, cold-load gaps, terrain pop, camera-motion banding | Per-defect evidence |
+| LANTERN-6 | Native (shader-off) fallback is playable, including sky | Capstone scenario passes with shaders off |
+
+## Fauna: entities and creatures (M4)
+
+| ID | Deliverable | Gate |
+| --- | --- | --- |
+| FAUNA-1 | Dedicated renderers for the vanilla mobs the capstone world spawns, replacing the pale humanoid fallback | No fallback render in the capstone biomes |
+| FAUNA-2 | Naturalist render layers, textures and sound timing | Checked remote pixels |
+| FAUNA-3 | EMF and ETF only as decision 3 requires | |
+| FAUNA-4 | Wizard set piece placed in the capstone world with correct materials under the chosen shader | Client visual gate |
+
+## Forge: generated content (M6)
+
+| ID | Deliverable | Gate |
+| --- | --- | --- |
+| FORGE-1 | Generation contract for the missing textures (about 454) closed or explicitly excluded | No missing-texture render in the capstone world |
+| FORGE-2 | Survival obtainability: generated blocks and items have drops, recipes or loot delivered as server data | Obtained and crafted in a Harvest scenario |
+| FORGE-3 | Generated content delivered through the pack lock (COURIER-9) rather than a machine-local override file | Fresh checkout reproduces the composed pack hash |
+| FORGE-4 | Preview baselines accepted for the block and item sets used in the capstone | Baselines checked in |
+
+## Workbench: trajectory, acceptance and performance tooling (all)
+
+Continues [the trajectory tooling backlog](../backlog/agent-trajectory-tooling.md)
+and [the agent-native debugging plan](../backlog/agent-native-debugging-plan.md).
+Program-critical items:
+
+| ID | Deliverable | Needed by |
+| --- | --- | --- |
+| BENCH-1 | Survival-mode scenario support: inventory, health, hunger and block-entity assertions through the debug channel | M3 |
+| BENCH-2 | Scripted input sufficient to drive the harvest verbs deterministically | M3 |
+| BENCH-3 | GPU steady-state guard for soaks | M5, M7 |
+| BENCH-4 | Capstone evidence bundle: one command collects pack lock, seed, scenario results and screenshots | M7 |

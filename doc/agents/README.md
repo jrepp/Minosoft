@@ -23,6 +23,12 @@ the first layer affected by a task and follow references upward.
 Every map separates evidence from trajectory. If code and a map disagree,
 inspect the behavior, correct the stale statement, and keep uncertainty explicit.
 
+## Program
+
+The [program index](program/README.md) states what is being delivered, in what
+order, and through which workstreams. Check it before starting work that is not
+a narrow fix, and cite the deliverable ID in commits and evidence.
+
 ## Layer maps
 
 | Order | Layer | Primary concern |
@@ -44,6 +50,13 @@ control-plane map plus every sampled or mutated owner layer.
 
 ## Implementation guides
 
+- [Native agent probes](guides/agent-probes.md) documents typed MCP tools,
+  restoring experiments, frame schedules and bounded evidence collection.
+
+- [Structural guardrails](guides/guardrails.md) lists the layering, backend,
+  naming, size and hygiene rules that the commit hooks enforce, and the
+  accepted-debt ratchet.
+
 - [Java and Kotlin](guides/java-kotlin.md) turns recurring audit findings into
   source-level rules for bounds, numeric safety, concurrency, transactions,
   resource ownership, and focused verification.
@@ -54,6 +67,29 @@ acceptance gates. Add a nested `AGENTS.md` only when a subtree needs enforceable
 instructions that differ from the root contract.
 
 ## Acceptance and evidence
+
+- [Wizard character laboratory](evidence/2026-10-07-wizard-character-lab.md)
+  records the content-forge exporter, isolated server test mod, source/consumer
+  gates, real spawn/animation/remove smoke, and remaining client visual gate.
+
+- [Terrain loading reveal](evidence/2026-09-07-terrain-loading-smoothing.md)
+  records the 24-frame terrain reveal, full-interval distant fallback retention,
+  native/Bliss live shader checks, and a camera-conflicted arrival probe.
+
+- [Chunk-load visual inspection](evidence/2026-09-07-chunk-load-visual.md)
+  records cold-arrival gaps, continued distant silhouette changes, a rejected
+  canopy-embedded pose, and restored live state.
+
+- [Hand composition and terrain streaming](evidence/2026-09-07-hand-streaming.md)
+  records foreground ordering, outdoor surface publication, material-rule CPU
+  diagnosis, and the 32-chunk server/client stress configuration.
+
+- [Small Survival depth and distance follow-up](evidence/2026-09-07-small-survival-depth-and-distance.md)
+  records outward DH winding, native-depth-before-DH-water ordering, Iris distance
+  semantics, clean hand lighting, warm motion checks and remaining visual gaps.
+
+- [Agent-native probe acceptance](evidence/2026-09-07-agent-native-probes.md)
+  records live restoration, scheduled captures, buffer taps and orchestration costs.
 
 - [Small Survival shader/entity follow-up](evidence/2026-09-07-small-survival-render-fixes.md)
   records shadow/DH/temporal coordinate corrections, native uniform handback,

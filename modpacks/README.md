@@ -63,6 +63,33 @@ still has a source-controlled definition, and a ready-to-run launch command.
 `modpack list` remains the inventory of source-controlled pack definitions,
 including packs that have not been prepared into a trajectory yet.
 
+## Compliance matrices
+
+`compliance/` tracks how each artifact maps onto implemented engine support,
+one matrix per family because each family is judged on different surfaces:
+
+| File | Family | Judged on |
+| --- | --- | --- |
+| `compliance/client-mods.tsv` | Client engine and interface mods | Adapter, render hooks, interface, networking, parity with upstream behaviour, reload |
+| `compliance/content.tsv` | Content and gameplay mods, resource packs, generated content | Registry, blocks and items, entities, models and textures, sounds, recipes and loot, world generation, gameplay, reload |
+| `compliance/shader-packs.tsv` | Shader packs under the Iris adapter | Ingest, compile, terrain lighting, shadows, water, sky, entities and hand, distant terrain, temporal stability, performance, options baseline |
+| `compliance/server.tsv` | The managed Fabric server and what runs on it | Install, load, world generation, registry sync, payloads, simulation, persistence, instance isolation |
+
+A mod that spans families (for example Naturalist) has a row in each.
+
+Cell values: `ready` (works as upstream intends, with evidence), `adapted`
+(works through a source-native adapter, with evidence), `partial` (some of the
+surface works; `next_gap` names what does not), `blocked` (a known missing
+engine capability prevents it), `none` (no evidence either way), `n/a` (the
+surface does not apply). The `capstone` column is `required`, `optional`,
+`candidate`, `deferred` (wanted, but not part of the capstone; revisit
+afterwards) or `out`.
+
+A cell is a claim. Change one only together with the ladder row or evidence
+file cited in its `evidence` column, and never raise a cell on the strength of
+code alone. The matrices summarise; `ladder.tsv` and the evidence files remain
+the detailed record.
+
 ## Pack contract
 
 Each pack directory contains:
