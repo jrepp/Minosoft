@@ -369,6 +369,6 @@ size.main-source-file	src/main/java/de/bixilon/minosoft/gui/rendering/terrain/di
 size.main-source-file	src/main/java/de/bixilon/minosoft/modding/loader/fabric/DistantHorizonsCompatibilityAdapter.kt	1240
 size.main-source-file	src/main/java/de/bixilon/minosoft/modding/loader/fabric/IrisCompatibilityAdapter.kt	909
 size.main-source-file	src/main/java/de/bixilon/minosoft/modding/loader/fabric/NaturalistCompatibilityAdapter.kt	955
-size.main-source-file	util/play/Play.java	5947
+size.main-source-file	util/play/Play.java	5951
 size.test-source-file	src/test/java/de/bixilon/minosoft/gui/rendering/shader/pipeline/IrisLegacyShaderTransformerTest.kt	2029
 size.test-source-file	src/test/java/de/bixilon/minosoft/gui/rendering/shader/pipeline/IrisShaderPackPlannerTest.kt	3438
