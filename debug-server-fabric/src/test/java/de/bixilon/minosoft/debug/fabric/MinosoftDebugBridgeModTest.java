@@ -16,6 +16,8 @@ import de.bixilon.minosoft.debug.DebugOperationException;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 final class MinosoftDebugBridgeModTest {
@@ -58,6 +60,19 @@ final class MinosoftDebugBridgeModTest {
             DebugOperationException.class,
             () -> MinosoftDebugBridgeMod.finiteAngle(body, "yaw", 17.0f)
         );
+    }
+
+    @Test
+    void poseRestoreRejectsUserChangesAndAcceptsEquivalentWrappedYaw() {
+        ObjectNode original = DebugJson.MAPPER.createObjectNode().put("dimension", "minecraft:overworld")
+            .put("x", 1.0).put("y", 77.0).put("z", -26.0).put("yaw", 359.99).put("pitch", 7.0);
+        ObjectNode expected = original.deepCopy().put("yaw", -0.01);
+        assertTrue(MinosoftDebugBridgeMod.poseMatchesExpected(original, expected));
+        assertFalse(MinosoftDebugBridgeMod.poseMatchesExpected(original.deepCopy().put("x", 1.1), expected));
+        assertFalse(MinosoftDebugBridgeMod.poseMatchesExpected(original.deepCopy().put("pitch", 8.0), expected));
+        assertFalse(MinosoftDebugBridgeMod.poseMatchesExpected(original.deepCopy().put("dimension", "minecraft:the_nether"), expected));
+        expected.remove("pitch");
+        assertThrows(DebugOperationException.class, () -> MinosoftDebugBridgeMod.poseMatchesExpected(original, expected));
     }
 
 }

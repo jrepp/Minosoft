@@ -13,6 +13,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.bixilon.minosoft.debug.DebugChannelServer;
 import de.bixilon.minosoft.debug.DebugEndpointRole;
 import de.bixilon.minosoft.debug.DebugJson;
+import de.bixilon.minosoft.debug.DebugOperationDescriptor;
 import de.bixilon.minosoft.debug.DebugOperationException;
 import de.bixilon.minosoft.debug.DebugOperationResult;
 import de.bixilon.minosoft.debug.DebugPaths;
@@ -79,11 +80,37 @@ public final class MinosoftDebugBridgeMod implements ModInitializer {
     }
 
     private void register(DebugChannelServer server) {
-        server.operations().register("fabric-server", "state.sample", (context, body) -> onServer(() -> sampleState(body)));
+        server.operations().register(
+            "fabric-server",
+            "state.sample",
+            stateSampleDescriptor(),
+            (context, body) -> onServer(() -> sampleState(body))
+        );
         server.operations().register("fabric-server", "world.blocks.sample", (context, body) -> onServer(() -> sampleBlocks(body)));
         server.operations().register("fabric-server", "world.aoi", (context, body) -> onServer(() -> sampleBlocks(body)));
         server.operations().register("fabric-server", "world.teleport-player", (context, body) -> onServer(() -> teleportPlayer(body)));
         server.operations().register("fabric-server", "mods.debug", (context, body) -> onServer(this::mods));
+    }
+
+    private static DebugOperationDescriptor stateSampleDescriptor() {
+        ObjectNode request = DebugJson.MAPPER.createObjectNode().put("type", "object");
+        request.putObject("properties").putObject("view")
+            .put("type", "string")
+            .put("maxLength", 128);
+        request.putArray("required");
+        request.put("additionalProperties", false);
+        ObjectNode response = DebugJson.MAPPER.createObjectNode()
+            .put("type", "object")
+            .put("additionalProperties", true);
+        return DebugOperationDescriptor.builder("Sample one named immutable client or server state view.")
+            .role(DebugOperationDescriptor.Role.BOTH)
+            .ownerThread(DebugOperationDescriptor.OwnerThread.SERVER_TICK)
+            .effect(DebugOperationDescriptor.Effect.READ_ONLY)
+            .requestSchema(request)
+            .responseSchema(response)
+            .restoration(DebugOperationDescriptor.Restoration.none())
+            .attachment(DebugOperationDescriptor.Attachment.none())
+            .build();
     }
 
     private JsonNode status() {
@@ -205,6 +232,9 @@ public final class MinosoftDebugBridgeMod implements ModInitializer {
         float pitch = finiteAngle(body, "pitch", player.getPitch());
 
         ObjectNode previous = playerPosition(player);
+        if (body.has("expected") && !poseMatchesExpected(previous, body.path("expected"))) {
+            return DebugOperationResult.json(DebugJson.MAPPER.createObjectNode().put("conflict", true).set("current", previous));
+        }
         player.teleport(target, x, y, z, yaw, pitch);
 
         ObjectNode result = DebugJson.MAPPER.createObjectNode()
@@ -212,6 +242,18 @@ public final class MinosoftDebugBridgeMod implements ModInitializer {
         result.set("previous", previous);
         result.set("current", playerPosition(player));
         return DebugOperationResult.json(result);
+    }
+
+    static boolean poseMatchesExpected(JsonNode current, JsonNode expected) {
+        if (!expected.isObject() || expected.size() != 6) throw new DebugOperationException("invalid_request", "expected requires dimension,x,y,z,yaw,pitch");
+        boolean matches = requiredText(expected, "dimension").equals(current.path("dimension").asText());
+        for (String coordinate : new String[]{"x", "y", "z"}) matches &= Math.abs(finiteCoordinate(expected, coordinate) - current.path(coordinate).asDouble()) <= 0.01;
+        for (String angle : new String[]{"yaw", "pitch"}) {
+            double difference = finiteCoordinate(expected, angle) - current.path(angle).asDouble();
+            if (angle.equals("yaw")) difference = Math.IEEEremainder(difference, 360.0);
+            matches &= Math.abs(difference) <= 0.05;
+        }
+        return matches;
     }
 
     private static ServerPlayerEntity selectPlayer(MinecraftServer server, String selector) {

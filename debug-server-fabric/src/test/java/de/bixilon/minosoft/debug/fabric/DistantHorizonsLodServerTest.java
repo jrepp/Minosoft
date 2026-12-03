@@ -19,6 +19,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -26,6 +27,23 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class DistantHorizonsLodServerTest {
+    @Test
+    void dispatchConfigurationPreservesDefaultsAndBoundsStressSettings() {
+        assertEquals(new DistantLodDispatchConfig(20, 1, 16, 2_000_000L), DistantLodDispatchConfig.from(Map.of()));
+        assertEquals(new DistantLodDispatchConfig(1, 32, 128, 8_000_000L), DistantLodDispatchConfig.from(Map.of(
+            "MINOSOFT_DH_INTERVAL_TICKS", "1",
+            "MINOSOFT_DH_PAGES_PER_INTERVAL", "32",
+            "MINOSOFT_DH_IN_FLIGHT_PAGES", "128",
+            "MINOSOFT_DH_DISPATCH_BUDGET_MS", "8"
+        )));
+        for (String key : List.of("MINOSOFT_DH_INTERVAL_TICKS", "MINOSOFT_DH_PAGES_PER_INTERVAL",
+            "MINOSOFT_DH_IN_FLIGHT_PAGES", "MINOSOFT_DH_DISPATCH_BUDGET_MS")) {
+            for (String invalid : List.of("0", "-1", "129", "oops")) {
+                assertThrows(IllegalArgumentException.class, () -> DistantLodDispatchConfig.from(Map.of(key, invalid)));
+            }
+        }
+    }
+
     @Test
     void requestCodecIsVersionedBoundedAndExact() throws IOException {
         byte[] request = request(37, List.of(new ChunkPos(-4, 9), new ChunkPos(18, -21)));

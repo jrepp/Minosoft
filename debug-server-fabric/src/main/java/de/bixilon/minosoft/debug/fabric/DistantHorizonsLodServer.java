@@ -73,9 +73,7 @@ final class DistantHorizonsLodServer {
     private static final int MAX_TILES_PER_REQUEST = 32;
     private static final int MAX_RADIUS_CHUNKS = 256;
     private static final int MAX_QUEUED_TILES = 128;
-    private static final int TILES_PER_PLAYER_INTERVAL = 1;
-    private static final int GENERATION_INTERVAL_TICKS = 20;
-    private static final int MAX_IN_FLIGHT_PAGES = 16;
+    private static final DistantLodDispatchConfig DISPATCH = DistantLodDispatchConfig.from(System.getenv());
     private static final int MAX_PALETTE_SIZE = 1_024;
     private static final int MAX_STRING_BYTES = 512;
     private static final boolean ALLOW_V1_REQUESTS = false;
@@ -122,8 +120,10 @@ final class DistantHorizonsLodServer {
         System.out.println(
             "MINOSOFT_DH_LOD_SERVER_READY version=" + VERSION +
                 " maxRadiusChunks=" + MAX_RADIUS_CHUNKS +
-                " tilesPerInterval=" + TILES_PER_PLAYER_INTERVAL +
-                " intervalTicks=" + GENERATION_INTERVAL_TICKS
+                " tilesPerInterval=" + DISPATCH.pagesPerPlayer() +
+                " intervalTicks=" + DISPATCH.intervalTicks() +
+                " maxInFlightPages=" + DISPATCH.inFlightPages() +
+                " dispatchBudgetNanos=" + DISPATCH.budgetNanos()
         );
     }
 
@@ -229,9 +229,15 @@ final class DistantHorizonsLodServer {
 
     private static void tick(MinecraftServer server) {
         for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) refreshWorld(player);
-        if (++tickCount % GENERATION_INTERVAL_TICKS != 0L) return;
-        for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
-            for (int index = 0; index < TILES_PER_PLAYER_INTERVAL; index++) {
+        if (++tickCount % DISPATCH.intervalTicks() != 0L) return;
+        long started = System.nanoTime();
+        List<ServerPlayerEntity> players = server.getPlayerManager().getPlayerList();
+        // Rotate the first player so the shared time budget cannot starve later players.
+        for (int playerIndex = 0; playerIndex < players.size(); playerIndex++) {
+            int offset = (int) ((tickCount / DISPATCH.intervalTicks()) % players.size());
+            ServerPlayerEntity player = players.get((playerIndex + offset) % players.size());
+            for (int index = 0; index < DISPATCH.pagesPerPlayer(); index++) {
+                if (System.nanoTime() - started >= DISPATCH.budgetNanos()) return;
                 TileRequest request;
                 synchronized (REQUESTS) {
                     ArrayDeque<TileRequest> queue = REQUESTS.get(player.getUuid());
@@ -249,6 +255,8 @@ final class DistantHorizonsLodServer {
                         synchronized (REQUESTS) {
                             REQUESTS.computeIfAbsent(player.getUuid(), ignored -> new ArrayDeque<>()).addFirst(request);
                         }
+                        // All distinct page slots are occupied; retry next interval.
+                        return;
                     }
                     continue;
                 }
@@ -301,7 +309,7 @@ final class DistantHorizonsLodServer {
         synchronized (IN_FLIGHT) {
             future = IN_FLIGHT.get(workKey);
             if (future == null) {
-                if (IN_FLIGHT.size() >= MAX_IN_FLIGHT_PAGES) return false;
+                if (IN_FLIGHT.size() >= DISPATCH.inFlightPages()) return false;
                 CompletableFuture<DistantVerticalPage> created = world.getChunkManager()
                     .getChunkFutureSyncOnMainThread(request.position.x, request.position.z, ChunkStatus.FULL, true)
                     .thenApplyAsync(result -> captureV2(world, request.pageKey, requireChunk(result)), server);
