@@ -1,0 +1,134 @@
+{
+  "status": {
+    "target": "both",
+    "parentPid": 63102,
+    "serverPid": 63126,
+    "clientPid": 63233,
+    "serverPortOpen": true,
+    "serverDebugReady": true,
+    "serverGameReady": true,
+    "serverReady": true,
+    "clientDebugReady": true,
+    "clientJoined": true,
+    "clientRenderReady": true,
+    "externalClientPids": []
+  },
+  "player": {
+    "x": -120.55286852323039,
+    "y": 67.83984232910339,
+    "z": -489.3747461060489,
+    "yaw": 102.253845,
+    "pitch": -53.300003,
+    "health": 20.0,
+    "gamemode": "creative",
+    "sprinting": false
+  },
+  "worldState": {
+    "dimension": "minecraft:overworld",
+    "time": 21127,
+    "age": 5853127,
+    "dayPhase": "night",
+    "presentationTime": 21127,
+    "presentationDayPhase": "night",
+    "presentationTimeOverridden": false,
+    "weather": {
+      "rain": 0.0,
+      "thunder": 0.0
+    },
+    "presentationWeather": {
+      "rain": 0.0,
+      "thunder": 0.0,
+      "overridden": false
+    },
+    "loadedChunks": 3653
+  },
+  "render": {
+    "schemaVersion": 1,
+    "maxRows": 2,
+    "correlation": {
+      "endpointGeneration": 1,
+      "frame": 2540,
+      "worldEpoch": 1,
+      "graphGeneration": 18,
+      "shaderGeneration": 2,
+      "terrainGeneration": 0
+    },
+    "sections": [
+      "summary",
+      "terrain"
+    ],
+    "data": {
+      "summary": {
+        "renderState": "running",
+        "dimension": "minecraft:overworld",
+        "shaderOwner": "minosoft:iris-1.7.2-shader-pipeline",
+        "shaderPack": "Bliss_v2.1.0_(Chocapic13_Shaders_edit).zip",
+        "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+        "framebufferWidth": 1800,
+        "framebufferHeight": 1000,
+        "worldFramebufferWidth": 1350,
+        "worldFramebufferHeight": 750,
+        "worldFramebufferScale": 0.75,
+        "semanticCaptureCoordinates": "world_framebuffer_pixels",
+        "profileViewDistance": 32,
+        "serverViewDistance": 32,
+        "effectiveNativeViewDistance": 32,
+        "serverViewDistanceAuthority": "server",
+        "visibilityCameraSection": {
+          "x": -8,
+          "y": 4,
+          "z": -31
+        }
+      },
+      "terrain": {
+        "available": true,
+        "generation": 0,
+        "nearProvider": "minosoft:sodium-compatible-terrain",
+        "nearProviderGeneration": 1,
+        "distantProvider": "minosoft:distant-terrain",
+        "distantProviderGeneration": 1,
+        "loadedNativeChunks": 11,
+        "culledQueue": 3389,
+        "meshingQueue": 0,
+        "loadingQueue": 0,
+        "visibleRevision": 266,
+        "visibleSections": 0,
+        "visibleConventionalMeshes": 0,
+        "visibleBlockEntities": 0,
+        "nearSubmission": {
+          "activePages": 16,
+          "pendingSubmissions": 0,
+          "pendingFences": 0,
+          "drawBatches": 0,
+          "drawCommands": 0,
+          "drawVertices": 0
+        },
+        "distantSubmission": {
+          "configuredDistanceChunks": 128,
+          "effectiveDistanceChunks": 34,
+          "indexedPages": 1895,
+          "queuedBuildPages": 0,
+          "pendingUploadPages": 33,
+          "mainSelectedPages": 324,
+          "mainMaskedPages": 0,
+          "drawBatches": 0,
+          "drawCommands": 0,
+          "drawVertices": 0
+        }
+      }
+    },
+    "rows": 0,
+    "rowsTruncated": false
+  },
+  "serverHeapMaxBytes": 17179869184,
+  "serverViewDistance": 32,
+  "serverSimulationDistance": 6,
+  "dispatch": {
+    "intervalTicks": 1,
+    "pagesPerPlayerInterval": 32,
+    "maxInFlightPages": 128,
+    "softDispatchBudgetMs": 8
+  },
+  "contentFixtures": [],
+  "contentStack": "902a794e39ab982fbc6cc356b91fbc13e5a8db01e1c5895ed3553f0a505b45f2"
+}

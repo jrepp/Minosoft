@@ -1,0 +1,86 @@
+{
+  "workload": "orchestration-ping-eight",
+  "launcher": "installed Java Play; excludes build/shim/JDK version check",
+  "rounds": [
+    {
+      "round": 0,
+      "mode": "baseline",
+      "elapsedMs": 1317.33,
+      "inlineBytes": 872,
+      "connections": 8,
+      "requests": 8,
+      "frontendProcesses": 8
+    },
+    {
+      "round": 0,
+      "mode": "probe",
+      "elapsedMs": 268.76,
+      "inlineBytes": 1184,
+      "connections": 1,
+      "requests": 8,
+      "artifactBytes": 0,
+      "frontendProcesses": 1
+    },
+    {
+      "round": 1,
+      "mode": "probe",
+      "elapsedMs": 271.18,
+      "inlineBytes": 1184,
+      "connections": 1,
+      "requests": 8,
+      "artifactBytes": 0,
+      "frontendProcesses": 1
+    },
+    {
+      "round": 1,
+      "mode": "baseline",
+      "elapsedMs": 1317.48,
+      "inlineBytes": 872,
+      "connections": 8,
+      "requests": 8,
+      "frontendProcesses": 8
+    },
+    {
+      "round": 2,
+      "mode": "baseline",
+      "elapsedMs": 1316.72,
+      "inlineBytes": 872,
+      "connections": 8,
+      "requests": 8,
+      "frontendProcesses": 8
+    },
+    {
+      "round": 2,
+      "mode": "probe",
+      "elapsedMs": 266.76,
+      "inlineBytes": 1184,
+      "connections": 1,
+      "requests": 8,
+      "artifactBytes": 0,
+      "frontendProcesses": 1
+    }
+  ],
+  "medians": {
+    "baseline": 1317.33,
+    "probe": 268.76
+  },
+  "qualification": "Local transport/CLI orchestration only; not a renderer performance or token-cost benchmark.",
+  "runtime": {
+    "trajectory": "small-survival",
+    "endpoint": "client-12672-1-891cfdc1",
+    "generation": 1,
+    "pose": {
+      "x": 1.2384954965289323,
+      "y": 77.0,
+      "z": -26.379936672934974,
+      "yaw": 67.00009,
+      "pitch": 7.7000103,
+      "health": 20.0,
+      "gamemode": "creative",
+      "sprinting": false
+    },
+    "world": "minecraft:overworld",
+    "shaderPack": "Bliss_v2.1.0_(Chocapic13_Shaders_edit).zip",
+    "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e"
+  }
+}

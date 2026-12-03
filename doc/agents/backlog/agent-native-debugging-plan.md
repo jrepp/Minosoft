@@ -17,10 +17,13 @@
 
 # Agent-native debugging plan
 
-Status: **Proposed**, 2026-09-07. This is an assessment and delivery plan, not an
-implemented API. It refines the [trajectory tooling backlog](agent-trajectory-tooling.md)
-for the current visual-debugging workload. The [render checkpoint](../evidence/2026-09-07-small-survival-render-fixes.md)
-records accepted observations and the remaining failures separately.
+Status: **Implemented; Apple live acceptance complete**, 2026-09-07. The [acceptance record](../evidence/2026-09-07-agent-native-probes.md) separates
+verified contracts, open pixels and unqualified backends. The native
+frontend, persistent restoring runner, correlated bounded queries, render-owned
+input/capture and reusable plans are implemented. The
+[agent probe guide](../guides/agent-probes.md) records current APIs. The
+[render checkpoint](../evidence/2026-09-07-small-survival-render-fixes.md)
+continues to distinguish contract fixes from unresolved visual artifacts.
 
 ## Assessment
 
@@ -152,5 +155,11 @@ out of these probes. Use existing leases without adding repetitive permission
 prompts for already authorized work.
 
 World/server creation, live world snapshots, broad subscriptions and arbitrary
-object browsing are outside this first delivery. They remain in the existing
-backlog. No tooling implementation was performed in this assessment.
+object browsing are outside this delivery. They remain in the existing backlog.
+The first local orchestration comparison is recorded in the
+[benchmark artifact](../evidence/artifacts/2026-09-07-agent-probes/orchestration-benchmark.json):
+eight pings use one connection/process rather than eight, with local median elapsed
+time 268.76 ms versus 1317.33 ms. Probe inline output is larger (1184 versus
+872 bytes) because it includes evidence links; this is not a token-cost or renderer
+performance benchmark. Apple OpenGL and second-backend acceptance are recorded
+separately from these transport results.

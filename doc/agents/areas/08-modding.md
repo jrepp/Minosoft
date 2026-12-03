@@ -2,6 +2,14 @@
 
 # Mod-workflow evidence map
 
+The opt-in `character-lab` pack is built by `modpacks/character-lab/prepare.py`.
+It cache-pins the server-only `character-test-fabric` JAR and content-forge's
+wizard resource pack, keeping exports and server state out of source. It reuses
+the exact `fabric-stack` Bliss 2.1.0, Iris 1.7.2, Sodium 0.5.8, and Distant
+Horizons 2.4.4-b manifests as its default client shader setup; preparation regenerates their index hashes.
+See the
+pack README for the isolated-server identity, build, and command contracts.
+
 ## Boundary
 
 This layer owns mod discovery, metadata and dependency resolution, isolated code

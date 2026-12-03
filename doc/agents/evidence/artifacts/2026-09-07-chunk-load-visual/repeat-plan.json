@@ -1,0 +1,368 @@
+{
+  "schema": 1,
+  "name": "chunk-load-visual-east-overhead-repeat",
+  "maxDurationMs": 180000,
+  "reference": {
+    "hudEnabled": false,
+    "hitboxesEnabled": false,
+    "timeOfDay": 6000,
+    "clearWeather": true,
+    "backgroundThrottle": false
+  },
+  "steps": [
+    {
+      "name": "clearGui",
+      "type": "request",
+      "operation": "visual.prepare-reference",
+      "body": {
+        "hideHud": true,
+        "hideHitboxes": true,
+        "hideClouds": false,
+        "hideEntities": false,
+        "hideParticles": false,
+        "hideArm": false
+      },
+      "restore": {
+        "operation": "core.ping"
+      }
+    },
+    {
+      "name": "initial",
+      "type": "capture"
+    },
+    {
+      "name": "initialPose",
+      "type": "query",
+      "operation": "state.sample",
+      "body": {
+        "view": "client.player"
+      }
+    },
+    {
+      "name": "initialBlocks",
+      "type": "query",
+      "operation": "world.blocks.sample",
+      "body": {
+        "min": {
+          "x": -122,
+          "y": 66,
+          "z": -491
+        },
+        "max": {
+          "x": -119,
+          "y": 70,
+          "z": -488
+        }
+      }
+    },
+    {
+      "name": "initialSubstrate",
+      "type": "request",
+      "operation": "render.substrate",
+      "body": {},
+      "restore": {
+        "operation": "core.ping"
+      }
+    },
+    {
+      "name": "move",
+      "type": "request",
+      "operation": "world.teleport-player",
+      "body": {
+        "dimension": "minecraft:overworld",
+        "position": {
+          "x": 1031.4471314767695,
+          "y": 220.0,
+          "z": -489.3747461060489
+        },
+        "yaw": -90.0,
+        "pitch": 30.0,
+        "expected": {
+          "x": -120.55286852323039,
+          "y": 67.83984232910339,
+          "z": -489.3747461060489,
+          "yaw": -46.286777,
+          "pitch": 2.2617204,
+          "dimension": "minecraft:overworld"
+        }
+      },
+      "restore": {
+        "role": "server",
+        "operation": "world.teleport-player",
+        "body": {
+          "dimension": "minecraft:overworld",
+          "position": {
+            "x": -120.55286852323039,
+            "y": 67.83984232910339,
+            "z": -489.3747461060489
+          },
+          "yaw": -46.286777,
+          "pitch": 2.2617204,
+          "expected": {
+            "x": 1031.4471314767695,
+            "y": 220.0,
+            "z": -489.3747461060489,
+            "yaw": -90.0,
+            "pitch": 30.0,
+            "dimension": "minecraft:overworld"
+          }
+        }
+      },
+      "role": "server"
+    },
+    {
+      "name": "arrivalFrame",
+      "type": "query",
+      "operation": "render.query",
+      "body": {
+        "sections": [
+          "summary",
+          "terrain"
+        ]
+      }
+    },
+    {
+      "name": "captures",
+      "type": "request",
+      "operation": "render.capture.schedule",
+      "body": {
+        "targets": [
+          {
+            "frame": {
+              "$ref": "/results/arrivalFrame/correlation/frame",
+              "add": 2
+            }
+          },
+          {
+            "frame": {
+              "$ref": "/results/arrivalFrame/correlation/frame",
+              "add": 60
+            }
+          },
+          {
+            "frame": {
+              "$ref": "/results/arrivalFrame/correlation/frame",
+              "add": 180
+            }
+          },
+          {
+            "frame": {
+              "$ref": "/results/arrivalFrame/correlation/frame",
+              "add": 360
+            }
+          }
+        ],
+        "expireAfterFrames": 1800
+      },
+      "restore": {
+        "operation": "render.capture.cancel",
+        "body": {
+          "scheduleId": {
+            "$ref": "/results/captures/scheduleId"
+          }
+        }
+      }
+    },
+    {
+      "name": "arrivalPose",
+      "type": "query",
+      "operation": "state.sample",
+      "body": {
+        "view": "client.player"
+      }
+    },
+    {
+      "name": "arrivalBlocks",
+      "type": "query",
+      "operation": "world.blocks.sample",
+      "body": {
+        "min": {
+          "x": 1030,
+          "y": 219,
+          "z": -491
+        },
+        "max": {
+          "x": 1033,
+          "y": 223,
+          "z": -488
+        }
+      }
+    },
+    {
+      "name": "wait0",
+      "type": "sleep",
+      "durationMs": 10000
+    },
+    {
+      "name": "timed0",
+      "type": "capture"
+    },
+    {
+      "name": "state0",
+      "type": "query",
+      "operation": "render.query",
+      "body": {
+        "sections": [
+          "summary",
+          "terrain"
+        ],
+        "maxRows": 4
+      }
+    },
+    {
+      "name": "wait1",
+      "type": "sleep",
+      "durationMs": 10000
+    },
+    {
+      "name": "timed1",
+      "type": "capture"
+    },
+    {
+      "name": "state1",
+      "type": "query",
+      "operation": "render.query",
+      "body": {
+        "sections": [
+          "summary",
+          "terrain"
+        ],
+        "maxRows": 4
+      }
+    },
+    {
+      "name": "wait2",
+      "type": "sleep",
+      "durationMs": 10000
+    },
+    {
+      "name": "timed2",
+      "type": "capture"
+    },
+    {
+      "name": "state2",
+      "type": "query",
+      "operation": "render.query",
+      "body": {
+        "sections": [
+          "summary",
+          "terrain"
+        ],
+        "maxRows": 4
+      }
+    },
+    {
+      "name": "wait3",
+      "type": "sleep",
+      "durationMs": 10000
+    },
+    {
+      "name": "timed3",
+      "type": "capture"
+    },
+    {
+      "name": "state3",
+      "type": "query",
+      "operation": "render.query",
+      "body": {
+        "sections": [
+          "summary",
+          "terrain"
+        ],
+        "maxRows": 4
+      }
+    },
+    {
+      "name": "imagesReady",
+      "type": "await",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/captures/scheduleId"
+        }
+      },
+      "until": {
+        "/targets/3/ready": true
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "image0",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/captures/scheduleId"
+        },
+        "index": 0
+      }
+    },
+    {
+      "name": "image1",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/captures/scheduleId"
+        },
+        "index": 1
+      }
+    },
+    {
+      "name": "image2",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/captures/scheduleId"
+        },
+        "index": 2
+      }
+    },
+    {
+      "name": "image3",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/captures/scheduleId"
+        },
+        "index": 3
+      }
+    },
+    {
+      "name": "finalBlocks",
+      "type": "query",
+      "operation": "world.blocks.sample",
+      "body": {
+        "min": {
+          "x": 1030,
+          "y": 219,
+          "z": -491
+        },
+        "max": {
+          "x": 1033,
+          "y": 223,
+          "z": -488
+        }
+      }
+    },
+    {
+      "name": "finalSubstrate",
+      "type": "request",
+      "operation": "render.substrate",
+      "body": {},
+      "restore": {
+        "operation": "core.ping"
+      }
+    },
+    {
+      "name": "finalPose",
+      "type": "query",
+      "operation": "state.sample",
+      "body": {
+        "view": "client.player"
+      }
+    }
+  ]
+}

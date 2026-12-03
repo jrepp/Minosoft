@@ -1,0 +1,106 @@
+{
+  "status": "restoration_failed",
+  "endpoints": {
+    "client": {
+      "id": "client-29916-1-ac8fd88a",
+      "role": "client",
+      "pid": 29916,
+      "generation": 1,
+      "processStart": "2026-09-08T05:37:20.422Z",
+      "trajectory": "small-survival"
+    },
+    "server": {
+      "id": "server-29787-1-f7a9a897",
+      "role": "server",
+      "pid": 29787,
+      "generation": 1,
+      "processStart": "2026-09-08T05:37:02.208Z",
+      "trajectory": "small-survival"
+    }
+  },
+  "equipped": {
+    "enabled": true,
+    "clientOnly": true,
+    "slot": "main_hand",
+    "previousItem": null,
+    "currentItem": "minecraft:slime_block",
+    "frame": 2666
+  },
+  "restoration": [
+    {
+      "operation": "core.ping",
+      "result": {
+        "endpointId": "client-29916-1-ac8fd88a",
+        "role": "client",
+        "generation": 1,
+        "time": "2026-09-08T05:40:15.958087Z"
+      },
+      "status": "restored"
+    },
+    {
+      "operation": "render.prepare-translucent-held-item",
+      "result": {
+        "enabled": false,
+        "clientOnly": true,
+        "slot": "main_hand",
+        "previousItem": "minecraft:slime_block",
+        "currentItem": null,
+        "frame": 2692
+      },
+      "status": "restored"
+    },
+    {
+      "operation": "core.ping",
+      "result": {
+        "endpointId": "client-29916-1-ac8fd88a",
+        "role": "client",
+        "generation": 1,
+        "time": "2026-09-08T05:40:15.978049Z"
+      },
+      "status": "restored"
+    },
+    {
+      "operation": "world.teleport-player",
+      "result": {
+        "conflict": true,
+        "current": {
+          "dimension": "minecraft:overworld",
+          "x": -120.55286852323039,
+          "y": 67.83984232910339,
+          "z": -489.3747461060489,
+          "yaw": 102.253845,
+          "pitch": -53.300003
+        }
+      },
+      "status": "conflict"
+    },
+    {
+      "operation": "probe.presentation",
+      "result": {
+        "token": "d80e3502-4484-49ac-ab6c-a6b763b26c77",
+        "frame": 2693,
+        "fields": [
+          {
+            "name": "hudEnabled",
+            "status": "restored"
+          },
+          {
+            "name": "hitboxesEnabled",
+            "status": "restored"
+          },
+          {
+            "name": "backgroundThrottle",
+            "status": "restored"
+          },
+          {
+            "name": "timeOfDay",
+            "status": "restored"
+          }
+        ],
+        "conflict": false,
+        "status": "restored"
+      },
+      "status": "restored"
+    }
+  ]
+}

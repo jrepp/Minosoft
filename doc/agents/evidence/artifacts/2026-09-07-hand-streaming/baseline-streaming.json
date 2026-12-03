@@ -1,0 +1,5281 @@
+{
+  "schema": 1,
+  "name": "terrain-stationary-streaming-30s",
+  "startedAt": "2026-09-08T05:12:54.188248Z",
+  "status": "passed",
+  "endpoints": {
+    "client": {
+      "id": "client-9618-1-32355603",
+      "role": "client",
+      "pid": 9618,
+      "generation": 1,
+      "processStart": "2026-09-08T04:54:25.285Z",
+      "trajectory": "small-survival"
+    },
+    "server": {
+      "id": "server-9406-1-9f4ba2ce",
+      "role": "server",
+      "pid": 9406,
+      "generation": 1,
+      "processStart": "2026-09-08T04:54:06.859Z",
+      "trajectory": "small-survival"
+    }
+  },
+  "results": {
+    "poseBefore": {
+      "ready": true,
+      "sessionCount": 1,
+      "renderReady": true,
+      "frame": 10141,
+      "frames": 10141,
+      "fps": 36.17668839317982,
+      "averageFrameNanos": 27642110,
+      "averageDrawNanos": 16006582,
+      "timingSamples": 600,
+      "medianFrameNanos": 129015709,
+      "p95FrameNanos": 138741584,
+      "medianDrawNanos": 11724500,
+      "p95DrawNanos": 27376000,
+      "sessionId": "784c8e7e-bd4e-f8e5-b950-edd0378d79af",
+      "sessionState": "playing",
+      "minecraftVersion": "1.20.4",
+      "world": "minecraft:overworld",
+      "modpack": "minosoft_distant_horizons_bliss",
+      "modpackActive": true,
+      "modCount": 4,
+      "view": "client.player",
+      "player": {
+        "x": -120.55286852323039,
+        "y": 67.83984232910339,
+        "z": -489.3747461060489,
+        "yaw": -54.99842,
+        "pitch": 10.822734,
+        "health": 20.0,
+        "gamemode": "creative",
+        "sprinting": false
+      },
+      "worldState": {
+        "dimension": "minecraft:overworld",
+        "time": 5961,
+        "age": 5813961,
+        "dayPhase": "day",
+        "presentationTime": 5961,
+        "presentationDayPhase": "day",
+        "presentationTimeOverridden": false,
+        "weather": {
+          "rain": 0.0,
+          "thunder": 0.0
+        },
+        "presentationWeather": {
+          "rain": 0.0,
+          "thunder": 0.0,
+          "overridden": false
+        },
+        "loadedChunks": 201
+      },
+      "audio": {
+        "initialized": true,
+        "enabled": false,
+        "configuredMasterVolume": 1.0,
+        "appliedMasterVolume": 1.0,
+        "sources": 0,
+        "activeSources": 0,
+        "requestedSounds": 1126,
+        "resolvedSounds": 0,
+        "unresolvedSounds": 0,
+        "startedSounds": 0,
+        "distanceRejectedSounds": 0,
+        "missingBufferSounds": 0,
+        "lastRequestedSound": "minecraft:intentionally_empty",
+        "lastResolvedSound": null,
+        "lastUnresolvedSound": null,
+        "lastStartedSound": null,
+        "listenerPosition": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        }
+      }
+    },
+    "renderBefore": {
+      "frame": 10142,
+      "graphGeneration": 18,
+      "shaderGeneration": 2,
+      "shaderOwner": "minosoft:iris-1.7.2-shader-pipeline",
+      "shaderPack": "Bliss_v2.1.0_(Chocapic13_Shaders_edit).zip",
+      "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+      "terrain": {
+        "runtimeMode": "unified",
+        "semanticArtifacts": true,
+        "regionStorageSelected": true,
+        "distantHierarchySelected": true,
+        "generation": 1,
+        "owner": "minosoft:sodium-compatible-terrain",
+        "implementation": "sodium-0.5.8-adapter-minosoft-core",
+        "supportsAuxiliaryViews": true,
+        "vertexLayout": "minosoft:terrain/iris-material",
+        "vertexStrideBytes": 84,
+        "materials": [
+          "cutout",
+          "emissive_additive",
+          "opaque",
+          "translucent"
+        ],
+        "vertexSemantics": [
+          "position",
+          "texture_coordinate",
+          "texture_layer",
+          "packed_light_color",
+          "block_id",
+          "mid_texture_coordinate",
+          "tangent",
+          "normal",
+          "mid_block"
+        ],
+        "preparedFrames": 10143,
+        "submittedBatches": 60840,
+        "preparationTimingSamples": 600,
+        "medianPreparationNanos": 2223708,
+        "p95PreparationNanos": 14301625,
+        "submissionTimingSamples": 600,
+        "medianSubmissionNanos": 477334,
+        "p95SubmissionNanos": 1223792,
+        "productionRuntime": {
+          "enabled": true,
+          "configuredWorkers": 17,
+          "queuedBuilds": 0,
+          "outstandingBuilds": 0,
+          "activeWorkers": 0,
+          "observationNanos": 1111992658334,
+          "cumulativeWorkerUtilization": 0.23786416121645287,
+          "pendingUploads": 0,
+          "queueHighWater": 189,
+          "activeWorkerHighWater": 12,
+          "pendingUploadHighWater": 29,
+          "currentWorkerUtilization": 0.0,
+          "requestedBuilds": 22654,
+          "startedBuilds": 17862,
+          "successfulBuilds": 16191,
+          "cancelledBuilds": 1514,
+          "staleBuilds": 815,
+          "rejectedBuilds": 0,
+          "failedBuilds": 0,
+          "failedUploads": 0,
+          "outputBytes": 20425176480,
+          "uploadedBytes": 19545538128,
+          "visibleSections": 161,
+          "buildCauses": {
+            "unknown": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "becameVisible": {
+              "requested": 1452,
+              "started": 1046,
+              "suppressed": 59
+            },
+            "levelOfDetail": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "worldResume": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "worldUnload": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "cameraOffset": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "manualReload": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "renderSetting": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "blockChange": {
+              "requested": 1728,
+              "started": 1585,
+              "suppressed": 0
+            },
+            "blockEntityChange": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "lightChange": {
+              "requested": 17472,
+              "started": 15129,
+              "suppressed": 0
+            },
+            "chunkData": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "neighbourChange": {
+              "requested": 1887,
+              "started": 95,
+              "suppressed": 2
+            },
+            "resourceGeneration": {
+              "requested": 115,
+              "started": 7,
+              "suppressed": 107
+            },
+            "staleRetry": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "uploadRetry": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "taskRetry": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            }
+          },
+          "phases": {
+            "queueWait": {
+              "samples": 17862,
+              "totalNanos": 7835834953733,
+              "maximumNanos": 23343066709,
+              "medianNanos": 25000000,
+              "p95Nanos": 2500000000,
+              "bucketUpperBoundsNanos": [
+                50000,
+                100000,
+                250000,
+                500000,
+                1000000,
+                2500000,
+                5000000,
+                10000000,
+                25000000,
+                50000000,
+                100000000,
+                250000000,
+                500000000,
+                1000000000,
+                2500000000,
+                5000000000
+              ],
+              "buckets": [
+                264,
+                1466,
+                1638,
+                3527,
+                875,
+                508,
+                242,
+                374,
+                841,
+                753,
+                1046,
+                2252,
+                1556,
+                1097,
+                759,
+                272,
+                392
+              ]
+            },
+            "snapshotCapture": {
+              "samples": 17862,
+              "totalNanos": 122197723064,
+              "maximumNanos": 198643666,
+              "medianNanos": 5000000,
+              "p95Nanos": 25000000,
+              "bucketUpperBoundsNanos": [
+                50000,
+                100000,
+                250000,
+                500000,
+                1000000,
+                2500000,
+                5000000,
+                10000000,
+                25000000,
+                50000000,
+                100000000,
+                250000000,
+                500000000,
+                1000000000,
+                2500000000,
+                5000000000
+              ],
+              "buckets": [
+                0,
+                0,
+                0,
+                0,
+                453,
+                6704,
+                3483,
+                3945,
+                2595,
+                481,
+                165,
+                36,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "meshBuild": {
+              "samples": 17862,
+              "totalNanos": 4373903880257,
+              "maximumNanos": 5212079166,
+              "medianNanos": 100000000,
+              "p95Nanos": 1000000000,
+              "bucketUpperBoundsNanos": [
+                50000,
+                100000,
+                250000,
+                500000,
+                1000000,
+                2500000,
+                5000000,
+                10000000,
+                25000000,
+                50000000,
+                100000000,
+                250000000,
+                500000000,
+                1000000000,
+                2500000000,
+                5000000000
+              ],
+              "buckets": [
+                137,
+                0,
+                227,
+                158,
+                94,
+                300,
+                1064,
+                2548,
+                2811,
+                1242,
+                992,
+                2549,
+                2422,
+                2554,
+                702,
+                61,
+                1
+              ]
+            },
+            "workerBusy": {
+              "samples": 17862,
+              "totalNanos": 4496554416209,
+              "maximumNanos": 5222888375,
+              "medianNanos": 100000000,
+              "p95Nanos": 1000000000,
+              "bucketUpperBoundsNanos": [
+                50000,
+                100000,
+                250000,
+                500000,
+                1000000,
+                2500000,
+                5000000,
+                10000000,
+                25000000,
+                50000000,
+                100000000,
+                250000000,
+                500000000,
+                1000000000,
+                2500000000,
+                5000000000
+              ],
+              "buckets": [
+                0,
+                0,
+                0,
+                0,
+                12,
+                49,
+                423,
+                1726,
+                4058,
+                1961,
+                1201,
+                2601,
+                2457,
+                2597,
+                715,
+                61,
+                1
+              ]
+            },
+            "visibility": {
+              "samples": 6484,
+              "totalNanos": 2019857542,
+              "maximumNanos": 35052000,
+              "medianNanos": 250000,
+              "p95Nanos": 500000,
+              "bucketUpperBoundsNanos": [
+                50000,
+                100000,
+                250000,
+                500000,
+                1000000,
+                2500000,
+                5000000,
+                10000000,
+                25000000,
+                50000000,
+                100000000,
+                250000000,
+                500000000,
+                1000000000,
+                2500000000,
+                5000000000
+              ],
+              "buckets": [
+                1,
+                73,
+                3206,
+                2989,
+                150,
+                28,
+                18,
+                13,
+                4,
+                2,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "upload": {
+              "samples": 16003,
+              "totalNanos": 7170353688,
+              "maximumNanos": 57497542,
+              "medianNanos": 250000,
+              "p95Nanos": 2500000,
+              "bucketUpperBoundsNanos": [
+                50000,
+                100000,
+                250000,
+                500000,
+                1000000,
+                2500000,
+                5000000,
+                10000000,
+                25000000,
+                50000000,
+                100000000,
+                250000000,
+                500000000,
+                1000000000,
+                2500000000,
+                5000000000
+              ],
+              "buckets": [
+                2389,
+                3431,
+                5011,
+                2189,
+                1675,
+                968,
+                165,
+                108,
+                51,
+                13,
+                3,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "nearCoverage": {
+          "revision": 1490,
+          "lifecycleRevision": 153394,
+          "worldEpoch": 1,
+          "providerGeneration": 1,
+          "coveredChunks": 54,
+          "states": {
+            "building": 6,
+            "ready": 54,
+            "requested": 10,
+            "upload_pending": 37
+          },
+          "cells": [
+            {
+              "x": -11,
+              "y": 0,
+              "z": -37,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4416,
+              "coverageAgeFrames": 4416
+            },
+            {
+              "x": -10,
+              "y": 0,
+              "z": -37,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4416,
+              "coverageAgeFrames": 4416
+            },
+            {
+              "x": -9,
+              "y": 0,
+              "z": -37,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4416,
+              "coverageAgeFrames": 4416
+            },
+            {
+              "x": -8,
+              "y": 0,
+              "z": -37,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4426,
+              "coverageAgeFrames": 4426
+            },
+            {
+              "x": -7,
+              "y": 0,
+              "z": -37,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4143,
+              "coverageAgeFrames": 4143
+            },
+            {
+              "x": -6,
+              "y": 0,
+              "z": -37,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 3532,
+              "coverageAgeFrames": 3532
+            },
+            {
+              "x": -5,
+              "y": 0,
+              "z": -37,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 4613,
+              "coverageAgeFrames": 4622
+            },
+            {
+              "x": -6,
+              "y": 0,
+              "z": -36,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4442,
+              "coverageAgeFrames": 4442
+            },
+            {
+              "x": -5,
+              "y": 0,
+              "z": -36,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 3010,
+              "coverageAgeFrames": 3010
+            },
+            {
+              "x": -4,
+              "y": 0,
+              "z": -36,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 4620,
+              "coverageAgeFrames": 4634
+            },
+            {
+              "x": -3,
+              "y": 0,
+              "z": -36,
+              "detailLevel": 0,
+              "state": "requested",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4626,
+              "coverageAgeFrames": 4633
+            },
+            {
+              "x": -5,
+              "y": 0,
+              "z": -35,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4442,
+              "coverageAgeFrames": 4442
+            },
+            {
+              "x": -4,
+              "y": 0,
+              "z": -35,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4023,
+              "coverageAgeFrames": 4023
+            },
+            {
+              "x": -3,
+              "y": 0,
+              "z": -35,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4115,
+              "coverageAgeFrames": 4115
+            },
+            {
+              "x": -2,
+              "y": 0,
+              "z": -35,
+              "detailLevel": 0,
+              "state": "requested",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4626,
+              "coverageAgeFrames": 4630
+            },
+            {
+              "x": -13,
+              "y": 0,
+              "z": -34,
+              "detailLevel": 0,
+              "state": "requested",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4635,
+              "coverageAgeFrames": 4635
+            },
+            {
+              "x": -10,
+              "y": 0,
+              "z": -34,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4611,
+              "coverageAgeFrames": 4611
+            },
+            {
+              "x": -3,
+              "y": 0,
+              "z": -34,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4506,
+              "coverageAgeFrames": 4506
+            },
+            {
+              "x": -2,
+              "y": 0,
+              "z": -34,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 3186,
+              "coverageAgeFrames": 3186
+            },
+            {
+              "x": -12,
+              "y": 0,
+              "z": -33,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4649,
+              "coverageAgeFrames": 4649
+            },
+            {
+              "x": -11,
+              "y": 0,
+              "z": -33,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4574,
+              "coverageAgeFrames": 4574
+            },
+            {
+              "x": -10,
+              "y": 0,
+              "z": -33,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4611,
+              "coverageAgeFrames": 4611
+            },
+            {
+              "x": -9,
+              "y": 0,
+              "z": -33,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4495,
+              "coverageAgeFrames": 4495
+            },
+            {
+              "x": -4,
+              "y": 0,
+              "z": -33,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 204,
+              "coverageAgeFrames": 4642
+            },
+            {
+              "x": -3,
+              "y": 0,
+              "z": -33,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 299,
+              "coverageAgeFrames": 4640
+            },
+            {
+              "x": -2,
+              "y": 0,
+              "z": -33,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 237,
+              "coverageAgeFrames": 4986
+            },
+            {
+              "x": -12,
+              "y": 0,
+              "z": -32,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4416,
+              "coverageAgeFrames": 4416
+            },
+            {
+              "x": -11,
+              "y": 0,
+              "z": -32,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4006,
+              "coverageAgeFrames": 4006
+            },
+            {
+              "x": -10,
+              "y": 0,
+              "z": -32,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4006,
+              "coverageAgeFrames": 4006
+            },
+            {
+              "x": -9,
+              "y": 0,
+              "z": -32,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4485,
+              "coverageAgeFrames": 4485
+            },
+            {
+              "x": -7,
+              "y": 0,
+              "z": -32,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 484,
+              "coverageAgeFrames": 484
+            },
+            {
+              "x": -6,
+              "y": 0,
+              "z": -32,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 374,
+              "coverageAgeFrames": 374
+            },
+            {
+              "x": -5,
+              "y": 0,
+              "z": -32,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 205,
+              "coverageAgeFrames": 4652
+            },
+            {
+              "x": -4,
+              "y": 0,
+              "z": -32,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 299,
+              "coverageAgeFrames": 4638
+            },
+            {
+              "x": -3,
+              "y": 0,
+              "z": -32,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 237,
+              "coverageAgeFrames": 5086
+            },
+            {
+              "x": -2,
+              "y": 0,
+              "z": -32,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 236,
+              "coverageAgeFrames": 4621
+            },
+            {
+              "x": -12,
+              "y": 0,
+              "z": -31,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4468,
+              "coverageAgeFrames": 4468
+            },
+            {
+              "x": -11,
+              "y": 0,
+              "z": -31,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4468,
+              "coverageAgeFrames": 4468
+            },
+            {
+              "x": -8,
+              "y": 0,
+              "z": -31,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 484,
+              "coverageAgeFrames": 5143
+            },
+            {
+              "x": -7,
+              "y": 0,
+              "z": -31,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 774,
+              "coverageAgeFrames": 4658
+            },
+            {
+              "x": -6,
+              "y": 0,
+              "z": -31,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 774,
+              "coverageAgeFrames": 4656
+            },
+            {
+              "x": -5,
+              "y": 0,
+              "z": -31,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 350,
+              "coverageAgeFrames": 4646
+            },
+            {
+              "x": -4,
+              "y": 0,
+              "z": -31,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 299,
+              "coverageAgeFrames": 4623
+            },
+            {
+              "x": -3,
+              "y": 0,
+              "z": -31,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 281,
+              "coverageAgeFrames": 4527
+            },
+            {
+              "x": -2,
+              "y": 0,
+              "z": -31,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 237,
+              "coverageAgeFrames": 4525
+            },
+            {
+              "x": -1,
+              "y": 0,
+              "z": -31,
+              "detailLevel": 0,
+              "state": "building",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5132,
+              "coverageAgeFrames": 5169
+            },
+            {
+              "x": -12,
+              "y": 0,
+              "z": -30,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4468,
+              "coverageAgeFrames": 4468
+            },
+            {
+              "x": -10,
+              "y": 0,
+              "z": -30,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4006,
+              "coverageAgeFrames": 4006
+            },
+            {
+              "x": -9,
+              "y": 0,
+              "z": -30,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4485,
+              "coverageAgeFrames": 4485
+            },
+            {
+              "x": -8,
+              "y": 0,
+              "z": -30,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 4317,
+              "coverageAgeFrames": 5164
+            },
+            {
+              "x": -7,
+              "y": 0,
+              "z": -30,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 2565,
+              "coverageAgeFrames": 4666
+            },
+            {
+              "x": -6,
+              "y": 0,
+              "z": -30,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 2565,
+              "coverageAgeFrames": 4525
+            },
+            {
+              "x": -5,
+              "y": 0,
+              "z": -30,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 980,
+              "coverageAgeFrames": 4525
+            },
+            {
+              "x": -4,
+              "y": 0,
+              "z": -30,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 350,
+              "coverageAgeFrames": 4525
+            },
+            {
+              "x": -3,
+              "y": 0,
+              "z": -30,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 299,
+              "coverageAgeFrames": 4526
+            },
+            {
+              "x": -2,
+              "y": 0,
+              "z": -30,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 221,
+              "coverageAgeFrames": 4525
+            },
+            {
+              "x": 5,
+              "y": 0,
+              "z": -30,
+              "detailLevel": 0,
+              "state": "requested",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 6015,
+              "coverageAgeFrames": 6015
+            },
+            {
+              "x": -13,
+              "y": 0,
+              "z": -29,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4632,
+              "coverageAgeFrames": 4632
+            },
+            {
+              "x": -12,
+              "y": 0,
+              "z": -29,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4468,
+              "coverageAgeFrames": 4468
+            },
+            {
+              "x": -10,
+              "y": 0,
+              "z": -29,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4101,
+              "coverageAgeFrames": 4101
+            },
+            {
+              "x": -8,
+              "y": 0,
+              "z": -29,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 4100,
+              "coverageAgeFrames": 5184
+            },
+            {
+              "x": -7,
+              "y": 0,
+              "z": -29,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 4317,
+              "coverageAgeFrames": 5196
+            },
+            {
+              "x": -6,
+              "y": 0,
+              "z": -29,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 1421,
+              "coverageAgeFrames": 5200
+            },
+            {
+              "x": -5,
+              "y": 0,
+              "z": -29,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 27,
+              "coverageAgeFrames": 5225
+            },
+            {
+              "x": -4,
+              "y": 0,
+              "z": -29,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 398,
+              "coverageAgeFrames": 4525
+            },
+            {
+              "x": -3,
+              "y": 0,
+              "z": -29,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 221,
+              "coverageAgeFrames": 4525
+            },
+            {
+              "x": -2,
+              "y": 0,
+              "z": -29,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 219,
+              "coverageAgeFrames": 4524
+            },
+            {
+              "x": -13,
+              "y": 0,
+              "z": -28,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4618,
+              "coverageAgeFrames": 4618
+            },
+            {
+              "x": -12,
+              "y": 0,
+              "z": -28,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 972,
+              "coverageAgeFrames": 972
+            },
+            {
+              "x": -11,
+              "y": 0,
+              "z": -28,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 972,
+              "coverageAgeFrames": 972
+            },
+            {
+              "x": -10,
+              "y": 0,
+              "z": -28,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 3901,
+              "coverageAgeFrames": 3901
+            },
+            {
+              "x": -8,
+              "y": 0,
+              "z": -28,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 103,
+              "coverageAgeFrames": 5199
+            },
+            {
+              "x": -7,
+              "y": 0,
+              "z": -28,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 53,
+              "coverageAgeFrames": 4851
+            },
+            {
+              "x": -6,
+              "y": 0,
+              "z": -28,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 27,
+              "coverageAgeFrames": 4753
+            },
+            {
+              "x": -5,
+              "y": 0,
+              "z": -28,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 7,
+              "coverageAgeFrames": 4525
+            },
+            {
+              "x": -4,
+              "y": 0,
+              "z": -28,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 28,
+              "coverageAgeFrames": 4525
+            },
+            {
+              "x": -3,
+              "y": 0,
+              "z": -28,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 348,
+              "coverageAgeFrames": 4525
+            },
+            {
+              "x": -2,
+              "y": 0,
+              "z": -28,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 221,
+              "coverageAgeFrames": 4708
+            },
+            {
+              "x": -1,
+              "y": 0,
+              "z": -28,
+              "detailLevel": 0,
+              "state": "requested",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4714,
+              "coverageAgeFrames": 4714
+            },
+            {
+              "x": -11,
+              "y": 0,
+              "z": -27,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 4657,
+              "coverageAgeFrames": 4860
+            },
+            {
+              "x": -10,
+              "y": 0,
+              "z": -27,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 4846,
+              "coverageAgeFrames": 4846
+            },
+            {
+              "x": -9,
+              "y": 0,
+              "z": -27,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 3725,
+              "coverageAgeFrames": 3725
+            },
+            {
+              "x": -8,
+              "y": 0,
+              "z": -27,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 53,
+              "coverageAgeFrames": 4519
+            },
+            {
+              "x": -7,
+              "y": 0,
+              "z": -27,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 46,
+              "coverageAgeFrames": 4524
+            },
+            {
+              "x": -6,
+              "y": 0,
+              "z": -27,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 53,
+              "coverageAgeFrames": 4525
+            },
+            {
+              "x": -5,
+              "y": 0,
+              "z": -27,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 28,
+              "coverageAgeFrames": 4525
+            },
+            {
+              "x": -4,
+              "y": 0,
+              "z": -27,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 61,
+              "coverageAgeFrames": 4525
+            },
+            {
+              "x": -3,
+              "y": 0,
+              "z": -27,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 64,
+              "coverageAgeFrames": 4501
+            },
+            {
+              "x": -8,
+              "y": 0,
+              "z": -26,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 95,
+              "coverageAgeFrames": 4508
+            },
+            {
+              "x": -7,
+              "y": 0,
+              "z": -26,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 35,
+              "coverageAgeFrames": 4507
+            },
+            {
+              "x": -6,
+              "y": 0,
+              "z": -26,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 206,
+              "coverageAgeFrames": 4524
+            },
+            {
+              "x": -5,
+              "y": 0,
+              "z": -26,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 211,
+              "coverageAgeFrames": 4524
+            },
+            {
+              "x": -4,
+              "y": 0,
+              "z": -26,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 79,
+              "coverageAgeFrames": 4501
+            },
+            {
+              "x": -2,
+              "y": 0,
+              "z": -26,
+              "detailLevel": 0,
+              "state": "building",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4467,
+              "coverageAgeFrames": 4467
+            },
+            {
+              "x": -8,
+              "y": 0,
+              "z": -25,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 152,
+              "coverageAgeFrames": 4503
+            },
+            {
+              "x": -7,
+              "y": 0,
+              "z": -25,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 166,
+              "coverageAgeFrames": 4502
+            },
+            {
+              "x": -6,
+              "y": 0,
+              "z": -25,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 205,
+              "coverageAgeFrames": 4502
+            },
+            {
+              "x": -5,
+              "y": 0,
+              "z": -25,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 207,
+              "coverageAgeFrames": 4483
+            },
+            {
+              "x": -3,
+              "y": 0,
+              "z": -25,
+              "detailLevel": 0,
+              "state": "building",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4467,
+              "coverageAgeFrames": 4720
+            },
+            {
+              "x": 9,
+              "y": 0,
+              "z": -25,
+              "detailLevel": 0,
+              "state": "requested",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 8489,
+              "coverageAgeFrames": 8489
+            },
+            {
+              "x": -10,
+              "y": 0,
+              "z": -24,
+              "detailLevel": 0,
+              "state": "building",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4635,
+              "coverageAgeFrames": 4715
+            },
+            {
+              "x": -9,
+              "y": 0,
+              "z": -24,
+              "detailLevel": 0,
+              "state": "building",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4635,
+              "coverageAgeFrames": 4703
+            },
+            {
+              "x": -7,
+              "y": 0,
+              "z": -24,
+              "detailLevel": 0,
+              "state": "requested",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4703,
+              "coverageAgeFrames": 4703
+            },
+            {
+              "x": -6,
+              "y": 0,
+              "z": -24,
+              "detailLevel": 0,
+              "state": "requested",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4703,
+              "coverageAgeFrames": 4703
+            },
+            {
+              "x": -9,
+              "y": 0,
+              "z": -20,
+              "detailLevel": 0,
+              "state": "building",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5169,
+              "coverageAgeFrames": 5258
+            },
+            {
+              "x": 12,
+              "y": 0,
+              "z": -20,
+              "detailLevel": 0,
+              "state": "requested",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 8614,
+              "coverageAgeFrames": 8614
+            },
+            {
+              "x": 11,
+              "y": 0,
+              "z": -13,
+              "detailLevel": 0,
+              "state": "requested",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 8748,
+              "coverageAgeFrames": 8748
+            }
+          ]
+        },
+        "regionStorage": {
+          "deviceCapacityBytes": 352321536,
+          "regions": 13,
+          "activePages": 170,
+          "retiredPages": 0,
+          "residentBytes": 136097784,
+          "retiredBytes": 0,
+          "vertexAllocatedBytes": 126537264,
+          "indexAllocatedBytes": 9560520,
+          "vertexHighWaterBytes": 212395344,
+          "indexHighWaterBytes": 15872640,
+          "stagingCapacityBytes": 16777216,
+          "uploadedBytes": 807215208,
+          "uploadNanos": 2697715582,
+          "publications": 2067,
+          "allocationFailures": 13771,
+          "uploadFailures": 0,
+          "cpuLeaseCount": 0,
+          "pendingSubmissionCount": 7,
+          "failedSubmissionCount": 0,
+          "invalidatedSubmissionCount": 0,
+          "retiredCpuLeasedPages": 0,
+          "retiredPendingSubmissionPages": 0,
+          "retiredFailedSubmissionPages": 0,
+          "retiredDeviceInvalidatedPages": 0,
+          "deviceInvalidations": 0,
+          "batchCacheEntries": 256,
+          "batchBuilds": 17387,
+          "batchHits": 175251,
+          "batchEvictions": 14508,
+          "drawBatches": 4,
+          "drawCommands": 14,
+          "drawVertices": 25152,
+          "pendingSubmissionFences": 1
+        },
+        "visibleMeshes": {
+          "opaque": {
+            "meshes": 119,
+            "vertices": 3600186,
+            "states": {
+              "loaded": 119
+            },
+            "occlusion": {
+              "maybe": 119
+            }
+          },
+          "cutout": {
+            "meshes": 61,
+            "vertices": 172824,
+            "states": {
+              "loaded": 61
+            },
+            "occlusion": {
+              "maybe": 61
+            }
+          },
+          "translucent": {
+            "meshes": 123,
+            "vertices": 576612,
+            "states": {
+              "loaded": 123
+            },
+            "occlusion": {
+              "maybe": 123
+            }
+          },
+          "text": {
+            "meshes": 0,
+            "vertices": 0,
+            "states": {},
+            "occlusion": {}
+          },
+          "blockEntities": 0
+        },
+        "currentFrameSubmissions": [
+          {
+            "view": "minosoft:main",
+            "material": "cutout"
+          },
+          {
+            "view": "minosoft:main",
+            "material": "opaque"
+          },
+          {
+            "view": "minosoft:main",
+            "material": "translucent"
+          },
+          {
+            "view": "minosoft:shadow",
+            "material": "cutout"
+          },
+          {
+            "view": "minosoft:shadow",
+            "material": "opaque"
+          },
+          {
+            "view": "minosoft:shadow",
+            "material": "translucent"
+          }
+        ],
+        "resources": {
+          "activeLeases": 0,
+          "retiredAwaitingLeases": 0,
+          "closed": false
+        }
+      }
+    },
+    "distantBefore": {
+      "id": "distanthorizons",
+      "name": "Distant Horizons",
+      "version": "2.4.4-b",
+      "adapterId": "minosoft:distant-horizons-2.4.4-b-mc1.20.4",
+      "status": "active",
+      "trajectory": "small-survival",
+      "generation": 1,
+      "activationNanos": 16076917,
+      "failure": null,
+      "hooks": [
+        {
+          "kind": "block-mutation-event",
+          "installed": true,
+          "invocations": 8282,
+          "totalNanos": 7202890313,
+          "averageNanos": 869704,
+          "maxNanos": 166711500
+        },
+        {
+          "kind": "chunk-event",
+          "installed": true,
+          "invocations": 1845,
+          "totalNanos": 4328584208,
+          "averageNanos": 2346116,
+          "maxNanos": 67916833
+        },
+        {
+          "kind": "chunk-render-scheduling",
+          "installed": true,
+          "invocations": 0,
+          "totalNanos": 0,
+          "averageNanos": 0,
+          "maxNanos": 0
+        },
+        {
+          "kind": "client-payload:minosoft:distant_horizons_lod",
+          "installed": true,
+          "invocations": 1108,
+          "totalNanos": 39965453,
+          "averageNanos": 36069,
+          "maxNanos": 2570417
+        },
+        {
+          "kind": "screen:minosoft:distant_horizons_options",
+          "installed": true,
+          "invocations": 0,
+          "totalNanos": 0,
+          "averageNanos": 0,
+          "maxNanos": 0
+        },
+        {
+          "kind": "world-event:joined",
+          "installed": true,
+          "invocations": 1,
+          "totalNanos": 6341250,
+          "averageNanos": 6341250,
+          "maxNanos": 6341250
+        },
+        {
+          "kind": "world-event:left",
+          "installed": true,
+          "invocations": 0,
+          "totalNanos": 0,
+          "averageNanos": 0,
+          "maxNanos": 0
+        }
+      ]
+    },
+    "metricsBefore": {
+      "schema": 1,
+      "endpointId": "client-9618-1-32355603",
+      "role": "client",
+      "generation": 1,
+      "startedAt": "2026-09-08T04:54:25.529080Z",
+      "uptimeNanos": 1113965028084,
+      "maxSeries": 256,
+      "latencyBucketUpperBoundsNanos": [
+        100000,
+        250000,
+        500000,
+        1000000,
+        2500000,
+        5000000,
+        10000000,
+        25000000,
+        50000000,
+        100000000,
+        250000000,
+        500000000,
+        1000000000,
+        2500000000,
+        5000000000
+      ],
+      "operations": [
+        {
+          "operation": "core.describe",
+          "count": 1,
+          "success": 1,
+          "error": 0,
+          "timeout": 0,
+          "cancelled": 0,
+          "totalNanos": 653667,
+          "maxNanos": 653667,
+          "latencyBuckets": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "operation": "core.ping",
+          "count": 3,
+          "success": 3,
+          "error": 0,
+          "timeout": 0,
+          "cancelled": 0,
+          "totalNanos": 409292,
+          "maxNanos": 233042,
+          "latencyBuckets": [
+            2,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "operation": "core.status",
+          "count": 4,
+          "success": 4,
+          "error": 0,
+          "timeout": 0,
+          "cancelled": 0,
+          "totalNanos": 4054499,
+          "maxNanos": 1351500,
+          "latencyBuckets": [
+            0,
+            0,
+            1,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "operation": "metrics.snapshot",
+          "count": 1,
+          "success": 1,
+          "error": 0,
+          "timeout": 0,
+          "cancelled": 0,
+          "totalNanos": 487959,
+          "maxNanos": 487959,
+          "latencyBuckets": [
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "operation": "mods.distanthorizons.render-diagnostics",
+          "count": 1,
+          "success": 1,
+          "error": 0,
+          "timeout": 0,
+          "cancelled": 0,
+          "totalNanos": 1053083,
+          "maxNanos": 1053083,
+          "latencyBuckets": [
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "operation": "mods.distanthorizons.summary",
+          "count": 1,
+          "success": 1,
+          "error": 0,
+          "timeout": 0,
+          "cancelled": 0,
+          "totalNanos": 572000,
+          "maxNanos": 572000,
+          "latencyBuckets": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "operation": "mods.iris.presentation",
+          "count": 1,
+          "success": 1,
+          "error": 0,
+          "timeout": 0,
+          "cancelled": 0,
+          "totalNanos": 72467959,
+          "maxNanos": 72467959,
+          "latencyBuckets": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "operation": "probe.presentation",
+          "count": 9,
+          "success": 9,
+          "error": 0,
+          "timeout": 0,
+          "cancelled": 0,
+          "totalNanos": 689039584,
+          "maxNanos": 137355584,
+          "latencyBuckets": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3,
+            1,
+            1,
+            4,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "operation": "render.substrate",
+          "count": 3,
+          "success": 3,
+          "error": 0,
+          "timeout": 0,
+          "cancelled": 0,
+          "totalNanos": 257615500,
+          "maxNanos": 214083417,
+          "latencyBuckets": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "operation": "state.sample",
+          "count": 5,
+          "success": 5,
+          "error": 0,
+          "timeout": 0,
+          "cancelled": 0,
+          "totalNanos": 4315917,
+          "maxNanos": 1570583,
+          "latencyBuckets": [
+            0,
+            0,
+            1,
+            2,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "operation": "visual.capture",
+          "count": 3,
+          "success": 3,
+          "error": 0,
+          "timeout": 0,
+          "cancelled": 0,
+          "totalNanos": 865511708,
+          "maxNanos": 323791125,
+          "latencyBuckets": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            2,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "operation": "visual.prepare-reference",
+          "count": 1,
+          "success": 1,
+          "error": 0,
+          "timeout": 0,
+          "cancelled": 0,
+          "totalNanos": 22291708,
+          "maxNanos": 22291708,
+          "latencyBuckets": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "operation": "visual.sample",
+          "count": 1,
+          "success": 1,
+          "error": 0,
+          "timeout": 0,
+          "cancelled": 0,
+          "totalNanos": 95276625,
+          "maxNanos": 95276625,
+          "latencyBuckets": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "operation": "world.blocks.sample",
+          "count": 2,
+          "success": 2,
+          "error": 0,
+          "timeout": 0,
+          "cancelled": 0,
+          "totalNanos": 529167,
+          "maxNanos": 285459,
+          "latencyBuckets": [
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "runtime": {
+        "renderReady": true,
+        "frame": 10143,
+        "frames": 10143,
+        "fps": 36.17668839317982,
+        "averageFrameNanos": 28227555,
+        "averageDrawNanos": 15719397,
+        "renderQueueDepth": 2,
+        "terrain": {
+          "enabled": true,
+          "configuredWorkers": 17,
+          "queuedBuilds": 0,
+          "outstandingBuilds": 0,
+          "activeWorkers": 0,
+          "observationNanos": 1112045882625,
+          "cumulativeWorkerUtilization": 0.23785277665801616,
+          "pendingUploads": 0,
+          "queueHighWater": 189,
+          "activeWorkerHighWater": 12,
+          "pendingUploadHighWater": 29,
+          "currentWorkerUtilization": 0.0,
+          "requestedBuilds": 22654,
+          "startedBuilds": 17862,
+          "successfulBuilds": 16191,
+          "cancelledBuilds": 1514,
+          "staleBuilds": 815,
+          "rejectedBuilds": 0,
+          "failedBuilds": 0,
+          "failedUploads": 0,
+          "outputBytes": 20425176480,
+          "uploadedBytes": 19545538128,
+          "visibleSections": 161,
+          "buildCauses": {
+            "unknown": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "becameVisible": {
+              "requested": 1452,
+              "started": 1046,
+              "suppressed": 59
+            },
+            "levelOfDetail": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "worldResume": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "worldUnload": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "cameraOffset": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "manualReload": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "renderSetting": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "blockChange": {
+              "requested": 1728,
+              "started": 1585,
+              "suppressed": 0
+            },
+            "blockEntityChange": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "lightChange": {
+              "requested": 17472,
+              "started": 15129,
+              "suppressed": 0
+            },
+            "chunkData": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "neighbourChange": {
+              "requested": 1887,
+              "started": 95,
+              "suppressed": 2
+            },
+            "resourceGeneration": {
+              "requested": 115,
+              "started": 7,
+              "suppressed": 107
+            },
+            "staleRetry": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "uploadRetry": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "taskRetry": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            }
+          },
+          "phases": {
+            "queueWait": {
+              "samples": 17862,
+              "totalNanos": 7835834953733,
+              "maximumNanos": 23343066709,
+              "medianNanos": 25000000,
+              "p95Nanos": 2500000000
+            },
+            "snapshotCapture": {
+              "samples": 17862,
+              "totalNanos": 122197723064,
+              "maximumNanos": 198643666,
+              "medianNanos": 5000000,
+              "p95Nanos": 25000000
+            },
+            "meshBuild": {
+              "samples": 17862,
+              "totalNanos": 4373903880257,
+              "maximumNanos": 5212079166,
+              "medianNanos": 100000000,
+              "p95Nanos": 1000000000
+            },
+            "workerBusy": {
+              "samples": 17862,
+              "totalNanos": 4496554416209,
+              "maximumNanos": 5222888375,
+              "medianNanos": 100000000,
+              "p95Nanos": 1000000000
+            },
+            "visibility": {
+              "samples": 6484,
+              "totalNanos": 2019857542,
+              "maximumNanos": 35052000,
+              "medianNanos": 250000,
+              "p95Nanos": 500000
+            },
+            "upload": {
+              "samples": 16003,
+              "totalNanos": 7170353688,
+              "maximumNanos": 57497542,
+              "medianNanos": 250000,
+              "p95Nanos": 2500000
+            }
+          }
+        },
+        "openGlWork": {
+          "physicalDrawCalls": 6087003,
+          "drawArrays": 283841,
+          "drawElements": 5437978,
+          "drawElementsBaseVertex": 29654,
+          "multiDrawElementsBaseVertex": 335530,
+          "logicalDrawCommands": 11293983,
+          "submittedElements": 94476076983,
+          "programRequests": 1239597,
+          "programChanges": 425938,
+          "framebufferBindRequests": 1478872,
+          "framebufferBinds": 236656,
+          "framebufferAttachmentChanges": 760219,
+          "drawBufferChanges": 184343,
+          "readBufferChanges": 51835,
+          "framebufferCompletenessChecks": 508199,
+          "activeTextureRequests": 2006634,
+          "activeTextureChanges": 1268654,
+          "textureBindRequests": 1986347,
+          "textureBinds": 848885,
+          "textureBinds2d": 848874,
+          "textureBinds2dArray": 11,
+          "textureBindsOther": 0,
+          "imageBindRequests": 0,
+          "imageBinds": 0,
+          "samplerParameterChanges": 61563,
+          "vaoBindRequests": 6022332,
+          "vaoBinds": 6022332,
+          "bufferBindRequests": 5904758,
+          "bufferBinds": 5904758,
+          "uniformUploads": 5879648,
+          "scalarUniformUploads": 2181298,
+          "vectorUniformUploads": 1019118,
+          "matrixUniformUploads": 1157684,
+          "samplerUniformUploads": 1423880,
+          "uniformBlockBindings": 17073,
+          "uniformBufferUploads": 80595,
+          "uniformBufferUploadBytes": 34901248
+        },
+        "sessions": 1,
+        "playingSessions": 1
+      }
+    },
+    "serverMetricsBefore": {
+      "schema": 1,
+      "endpointId": "server-9406-1-9f4ba2ce",
+      "role": "server",
+      "generation": 1,
+      "startedAt": "2026-09-08T04:54:15.300576Z",
+      "uptimeNanos": 1124225062125,
+      "maxSeries": 256,
+      "latencyBucketUpperBoundsNanos": [
+        100000,
+        250000,
+        500000,
+        1000000,
+        2500000,
+        5000000,
+        10000000,
+        25000000,
+        50000000,
+        100000000,
+        250000000,
+        500000000,
+        1000000000,
+        2500000000,
+        5000000000
+      ],
+      "operations": [
+        {
+          "operation": "core.status",
+          "count": 7,
+          "success": 7,
+          "error": 0,
+          "timeout": 0,
+          "cancelled": 0,
+          "totalNanos": 1346500,
+          "maxNanos": 387167,
+          "latencyBuckets": [
+            1,
+            4,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "runtime": {
+        "ready": true,
+        "ticks": 22485,
+        "players": 1,
+        "worlds": 3,
+        "distantLodRequests": 1109,
+        "distantLodTiles": 1107,
+        "distantLodQueued": 32,
+        "distantLodInFlight": 0,
+        "distantLodActiveV2Requests": 32
+      }
+    },
+    "poseAfter": {
+      "ready": true,
+      "sessionCount": 1,
+      "renderReady": true,
+      "frame": 11086,
+      "frames": 11086,
+      "fps": 33.109748718528564,
+      "averageFrameNanos": 29823674,
+      "averageDrawNanos": 16319315,
+      "timingSamples": 600,
+      "medianFrameNanos": 17892042,
+      "p95FrameNanos": 52358708,
+      "medianDrawNanos": 10037375,
+      "p95DrawNanos": 37993500,
+      "sessionId": "784c8e7e-bd4e-f8e5-b950-edd0378d79af",
+      "sessionState": "playing",
+      "minecraftVersion": "1.20.4",
+      "world": "minecraft:overworld",
+      "modpack": "minosoft_distant_horizons_bliss",
+      "modpackActive": true,
+      "modCount": 4,
+      "view": "client.player",
+      "player": {
+        "x": -120.55286852323039,
+        "y": 67.83984232910339,
+        "z": -489.3747461060489,
+        "yaw": -54.99842,
+        "pitch": 10.822734,
+        "health": 20.0,
+        "gamemode": "creative",
+        "sprinting": false
+      },
+      "worldState": {
+        "dimension": "minecraft:overworld",
+        "time": 6561,
+        "age": 5814561,
+        "dayPhase": "day",
+        "presentationTime": 6561,
+        "presentationDayPhase": "day",
+        "presentationTimeOverridden": false,
+        "weather": {
+          "rain": 0.0,
+          "thunder": 0.0
+        },
+        "presentationWeather": {
+          "rain": 0.0,
+          "thunder": 0.0,
+          "overridden": false
+        },
+        "loadedChunks": 201
+      },
+      "audio": {
+        "initialized": true,
+        "enabled": false,
+        "configuredMasterVolume": 1.0,
+        "appliedMasterVolume": 1.0,
+        "sources": 0,
+        "activeSources": 0,
+        "requestedSounds": 1126,
+        "resolvedSounds": 0,
+        "unresolvedSounds": 0,
+        "startedSounds": 0,
+        "distanceRejectedSounds": 0,
+        "missingBufferSounds": 0,
+        "lastRequestedSound": "minecraft:intentionally_empty",
+        "lastResolvedSound": null,
+        "lastUnresolvedSound": null,
+        "lastStartedSound": null,
+        "listenerPosition": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        }
+      }
+    },
+    "renderAfter": {
+      "frame": 11087,
+      "graphGeneration": 18,
+      "shaderGeneration": 2,
+      "shaderOwner": "minosoft:iris-1.7.2-shader-pipeline",
+      "shaderPack": "Bliss_v2.1.0_(Chocapic13_Shaders_edit).zip",
+      "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+      "terrain": {
+        "runtimeMode": "unified",
+        "semanticArtifacts": true,
+        "regionStorageSelected": true,
+        "distantHierarchySelected": true,
+        "generation": 1,
+        "owner": "minosoft:sodium-compatible-terrain",
+        "implementation": "sodium-0.5.8-adapter-minosoft-core",
+        "supportsAuxiliaryViews": true,
+        "vertexLayout": "minosoft:terrain/iris-material",
+        "vertexStrideBytes": 84,
+        "materials": [
+          "cutout",
+          "emissive_additive",
+          "opaque",
+          "translucent"
+        ],
+        "vertexSemantics": [
+          "position",
+          "texture_coordinate",
+          "texture_layer",
+          "packed_light_color",
+          "block_id",
+          "mid_texture_coordinate",
+          "tangent",
+          "normal",
+          "mid_block"
+        ],
+        "preparedFrames": 11088,
+        "submittedBatches": 66510,
+        "preparationTimingSamples": 600,
+        "medianPreparationNanos": 1446000,
+        "p95PreparationNanos": 19695917,
+        "submissionTimingSamples": 600,
+        "medianSubmissionNanos": 395459,
+        "p95SubmissionNanos": 1325500,
+        "productionRuntime": {
+          "enabled": true,
+          "configuredWorkers": 17,
+          "queuedBuilds": 0,
+          "outstandingBuilds": 1,
+          "activeWorkers": 1,
+          "observationNanos": 1142191837625,
+          "cumulativeWorkerUtilization": 0.23489508686406724,
+          "pendingUploads": 0,
+          "queueHighWater": 189,
+          "activeWorkerHighWater": 12,
+          "pendingUploadHighWater": 29,
+          "currentWorkerUtilization": 0.058823529411764705,
+          "requestedBuilds": 22872,
+          "startedBuilds": 18080,
+          "successfulBuilds": 16401,
+          "cancelledBuilds": 1519,
+          "staleBuilds": 817,
+          "rejectedBuilds": 0,
+          "failedBuilds": 0,
+          "failedUploads": 0,
+          "outputBytes": 20735716344,
+          "uploadedBytes": 19854501864,
+          "visibleSections": 161,
+          "buildCauses": {
+            "unknown": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "becameVisible": {
+              "requested": 1452,
+              "started": 1046,
+              "suppressed": 59
+            },
+            "levelOfDetail": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "worldResume": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "worldUnload": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "cameraOffset": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "manualReload": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "renderSetting": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "blockChange": {
+              "requested": 1760,
+              "started": 1617,
+              "suppressed": 0
+            },
+            "blockEntityChange": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "lightChange": {
+              "requested": 17658,
+              "started": 15315,
+              "suppressed": 0
+            },
+            "chunkData": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "neighbourChange": {
+              "requested": 1887,
+              "started": 95,
+              "suppressed": 2
+            },
+            "resourceGeneration": {
+              "requested": 115,
+              "started": 7,
+              "suppressed": 107
+            },
+            "staleRetry": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "uploadRetry": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "taskRetry": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            }
+          },
+          "phases": {
+            "queueWait": {
+              "samples": 18080,
+              "totalNanos": 7837148466228,
+              "maximumNanos": 23343066709,
+              "medianNanos": 10000000,
+              "p95Nanos": 2500000000,
+              "bucketUpperBoundsNanos": [
+                50000,
+                100000,
+                250000,
+                500000,
+                1000000,
+                2500000,
+                5000000,
+                10000000,
+                25000000,
+                50000000,
+                100000000,
+                250000000,
+                500000000,
+                1000000000,
+                2500000000,
+                5000000000
+              ],
+              "buckets": [
+                275,
+                1520,
+                1688,
+                3548,
+                888,
+                525,
+                256,
+                381,
+                858,
+                760,
+                1050,
+                2255,
+                1556,
+                1097,
+                759,
+                272,
+                392
+              ]
+            },
+            "snapshotCapture": {
+              "samples": 18080,
+              "totalNanos": 124921303229,
+              "maximumNanos": 198643666,
+              "medianNanos": 5000000,
+              "p95Nanos": 25000000,
+              "bucketUpperBoundsNanos": [
+                50000,
+                100000,
+                250000,
+                500000,
+                1000000,
+                2500000,
+                5000000,
+                10000000,
+                25000000,
+                50000000,
+                100000000,
+                250000000,
+                500000000,
+                1000000000,
+                2500000000,
+                5000000000
+              ],
+              "buckets": [
+                0,
+                0,
+                0,
+                0,
+                455,
+                6726,
+                3512,
+                4011,
+                2671,
+                499,
+                170,
+                36,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "meshBuild": {
+              "samples": 18079,
+              "totalNanos": 4435651419467,
+              "maximumNanos": 5212079166,
+              "medianNanos": 100000000,
+              "p95Nanos": 1000000000,
+              "bucketUpperBoundsNanos": [
+                50000,
+                100000,
+                250000,
+                500000,
+                1000000,
+                2500000,
+                5000000,
+                10000000,
+                25000000,
+                50000000,
+                100000000,
+                250000000,
+                500000000,
+                1000000000,
+                2500000000,
+                5000000000
+              ],
+              "buckets": [
+                137,
+                0,
+                230,
+                159,
+                96,
+                301,
+                1078,
+                2582,
+                2866,
+                1260,
+                1000,
+                2561,
+                2442,
+                2589,
+                713,
+                64,
+                1
+              ]
+            },
+            "workerBusy": {
+              "samples": 18079,
+              "totalNanos": 4561019265544,
+              "maximumNanos": 5222888375,
+              "medianNanos": 100000000,
+              "p95Nanos": 1000000000,
+              "bucketUpperBoundsNanos": [
+                50000,
+                100000,
+                250000,
+                500000,
+                1000000,
+                2500000,
+                5000000,
+                10000000,
+                25000000,
+                50000000,
+                100000000,
+                250000000,
+                500000000,
+                1000000000,
+                2500000000,
+                5000000000
+              ],
+              "buckets": [
+                0,
+                0,
+                0,
+                0,
+                12,
+                49,
+                425,
+                1739,
+                4126,
+                1996,
+                1218,
+                2612,
+                2478,
+                2633,
+                726,
+                64,
+                1
+              ]
+            },
+            "visibility": {
+              "samples": 6596,
+              "totalNanos": 2057995210,
+              "maximumNanos": 35052000,
+              "medianNanos": 250000,
+              "p95Nanos": 500000,
+              "bucketUpperBoundsNanos": [
+                50000,
+                100000,
+                250000,
+                500000,
+                1000000,
+                2500000,
+                5000000,
+                10000000,
+                25000000,
+                50000000,
+                100000000,
+                250000000,
+                500000000,
+                1000000000,
+                2500000000,
+                5000000000
+              ],
+              "buckets": [
+                1,
+                73,
+                3236,
+                3061,
+                159,
+                29,
+                18,
+                13,
+                4,
+                2,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "upload": {
+              "samples": 16213,
+              "totalNanos": 7262926982,
+              "maximumNanos": 57497542,
+              "medianNanos": 250000,
+              "p95Nanos": 2500000,
+              "bucketUpperBoundsNanos": [
+                50000,
+                100000,
+                250000,
+                500000,
+                1000000,
+                2500000,
+                5000000,
+                10000000,
+                25000000,
+                50000000,
+                100000000,
+                250000000,
+                500000000,
+                1000000000,
+                2500000000,
+                5000000000
+              ],
+              "buckets": [
+                2415,
+                3472,
+                5084,
+                2218,
+                1704,
+                979,
+                165,
+                108,
+                51,
+                14,
+                3,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "nearCoverage": {
+          "revision": 1490,
+          "lifecycleRevision": 155309,
+          "worldEpoch": 1,
+          "providerGeneration": 1,
+          "coveredChunks": 54,
+          "states": {
+            "building": 6,
+            "ready": 54,
+            "requested": 10,
+            "upload_pending": 36
+          },
+          "cells": [
+            {
+              "x": -11,
+              "y": 0,
+              "z": -37,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5361,
+              "coverageAgeFrames": 5361
+            },
+            {
+              "x": -10,
+              "y": 0,
+              "z": -37,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5361,
+              "coverageAgeFrames": 5361
+            },
+            {
+              "x": -9,
+              "y": 0,
+              "z": -37,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5361,
+              "coverageAgeFrames": 5361
+            },
+            {
+              "x": -8,
+              "y": 0,
+              "z": -37,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5371,
+              "coverageAgeFrames": 5371
+            },
+            {
+              "x": -7,
+              "y": 0,
+              "z": -37,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5088,
+              "coverageAgeFrames": 5088
+            },
+            {
+              "x": -6,
+              "y": 0,
+              "z": -37,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4477,
+              "coverageAgeFrames": 4477
+            },
+            {
+              "x": -5,
+              "y": 0,
+              "z": -37,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 5558,
+              "coverageAgeFrames": 5567
+            },
+            {
+              "x": -6,
+              "y": 0,
+              "z": -36,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5387,
+              "coverageAgeFrames": 5387
+            },
+            {
+              "x": -5,
+              "y": 0,
+              "z": -36,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 3955,
+              "coverageAgeFrames": 3955
+            },
+            {
+              "x": -4,
+              "y": 0,
+              "z": -36,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 5565,
+              "coverageAgeFrames": 5579
+            },
+            {
+              "x": -3,
+              "y": 0,
+              "z": -36,
+              "detailLevel": 0,
+              "state": "requested",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5571,
+              "coverageAgeFrames": 5578
+            },
+            {
+              "x": -5,
+              "y": 0,
+              "z": -35,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5387,
+              "coverageAgeFrames": 5387
+            },
+            {
+              "x": -4,
+              "y": 0,
+              "z": -35,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4968,
+              "coverageAgeFrames": 4968
+            },
+            {
+              "x": -3,
+              "y": 0,
+              "z": -35,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5060,
+              "coverageAgeFrames": 5060
+            },
+            {
+              "x": -2,
+              "y": 0,
+              "z": -35,
+              "detailLevel": 0,
+              "state": "requested",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5571,
+              "coverageAgeFrames": 5575
+            },
+            {
+              "x": -13,
+              "y": 0,
+              "z": -34,
+              "detailLevel": 0,
+              "state": "requested",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5580,
+              "coverageAgeFrames": 5580
+            },
+            {
+              "x": -10,
+              "y": 0,
+              "z": -34,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5556,
+              "coverageAgeFrames": 5556
+            },
+            {
+              "x": -3,
+              "y": 0,
+              "z": -34,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5451,
+              "coverageAgeFrames": 5451
+            },
+            {
+              "x": -2,
+              "y": 0,
+              "z": -34,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4131,
+              "coverageAgeFrames": 4131
+            },
+            {
+              "x": -12,
+              "y": 0,
+              "z": -33,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5594,
+              "coverageAgeFrames": 5594
+            },
+            {
+              "x": -11,
+              "y": 0,
+              "z": -33,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5519,
+              "coverageAgeFrames": 5519
+            },
+            {
+              "x": -10,
+              "y": 0,
+              "z": -33,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5556,
+              "coverageAgeFrames": 5556
+            },
+            {
+              "x": -9,
+              "y": 0,
+              "z": -33,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5440,
+              "coverageAgeFrames": 5440
+            },
+            {
+              "x": -4,
+              "y": 0,
+              "z": -33,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 28,
+              "coverageAgeFrames": 5587
+            },
+            {
+              "x": -3,
+              "y": 0,
+              "z": -33,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 28,
+              "coverageAgeFrames": 5585
+            },
+            {
+              "x": -2,
+              "y": 0,
+              "z": -33,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 75,
+              "coverageAgeFrames": 5931
+            },
+            {
+              "x": -12,
+              "y": 0,
+              "z": -32,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5361,
+              "coverageAgeFrames": 5361
+            },
+            {
+              "x": -11,
+              "y": 0,
+              "z": -32,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4951,
+              "coverageAgeFrames": 4951
+            },
+            {
+              "x": -10,
+              "y": 0,
+              "z": -32,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4951,
+              "coverageAgeFrames": 4951
+            },
+            {
+              "x": -7,
+              "y": 0,
+              "z": -32,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 1429,
+              "coverageAgeFrames": 1429
+            },
+            {
+              "x": -6,
+              "y": 0,
+              "z": -32,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 855,
+              "coverageAgeFrames": 855
+            },
+            {
+              "x": -5,
+              "y": 0,
+              "z": -32,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 855,
+              "coverageAgeFrames": 5597
+            },
+            {
+              "x": -4,
+              "y": 0,
+              "z": -32,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 28,
+              "coverageAgeFrames": 5583
+            },
+            {
+              "x": -3,
+              "y": 0,
+              "z": -32,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 75,
+              "coverageAgeFrames": 6031
+            },
+            {
+              "x": -2,
+              "y": 0,
+              "z": -32,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 74,
+              "coverageAgeFrames": 5566
+            },
+            {
+              "x": -12,
+              "y": 0,
+              "z": -31,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5413,
+              "coverageAgeFrames": 5413
+            },
+            {
+              "x": -11,
+              "y": 0,
+              "z": -31,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5413,
+              "coverageAgeFrames": 5413
+            },
+            {
+              "x": -8,
+              "y": 0,
+              "z": -31,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 1429,
+              "coverageAgeFrames": 6088
+            },
+            {
+              "x": -7,
+              "y": 0,
+              "z": -31,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 1719,
+              "coverageAgeFrames": 5603
+            },
+            {
+              "x": -6,
+              "y": 0,
+              "z": -31,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 1719,
+              "coverageAgeFrames": 5601
+            },
+            {
+              "x": -5,
+              "y": 0,
+              "z": -31,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 813,
+              "coverageAgeFrames": 5591
+            },
+            {
+              "x": -4,
+              "y": 0,
+              "z": -31,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 331,
+              "coverageAgeFrames": 5568
+            },
+            {
+              "x": -3,
+              "y": 0,
+              "z": -31,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 324,
+              "coverageAgeFrames": 5472
+            },
+            {
+              "x": -2,
+              "y": 0,
+              "z": -31,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 84,
+              "coverageAgeFrames": 5470
+            },
+            {
+              "x": -1,
+              "y": 0,
+              "z": -31,
+              "detailLevel": 0,
+              "state": "building",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 6077,
+              "coverageAgeFrames": 6114
+            },
+            {
+              "x": -12,
+              "y": 0,
+              "z": -30,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5413,
+              "coverageAgeFrames": 5413
+            },
+            {
+              "x": -10,
+              "y": 0,
+              "z": -30,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4951,
+              "coverageAgeFrames": 4951
+            },
+            {
+              "x": -9,
+              "y": 0,
+              "z": -30,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5430,
+              "coverageAgeFrames": 5430
+            },
+            {
+              "x": -8,
+              "y": 0,
+              "z": -30,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 5262,
+              "coverageAgeFrames": 6109
+            },
+            {
+              "x": -7,
+              "y": 0,
+              "z": -30,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 3510,
+              "coverageAgeFrames": 5611
+            },
+            {
+              "x": -6,
+              "y": 0,
+              "z": -30,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 3510,
+              "coverageAgeFrames": 5470
+            },
+            {
+              "x": -5,
+              "y": 0,
+              "z": -30,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 1925,
+              "coverageAgeFrames": 5470
+            },
+            {
+              "x": -4,
+              "y": 0,
+              "z": -30,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 812,
+              "coverageAgeFrames": 5470
+            },
+            {
+              "x": -3,
+              "y": 0,
+              "z": -30,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 290,
+              "coverageAgeFrames": 5471
+            },
+            {
+              "x": -2,
+              "y": 0,
+              "z": -30,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 83,
+              "coverageAgeFrames": 5470
+            },
+            {
+              "x": 5,
+              "y": 0,
+              "z": -30,
+              "detailLevel": 0,
+              "state": "requested",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 6960,
+              "coverageAgeFrames": 6960
+            },
+            {
+              "x": -13,
+              "y": 0,
+              "z": -29,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5577,
+              "coverageAgeFrames": 5577
+            },
+            {
+              "x": -12,
+              "y": 0,
+              "z": -29,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5413,
+              "coverageAgeFrames": 5413
+            },
+            {
+              "x": -10,
+              "y": 0,
+              "z": -29,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5046,
+              "coverageAgeFrames": 5046
+            },
+            {
+              "x": -8,
+              "y": 0,
+              "z": -29,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 5045,
+              "coverageAgeFrames": 6129
+            },
+            {
+              "x": -7,
+              "y": 0,
+              "z": -29,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 5262,
+              "coverageAgeFrames": 6141
+            },
+            {
+              "x": -6,
+              "y": 0,
+              "z": -29,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 2366,
+              "coverageAgeFrames": 6145
+            },
+            {
+              "x": -5,
+              "y": 0,
+              "z": -29,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 536,
+              "coverageAgeFrames": 6170
+            },
+            {
+              "x": -4,
+              "y": 0,
+              "z": -29,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 1343,
+              "coverageAgeFrames": 5470
+            },
+            {
+              "x": -3,
+              "y": 0,
+              "z": -29,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 37,
+              "coverageAgeFrames": 5470
+            },
+            {
+              "x": -2,
+              "y": 0,
+              "z": -29,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 70,
+              "coverageAgeFrames": 5469
+            },
+            {
+              "x": -13,
+              "y": 0,
+              "z": -28,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5563,
+              "coverageAgeFrames": 5563
+            },
+            {
+              "x": -12,
+              "y": 0,
+              "z": -28,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 1917,
+              "coverageAgeFrames": 1917
+            },
+            {
+              "x": -11,
+              "y": 0,
+              "z": -28,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 1917,
+              "coverageAgeFrames": 1917
+            },
+            {
+              "x": -10,
+              "y": 0,
+              "z": -28,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4846,
+              "coverageAgeFrames": 4846
+            },
+            {
+              "x": -8,
+              "y": 0,
+              "z": -28,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 510,
+              "coverageAgeFrames": 6144
+            },
+            {
+              "x": -7,
+              "y": 0,
+              "z": -28,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 998,
+              "coverageAgeFrames": 5796
+            },
+            {
+              "x": -6,
+              "y": 0,
+              "z": -28,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 536,
+              "coverageAgeFrames": 5698
+            },
+            {
+              "x": -5,
+              "y": 0,
+              "z": -28,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 163,
+              "coverageAgeFrames": 5470
+            },
+            {
+              "x": -4,
+              "y": 0,
+              "z": -28,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 37,
+              "coverageAgeFrames": 5470
+            },
+            {
+              "x": -3,
+              "y": 0,
+              "z": -28,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 19,
+              "coverageAgeFrames": 5470
+            },
+            {
+              "x": -2,
+              "y": 0,
+              "z": -28,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 37,
+              "coverageAgeFrames": 5653
+            },
+            {
+              "x": -1,
+              "y": 0,
+              "z": -28,
+              "detailLevel": 0,
+              "state": "requested",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5659,
+              "coverageAgeFrames": 5659
+            },
+            {
+              "x": -11,
+              "y": 0,
+              "z": -27,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 5602,
+              "coverageAgeFrames": 5805
+            },
+            {
+              "x": -10,
+              "y": 0,
+              "z": -27,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 5791,
+              "coverageAgeFrames": 5791
+            },
+            {
+              "x": -9,
+              "y": 0,
+              "z": -27,
+              "detailLevel": 0,
+              "state": "upload_pending",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 4670,
+              "coverageAgeFrames": 4670
+            },
+            {
+              "x": -8,
+              "y": 0,
+              "z": -27,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 510,
+              "coverageAgeFrames": 5464
+            },
+            {
+              "x": -7,
+              "y": 0,
+              "z": -27,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 316,
+              "coverageAgeFrames": 5469
+            },
+            {
+              "x": -6,
+              "y": 0,
+              "z": -27,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 163,
+              "coverageAgeFrames": 5470
+            },
+            {
+              "x": -5,
+              "y": 0,
+              "z": -27,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 148,
+              "coverageAgeFrames": 5470
+            },
+            {
+              "x": -4,
+              "y": 0,
+              "z": -27,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 163,
+              "coverageAgeFrames": 5470
+            },
+            {
+              "x": -3,
+              "y": 0,
+              "z": -27,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 21,
+              "coverageAgeFrames": 5446
+            },
+            {
+              "x": -8,
+              "y": 0,
+              "z": -26,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 228,
+              "coverageAgeFrames": 5453
+            },
+            {
+              "x": -7,
+              "y": 0,
+              "z": -26,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 308,
+              "coverageAgeFrames": 5452
+            },
+            {
+              "x": -6,
+              "y": 0,
+              "z": -26,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 323,
+              "coverageAgeFrames": 5469
+            },
+            {
+              "x": -5,
+              "y": 0,
+              "z": -26,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 41,
+              "coverageAgeFrames": 5469
+            },
+            {
+              "x": -4,
+              "y": 0,
+              "z": -26,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 227,
+              "coverageAgeFrames": 5446
+            },
+            {
+              "x": -2,
+              "y": 0,
+              "z": -26,
+              "detailLevel": 0,
+              "state": "building",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5412,
+              "coverageAgeFrames": 5412
+            },
+            {
+              "x": -8,
+              "y": 0,
+              "z": -25,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 1,
+              "coverageAgeFrames": 5448
+            },
+            {
+              "x": -7,
+              "y": 0,
+              "z": -25,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 323,
+              "coverageAgeFrames": 5447
+            },
+            {
+              "x": -6,
+              "y": 0,
+              "z": -25,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 41,
+              "coverageAgeFrames": 5447
+            },
+            {
+              "x": -5,
+              "y": 0,
+              "z": -25,
+              "detailLevel": 0,
+              "state": "ready",
+              "surfaceRelevant": true,
+              "contributesCoverage": true,
+              "transitionAgeFrames": 24,
+              "coverageAgeFrames": 5428
+            },
+            {
+              "x": -3,
+              "y": 0,
+              "z": -25,
+              "detailLevel": 0,
+              "state": "building",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5412,
+              "coverageAgeFrames": 5665
+            },
+            {
+              "x": 9,
+              "y": 0,
+              "z": -25,
+              "detailLevel": 0,
+              "state": "requested",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 9434,
+              "coverageAgeFrames": 9434
+            },
+            {
+              "x": -10,
+              "y": 0,
+              "z": -24,
+              "detailLevel": 0,
+              "state": "building",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5580,
+              "coverageAgeFrames": 5660
+            },
+            {
+              "x": -9,
+              "y": 0,
+              "z": -24,
+              "detailLevel": 0,
+              "state": "building",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5580,
+              "coverageAgeFrames": 5648
+            },
+            {
+              "x": -7,
+              "y": 0,
+              "z": -24,
+              "detailLevel": 0,
+              "state": "requested",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5648,
+              "coverageAgeFrames": 5648
+            },
+            {
+              "x": -6,
+              "y": 0,
+              "z": -24,
+              "detailLevel": 0,
+              "state": "requested",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 5648,
+              "coverageAgeFrames": 5648
+            },
+            {
+              "x": -9,
+              "y": 0,
+              "z": -20,
+              "detailLevel": 0,
+              "state": "building",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 6114,
+              "coverageAgeFrames": 6203
+            },
+            {
+              "x": 12,
+              "y": 0,
+              "z": -20,
+              "detailLevel": 0,
+              "state": "requested",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 9559,
+              "coverageAgeFrames": 9559
+            },
+            {
+              "x": 11,
+              "y": 0,
+              "z": -13,
+              "detailLevel": 0,
+              "state": "requested",
+              "surfaceRelevant": true,
+              "contributesCoverage": false,
+              "transitionAgeFrames": 9693,
+              "coverageAgeFrames": 9693
+            }
+          ]
+        },
+        "regionStorage": {
+          "deviceCapacityBytes": 352321536,
+          "regions": 13,
+          "activePages": 170,
+          "retiredPages": 0,
+          "residentBytes": 136097784,
+          "retiredBytes": 0,
+          "vertexAllocatedBytes": 126537264,
+          "indexAllocatedBytes": 9560520,
+          "vertexHighWaterBytes": 212395344,
+          "indexHighWaterBytes": 15872640,
+          "stagingCapacityBytes": 16777216,
+          "uploadedBytes": 808809432,
+          "uploadNanos": 2701522034,
+          "publications": 2077,
+          "allocationFailures": 13971,
+          "uploadFailures": 0,
+          "cpuLeaseCount": 0,
+          "pendingSubmissionCount": 7,
+          "failedSubmissionCount": 0,
+          "invalidatedSubmissionCount": 0,
+          "retiredCpuLeasedPages": 0,
+          "retiredPendingSubmissionPages": 0,
+          "retiredFailedSubmissionPages": 0,
+          "retiredDeviceInvalidatedPages": 0,
+          "deviceInvalidations": 0,
+          "batchCacheEntries": 256,
+          "batchBuilds": 17441,
+          "batchHits": 186537,
+          "batchEvictions": 14562,
+          "drawBatches": 4,
+          "drawCommands": 14,
+          "drawVertices": 25152,
+          "pendingSubmissionFences": 1
+        },
+        "visibleMeshes": {
+          "opaque": {
+            "meshes": 119,
+            "vertices": 3600186,
+            "states": {
+              "loaded": 119
+            },
+            "occlusion": {
+              "maybe": 119
+            }
+          },
+          "cutout": {
+            "meshes": 61,
+            "vertices": 173472,
+            "states": {
+              "loaded": 61
+            },
+            "occlusion": {
+              "maybe": 61
+            }
+          },
+          "translucent": {
+            "meshes": 123,
+            "vertices": 576612,
+            "states": {
+              "loaded": 123
+            },
+            "occlusion": {
+              "maybe": 123
+            }
+          },
+          "text": {
+            "meshes": 0,
+            "vertices": 0,
+            "states": {},
+            "occlusion": {}
+          },
+          "blockEntities": 0
+        },
+        "currentFrameSubmissions": [
+          {
+            "view": "minosoft:main",
+            "material": "cutout"
+          },
+          {
+            "view": "minosoft:main",
+            "material": "opaque"
+          },
+          {
+            "view": "minosoft:main",
+            "material": "translucent"
+          },
+          {
+            "view": "minosoft:shadow",
+            "material": "cutout"
+          },
+          {
+            "view": "minosoft:shadow",
+            "material": "opaque"
+          },
+          {
+            "view": "minosoft:shadow",
+            "material": "translucent"
+          }
+        ],
+        "resources": {
+          "activeLeases": 0,
+          "retiredAwaitingLeases": 0,
+          "closed": false
+        }
+      }
+    },
+    "distantAfter": {
+      "id": "distanthorizons",
+      "name": "Distant Horizons",
+      "version": "2.4.4-b",
+      "adapterId": "minosoft:distant-horizons-2.4.4-b-mc1.20.4",
+      "status": "active",
+      "trajectory": "small-survival",
+      "generation": 1,
+      "activationNanos": 16076917,
+      "failure": null,
+      "hooks": [
+        {
+          "kind": "block-mutation-event",
+          "installed": true,
+          "invocations": 8357,
+          "totalNanos": 7213611613,
+          "averageNanos": 863181,
+          "maxNanos": 166711500
+        },
+        {
+          "kind": "chunk-event",
+          "installed": true,
+          "invocations": 1845,
+          "totalNanos": 4328584208,
+          "averageNanos": 2346116,
+          "maxNanos": 67916833
+        },
+        {
+          "kind": "chunk-render-scheduling",
+          "installed": true,
+          "invocations": 0,
+          "totalNanos": 0,
+          "averageNanos": 0,
+          "maxNanos": 0
+        },
+        {
+          "kind": "client-payload:minosoft:distant_horizons_lod",
+          "installed": true,
+          "invocations": 1138,
+          "totalNanos": 40984243,
+          "averageNanos": 36014,
+          "maxNanos": 2570417
+        },
+        {
+          "kind": "screen:minosoft:distant_horizons_options",
+          "installed": true,
+          "invocations": 0,
+          "totalNanos": 0,
+          "averageNanos": 0,
+          "maxNanos": 0
+        },
+        {
+          "kind": "world-event:joined",
+          "installed": true,
+          "invocations": 1,
+          "totalNanos": 6341250,
+          "averageNanos": 6341250,
+          "maxNanos": 6341250
+        },
+        {
+          "kind": "world-event:left",
+          "installed": true,
+          "invocations": 0,
+          "totalNanos": 0,
+          "averageNanos": 0,
+          "maxNanos": 0
+        }
+      ]
+    },
+    "metricsAfter": {
+      "schema": 1,
+      "endpointId": "client-9618-1-32355603",
+      "role": "client",
+      "generation": 1,
+      "startedAt": "2026-09-08T04:54:25.529080Z",
+      "uptimeNanos": 1144127544917,
+      "maxSeries": 256,
+      "latencyBucketUpperBoundsNanos": [
+        100000,
+        250000,
+        500000,
+        1000000,
+        2500000,
+        5000000,
+        10000000,
+        25000000,
+        50000000,
+        100000000,
+        250000000,
+        500000000,
+        1000000000,
+        2500000000,
+        5000000000
+      ],
+      "operations": [
+        {
+          "operation": "core.describe",
+          "count": 1,
+          "success": 1,
+          "error": 0,
+          "timeout": 0,
+          "cancelled": 0,
+          "totalNanos": 653667,
+          "maxNanos": 653667,
+          "latencyBuckets": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "operation": "core.ping",
+          "count": 3,
+          "success": 3,
+          "error": 0,
+          "timeout": 0,
+          "cancelled": 0,
+          "totalNanos": 409292,
+          "maxNanos": 233042,
+          "latencyBuckets": [
+            2,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "operation": "core.status",
+          "count": 4,
+          "success": 4,
+          "error": 0,
+          "timeout": 0,
+          "cancelled": 0,
+          "totalNanos": 4054499,
+          "maxNanos": 1351500,
+          "latencyBuckets": [
+            0,
+            0,
+            1,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "operation": "metrics.snapshot",
+          "count": 2,
+          "success": 2,
+          "error": 0,
+          "timeout": 0,
+          "cancelled": 0,
+          "totalNanos": 3569417,
+          "maxNanos": 3081458,
+          "latencyBuckets": [
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "operation": "mods.distanthorizons.render-diagnostics",
+          "count": 1,
+          "success": 1,
+          "error": 0,
+          "timeout": 0,
+          "cancelled": 0,
+          "totalNanos": 1053083,
+          "maxNanos": 1053083,
+          "latencyBuckets": [
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "operation": "mods.distanthorizons.summary",
+          "count": 2,
+          "success": 2,
+          "error": 0,
+          "timeout": 0,
+          "cancelled": 0,
+          "totalNanos": 834583,
+          "maxNanos": 572000,
+          "latencyBuckets": [
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "operation": "mods.iris.presentation",
+          "count": 1,
+          "success": 1,
+          "error": 0,
+          "timeout": 0,
+          "cancelled": 0,
+          "totalNanos": 72467959,
+          "maxNanos": 72467959,
+          "latencyBuckets": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "operation": "probe.presentation",
+          "count": 9,
+          "success": 9,
+          "error": 0,
+          "timeout": 0,
+          "cancelled": 0,
+          "totalNanos": 689039584,
+          "maxNanos": 137355584,
+          "latencyBuckets": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3,
+            1,
+            1,
+            4,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "operation": "render.substrate",
+          "count": 4,
+          "success": 4,
+          "error": 0,
+          "timeout": 0,
+          "cancelled": 0,
+          "totalNanos": 359556083,
+          "maxNanos": 214083417,
+          "latencyBuckets": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "operation": "state.sample",
+          "count": 6,
+          "success": 6,
+          "error": 0,
+          "timeout": 0,
+          "cancelled": 0,
+          "totalNanos": 5215459,
+          "maxNanos": 1570583,
+          "latencyBuckets": [
+            0,
+            0,
+            1,
+            3,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "operation": "visual.capture",
+          "count": 3,
+          "success": 3,
+          "error": 0,
+          "timeout": 0,
+          "cancelled": 0,
+          "totalNanos": 865511708,
+          "maxNanos": 323791125,
+          "latencyBuckets": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            2,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "operation": "visual.prepare-reference",
+          "count": 1,
+          "success": 1,
+          "error": 0,
+          "timeout": 0,
+          "cancelled": 0,
+          "totalNanos": 22291708,
+          "maxNanos": 22291708,
+          "latencyBuckets": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "operation": "visual.sample",
+          "count": 1,
+          "success": 1,
+          "error": 0,
+          "timeout": 0,
+          "cancelled": 0,
+          "totalNanos": 95276625,
+          "maxNanos": 95276625,
+          "latencyBuckets": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "operation": "world.blocks.sample",
+          "count": 2,
+          "success": 2,
+          "error": 0,
+          "timeout": 0,
+          "cancelled": 0,
+          "totalNanos": 529167,
+          "maxNanos": 285459,
+          "latencyBuckets": [
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "runtime": {
+        "renderReady": true,
+        "frame": 11087,
+        "frames": 11087,
+        "fps": 34.88056423916891,
+        "averageFrameNanos": 28669261,
+        "averageDrawNanos": 17482395,
+        "renderQueueDepth": 2,
+        "terrain": {
+          "enabled": true,
+          "configuredWorkers": 17,
+          "queuedBuilds": 0,
+          "outstandingBuilds": 1,
+          "activeWorkers": 1,
+          "observationNanos": 1142206687667,
+          "cumulativeWorkerUtilization": 0.2348920329492695,
+          "pendingUploads": 0,
+          "queueHighWater": 189,
+          "activeWorkerHighWater": 12,
+          "pendingUploadHighWater": 29,
+          "currentWorkerUtilization": 0.058823529411764705,
+          "requestedBuilds": 22872,
+          "startedBuilds": 18080,
+          "successfulBuilds": 16401,
+          "cancelledBuilds": 1519,
+          "staleBuilds": 817,
+          "rejectedBuilds": 0,
+          "failedBuilds": 0,
+          "failedUploads": 0,
+          "outputBytes": 20735716344,
+          "uploadedBytes": 19854501864,
+          "visibleSections": 161,
+          "buildCauses": {
+            "unknown": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "becameVisible": {
+              "requested": 1452,
+              "started": 1046,
+              "suppressed": 59
+            },
+            "levelOfDetail": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "worldResume": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "worldUnload": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "cameraOffset": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "manualReload": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "renderSetting": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "blockChange": {
+              "requested": 1760,
+              "started": 1617,
+              "suppressed": 0
+            },
+            "blockEntityChange": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "lightChange": {
+              "requested": 17658,
+              "started": 15315,
+              "suppressed": 0
+            },
+            "chunkData": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "neighbourChange": {
+              "requested": 1887,
+              "started": 95,
+              "suppressed": 2
+            },
+            "resourceGeneration": {
+              "requested": 115,
+              "started": 7,
+              "suppressed": 107
+            },
+            "staleRetry": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "uploadRetry": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            },
+            "taskRetry": {
+              "requested": 0,
+              "started": 0,
+              "suppressed": 0
+            }
+          },
+          "phases": {
+            "queueWait": {
+              "samples": 18080,
+              "totalNanos": 7837148466228,
+              "maximumNanos": 23343066709,
+              "medianNanos": 10000000,
+              "p95Nanos": 2500000000
+            },
+            "snapshotCapture": {
+              "samples": 18080,
+              "totalNanos": 124921303229,
+              "maximumNanos": 198643666,
+              "medianNanos": 5000000,
+              "p95Nanos": 25000000
+            },
+            "meshBuild": {
+              "samples": 18079,
+              "totalNanos": 4435651419467,
+              "maximumNanos": 5212079166,
+              "medianNanos": 100000000,
+              "p95Nanos": 1000000000
+            },
+            "workerBusy": {
+              "samples": 18079,
+              "totalNanos": 4561019265544,
+              "maximumNanos": 5222888375,
+              "medianNanos": 100000000,
+              "p95Nanos": 1000000000
+            },
+            "visibility": {
+              "samples": 6596,
+              "totalNanos": 2057995210,
+              "maximumNanos": 35052000,
+              "medianNanos": 250000,
+              "p95Nanos": 500000
+            },
+            "upload": {
+              "samples": 16213,
+              "totalNanos": 7262926982,
+              "maximumNanos": 57497542,
+              "medianNanos": 250000,
+              "p95Nanos": 2500000
+            }
+          }
+        },
+        "openGlWork": {
+          "physicalDrawCalls": 6768835,
+          "drawArrays": 310273,
+          "drawElements": 6035673,
+          "drawElementsBaseVertex": 32806,
+          "multiDrawElementsBaseVertex": 390083,
+          "logicalDrawCommands": 12983271,
+          "submittedElements": 107758138052,
+          "programRequests": 1322362,
+          "programChanges": 457271,
+          "framebufferBindRequests": 1601928,
+          "framebufferBinds": 258373,
+          "framebufferAttachmentChanges": 833883,
+          "drawBufferChanges": 201341,
+          "readBufferChanges": 56556,
+          "framebufferCompletenessChecks": 556361,
+          "activeTextureRequests": 2198186,
+          "activeTextureChanges": 1429974,
+          "textureBindRequests": 2176010,
+          "textureBinds": 930139,
+          "textureBinds2d": 930128,
+          "textureBinds2dArray": 11,
+          "textureBindsOther": 0,
+          "imageBindRequests": 0,
+          "imageBinds": 0,
+          "samplerParameterChanges": 67232,
+          "vaoBindRequests": 6691822,
+          "vaoBinds": 6691822,
+          "bufferBindRequests": 6550592,
+          "bufferBinds": 6550592,
+          "uniformUploads": 6351151,
+          "scalarUniformUploads": 2365207,
+          "vectorUniformUploads": 1132956,
+          "matrixUniformUploads": 1250409,
+          "samplerUniformUploads": 1503895,
+          "uniformBlockBindings": 17115,
+          "uniformBufferUploads": 81569,
+          "uniformBufferUploadBytes": 35386624
+        },
+        "sessions": 1,
+        "playingSessions": 1
+      }
+    },
+    "serverMetricsAfter": {
+      "schema": 1,
+      "endpointId": "server-9406-1-9f4ba2ce",
+      "role": "server",
+      "generation": 1,
+      "startedAt": "2026-09-08T04:54:15.300576Z",
+      "uptimeNanos": 1154362683916,
+      "maxSeries": 256,
+      "latencyBucketUpperBoundsNanos": [
+        100000,
+        250000,
+        500000,
+        1000000,
+        2500000,
+        5000000,
+        10000000,
+        25000000,
+        50000000,
+        100000000,
+        250000000,
+        500000000,
+        1000000000,
+        2500000000,
+        5000000000
+      ],
+      "operations": [
+        {
+          "operation": "core.status",
+          "count": 7,
+          "success": 7,
+          "error": 0,
+          "timeout": 0,
+          "cancelled": 0,
+          "totalNanos": 1346500,
+          "maxNanos": 387167,
+          "latencyBuckets": [
+            1,
+            4,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "operation": "metrics.snapshot",
+          "count": 1,
+          "success": 1,
+          "error": 0,
+          "timeout": 0,
+          "cancelled": 0,
+          "totalNanos": 1598292,
+          "maxNanos": 1598292,
+          "latencyBuckets": [
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "runtime": {
+        "ready": true,
+        "ticks": 23088,
+        "players": 1,
+        "worlds": 3,
+        "distantLodRequests": 1139,
+        "distantLodTiles": 1137,
+        "distantLodQueued": 32,
+        "distantLodInFlight": 0,
+        "distantLodActiveV2Requests": 32
+      }
+    }
+  },
+  "restoration": [
+    {
+      "operation": "core.ping",
+      "result": {
+        "endpointId": "client-9618-1-32355603",
+        "role": "client",
+        "generation": 1,
+        "time": "2026-09-08T05:13:29.711839Z"
+      },
+      "status": "restored"
+    },
+    {
+      "operation": "core.ping",
+      "result": {
+        "endpointId": "client-9618-1-32355603",
+        "role": "client",
+        "generation": 1,
+        "time": "2026-09-08T05:13:29.714426Z"
+      },
+      "status": "restored"
+    },
+    {
+      "operation": "core.ping",
+      "result": {
+        "endpointId": "client-9618-1-32355603",
+        "role": "client",
+        "generation": 1,
+        "time": "2026-09-08T05:13:29.716465Z"
+      },
+      "status": "restored"
+    },
+    {
+      "operation": "core.ping",
+      "result": {
+        "endpointId": "client-9618-1-32355603",
+        "role": "client",
+        "generation": 1,
+        "time": "2026-09-08T05:13:29.728106Z"
+      },
+      "status": "restored"
+    },
+    {
+      "operation": "probe.presentation",
+      "result": {
+        "token": "92a17d77-8eb3-40fe-b0bd-d3eb9b29eaf3",
+        "frame": 11088,
+        "fields": [
+          {
+            "name": "backgroundThrottle",
+            "status": "restored"
+          }
+        ],
+        "conflict": false,
+        "status": "restored"
+      },
+      "status": "restored"
+    }
+  ],
+  "reference": {
+    "token": "92a17d77-8eb3-40fe-b0bd-d3eb9b29eaf3",
+    "frame": 9967,
+    "original": {
+      "hudEnabled": true,
+      "hitboxesEnabled": false,
+      "entitiesSuppressed": false,
+      "cloudsSuppressed": false,
+      "worldBorderSuppressed": false,
+      "particlesSuppressed": false,
+      "armSuppressed": false,
+      "backgroundThrottle": null,
+      "timeOfDay": null,
+      "clearWeather": null
+    },
+    "expected": {
+      "hudEnabled": true,
+      "hitboxesEnabled": false,
+      "entitiesSuppressed": false,
+      "cloudsSuppressed": false,
+      "worldBorderSuppressed": false,
+      "particlesSuppressed": false,
+      "armSuppressed": false,
+      "backgroundThrottle": null,
+      "timeOfDay": null,
+      "clearWeather": null
+    },
+    "current": {
+      "hudEnabled": true,
+      "hitboxesEnabled": false,
+      "entitiesSuppressed": false,
+      "cloudsSuppressed": false,
+      "worldBorderSuppressed": false,
+      "particlesSuppressed": false,
+      "armSuppressed": false,
+      "backgroundThrottle": null,
+      "timeOfDay": null,
+      "clearWeather": null
+    },
+    "status": "captured"
+  },
+  "elapsedMs": 35559,
+  "finishedAt": "2026-09-08T05:13:29.747478Z",
+  "counters": {
+    "connections": 2,
+    "requests": 17,
+    "artifactBytes": 0
+  },
+  "frontendToolCallsAtCompletion": 347,
+  "frontendProcesses": 1,
+  "evidence": {
+    "index": {
+      "name": "index-4cab929d-56fa-4993-a40c-756bef978f64.json",
+      "path": "/Users/jrepp/d/Minosoft/.run/probes/b043fad2-5cb3-4f27-a7e6-172ea9cff37f/index-4cab929d-56fa-4993-a40c-756bef978f64.json",
+      "mediaType": "application/json",
+      "bytes": 1955,
+      "sha256": "ca712cbe64cd8b2caa51043f4791050aa71e62ac305d789e8d836bdca91c02a8"
+    },
+    "notes": {
+      "name": "evidence-0429f650-60ad-4d7f-b3e0-47dc4ef45ef5.md",
+      "path": "/Users/jrepp/d/Minosoft/.run/probes/b043fad2-5cb3-4f27-a7e6-172ea9cff37f/evidence-0429f650-60ad-4d7f-b3e0-47dc4ef45ef5.md",
+      "mediaType": "text/markdown",
+      "bytes": 427,
+      "sha256": "3ed65911829debd6c4258c95b022e800cd9a14bd600aa757bf7b2259350d87ac"
+    }
+  }
+}

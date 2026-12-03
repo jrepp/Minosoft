@@ -1,0 +1,759 @@
+{
+  "schema": 1,
+  "date": "2026-09-07",
+  "baseCommit": "856ec1b847c8eced57a8dfef3067ffce8900cd3d",
+  "uncommittedCandidate": true,
+  "images": [
+    {
+      "label": "baseline",
+      "file": "before-bliss.png",
+      "sha256": "a55c81f7ae9f28ac7fbf717393c5d7bf9d397ca290049aaed71d76dfcf717436",
+      "bytes": 2914432,
+      "probe": "hand-depth-dh-ab",
+      "reportSha256": "740d59cd41ea3cf6b2a87a6ae3de786806ae0e40651f44c48fe6879e4223d53c",
+      "requestedFrame": 86236,
+      "copiedFrame": 86236,
+      "late": false,
+      "frameState": {
+        "dimension": "minecraft:overworld",
+        "playerPose": {
+          "x": 1.2384954965289323,
+          "y": 77.0,
+          "z": -26.379936672934974,
+          "yaw": 67.00009,
+          "pitch": 7.7000103
+        },
+        "absoluteEye": {
+          "x": 1.2384954965289323,
+          "y": 78.52999997138977,
+          "z": -26.379936672934974
+        },
+        "renderOrigin": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "worldTime": 9415,
+        "worldAge": 5601415,
+        "shaderGeneration": 2,
+        "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+        "nativeOwnershipRevision": 44,
+        "nearStorageRevision": 108,
+        "nearPublicationRevision": 516,
+        "distantSourceRevision": 2419,
+        "distantPublicationRevision": 8742,
+        "distantCoverageRevision": 44
+      }
+    },
+    {
+      "label": "winding",
+      "file": "before-water-order.png",
+      "sha256": "2d887f15d8b79084f3101026ebeb943bc567b99422d690b365f0d964bffa944f",
+      "bytes": 2959013,
+      "probe": "shader-native-ab",
+      "reportSha256": "c515713e162227ddc6a1b20b2e0a27ee66a55ada0301cb17aa75544cea2c749b",
+      "requestedFrame": 32340,
+      "copiedFrame": 32340,
+      "late": false,
+      "frameState": {
+        "dimension": "minecraft:overworld",
+        "playerPose": {
+          "x": 1.2384954965289323,
+          "y": 77.0,
+          "z": -26.379936672934974,
+          "yaw": 67.00009,
+          "pitch": 7.7000103
+        },
+        "absoluteEye": {
+          "x": 1.2384954965289323,
+          "y": 78.52999997138977,
+          "z": -26.379936672934974
+        },
+        "renderOrigin": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "worldTime": 11551,
+        "worldAge": 5651551,
+        "shaderGeneration": 4,
+        "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+        "nativeOwnershipRevision": 44,
+        "nearStorageRevision": 165,
+        "nearPublicationRevision": 536,
+        "distantSourceRevision": 359,
+        "distantPublicationRevision": 1454,
+        "distantCoverageRevision": 44
+      }
+    },
+    {
+      "label": "final_hand",
+      "file": "after-bliss.png",
+      "sha256": "2b709602d107432931218cf7c214ea6876157acdf28e81dd27603b0278a52b00",
+      "bytes": 3024947,
+      "probe": "hand-depth-dh-ab",
+      "reportSha256": "08207e801e882c5b2c84e2b93a32e1a72055eb4c1efae1c00f69c448667f269e",
+      "requestedFrame": 55542,
+      "copiedFrame": 55542,
+      "late": false,
+      "frameState": {
+        "dimension": "minecraft:overworld",
+        "playerPose": {
+          "x": 1.2384954965289323,
+          "y": 77.0,
+          "z": -26.379936672934974,
+          "yaw": 67.00009,
+          "pitch": 7.7000103
+        },
+        "absoluteEye": {
+          "x": 1.2384954965289323,
+          "y": 78.52999997138977,
+          "z": -26.379936672934974
+        },
+        "renderOrigin": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "worldTime": 1704,
+        "worldAge": 5665704,
+        "shaderGeneration": 4,
+        "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+        "nativeOwnershipRevision": 63,
+        "nearStorageRevision": 186,
+        "nearPublicationRevision": 636,
+        "distantSourceRevision": 491,
+        "distantPublicationRevision": 2226,
+        "distantCoverageRevision": 63
+      }
+    },
+    {
+      "label": "final_native",
+      "file": "after-native.png",
+      "sha256": "0420407ac2b6bd07d65699d2b9ee8bdd0386be948f32bd611630cd4b107b82a3",
+      "bytes": 570914,
+      "probe": "shader-native-ab",
+      "reportSha256": "5d5b60485580f0fcec5e2c98ecb1a55e027d4bd6c5a457d39201950b34e433d5",
+      "requestedFrame": 45019,
+      "copiedFrame": 45019,
+      "late": false,
+      "frameState": {
+        "dimension": "minecraft:overworld",
+        "playerPose": {
+          "x": 1.2384954965289323,
+          "y": 77.0,
+          "z": -26.379936672934974,
+          "yaw": 67.00009,
+          "pitch": 7.7000103
+        },
+        "absoluteEye": {
+          "x": 1.2384954965289323,
+          "y": 78.52999997138977,
+          "z": -26.379936672934974
+        },
+        "renderOrigin": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "worldTime": 23744,
+        "worldAge": 5663744,
+        "shaderGeneration": 3,
+        "shaderFingerprint": null,
+        "nativeOwnershipRevision": 44,
+        "nearStorageRevision": 165,
+        "nearPublicationRevision": 286,
+        "distantSourceRevision": 362,
+        "distantPublicationRevision": 1679,
+        "distantCoverageRevision": 44
+      }
+    },
+    {
+      "label": "final_motion_forward",
+      "file": "motion-forward.png",
+      "sha256": "46d2ceabda976fd1886e6fe4680a0580f73a24c16a5fbc80ca975a11cd1ae128",
+      "bytes": 3129858,
+      "probe": "graphics-motion-chunk-crossing",
+      "reportSha256": "db753e723d99eed3759cdd19ed5b3f30a6af1d61dd5474e39ce5e0f23ff5b320",
+      "requestedFrame": 49095,
+      "copiedFrame": 49095,
+      "late": false,
+      "frameState": {
+        "dimension": "minecraft:overworld",
+        "playerPose": {
+          "x": -3.2335115321708776,
+          "y": 77.0,
+          "z": -24.481187584715133,
+          "yaw": 67.00009,
+          "pitch": 7.7000103
+        },
+        "absoluteEye": {
+          "x": -3.0502275852560228,
+          "y": 78.52999997138977,
+          "z": -24.55900728062717
+        },
+        "renderOrigin": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "worldTime": 484,
+        "worldAge": 5664484,
+        "shaderGeneration": 4,
+        "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+        "nativeOwnershipRevision": 45,
+        "nearStorageRevision": 183,
+        "nearPublicationRevision": 610,
+        "distantSourceRevision": 412,
+        "distantPublicationRevision": 1894,
+        "distantCoverageRevision": 44
+      }
+    },
+    {
+      "label": "final_motion_backward",
+      "file": "motion-backward.png",
+      "sha256": "20fe8847f4e81a2d45b70cc46114befdf09a986a7a854a3dfbc2142a6e0fb924",
+      "bytes": 3053921,
+      "probe": "graphics-motion-chunk-crossing",
+      "reportSha256": "db753e723d99eed3759cdd19ed5b3f30a6af1d61dd5474e39ce5e0f23ff5b320",
+      "requestedFrame": 49275,
+      "copiedFrame": 49275,
+      "late": false,
+      "frameState": {
+        "dimension": "minecraft:overworld",
+        "playerPose": {
+          "x": -1.227022437564886,
+          "y": 77.0,
+          "z": -25.333113647097427,
+          "yaw": 67.00009,
+          "pitch": 7.7000103
+        },
+        "absoluteEye": {
+          "x": -1.266679541838056,
+          "y": 78.52999997138977,
+          "z": -25.316275817886318
+        },
+        "renderOrigin": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "worldTime": 524,
+        "worldAge": 5664524,
+        "shaderGeneration": 4,
+        "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+        "nativeOwnershipRevision": 54,
+        "nearStorageRevision": 184,
+        "nearPublicationRevision": 618,
+        "distantSourceRevision": 416,
+        "distantPublicationRevision": 1918,
+        "distantCoverageRevision": 54
+      }
+    }
+  ],
+  "probes": {
+    "hand-depth-dh-ab-cli.json": {
+      "name": "hand-depth-dh-ab",
+      "status": "passed",
+      "restoration": {
+        "restored": 7
+      },
+      "endpoints": {
+        "client": {
+          "id": "client-5918-1-d7b36d1f",
+          "role": "client",
+          "pid": 5918,
+          "generation": 1,
+          "processStart": "2026-09-07T20:53:09.099Z",
+          "trajectory": "small-survival"
+        },
+        "server": {
+          "id": "server-5748-1-4be54708",
+          "role": "server",
+          "pid": 5748,
+          "generation": 1,
+          "processStart": "2026-09-07T20:52:56.154Z",
+          "trajectory": "small-survival"
+        }
+      }
+    },
+    "graphics-winding-warm-native-ab-cli.json": {
+      "name": "shader-native-ab",
+      "status": "passed",
+      "restoration": {
+        "restored": 7
+      },
+      "endpoints": {
+        "client": {
+          "id": "client-35793-1-3598df53",
+          "role": "client",
+          "pid": 35793,
+          "generation": 1,
+          "processStart": "2026-09-07T22:50:47.437Z",
+          "trajectory": "small-survival"
+        },
+        "server": {
+          "id": "server-35601-1-5fe61be7",
+          "role": "server",
+          "pid": 35601,
+          "generation": 1,
+          "processStart": "2026-09-07T22:50:34.445Z",
+          "trajectory": "small-survival"
+        }
+      }
+    },
+    "graphics-final-warm-hand-cli.json": {
+      "name": "hand-depth-dh-ab",
+      "status": "passed",
+      "restoration": {
+        "restored": 7
+      },
+      "endpoints": {
+        "client": {
+          "id": "client-59134-1-ee4a752e",
+          "role": "client",
+          "pid": 59134,
+          "generation": 1,
+          "processStart": "2026-09-07T23:03:19.557Z",
+          "trajectory": "small-survival"
+        },
+        "server": {
+          "id": "server-58935-1-21aae041",
+          "role": "server",
+          "pid": 58935,
+          "generation": 1,
+          "processStart": "2026-09-07T23:03:05.762Z",
+          "trajectory": "small-survival"
+        }
+      }
+    },
+    "graphics-final-warm-native-ab-cli.json": {
+      "name": "shader-native-ab",
+      "status": "passed",
+      "restoration": {
+        "restored": 7
+      },
+      "endpoints": {
+        "client": {
+          "id": "client-59134-1-ee4a752e",
+          "role": "client",
+          "pid": 59134,
+          "generation": 1,
+          "processStart": "2026-09-07T23:03:19.557Z",
+          "trajectory": "small-survival"
+        },
+        "server": {
+          "id": "server-58935-1-21aae041",
+          "role": "server",
+          "pid": 58935,
+          "generation": 1,
+          "processStart": "2026-09-07T23:03:05.762Z",
+          "trajectory": "small-survival"
+        }
+      }
+    },
+    "graphics-final-motion-cli.json": {
+      "name": "graphics-motion-chunk-crossing",
+      "status": "passed",
+      "restoration": {
+        "restored": 6
+      },
+      "endpoints": {
+        "client": {
+          "id": "client-59134-1-ee4a752e",
+          "role": "client",
+          "pid": 59134,
+          "generation": 1,
+          "processStart": "2026-09-07T23:03:19.557Z",
+          "trajectory": "small-survival"
+        },
+        "server": {
+          "id": "server-58935-1-21aae041",
+          "role": "server",
+          "pid": 58935,
+          "generation": 1,
+          "processStart": "2026-09-07T23:03:05.762Z",
+          "trajectory": "small-survival"
+        }
+      }
+    }
+  },
+  "sourceSha256": {
+    "render-contracts/src/main/kotlin/de/bixilon/minosoft/gui/rendering/graph/RenderGraph.kt": "b81e46e483183bf80a4ebc924ff2226bb90296651a0ff0409de73c8259d9f4f9",
+    "render-contracts/src/test/kotlin/de/bixilon/minosoft/gui/rendering/graph/RenderGraphTest.kt": "51f7cdf7cd51c699573eb5b05f5d6c4686e6c5711c67a9d8eb5cfcb3857ddb43",
+    "src/main/java/de/bixilon/minosoft/gui/rendering/shader/pipeline/IrisBlissHandTransformer.kt": "3beb236b2a59f8499f5ae5668f5446395dfdfb2b29b29798545148094f8c6097",
+    "src/main/java/de/bixilon/minosoft/gui/rendering/shader/pipeline/IrisFrameState.kt": "7e499513484a8918242d84f6acdb7960c622ce74a8c3d475e939e4c702b9dbf4",
+    "src/main/java/de/bixilon/minosoft/gui/rendering/terrain/distant/DistantTerrainRegionArtifact.kt": "2ce215d14acd4b9cc8399b3f01daccbf3817cffb33d6785b4c296c292c795242",
+    "src/test/java/de/bixilon/minosoft/gui/rendering/shader/pipeline/IrisBlissHandTransformerTest.kt": "8f2ad202ab91915292f774cc08d2fea94c661f9e2c62f3aa834a656c0155b636",
+    "src/test/java/de/bixilon/minosoft/gui/rendering/shader/pipeline/IrisFrameStateTest.kt": "be27247fa70405e98ef8c76c422ef9a88ba54d535a2eaee2f65eb5cd7a36e6c0",
+    "src/test/java/de/bixilon/minosoft/gui/rendering/shader/pipeline/IrisShaderPackPlannerTest.kt": "c3289653222d7617bf898c04e04262a033aed7d185d1a1d5982702c54b78c1a3",
+    "src/test/java/de/bixilon/minosoft/gui/rendering/terrain/distant/DistantTerrainRegionArtifactBaselineTest.kt": "b9a3df48e3941c18681d78cad6c3feaaa10ea82020cd2c0019dbb0404d0ee22f",
+    "src/test/java/de/bixilon/minosoft/modding/loader/fabric/DistantHorizonsCompatibilityAdapterTest.kt": "227e816bd08f93564a5531315d161dee2af6943b1106908974a20c6e593aa5d1"
+  },
+  "validation": {
+    "rootUnit": {
+      "tests": 2288,
+      "skipped": 3,
+      "failures": 0,
+      "errors": 0
+    },
+    "renderContracts": {
+      "tests": 204,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    }
+  },
+  "handoff": {
+    "presentation": {
+      "hudEnabled": true,
+      "hitboxesEnabled": false,
+      "entitiesSuppressed": false,
+      "cloudsSuppressed": false,
+      "worldBorderSuppressed": false,
+      "particlesSuppressed": false,
+      "armSuppressed": false,
+      "backgroundThrottle": null,
+      "timeOfDay": null,
+      "clearWeather": null
+    },
+    "iris": {
+      "enabled": true,
+      "packPath": "/Users/jrepp/Library/Caches/Minosoft/modpacks/packs/distant-horizons-bliss/63bc96772499560070c42c4b2a4408abfd7dd1bfc727d981261b1fe05c8e7cd5/shaderpacks/Bliss_v2.1.0_(Chocapic13_Shaders_edit).zip",
+      "optionsRaw": "BLOOMY_FOG=0.0;BLOOM_STRENGTH=0.0;CLOUD_SHADOW_STRENGTH=0.5;CloudLayer0_coverage=0.3;CloudLayer0_density=0.2;CloudLayer1_coverage=0.3;CloudLayer1_density=0.2;Daily_Weather=false;EMISSIVE_TYPE=1;Haze_amount=0.0;SSS_TYPE=3;TOGGLE_VL_FOG=false;Vanilla_like_water=true;WATER_BACKGROUND_SPECULAR=false;ambient_brightness=2.0;SWAMP_ENV=false",
+      "fingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e"
+    },
+    "dh": {
+      "override": null,
+      "configuredEnabled": true
+    },
+    "player": {
+      "x": 1.2384954965289323,
+      "y": 77.0,
+      "z": -26.379936672934974,
+      "yaw": 67.00009,
+      "pitch": 7.7000103,
+      "health": 20.0,
+      "gamemode": "creative",
+      "sprinting": false
+    },
+    "status": {
+      "target": "both",
+      "parentPid": 58903,
+      "serverPid": 58935,
+      "clientPid": 59134,
+      "serverPortOpen": true,
+      "serverDebugReady": true,
+      "serverGameReady": true,
+      "serverReady": true,
+      "clientDebugReady": true,
+      "clientJoined": true,
+      "clientRenderReady": true,
+      "externalClientPids": []
+    }
+  },
+  "activeDistantSubmission": {
+    "configuredDistanceChunks": 128,
+    "effectiveDistanceChunks": 11,
+    "indexedPages": 665,
+    "queuedBuildPages": 0,
+    "pendingUploadPages": 0,
+    "mainSelectedPages": 458,
+    "mainMaskedPages": 49,
+    "drawBatches": 39,
+    "drawCommands": 945,
+    "drawVertices": 6154716
+  },
+  "finalFrameInputs": {
+    "dhRenderDistance": 176.0,
+    "far": 96.0,
+    "near": 0.01
+  },
+  "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+  "graph": {
+    "schemaVersion": 1,
+    "maxRows": 32,
+    "correlation": {
+      "endpointGeneration": 1,
+      "frame": 9962,
+      "worldEpoch": 1,
+      "graphGeneration": 18,
+      "shaderGeneration": 2,
+      "terrainGeneration": 0
+    },
+    "sections": [
+      "graph"
+    ],
+    "data": {
+      "graph": {
+        "generation": 18,
+        "passCount": 41,
+        "passes": [
+          {
+            "id": "minosoft:frame/world-begin",
+            "owner": "minosoft:render-substrate",
+            "view": "minosoft:main",
+            "phase": "frame_setup",
+            "dependencyCount": 0
+          },
+          {
+            "id": "iris:shaderpack/shadow",
+            "owner": "minosoft:iris-1.7.2-shader-pipeline",
+            "view": "minosoft:shadow",
+            "phase": "shadow",
+            "dependencyCount": 0
+          },
+          {
+            "id": "minosoft:distant-terrain/solid/shadow",
+            "owner": "minosoft:distant-terrain",
+            "view": "minosoft:shadow",
+            "phase": "shadow",
+            "semantic": "distant_terrain",
+            "dependencyCount": 1
+          },
+          {
+            "id": "minosoft:terrain/opaque/shadow",
+            "owner": "minosoft:sodium-compatible-terrain",
+            "view": "minosoft:shadow",
+            "phase": "shadow",
+            "semantic": "terrain_opaque",
+            "dependencyCount": 1
+          },
+          {
+            "id": "minosoft:scene/entities-0/shadow",
+            "owner": "minosoft:built-in-world",
+            "view": "minosoft:shadow",
+            "phase": "shadow",
+            "semantic": "entities",
+            "dependencyCount": 1
+          },
+          {
+            "id": "minosoft:scene/block-entities-opaque/shadow",
+            "owner": "minosoft:built-in-world",
+            "view": "minosoft:shadow",
+            "phase": "shadow",
+            "semantic": "block_entities",
+            "dependencyCount": 1
+          },
+          {
+            "id": "minosoft:terrain/cutout/shadow",
+            "owner": "minosoft:sodium-compatible-terrain",
+            "view": "minosoft:shadow",
+            "phase": "shadow",
+            "semantic": "terrain_cutout",
+            "dependencyCount": 1
+          },
+          {
+            "id": "minosoft:scene/entities-1/shadow",
+            "owner": "minosoft:built-in-world",
+            "view": "minosoft:shadow",
+            "phase": "shadow",
+            "semantic": "entities_translucent",
+            "dependencyCount": 1
+          },
+          {
+            "id": "iris:depth/shadow-before-translucent",
+            "owner": "minosoft:iris-1.7.2-shader-pipeline",
+            "view": "minosoft:shadow",
+            "phase": "shadow",
+            "dependencyCount": 6
+          },
+          {
+            "id": "minosoft:terrain/translucent/shadow",
+            "owner": "minosoft:sodium-compatible-terrain",
+            "view": "minosoft:shadow",
+            "phase": "shadow",
+            "semantic": "terrain_translucent",
+            "dependencyCount": 1
+          },
+          {
+            "id": "iris:shaderpack/shadow-complete",
+            "owner": "minosoft:iris-1.7.2-shader-pipeline",
+            "view": "minosoft:shadow",
+            "phase": "shadow",
+            "dependencyCount": 2
+          },
+          {
+            "id": "minosoft:scene/sky",
+            "owner": "minosoft:built-in-world",
+            "view": "minosoft:main",
+            "phase": "sky",
+            "semantic": "sky",
+            "dependencyCount": 0
+          },
+          {
+            "id": "minosoft:scene/clouds",
+            "owner": "minosoft:built-in-world",
+            "view": "minosoft:main",
+            "phase": "sky",
+            "semantic": "sky",
+            "dependencyCount": 0
+          },
+          {
+            "id": "minosoft:distant-terrain/solid",
+            "owner": "minosoft:distant-terrain",
+            "view": "minosoft:main",
+            "phase": "distant_terrain",
+            "semantic": "distant_terrain",
+            "dependencyCount": 0
+          },
+          {
+            "id": "iris:depth/distant-before-translucent",
+            "owner": "minosoft:iris-1.7.2-shader-pipeline",
+            "view": "minosoft:main",
+            "phase": "distant_depth_before_translucent",
+            "dependencyCount": 0
+          },
+          {
+            "id": "minosoft:terrain/opaque",
+            "owner": "minosoft:sodium-compatible-terrain",
+            "view": "minosoft:main",
+            "phase": "world_opaque",
+            "semantic": "terrain_opaque",
+            "dependencyCount": 0
+          },
+          {
+            "id": "minosoft:terrain/cutout",
+            "owner": "minosoft:sodium-compatible-terrain",
+            "view": "minosoft:main",
+            "phase": "world_opaque",
+            "semantic": "terrain_cutout",
+            "dependencyCount": 0
+          },
+          {
+            "id": "minosoft:terrain/emissive-additive",
+            "owner": "minosoft:sodium-compatible-terrain",
+            "view": "minosoft:main",
+            "phase": "world_opaque",
+            "semantic": "terrain_emissive",
+            "dependencyCount": 0
+          },
+          {
+            "id": "minosoft:scene/entities-0",
+            "owner": "minosoft:built-in-world",
+            "view": "minosoft:main",
+            "phase": "entities",
+            "semantic": "entities",
+            "dependencyCount": 0
+          },
+          {
+            "id": "minosoft:scene/block-entities-opaque",
+            "owner": "minosoft:built-in-world",
+            "view": "minosoft:main",
+            "phase": "block_entities",
+            "semantic": "block_entities",
+            "dependencyCount": 0
+          },
+          {
+            "id": "iris:depth/before-translucent",
+            "owner": "minosoft:iris-1.7.2-shader-pipeline",
+            "view": "minosoft:main",
+            "phase": "depth_before_translucent",
+            "dependencyCount": 0
+          },
+          {
+            "id": "iris:shaderpack/deferred",
+            "owner": "minosoft:iris-1.7.2-shader-pipeline",
+            "view": "minosoft:main",
+            "phase": "iris_deferred",
+            "dependencyCount": 0
+          },
+          {
+            "id": "minosoft:scene/entities-1",
+            "owner": "minosoft:built-in-world",
+            "view": "minosoft:main",
+            "phase": "entities_translucent",
+            "semantic": "entities_translucent",
+            "dependencyCount": 0
+          },
+          {
+            "id": "minosoft:scene/block-entities-translucent",
+            "owner": "minosoft:built-in-world",
+            "view": "minosoft:main",
+            "phase": "block_entities_translucent",
+            "semantic": "block_entities_translucent",
+            "dependencyCount": 0
+          },
+          {
+            "id": "minosoft:scene/particles-opaque",
+            "owner": "minosoft:built-in-world",
+            "view": "minosoft:main",
+            "phase": "particles",
+            "semantic": "particles_opaque",
+            "dependencyCount": 0
+          },
+          {
+            "id": "minosoft:scene/particles-translucent",
+            "owner": "minosoft:built-in-world",
+            "view": "minosoft:main",
+            "phase": "particles",
+            "semantic": "particles_translucent",
+            "dependencyCount": 0
+          },
+          {
+            "id": "minosoft:scene/weather-overlay",
+            "owner": "minosoft:built-in-overlays",
+            "view": "minosoft:main",
+            "phase": "weather",
+            "semantic": "weather",
+            "dependencyCount": 0
+          },
+          {
+            "id": "minosoft:distant-terrain/water",
+            "owner": "minosoft:distant-terrain",
+            "view": "minosoft:main",
+            "phase": "distant_water",
+            "semantic": "distant_water",
+            "dependencyCount": 0
+          },
+          {
+            "id": "minosoft:terrain/translucent",
+            "owner": "minosoft:sodium-compatible-terrain",
+            "view": "minosoft:main",
+            "phase": "world_translucent",
+            "semantic": "terrain_translucent",
+            "dependencyCount": 0
+          },
+          {
+            "id": "iris:depth/before-hand",
+            "owner": "minosoft:iris-1.7.2-shader-pipeline",
+            "view": "minosoft:main",
+            "phase": "hand",
+            "dependencyCount": 0
+          },
+          {
+            "id": "minosoft:scene/hand",
+            "owner": "minosoft:built-in-world",
+            "view": "minosoft:main",
+            "phase": "hand",
+            "semantic": "hand",
+            "dependencyCount": 0
+          },
+          {
+            "id": "minosoft:scene/world-overlays",
+            "owner": "minosoft:built-in-overlays",
+            "view": "minosoft:main",
+            "phase": "world_overlay",
+            "semantic": "world_overlay",
+            "dependencyCount": 0
+          }
+        ],
+        "returnedPasses": 32,
+        "truncatedPasses": 9
+      }
+    },
+    "rows": 32,
+    "rowsTruncated": true
+  },
+  "artifacts": {
+    "NOTICE.md": "e3d154ebb3307248dd55e787a355b172c5b31ac3506ba6f0b781609c521a22aa",
+    "after-bliss.png": "2b709602d107432931218cf7c214ea6876157acdf28e81dd27603b0278a52b00",
+    "after-native.png": "0420407ac2b6bd07d65699d2b9ee8bdd0386be948f32bd611630cd4b107b82a3",
+    "before-bliss.png": "a55c81f7ae9f28ac7fbf717393c5d7bf9d397ca290049aaed71d76dfcf717436",
+    "before-water-order.png": "2d887f15d8b79084f3101026ebeb943bc567b99422d690b365f0d964bffa944f",
+    "hand-depth-probe.json": "f5ac88fac07c78779bd1cc5fd496d739ac173a5ad59b06747c79848d0e222e9d",
+    "motion-backward.png": "20fe8847f4e81a2d45b70cc46114befdf09a986a7a854a3dfbc2142a6e0fb924",
+    "motion-forward.png": "46d2ceabda976fd1886e6fe4680a0580f73a24c16a5fbc80ca975a11cd1ae128",
+    "motion-probe.json": "02beb3a7e38d1b6f12763012041bc55adaf4068f4dca6e5becf27b074ceb846a"
+  }
+}

@@ -15,13 +15,29 @@ through `MINOSOFT_DEBUG`; `Play` enables it for managed development launches.
 
 The control plane is not remote administration. It has no TCP listener, arbitrary
 evaluation, reflection browser, unrestricted filesystem access, or server
-mutation API. One-shot version-one operations are implemented; subscriptions,
-advanced AOI layers, and connection-owned input state remain explicit later
-stages. The CLI now composes one-shot operations into checked scenario files.
+mutation API beyond the named development operations below. Subscriptions and
+advanced AOI layers remain later stages. Checked scenarios reuse connections;
+bounded probes pin generations, own presentation/input restoration, and run
+through either the CLI or a native MCP stdio frontend.
 
-The next debugging/query/probe delivery is proposed in the
-[agent-native tooling assessment](../backlog/agent-native-debugging-plan.md).
-It reuses this control plane and distinguishes existing capabilities from targets.
+See the [agent probe guide](../guides/agent-probes.md) for tool and plan contracts,
+and the [delivery assessment](../backlog/agent-native-debugging-plan.md) for the
+acceptance scope and remaining backend qualification.
+
+## Agent probe entry points
+
+`DebugOperationDescriptor` and `core.describe` carry immutable bounded discovery
+metadata; legacy registrations explicitly advertise metadata unavailable.
+`DebugRequestContext.onConnectionClose` returns a removable ownership handle;
+connection-finally runs retained cleanup outside transport locks.
+
+`AgentDebugRuntime` owns persistent authenticated clients, pinned generations and
+hashed artifacts. `DebugProbeRunner` validates named plans and runs reverse-order
+compensations. `AgentDebugTools` owns jobs/leases and bounded output;
+`AgentDebugMcp` exposes stdio tools. `DebugPresentationCheckpoint` and
+`DebugProviderCheckpoint` perform restoration on the render owner. Server pose
+preconditions run atomically with teleportation. `DebugRenderQueries` owns
+bounded correlated observations; scheduled input/capture hooks remain render-owned.
 
 ## Current evidence
 
@@ -179,6 +195,12 @@ Windows named pipes.
 | --- | --- | --- | --- |
 | `core.ping` | both | transport-safe | endpoint identity and role |
 | `core.capabilities` | both | transport-safe | operation names and owners, payload/deadline limits |
+| `core.describe` | both | transport | one operation's bounded schema/effect/owner-thread/restoration/attachment descriptor; explicit metadata unavailable for legacy providers |
+| `probe.presentation` | client | render queue | connection-owned per-field presentation compare-and-restore |
+| `mods.iris.probe`, `mods.distanthorizons.probe` | client | render queue | connection-owned coherent provider checkpoints |
+| `render.query`, `render.shader-source` | client | render queue | bounded frame/generation-correlated substrate sections and transformed source windows |
+| `input.schedule`, `input.schedule.inspect`, `input.schedule.cancel` | client | render input boundary/snapshot | bounded balanced motion with owned key cleanup and timing/pose evidence |
+| `render.capture.schedule`, `render.capture.collect`, `render.capture.cancel` | client | render boundary/snapshot | bounded copy/readback jobs with explicit readiness/lateness and deferred PNG collection |
 | `core.status` | both | immutable snapshot | process, trajectory, generation, readiness summary |
 | `state.sample` | both | client session or server tick snapshot | named client/server view; `client.entities` is bounded to 128 nearby records |
 | `state.respawn` | client | render queue/session protocol | health- and `DEAD`-gated normal client respawn request for recovering interrupted live visual acceptance; rejects a living client |
@@ -485,10 +507,9 @@ weaken loader/API ownership and compatibility evidence.
 
 1. Add Linux and Windows runtime transport/ACL CI before calling portability
    fully verified.
-2. Add connection-owned pressed input state and resolved coordinate spaces.
-   Semantic sequence files and lifecycle/frame wait predicates now exist at the
-   CLI scenario layer; continue with GUI-element predicates where state/frame
-   evidence cannot express the target.
+2. Extend the implemented connection-owned input/capture schedules only where
+   a named acceptance plan needs a GUI-element predicate that current
+   state/frame evidence cannot express.
 3. Extend the complete terrain diagnostic with richer owner-sourced page detail
    (source/revisions, ranges, and digest) without making page retrieval or
    hot-path state unbounded. Version any wire expansion; frame and terrain
@@ -500,9 +521,10 @@ weaken loader/API ownership and compatibility evidence.
    queue depth and explicit `resync_required` behavior.
 5. Extend `ModDebugRegistrar` with owned metrics and AOI-layer registrations and
    prove canary cleanup under reload.
-6. Implement the [agent trajectory tooling backlog](../backlog/agent-trajectory-tooling.md),
-   beginning with mutation leases, atomic visual diagnosis bundles, and a safe
-   saved-world snapshot boundary.
+6. Continue the remaining
+   [agent trajectory tooling backlog](../backlog/agent-trajectory-tooling.md)
+   beyond the implemented mutation leases, bounded probe evidence, and saved-world
+   snapshot boundary.
 
 ## Stable contracts
 
@@ -515,6 +537,15 @@ weaken loader/API ownership and compatibility evidence.
 - Client-observed and server-authoritative state remain distinct.
 - Mod operations cannot outlive their registration/generation.
 - Unsupported future capability is absent from `core.capabilities`.
+
+## Item preview evidence
+
+Item previews explicitly mount the repository `content-preview` data pack and
+refuse captures when the placement function executes zero commands. Ordinary
+launches remove this preview mount. A camera-only function restores the requested
+pose after settling without replacing the settled item display; captures include
+same-frame scene diagnostics. See the [workspace item-preview evidence](../evidence/2026-09-09-workspace-item-preview.md)
+and `ContentPreviewTest` for reproduction and fixture isolation checks.
 
 ## References
 

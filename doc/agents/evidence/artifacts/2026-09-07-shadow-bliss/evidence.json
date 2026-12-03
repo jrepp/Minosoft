@@ -1,0 +1,775 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "sourceBase": "856ec1b84 with existing uncommitted work",
+  "contentFingerprint": "902a794e39ab982fbc6cc356b91fbc13e5a8db01e1c5895ed3553f0a505b45f2",
+  "shadowMaskSha256": "2766bd0a0427e9c6dc975a2db2b0517dcca840551e0cb41a8f82d6c1226a73f5",
+  "captures": {
+    "bliss.png": {
+      "width": 1800,
+      "height": 1000,
+      "frame": 905,
+      "capturedAt": "2026-09-08T04:47:29.100170Z",
+      "sha256": "4579a277c709d2d14793253e7c8f57161f3a5c67a119b1b81727a23e0650e665",
+      "suggestedFilename": "2026-09-07_21.47.29.png",
+      "userScreenshotDirectory": "/Users/jrepp/Library/Caches/Minosoft/modpacks/trajectories/small-survival/distant-horizons-bliss/home/screenshots",
+      "pixelFormat": "rgba8",
+      "origin": "top-left"
+    },
+    "native.png": {
+      "width": 1800,
+      "height": 1000,
+      "frame": 984,
+      "capturedAt": "2026-09-08T04:47:31.277948Z",
+      "sha256": "7081f6889a7134a95131c1436d30d258442b2837bf561bc4742856ba9f07a68d",
+      "suggestedFilename": "2026-09-07_21.47.31.png",
+      "userScreenshotDirectory": "/Users/jrepp/Library/Caches/Minosoft/modpacks/trajectories/small-survival/distant-horizons-bliss/home/screenshots",
+      "pixelFormat": "rgba8",
+      "origin": "top-left"
+    }
+  },
+  "probePose": {
+    "x": -20.980404062208777,
+    "y": 82.22715152968448,
+    "z": -169.334778516559,
+    "yaw": 52.0,
+    "pitch": 18.0,
+    "health": 20.0,
+    "gamemode": "creative",
+    "sprinting": false
+  },
+  "baselinePose": {
+    "x": -20.980404062208777,
+    "y": 82.22715152968448,
+    "z": -169.334778516559,
+    "yaw": -44.290222,
+    "pitch": 4.0148363,
+    "health": 20.0,
+    "gamemode": "creative",
+    "sprinting": false
+  },
+  "restoredPose": {
+    "x": -20.980404062208777,
+    "y": 82.22715152968448,
+    "z": -169.334778516559,
+    "yaw": -44.290222,
+    "pitch": 4.0148363,
+    "health": 20.0,
+    "gamemode": "creative",
+    "sprinting": false
+  },
+  "restoredIris": {
+    "enabled": true,
+    "installed": true,
+    "shaderPack": "Bliss_v2.1.0_(Chocapic13_Shaders_edit).zip",
+    "fingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+    "presentation": "iris-shader-pack-pipeline",
+    "frame": 1254
+  },
+  "restoration": [
+    {
+      "operation": "core.ping",
+      "status": "restored"
+    },
+    {
+      "operation": "mods.iris.probe",
+      "status": "restored"
+    },
+    {
+      "operation": "world.teleport-player",
+      "status": "restored"
+    },
+    {
+      "operation": "core.ping",
+      "status": "restored"
+    },
+    {
+      "operation": "probe.presentation",
+      "status": "restored"
+    }
+  ],
+  "irisRender": {
+    "schemaVersion": 1,
+    "maxRows": 32,
+    "correlation": {
+      "endpointGeneration": 1,
+      "frame": 907,
+      "worldEpoch": 1,
+      "graphGeneration": 18,
+      "shaderGeneration": 2,
+      "terrainGeneration": 0
+    },
+    "sections": [
+      "summary",
+      "shaders"
+    ],
+    "data": {
+      "summary": {
+        "renderState": "background",
+        "dimension": "minecraft:overworld",
+        "shaderOwner": "minosoft:iris-1.7.2-shader-pipeline",
+        "shaderPack": "Bliss_v2.1.0_(Chocapic13_Shaders_edit).zip",
+        "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+        "framebufferWidth": 1800,
+        "framebufferHeight": 1000,
+        "worldFramebufferWidth": 1350,
+        "worldFramebufferHeight": 750,
+        "worldFramebufferScale": 0.75,
+        "semanticCaptureCoordinates": "world_framebuffer_pixels",
+        "profileViewDistance": 10,
+        "serverViewDistance": 6,
+        "effectiveNativeViewDistance": 6,
+        "serverViewDistanceAuthority": "server",
+        "visibilityCameraSection": {
+          "x": -2,
+          "y": 5,
+          "z": -11
+        }
+      },
+      "shaders": {
+        "selectedProfile": "SHADER_VERSION_LABEL",
+        "graphicsPrograms": 42,
+        "computePrograms": 0,
+        "compiledScenePrograms": 79,
+        "compiledShadowScenePrograms": 7,
+        "frameUniformUploads": 294643,
+        "drawUniformUploads": 26522,
+        "programs": [
+          {
+            "name": "dh_shadow",
+            "phase": "shadow",
+            "stages": "vertex,fragment",
+            "uniforms": 11,
+            "samplers": 0
+          },
+          {
+            "name": "shadow",
+            "phase": "shadow",
+            "stages": "vertex,fragment",
+            "uniforms": 14,
+            "samplers": 2
+          },
+          {
+            "name": "gbuffers_damagedblock",
+            "phase": "terrain",
+            "stages": "vertex,fragment",
+            "uniforms": 10,
+            "samplers": 1
+          },
+          {
+            "name": "gbuffers_terrain",
+            "phase": "terrain",
+            "stages": "vertex,fragment",
+            "uniforms": 25,
+            "samplers": 2
+          },
+          {
+            "name": "gbuffers_water",
+            "phase": "terrain",
+            "stages": "vertex,fragment",
+            "uniforms": 46,
+            "samplers": 8
+          },
+          {
+            "name": "gbuffers_beaconbeam",
+            "phase": "block",
+            "stages": "vertex,fragment",
+            "uniforms": 9,
+            "samplers": 2
+          },
+          {
+            "name": "gbuffers_block",
+            "phase": "block",
+            "stages": "vertex,fragment",
+            "uniforms": 22,
+            "samplers": 2
+          },
+          {
+            "name": "gbuffers_block_translucent",
+            "phase": "block",
+            "stages": "vertex,fragment",
+            "uniforms": 48,
+            "samplers": 8
+          },
+          {
+            "name": "gbuffers_armor_glint",
+            "phase": "entity",
+            "stages": "vertex,fragment",
+            "uniforms": 5,
+            "samplers": 2
+          },
+          {
+            "name": "gbuffers_entities",
+            "phase": "entity",
+            "stages": "vertex,fragment",
+            "uniforms": 22,
+            "samplers": 2
+          },
+          {
+            "name": "gbuffers_entities_glowing",
+            "phase": "entity",
+            "stages": "vertex,fragment",
+            "uniforms": 9,
+            "samplers": 1
+          },
+          {
+            "name": "gbuffers_entities_translucent",
+            "phase": "entity",
+            "stages": "vertex,fragment",
+            "uniforms": 48,
+            "samplers": 8
+          },
+          {
+            "name": "gbuffers_spidereyes",
+            "phase": "entity",
+            "stages": "vertex,fragment",
+            "uniforms": 9,
+            "samplers": 1
+          },
+          {
+            "name": "gbuffers_particles",
+            "phase": "particle",
+            "stages": "vertex,geometry,fragment",
+            "uniforms": 34,
+            "samplers": 3
+          },
+          {
+            "name": "gbuffers_clouds",
+            "phase": "sky",
+            "stages": "vertex,fragment",
+            "uniforms": 0,
+            "samplers": 0
+          },
+          {
+            "name": "gbuffers_skybasic",
+            "phase": "sky",
+            "stages": "vertex,fragment",
+            "uniforms": 2,
+            "samplers": 0
+          },
+          {
+            "name": "gbuffers_skytextured",
+            "phase": "sky",
+            "stages": "vertex,fragment",
+            "uniforms": 4,
+            "samplers": 1
+          },
+          {
+            "name": "gbuffers_weather",
+            "phase": "weather",
+            "stages": "vertex,fragment",
+            "uniforms": 29,
+            "samplers": 3
+          },
+          {
+            "name": "gbuffers_hand",
+            "phase": "hand",
+            "stages": "vertex,fragment",
+            "uniforms": 21,
+            "samplers": 2
+          },
+          {
+            "name": "gbuffers_hand_water",
+            "phase": "hand",
+            "stages": "vertex,fragment",
+            "uniforms": 45,
+            "samplers": 6
+          },
+          {
+            "name": "gbuffers_basic",
+            "phase": "basic",
+            "stages": "vertex,fragment",
+            "uniforms": 28,
+            "samplers": 3
+          },
+          {
+            "name": "gbuffers_textured",
+            "phase": "basic",
+            "stages": "vertex,fragment",
+            "uniforms": 32,
+            "samplers": 4
+          },
+          {
+            "name": "gbuffers_textured_lit",
+            "phase": "basic",
+            "stages": "vertex,fragment",
+            "uniforms": 32,
+            "samplers": 4
+          },
+          {
+            "name": "dh_terrain",
+            "phase": "distant_horizons",
+            "stages": "vertex,fragment",
+            "uniforms": 20,
+            "samplers": 1
+          },
+          {
+            "name": "dh_water",
+            "phase": "distant_horizons",
+            "stages": "vertex,fragment",
+            "uniforms": 40,
+            "samplers": 6
+          },
+          {
+            "name": "deferred",
+            "phase": "deferred",
+            "stages": "vertex,fragment",
+            "uniforms": 43,
+            "samplers": 5
+          },
+          {
+            "name": "deferred1",
+            "phase": "deferred",
+            "stages": "vertex,fragment",
+            "uniforms": 9,
+            "samplers": 3
+          },
+          {
+            "name": "composite",
+            "phase": "composite",
+            "stages": "vertex,fragment",
+            "uniforms": 47,
+            "samplers": 11
+          },
+          {
+            "name": "composite1",
+            "phase": "composite",
+            "stages": "vertex,fragment",
+            "uniforms": 33,
+            "samplers": 10
+          },
+          {
+            "name": "composite10",
+            "phase": "composite",
+            "stages": "vertex,fragment",
+            "uniforms": 4,
+            "samplers": 1
+          },
+          {
+            "name": "composite11",
+            "phase": "composite",
+            "stages": "vertex,fragment",
+            "uniforms": 6,
+            "samplers": 2
+          },
+          {
+            "name": "composite12",
+            "phase": "composite",
+            "stages": "vertex,fragment",
+            "uniforms": 14,
+            "samplers": 5
+          }
+        ],
+        "returnedPrograms": 32,
+        "truncatedPrograms": 10
+      }
+    },
+    "rows": 32,
+    "rowsTruncated": true
+  },
+  "nativeRender": {
+    "schemaVersion": 1,
+    "maxRows": 32,
+    "correlation": {
+      "endpointGeneration": 1,
+      "frame": 985,
+      "worldEpoch": 1,
+      "graphGeneration": 19,
+      "shaderGeneration": 3,
+      "terrainGeneration": 1
+    },
+    "sections": [
+      "summary",
+      "shaders"
+    ],
+    "data": {
+      "summary": {
+        "renderState": "background",
+        "dimension": "minecraft:overworld",
+        "shaderOwner": "minosoft:built-in-shader",
+        "shaderPack": null,
+        "shaderFingerprint": null,
+        "framebufferWidth": 1800,
+        "framebufferHeight": 1000,
+        "worldFramebufferWidth": 1350,
+        "worldFramebufferHeight": 750,
+        "worldFramebufferScale": 0.75,
+        "semanticCaptureCoordinates": "world_framebuffer_pixels",
+        "profileViewDistance": 10,
+        "serverViewDistance": 6,
+        "effectiveNativeViewDistance": 6,
+        "serverViewDistanceAuthority": "server",
+        "visibilityCameraSection": {
+          "x": -2,
+          "y": 5,
+          "z": -11
+        }
+      },
+      "shaders": {
+        "selectedProfile": null,
+        "graphicsPrograms": 0,
+        "computePrograms": 0,
+        "compiledScenePrograms": 0,
+        "compiledShadowScenePrograms": 0,
+        "frameUniformUploads": 0,
+        "drawUniformUploads": 0,
+        "programs": [],
+        "returnedPrograms": 0,
+        "truncatedPrograms": 0
+      }
+    },
+    "rows": 0,
+    "rowsTruncated": false
+  },
+  "compiledShadowSceneRoutes": [
+    "dh_shadow/DISTANT_TERRAIN/DISTANT_TERRAIN",
+    "shadow/BLOCK_FEATURE/BLOCK",
+    "shadow/BLOCK_FEATURE/FLASHING_BLOCK",
+    "shadow/PLAYER_SKELETAL/PLAYER",
+    "shadow/POSITION_TEXTURE/ENTITY_FLAME",
+    "shadow/SKELETAL/SKELETAL_LIGHTMAP",
+    "shadow/SKELETAL/SKELETAL_TINTED"
+  ],
+  "rejectedSceneBinds": {},
+  "fallbackSceneBinds": {},
+  "visibleEntities": [
+    {
+      "id": 200,
+      "uuid": "ffffffff-e875-c667-0000-000000000000",
+      "type": "minecraft:player",
+      "x": -20.980404062208777,
+      "y": 82.22715152968448,
+      "z": -169.334778516559,
+      "invisible": false,
+      "glowing": false,
+      "onFire": false,
+      "renderer": "LocalPlayerRenderer",
+      "visibility": "visible",
+      "features": 10,
+      "playerModelRetained": true,
+      "playerModelEnabled": true,
+      "playerModelState": "loaded",
+      "playerModelVertices": 504,
+      "playerModelTransforms": 6,
+      "playerModelTranslation": {
+        "x": -20.980404,
+        "y": 82.22715,
+        "z": -169.33478
+      },
+      "playerModelScale": {
+        "x": 0.57713383,
+        "y": 0.9375,
+        "z": 0.57713383
+      },
+      "playerModelRootTranslation": {
+        "x": -20.980404,
+        "y": 82.22715,
+        "z": -169.33478
+      },
+      "playerModelRootScale": {
+        "x": 0.57713383,
+        "y": 0.9375,
+        "z": 0.57713383
+      },
+      "playerModelClip": {
+        "x": 7.6293945e-06,
+        "y": -0.80475616,
+        "z": 0.1631012,
+        "w": 0.18309021
+      },
+      "passengers": 0
+    },
+    {
+      "id": 70,
+      "uuid": "919186f9-4900-420a-887b-6fe69aa76d21",
+      "type": "minecraft:creeper",
+      "x": -33.47835909068906,
+      "y": 78.0,
+      "z": -161.06174186090772,
+      "invisible": false,
+      "glowing": false,
+      "onFire": false,
+      "renderer": "FallbackLivingEntityRenderer",
+      "visibility": "visible",
+      "features": 9,
+      "contentBaseVertices": 504,
+      "contentSelectedTexturePasses": 0,
+      "contentSelectedTextureVertices": 0,
+      "contentGeometryPasses": 1,
+      "contentEmissivePasses": 0,
+      "contentEmissiveVertices": 0,
+      "contentGeckoLayerCandidates": 0,
+      "contentGeckoLayerCandidateVertices": 0,
+      "contentKnownDrawPasses": 1,
+      "passengers": 0
+    },
+    {
+      "id": 73,
+      "uuid": "bd4dd35e-cb00-4390-a94a-34d6a5928e94",
+      "type": "minecraft:spider",
+      "x": -31.30000001192093,
+      "y": 79.10000002384186,
+      "z": -157.6998501848891,
+      "invisible": false,
+      "glowing": false,
+      "onFire": false,
+      "renderer": "FallbackLivingEntityRenderer",
+      "visibility": "visible",
+      "features": 9,
+      "contentBaseVertices": 504,
+      "contentSelectedTexturePasses": 0,
+      "contentSelectedTextureVertices": 0,
+      "contentGeometryPasses": 1,
+      "contentEmissivePasses": 0,
+      "contentEmissiveVertices": 0,
+      "contentGeckoLayerCandidates": 0,
+      "contentGeckoLayerCandidateVertices": 0,
+      "contentKnownDrawPasses": 1,
+      "passengers": 0
+    },
+    {
+      "id": 74,
+      "uuid": "c86dc2bd-dedf-48fa-8714-39757741b2f7",
+      "type": "minecraft:spider",
+      "x": -34.04277157152672,
+      "y": 81.10000002384186,
+      "z": -157.30000001192093,
+      "invisible": false,
+      "glowing": false,
+      "onFire": false,
+      "renderer": "FallbackLivingEntityRenderer",
+      "visibility": "visible",
+      "features": 9,
+      "contentBaseVertices": 504,
+      "contentSelectedTexturePasses": 0,
+      "contentSelectedTextureVertices": 0,
+      "contentGeometryPasses": 1,
+      "contentEmissivePasses": 0,
+      "contentEmissiveVertices": 0,
+      "contentGeckoLayerCandidates": 0,
+      "contentGeckoLayerCandidateVertices": 0,
+      "contentKnownDrawPasses": 1,
+      "passengers": 0
+    },
+    {
+      "id": 53,
+      "uuid": "9aa7d491-13e0-4f7d-b504-41fca21c8a77",
+      "type": "minecraft:skeleton",
+      "x": -29.49388704145102,
+      "y": 79.0,
+      "z": -149.32569067870799,
+      "invisible": false,
+      "glowing": false,
+      "onFire": false,
+      "renderer": "FallbackLivingEntityRenderer",
+      "visibility": "visible",
+      "features": 9,
+      "contentBaseVertices": 504,
+      "contentSelectedTexturePasses": 0,
+      "contentSelectedTextureVertices": 0,
+      "contentGeometryPasses": 1,
+      "contentEmissivePasses": 0,
+      "contentEmissiveVertices": 0,
+      "contentGeckoLayerCandidates": 0,
+      "contentGeckoLayerCandidateVertices": 0,
+      "contentKnownDrawPasses": 1,
+      "passengers": 0
+    },
+    {
+      "id": 249,
+      "uuid": "7f181b7f-15bf-485b-bdf0-94a96bf69f5d",
+      "type": "minecraft:creeper",
+      "x": -62.839209586322525,
+      "y": 57.0,
+      "z": -153.22803242629047,
+      "invisible": false,
+      "glowing": false,
+      "onFire": false,
+      "renderer": "FallbackLivingEntityRenderer",
+      "visibility": "visible",
+      "features": 9,
+      "contentBaseVertices": 504,
+      "contentSelectedTexturePasses": 0,
+      "contentSelectedTextureVertices": 0,
+      "contentGeometryPasses": 1,
+      "contentEmissivePasses": 0,
+      "contentEmissiveVertices": 0,
+      "contentGeckoLayerCandidates": 0,
+      "contentGeckoLayerCandidateVertices": 0,
+      "contentKnownDrawPasses": 1,
+      "passengers": 0
+    }
+  ],
+  "blocksNearCamera": {
+    "min": {
+      "x": -22,
+      "y": 80,
+      "z": -171
+    },
+    "max": {
+      "x": -20,
+      "y": 85,
+      "z": -168
+    },
+    "order": "y,z,x",
+    "volume": 72,
+    "notLoaded": 0,
+    "palette": [
+      "minecraft:air"
+    ],
+    "runs": [
+      [
+        0,
+        72
+      ]
+    ],
+    "blockLight": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "skyLight": [
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15
+    ]
+  }
+}

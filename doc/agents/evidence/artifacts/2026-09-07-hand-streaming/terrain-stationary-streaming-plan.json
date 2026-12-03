@@ -1,0 +1,116 @@
+{
+  "schema": 1,
+  "name": "terrain-stationary-streaming-30s",
+  "maxDurationMs": 90000,
+  "reference": {
+    "backgroundThrottle": false
+  },
+  "steps": [
+    {
+      "name": "warmup",
+      "type": "sleep",
+      "durationMs": 5000
+    },
+    {
+      "name": "poseBefore",
+      "type": "query",
+      "role": "client",
+      "operation": "state.sample",
+      "body": {
+        "view": "client.player"
+      }
+    },
+    {
+      "name": "renderBefore",
+      "type": "request",
+      "role": "client",
+      "operation": "render.substrate",
+      "body": {},
+      "restore": {
+        "operation": "core.ping"
+      }
+    },
+    {
+      "name": "distantBefore",
+      "type": "request",
+      "role": "client",
+      "operation": "mods.distanthorizons.summary",
+      "body": {},
+      "restore": {
+        "operation": "core.ping"
+      }
+    },
+    {
+      "name": "metricsBefore",
+      "type": "query",
+      "role": "client",
+      "operation": "metrics.snapshot",
+      "body": {}
+    },
+    {
+      "name": "serverMetricsBefore",
+      "type": "query",
+      "role": "server",
+      "operation": "metrics.snapshot",
+      "body": {}
+    },
+    {
+      "name": "interval0",
+      "type": "sleep",
+      "durationMs": 10000
+    },
+    {
+      "name": "interval1",
+      "type": "sleep",
+      "durationMs": 10000
+    },
+    {
+      "name": "interval2",
+      "type": "sleep",
+      "durationMs": 10000
+    },
+    {
+      "name": "poseAfter",
+      "type": "query",
+      "role": "client",
+      "operation": "state.sample",
+      "body": {
+        "view": "client.player"
+      }
+    },
+    {
+      "name": "renderAfter",
+      "type": "request",
+      "role": "client",
+      "operation": "render.substrate",
+      "body": {},
+      "restore": {
+        "operation": "core.ping"
+      }
+    },
+    {
+      "name": "distantAfter",
+      "type": "request",
+      "role": "client",
+      "operation": "mods.distanthorizons.summary",
+      "body": {},
+      "restore": {
+        "operation": "core.ping"
+      }
+    },
+    {
+      "name": "metricsAfter",
+      "type": "query",
+      "role": "client",
+      "operation": "metrics.snapshot",
+      "body": {}
+    },
+    {
+      "name": "serverMetricsAfter",
+      "type": "query",
+      "role": "server",
+      "operation": "metrics.snapshot",
+      "body": {}
+    }
+  ]
+}

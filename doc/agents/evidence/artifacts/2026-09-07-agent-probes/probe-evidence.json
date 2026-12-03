@@ -1,0 +1,3443 @@
+{
+  "schema": "minosoft.agent-probe-evidence/v1",
+  "date": "2026-09-07",
+  "scope": {
+    "trajectory": "small-survival",
+    "motionCulling": "successful corrected-plan run retained; prior inertia failure preserved separately",
+    "visualAcceptance": "requires evidence-map interpretation"
+  },
+  "runs": {
+    "shader-native-ab": {
+      "planName": "shader-native-ab",
+      "status": "passed",
+      "elapsedMs": 6748,
+      "endpoints": {
+        "client": {
+          "id": "client-57078-1-8fc1c7d9",
+          "role": "client",
+          "generation": 1,
+          "trajectory": "small-survival"
+        },
+        "server": {
+          "id": "server-56841-1-3cd05752",
+          "role": "server",
+          "generation": 1,
+          "trajectory": "small-survival"
+        }
+      },
+      "restoration": {
+        "total": 7,
+        "counts": {
+          "restored": 7
+        }
+      },
+      "counters": {
+        "connections": 1,
+        "requests": 38,
+        "artifactBytes": 3362762
+      },
+      "sourceReportSha256": "64701d57b6f790a00459214b10f719ba93ef86b3448d57a97bea53ee169873ae",
+      "captures": {
+        "irisImage": {
+          "artifact": {
+            "bytes": 2777402,
+            "sha256": "a0bd15bc8af2b49ea0cb5696e4ef6b6bfc8687445b51bf937f4c871ec8d39cea",
+            "file": "shader-iris.png"
+          },
+          "target": {
+            "index": 0,
+            "requestedFrame": 50373,
+            "copiedFrame": 50373,
+            "readbackFrame": 50374,
+            "copyNanos": 44531750,
+            "readbackNanos": 1385500,
+            "encodingNanos": 150460209,
+            "status": "ready",
+            "late": false,
+            "semantic": "framebuffer",
+            "source": "default_framebuffer",
+            "pixelTransform": "rgb8",
+            "region": {
+              "x": 0,
+              "y": 0,
+              "width": 1800,
+              "height": 1000
+            },
+            "capturedAt": "2026-09-07T20:32:52.236096Z",
+            "frameState": {
+              "dimension": "minecraft:overworld",
+              "playerPose": {
+                "x": 1.2384954965289323,
+                "y": 77.0,
+                "z": -26.379936672934974,
+                "yaw": 67.00009,
+                "pitch": 7.7000103
+              },
+              "absoluteEye": {
+                "x": 1.2384954965289323,
+                "y": 78.52999997138977,
+                "z": -26.379936672934974
+              },
+              "renderOrigin": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "worldTime": 12590,
+              "worldAge": 5484590,
+              "shaderGeneration": 2,
+              "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+              "nativeOwnershipRevision": 44,
+              "nearStorageRevision": 78,
+              "nearPublicationRevision": 222,
+              "distantSourceRevision": 665,
+              "distantPublicationRevision": 2144,
+              "distantCoverageRevision": 44
+            }
+          }
+        },
+        "nativeImage": {
+          "artifact": {
+            "bytes": 585360,
+            "sha256": "602f2fcdb2272973b148878d355bf7b393d3974da6bbd36ec8f5e21de6a108f2",
+            "file": "shader-native.png"
+          },
+          "target": {
+            "index": 0,
+            "requestedFrame": 50581,
+            "copiedFrame": 50581,
+            "readbackFrame": 50582,
+            "copyNanos": 506417,
+            "readbackNanos": 716708,
+            "encodingNanos": 64512459,
+            "status": "ready",
+            "late": false,
+            "semantic": "framebuffer",
+            "source": "default_framebuffer",
+            "pixelTransform": "rgb8",
+            "region": {
+              "x": 0,
+              "y": 0,
+              "width": 1800,
+              "height": 1000
+            },
+            "capturedAt": "2026-09-07T20:32:54.287212Z",
+            "frameState": {
+              "dimension": "minecraft:overworld",
+              "playerPose": {
+                "x": 1.2384954965289323,
+                "y": 77.0,
+                "z": -26.379936672934974,
+                "yaw": 67.00009,
+                "pitch": 7.7000103
+              },
+              "absoluteEye": {
+                "x": 1.2384954965289323,
+                "y": 78.52999997138977,
+                "z": -26.379936672934974
+              },
+              "renderOrigin": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "worldTime": 12630,
+              "worldAge": 5484630,
+              "shaderGeneration": 3,
+              "shaderFingerprint": null,
+              "nativeOwnershipRevision": 44,
+              "nearStorageRevision": 161,
+              "nearPublicationRevision": 264,
+              "distantSourceRevision": 668,
+              "distantPublicationRevision": 2230,
+              "distantCoverageRevision": 44
+            }
+          }
+        }
+      },
+      "comparisons": {
+        "comparison0": {
+          "reference": "irisImage",
+          "observed": "nativeImage",
+          "pixelThreshold": 8,
+          "flatGradientThreshold": 4,
+          "pixels": 1800000,
+          "changedPixels": 1766656,
+          "changedRatio": 0.9814755555555555,
+          "meanAbsoluteRgbError": 40.934055925925925,
+          "meanAbsoluteLumaError": 34.579189444444445,
+          "rootMeanSquareLumaError": 41.93062803276648,
+          "p95LumaError": 75,
+          "flatPixels": 1426866,
+          "flatChangedPixels": 1399734,
+          "flatChangedRatio": 0.9809848997733495,
+          "flatMeanAbsoluteLumaError": 33.18648913072426,
+          "interpretation": "descriptive_only",
+          "region": {
+            "x": 0,
+            "y": 0,
+            "width": 1800,
+            "height": 1000
+          },
+          "artifactHashes": {
+            "irisImage": "a0bd15bc8af2b49ea0cb5696e4ef6b6bfc8687445b51bf937f4c871ec8d39cea",
+            "nativeImage": "602f2fcdb2272973b148878d355bf7b393d3974da6bbd36ec8f5e21de6a108f2"
+          }
+        }
+      }
+    },
+    "hand-history-dh": {
+      "planName": "hand-history-dh",
+      "status": "passed",
+      "elapsedMs": 7623,
+      "endpoints": {
+        "client": {
+          "id": "client-57078-1-8fc1c7d9",
+          "role": "client",
+          "generation": 1,
+          "trajectory": "small-survival"
+        },
+        "server": {
+          "id": "server-56841-1-3cd05752",
+          "role": "server",
+          "generation": 1,
+          "trajectory": "small-survival"
+        }
+      },
+      "restoration": {
+        "total": 10,
+        "counts": {
+          "restored": 10
+        }
+      },
+      "counters": {
+        "connections": 1,
+        "requests": 70,
+        "artifactBytes": 8284923
+      },
+      "sourceReportSha256": "6ee9ba75a6c1ede7b4091b58f83b33c2e7028ee403a9a97a3bae3fe60d4473bd",
+      "captures": {
+        "withoutDhImage": {
+          "artifact": {
+            "bytes": 2715720,
+            "sha256": "070a011807bdd181421fd8f4dbb1b23a25c448b8ff79209c634652f87687d1a8",
+            "file": "hand-history-dh-off.png"
+          },
+          "target": {
+            "index": 0,
+            "requestedFrame": 60871,
+            "copiedFrame": 60871,
+            "readbackFrame": 60872,
+            "copyNanos": 2487458,
+            "readbackNanos": 7484625,
+            "encodingNanos": 152084583,
+            "status": "ready",
+            "late": false,
+            "semantic": "framebuffer",
+            "source": "default_framebuffer",
+            "pixelTransform": "rgb8",
+            "region": {
+              "x": 0,
+              "y": 0,
+              "width": 1800,
+              "height": 1000
+            },
+            "capturedAt": "2026-09-07T20:37:38.811299Z",
+            "frameState": {
+              "dimension": "minecraft:overworld",
+              "playerPose": {
+                "x": 1.2384954965289323,
+                "y": 77.0,
+                "z": -26.379936672934974,
+                "yaw": 67.00009,
+                "pitch": 7.7000103
+              },
+              "absoluteEye": {
+                "x": 1.2384954965289323,
+                "y": 78.52999997138977,
+                "z": -26.379936672934974
+              },
+              "renderOrigin": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "worldTime": 18330,
+              "worldAge": 5490330,
+              "shaderGeneration": 4,
+              "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+              "nativeOwnershipRevision": 44,
+              "nearStorageRevision": 181,
+              "nearPublicationRevision": 488,
+              "distantSourceRevision": 0,
+              "distantPublicationRevision": 3441,
+              "distantCoverageRevision": 44
+            }
+          }
+        }
+      },
+      "comparisons": {
+        "comparison0": {
+          "reference": "dhImage",
+          "observed": "withoutDhImage",
+          "pixelThreshold": 8,
+          "flatGradientThreshold": 4,
+          "pixels": 1800000,
+          "changedPixels": 201454,
+          "changedRatio": 0.11191888888888889,
+          "meanAbsoluteRgbError": 4.7954346296296295,
+          "meanAbsoluteLumaError": 4.697105555555556,
+          "rootMeanSquareLumaError": 13.389871420841452,
+          "p95LumaError": 25,
+          "flatPixels": 1399109,
+          "flatChangedPixels": 77564,
+          "flatChangedRatio": 0.05543813955881922,
+          "flatMeanAbsoluteLumaError": 2.98158327907261,
+          "interpretation": "descriptive_only",
+          "region": {
+            "x": 0,
+            "y": 0,
+            "width": 1800,
+            "height": 1000
+          },
+          "artifactHashes": {
+            "dhImage": "c976d7165c02874f2b8bc44823a0bf3403c4c89fa52ae9a85dace20b47014493",
+            "withoutDhImage": "070a011807bdd181421fd8f4dbb1b23a25c448b8ff79209c634652f87687d1a8"
+          }
+        },
+        "comparison1": {
+          "reference": "dhImage",
+          "observed": "withoutArmImage",
+          "pixelThreshold": 8,
+          "flatGradientThreshold": 4,
+          "pixels": 1800000,
+          "changedPixels": 212505,
+          "changedRatio": 0.11805833333333333,
+          "meanAbsoluteRgbError": 7.669821481481481,
+          "meanAbsoluteLumaError": 7.6415066666666664,
+          "rootMeanSquareLumaError": 22.048175863070597,
+          "p95LumaError": 61,
+          "flatPixels": 1399109,
+          "flatChangedPixels": 93894,
+          "flatChangedRatio": 0.0671098534853253,
+          "flatMeanAbsoluteLumaError": 5.5336188960259705,
+          "interpretation": "descriptive_only",
+          "region": {
+            "x": 0,
+            "y": 0,
+            "width": 1800,
+            "height": 1000
+          },
+          "artifactHashes": {
+            "dhImage": "c976d7165c02874f2b8bc44823a0bf3403c4c89fa52ae9a85dace20b47014493",
+            "withoutArmImage": "6211666c6fd951e29ff4fcba2a87272b6b7654c919da5185e1e3beecdfe640ff"
+          }
+        }
+      }
+    },
+    "material-biome-isolation": {
+      "planName": "material-biome-isolation",
+      "status": "passed",
+      "elapsedMs": 9750,
+      "endpoints": {
+        "client": {
+          "id": "client-57078-1-8fc1c7d9",
+          "role": "client",
+          "generation": 1,
+          "trajectory": "small-survival"
+        },
+        "server": {
+          "id": "server-56841-1-3cd05752",
+          "role": "server",
+          "generation": 1,
+          "trajectory": "small-survival"
+        }
+      },
+      "restoration": {
+        "total": 7,
+        "counts": {
+          "restored": 7
+        }
+      },
+      "counters": {
+        "connections": 1,
+        "requests": 51,
+        "artifactBytes": 5685958
+      },
+      "sourceReportSha256": "d18c4370eb8d57456bcb04b2ce1259e0b384c3a59f978b911ba8dd02a73b1359",
+      "captures": {
+        "flatMaterialImage": {
+          "artifact": {
+            "bytes": 2836851,
+            "sha256": "4271d31cdadc8a0ed8065ece661756dad8d7f3dfae5e2dcddf0dcc2467c97e4a",
+            "file": "material-flat.png"
+          },
+          "target": {
+            "index": 0,
+            "requestedFrame": 61480,
+            "copiedFrame": 61480,
+            "readbackFrame": 61481,
+            "copyNanos": 667875,
+            "readbackNanos": 153666,
+            "encodingNanos": 150655458,
+            "status": "ready",
+            "late": false,
+            "semantic": "framebuffer",
+            "source": "default_framebuffer",
+            "pixelTransform": "rgb8",
+            "region": {
+              "x": 0,
+              "y": 0,
+              "width": 1800,
+              "height": 1000
+            },
+            "capturedAt": "2026-09-07T20:38:09.253427Z",
+            "frameState": {
+              "dimension": "minecraft:overworld",
+              "playerPose": {
+                "x": 1.2384954965289323,
+                "y": 77.0,
+                "z": -26.379936672934974,
+                "yaw": 67.00009,
+                "pitch": 7.7000103
+              },
+              "absoluteEye": {
+                "x": 1.2384954965289323,
+                "y": 78.52999997138977,
+                "z": -26.379936672934974
+              },
+              "renderOrigin": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "worldTime": 18930,
+              "worldAge": 5490930,
+              "shaderGeneration": 5,
+              "shaderFingerprint": "f3eaaa3f63666e586e851a7fa43ce1709acc44178d7951480f639a7ff82384f0",
+              "nativeOwnershipRevision": 44,
+              "nearStorageRevision": 200,
+              "nearPublicationRevision": 582,
+              "distantSourceRevision": 923,
+              "distantPublicationRevision": 3645,
+              "distantCoverageRevision": 44
+            }
+          }
+        }
+      },
+      "comparisons": {
+        "comparison0": {
+          "reference": "materialBaseline",
+          "observed": "flatMaterialImage",
+          "pixelThreshold": 8,
+          "flatGradientThreshold": 4,
+          "pixels": 1800000,
+          "changedPixels": 100228,
+          "changedRatio": 0.05568222222222222,
+          "meanAbsoluteRgbError": 2.122978333333333,
+          "meanAbsoluteLumaError": 2.1660783333333335,
+          "rootMeanSquareLumaError": 7.151961619024531,
+          "p95LumaError": 7,
+          "flatPixels": 1402210,
+          "flatChangedPixels": 21880,
+          "flatChangedRatio": 0.015603939495510658,
+          "flatMeanAbsoluteLumaError": 1.2025438415073348,
+          "interpretation": "descriptive_only",
+          "region": {
+            "x": 0,
+            "y": 0,
+            "width": 1800,
+            "height": 1000
+          },
+          "artifactHashes": {
+            "materialBaseline": "a668783520eae3840276f63ee45c4ef74d060bc6030919d32294cd77276e6322",
+            "flatMaterialImage": "4271d31cdadc8a0ed8065ece661756dad8d7f3dfae5e2dcddf0dcc2467c97e4a"
+          }
+        }
+      }
+    },
+    "bliss-semantic-buffers-small": {
+      "planName": "bliss-semantic-buffers",
+      "status": "passed",
+      "elapsedMs": 1413,
+      "endpoints": {
+        "client": {
+          "id": "client-57078-1-8fc1c7d9",
+          "role": "client",
+          "generation": 1,
+          "trajectory": "small-survival"
+        },
+        "server": {
+          "id": "server-56841-1-3cd05752",
+          "role": "server",
+          "generation": 1,
+          "trajectory": "small-survival"
+        }
+      },
+      "restoration": {
+        "total": 3,
+        "counts": {
+          "restored": 3
+        }
+      },
+      "counters": {
+        "connections": 1,
+        "requests": 36,
+        "artifactBytes": 79433
+      },
+      "sourceReportSha256": "5a15181d8c4111b2c9c6fdeaf45ee935902ad72419a5734a3e9430a74ca08800",
+      "captures": {
+        "pre_hand_depth": {
+          "artifact": {
+            "bytes": 850,
+            "sha256": "8a9af5dca456a264a7392061602b7187a2a4e4fd41dbc90c85b7025d79c73743",
+            "file": "semantic-pre-hand-depth.png"
+          },
+          "target": {
+            "index": 0,
+            "requestedFrame": 63640,
+            "copiedFrame": 63640,
+            "readbackFrame": 63641,
+            "copyNanos": 11879542,
+            "readbackNanos": 8018084,
+            "encodingNanos": 1851791,
+            "status": "ready",
+            "late": false,
+            "semantic": "pre_hand_depth",
+            "source": "iris:depthtex2",
+            "pixelTransform": "depth_float_to_grayscale8",
+            "region": {
+              "x": 600,
+              "y": 240,
+              "width": 256,
+              "height": 256
+            },
+            "capturedAt": "2026-09-07T20:40:03.159739Z",
+            "frameState": {
+              "dimension": "minecraft:overworld",
+              "playerPose": {
+                "x": 1.2384954965289323,
+                "y": 77.0,
+                "z": -26.379936672934974,
+                "yaw": 67.00009,
+                "pitch": 7.7000103
+              },
+              "absoluteEye": {
+                "x": 1.2384954965289323,
+                "y": 78.52999997138977,
+                "z": -26.379936672934974
+              },
+              "renderOrigin": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "worldTime": 21210,
+              "worldAge": 5493210,
+              "shaderGeneration": 6,
+              "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+              "nativeOwnershipRevision": 44,
+              "nearStorageRevision": 216,
+              "nearPublicationRevision": 628,
+              "distantSourceRevision": 1042,
+              "distantPublicationRevision": 4205,
+              "distantCoverageRevision": 44
+            },
+            "depthMin": 0.9994813,
+            "depthMax": 1.0,
+            "depthDiagnostics": {
+              "min": 0.9994813,
+              "max": 1.0,
+              "nonFiniteCount": 0,
+              "samples": [
+                {
+                  "x": 0,
+                  "y": 255,
+                  "value": 0.99981266
+                },
+                {
+                  "x": 0,
+                  "y": 251,
+                  "value": 0.99981683
+                },
+                {
+                  "x": 0,
+                  "y": 247,
+                  "value": 0.9998221
+                },
+                {
+                  "x": 0,
+                  "y": 243,
+                  "value": 0.99982685
+                },
+                {
+                  "x": 0,
+                  "y": 239,
+                  "value": 0.99983156
+                },
+                {
+                  "x": 0,
+                  "y": 235,
+                  "value": 0.9998363
+                },
+                {
+                  "x": 0,
+                  "y": 231,
+                  "value": 0.9998411
+                },
+                {
+                  "x": 0,
+                  "y": 227,
+                  "value": 0.99984586
+                },
+                {
+                  "x": 0,
+                  "y": 223,
+                  "value": 0.99985063
+                },
+                {
+                  "x": 0,
+                  "y": 219,
+                  "value": 0.9998553
+                },
+                {
+                  "x": 0,
+                  "y": 215,
+                  "value": 0.99986017
+                },
+                {
+                  "x": 0,
+                  "y": 211,
+                  "value": 0.9998649
+                },
+                {
+                  "x": 0,
+                  "y": 207,
+                  "value": 0.9998696
+                },
+                {
+                  "x": 0,
+                  "y": 203,
+                  "value": 0.99987435
+                },
+                {
+                  "x": 0,
+                  "y": 199,
+                  "value": 0.9998791
+                },
+                {
+                  "x": 0,
+                  "y": 195,
+                  "value": 0.9998839
+                },
+                {
+                  "x": 0,
+                  "y": 191,
+                  "value": 0.99988866
+                },
+                {
+                  "x": 0,
+                  "y": 187,
+                  "value": 0.99989337
+                },
+                {
+                  "x": 0,
+                  "y": 183,
+                  "value": 0.99989814
+                },
+                {
+                  "x": 0,
+                  "y": 179,
+                  "value": 0.9999029
+                },
+                {
+                  "x": 0,
+                  "y": 175,
+                  "value": 0.9999077
+                },
+                {
+                  "x": 0,
+                  "y": 171,
+                  "value": 0.99991214
+                },
+                {
+                  "x": 0,
+                  "y": 167,
+                  "value": 0.9999172
+                },
+                {
+                  "x": 0,
+                  "y": 163,
+                  "value": 0.9999219
+                },
+                {
+                  "x": 0,
+                  "y": 159,
+                  "value": 0.9999269
+                },
+                {
+                  "x": 0,
+                  "y": 155,
+                  "value": 0.99993116
+                },
+                {
+                  "x": 0,
+                  "y": 151,
+                  "value": 0.99993116
+                },
+                {
+                  "x": 0,
+                  "y": 147,
+                  "value": 0.9999332
+                },
+                {
+                  "x": 0,
+                  "y": 143,
+                  "value": 0.9999331
+                },
+                {
+                  "x": 0,
+                  "y": 139,
+                  "value": 0.99993485
+                },
+                {
+                  "x": 0,
+                  "y": 135,
+                  "value": 0.9999348
+                },
+                {
+                  "x": 0,
+                  "y": 131,
+                  "value": 0.999936
+                },
+                {
+                  "x": 0,
+                  "y": 127,
+                  "value": 0.9999371
+                },
+                {
+                  "x": 0,
+                  "y": 123,
+                  "value": 0.9999371
+                },
+                {
+                  "x": 0,
+                  "y": 119,
+                  "value": 0.99993825
+                },
+                {
+                  "x": 0,
+                  "y": 115,
+                  "value": 0.9999393
+                },
+                {
+                  "x": 0,
+                  "y": 111,
+                  "value": 0.99993926
+                },
+                {
+                  "x": 0,
+                  "y": 107,
+                  "value": 0.9999415
+                },
+                {
+                  "x": 0,
+                  "y": 103,
+                  "value": 0.99994165
+                },
+                {
+                  "x": 0,
+                  "y": 99,
+                  "value": 0.9999446
+                },
+                {
+                  "x": 0,
+                  "y": 95,
+                  "value": 0.9999477
+                },
+                {
+                  "x": 0,
+                  "y": 91,
+                  "value": 0.9999476
+                },
+                {
+                  "x": 0,
+                  "y": 87,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 83,
+                  "value": 0.99994236
+                },
+                {
+                  "x": 0,
+                  "y": 79,
+                  "value": 0.9999423
+                },
+                {
+                  "x": 0,
+                  "y": 75,
+                  "value": 0.99994284
+                },
+                {
+                  "x": 0,
+                  "y": 71,
+                  "value": 0.9999428
+                },
+                {
+                  "x": 0,
+                  "y": 67,
+                  "value": 0.99994266
+                },
+                {
+                  "x": 0,
+                  "y": 63,
+                  "value": 0.9999419
+                },
+                {
+                  "x": 0,
+                  "y": 59,
+                  "value": 0.99994254
+                },
+                {
+                  "x": 0,
+                  "y": 55,
+                  "value": 0.99994236
+                },
+                {
+                  "x": 0,
+                  "y": 51,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 47,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 43,
+                  "value": 0.9999421
+                },
+                {
+                  "x": 0,
+                  "y": 39,
+                  "value": 0.999942
+                },
+                {
+                  "x": 0,
+                  "y": 35,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 31,
+                  "value": 0.9999418
+                },
+                {
+                  "x": 0,
+                  "y": 27,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 23,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 19,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 15,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 11,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 7,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 3,
+                  "value": 1.0
+                }
+              ]
+            }
+          }
+        },
+        "current_depth": {
+          "artifact": {
+            "bytes": 850,
+            "sha256": "8a9af5dca456a264a7392061602b7187a2a4e4fd41dbc90c85b7025d79c73743",
+            "file": "semantic-current-depth.png"
+          },
+          "target": {
+            "index": 1,
+            "requestedFrame": 63640,
+            "copiedFrame": 63640,
+            "readbackFrame": 63641,
+            "copyNanos": 573292,
+            "readbackNanos": 1515209,
+            "encodingNanos": 1722167,
+            "status": "ready",
+            "late": false,
+            "semantic": "current_depth",
+            "source": "iris:depthtex0",
+            "pixelTransform": "depth_float_to_grayscale8",
+            "region": {
+              "x": 600,
+              "y": 240,
+              "width": 256,
+              "height": 256
+            },
+            "capturedAt": "2026-09-07T20:40:03.172803Z",
+            "frameState": {
+              "dimension": "minecraft:overworld",
+              "playerPose": {
+                "x": 1.2384954965289323,
+                "y": 77.0,
+                "z": -26.379936672934974,
+                "yaw": 67.00009,
+                "pitch": 7.7000103
+              },
+              "absoluteEye": {
+                "x": 1.2384954965289323,
+                "y": 78.52999997138977,
+                "z": -26.379936672934974
+              },
+              "renderOrigin": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "worldTime": 21210,
+              "worldAge": 5493210,
+              "shaderGeneration": 6,
+              "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+              "nativeOwnershipRevision": 44,
+              "nearStorageRevision": 216,
+              "nearPublicationRevision": 628,
+              "distantSourceRevision": 1042,
+              "distantPublicationRevision": 4205,
+              "distantCoverageRevision": 44
+            },
+            "depthMin": 0.9994813,
+            "depthMax": 1.0,
+            "depthDiagnostics": {
+              "min": 0.9994813,
+              "max": 1.0,
+              "nonFiniteCount": 0,
+              "samples": [
+                {
+                  "x": 0,
+                  "y": 255,
+                  "value": 0.99981266
+                },
+                {
+                  "x": 0,
+                  "y": 251,
+                  "value": 0.99981683
+                },
+                {
+                  "x": 0,
+                  "y": 247,
+                  "value": 0.9998221
+                },
+                {
+                  "x": 0,
+                  "y": 243,
+                  "value": 0.99982685
+                },
+                {
+                  "x": 0,
+                  "y": 239,
+                  "value": 0.99983156
+                },
+                {
+                  "x": 0,
+                  "y": 235,
+                  "value": 0.9998363
+                },
+                {
+                  "x": 0,
+                  "y": 231,
+                  "value": 0.9998411
+                },
+                {
+                  "x": 0,
+                  "y": 227,
+                  "value": 0.99984586
+                },
+                {
+                  "x": 0,
+                  "y": 223,
+                  "value": 0.99985063
+                },
+                {
+                  "x": 0,
+                  "y": 219,
+                  "value": 0.9998553
+                },
+                {
+                  "x": 0,
+                  "y": 215,
+                  "value": 0.99986017
+                },
+                {
+                  "x": 0,
+                  "y": 211,
+                  "value": 0.9998649
+                },
+                {
+                  "x": 0,
+                  "y": 207,
+                  "value": 0.9998696
+                },
+                {
+                  "x": 0,
+                  "y": 203,
+                  "value": 0.99987435
+                },
+                {
+                  "x": 0,
+                  "y": 199,
+                  "value": 0.9998791
+                },
+                {
+                  "x": 0,
+                  "y": 195,
+                  "value": 0.9998839
+                },
+                {
+                  "x": 0,
+                  "y": 191,
+                  "value": 0.99988866
+                },
+                {
+                  "x": 0,
+                  "y": 187,
+                  "value": 0.99989337
+                },
+                {
+                  "x": 0,
+                  "y": 183,
+                  "value": 0.99989814
+                },
+                {
+                  "x": 0,
+                  "y": 179,
+                  "value": 0.9999029
+                },
+                {
+                  "x": 0,
+                  "y": 175,
+                  "value": 0.9999077
+                },
+                {
+                  "x": 0,
+                  "y": 171,
+                  "value": 0.99991214
+                },
+                {
+                  "x": 0,
+                  "y": 167,
+                  "value": 0.9999172
+                },
+                {
+                  "x": 0,
+                  "y": 163,
+                  "value": 0.9999219
+                },
+                {
+                  "x": 0,
+                  "y": 159,
+                  "value": 0.9999269
+                },
+                {
+                  "x": 0,
+                  "y": 155,
+                  "value": 0.99993116
+                },
+                {
+                  "x": 0,
+                  "y": 151,
+                  "value": 0.99993116
+                },
+                {
+                  "x": 0,
+                  "y": 147,
+                  "value": 0.9999332
+                },
+                {
+                  "x": 0,
+                  "y": 143,
+                  "value": 0.9999331
+                },
+                {
+                  "x": 0,
+                  "y": 139,
+                  "value": 0.99993485
+                },
+                {
+                  "x": 0,
+                  "y": 135,
+                  "value": 0.9999348
+                },
+                {
+                  "x": 0,
+                  "y": 131,
+                  "value": 0.999936
+                },
+                {
+                  "x": 0,
+                  "y": 127,
+                  "value": 0.9999371
+                },
+                {
+                  "x": 0,
+                  "y": 123,
+                  "value": 0.9999371
+                },
+                {
+                  "x": 0,
+                  "y": 119,
+                  "value": 0.99993825
+                },
+                {
+                  "x": 0,
+                  "y": 115,
+                  "value": 0.9999393
+                },
+                {
+                  "x": 0,
+                  "y": 111,
+                  "value": 0.99993926
+                },
+                {
+                  "x": 0,
+                  "y": 107,
+                  "value": 0.9999415
+                },
+                {
+                  "x": 0,
+                  "y": 103,
+                  "value": 0.99994165
+                },
+                {
+                  "x": 0,
+                  "y": 99,
+                  "value": 0.9999446
+                },
+                {
+                  "x": 0,
+                  "y": 95,
+                  "value": 0.9999477
+                },
+                {
+                  "x": 0,
+                  "y": 91,
+                  "value": 0.9999476
+                },
+                {
+                  "x": 0,
+                  "y": 87,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 83,
+                  "value": 0.99994236
+                },
+                {
+                  "x": 0,
+                  "y": 79,
+                  "value": 0.9999423
+                },
+                {
+                  "x": 0,
+                  "y": 75,
+                  "value": 0.99994284
+                },
+                {
+                  "x": 0,
+                  "y": 71,
+                  "value": 0.9999428
+                },
+                {
+                  "x": 0,
+                  "y": 67,
+                  "value": 0.99994266
+                },
+                {
+                  "x": 0,
+                  "y": 63,
+                  "value": 0.9999419
+                },
+                {
+                  "x": 0,
+                  "y": 59,
+                  "value": 0.99994254
+                },
+                {
+                  "x": 0,
+                  "y": 55,
+                  "value": 0.99994236
+                },
+                {
+                  "x": 0,
+                  "y": 51,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 47,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 43,
+                  "value": 0.9999421
+                },
+                {
+                  "x": 0,
+                  "y": 39,
+                  "value": 0.999942
+                },
+                {
+                  "x": 0,
+                  "y": 35,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 31,
+                  "value": 0.9999418
+                },
+                {
+                  "x": 0,
+                  "y": 27,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 23,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 19,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 15,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 11,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 7,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 3,
+                  "value": 1.0
+                }
+              ]
+            }
+          }
+        },
+        "hand_marker": {
+          "artifact": {
+            "bytes": 19123,
+            "sha256": "8b00648fbe69368409417f365ec83e7cce2df90921800bdf7f7918bad800784d",
+            "file": "semantic-hand-marker.png"
+          },
+          "target": {
+            "index": 2,
+            "requestedFrame": 63640,
+            "copiedFrame": 63640,
+            "readbackFrame": 63641,
+            "copyNanos": 6005209,
+            "readbackNanos": 58375,
+            "encodingNanos": 10106875,
+            "status": "ready",
+            "late": false,
+            "semantic": "hand_marker",
+            "source": "iris:colortex1",
+            "pixelTransform": "rgba8",
+            "region": {
+              "x": 600,
+              "y": 240,
+              "width": 256,
+              "height": 256
+            },
+            "capturedAt": "2026-09-07T20:40:03.174081Z",
+            "frameState": {
+              "dimension": "minecraft:overworld",
+              "playerPose": {
+                "x": 1.2384954965289323,
+                "y": 77.0,
+                "z": -26.379936672934974,
+                "yaw": 67.00009,
+                "pitch": 7.7000103
+              },
+              "absoluteEye": {
+                "x": 1.2384954965289323,
+                "y": 78.52999997138977,
+                "z": -26.379936672934974
+              },
+              "renderOrigin": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "worldTime": 21210,
+              "worldAge": 5493210,
+              "shaderGeneration": 6,
+              "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+              "nativeOwnershipRevision": 44,
+              "nearStorageRevision": 216,
+              "nearPublicationRevision": 628,
+              "distantSourceRevision": 1042,
+              "distantPublicationRevision": 4205,
+              "distantCoverageRevision": 44
+            }
+          }
+        },
+        "history": {
+          "artifact": {
+            "bytes": 31573,
+            "sha256": "dece0e4843fa3a49b5926644b103c17362ecef025b5353b6fcabdfaca685dcac",
+            "file": "semantic-history.png"
+          },
+          "target": {
+            "index": 3,
+            "requestedFrame": 63640,
+            "copiedFrame": 63640,
+            "readbackFrame": 63641,
+            "copyNanos": 145000,
+            "readbackNanos": 40709,
+            "encodingNanos": 10295958,
+            "status": "ready",
+            "late": false,
+            "semantic": "history",
+            "source": "iris:colortex5",
+            "pixelTransform": "rgba8",
+            "region": {
+              "x": 600,
+              "y": 240,
+              "width": 256,
+              "height": 256
+            },
+            "capturedAt": "2026-09-07T20:40:03.181095Z",
+            "frameState": {
+              "dimension": "minecraft:overworld",
+              "playerPose": {
+                "x": 1.2384954965289323,
+                "y": 77.0,
+                "z": -26.379936672934974,
+                "yaw": 67.00009,
+                "pitch": 7.7000103
+              },
+              "absoluteEye": {
+                "x": 1.2384954965289323,
+                "y": 78.52999997138977,
+                "z": -26.379936672934974
+              },
+              "renderOrigin": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "worldTime": 21210,
+              "worldAge": 5493210,
+              "shaderGeneration": 6,
+              "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+              "nativeOwnershipRevision": 44,
+              "nearStorageRevision": 216,
+              "nearPublicationRevision": 628,
+              "distantSourceRevision": 1042,
+              "distantPublicationRevision": 4205,
+              "distantCoverageRevision": 44
+            }
+          }
+        },
+        "current_color": {
+          "artifact": {
+            "bytes": 26187,
+            "sha256": "a228924854efa30b1b804d034f58db1fe37a9d44877e203478f19dbcf948cf7f",
+            "file": "semantic-current-color.png"
+          },
+          "target": {
+            "index": 4,
+            "requestedFrame": 63641,
+            "copiedFrame": 63641,
+            "readbackFrame": 63642,
+            "copyNanos": 133500,
+            "readbackNanos": 107292,
+            "encodingNanos": 3342375,
+            "status": "ready",
+            "late": false,
+            "semantic": "current_color",
+            "source": "iris:colortex3",
+            "pixelTransform": "rgba8",
+            "region": {
+              "x": 600,
+              "y": 240,
+              "width": 256,
+              "height": 256
+            },
+            "capturedAt": "2026-09-07T20:40:03.195559Z",
+            "frameState": {
+              "dimension": "minecraft:overworld",
+              "playerPose": {
+                "x": 1.2384954965289323,
+                "y": 77.0,
+                "z": -26.379936672934974,
+                "yaw": 67.00009,
+                "pitch": 7.7000103
+              },
+              "absoluteEye": {
+                "x": 1.2384954965289323,
+                "y": 78.52999997138977,
+                "z": -26.379936672934974
+              },
+              "renderOrigin": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "worldTime": 21210,
+              "worldAge": 5493210,
+              "shaderGeneration": 6,
+              "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+              "nativeOwnershipRevision": 44,
+              "nearStorageRevision": 216,
+              "nearPublicationRevision": 628,
+              "distantSourceRevision": 1042,
+              "distantPublicationRevision": 4205,
+              "distantCoverageRevision": 44
+            }
+          }
+        },
+        "distant_depth": {
+          "artifact": {
+            "bytes": 850,
+            "sha256": "8a9af5dca456a264a7392061602b7187a2a4e4fd41dbc90c85b7025d79c73743",
+            "file": "semantic-distant-depth.png"
+          },
+          "target": {
+            "index": 5,
+            "requestedFrame": 63641,
+            "copiedFrame": 63641,
+            "readbackFrame": 63642,
+            "copyNanos": 700917,
+            "readbackNanos": 301375,
+            "encodingNanos": 1858250,
+            "status": "ready",
+            "late": false,
+            "semantic": "distant_depth",
+            "source": "iris:dhDepthTex1",
+            "pixelTransform": "depth_float_to_grayscale8",
+            "region": {
+              "x": 600,
+              "y": 240,
+              "width": 256,
+              "height": 256
+            },
+            "capturedAt": "2026-09-07T20:40:03.192754Z",
+            "frameState": {
+              "dimension": "minecraft:overworld",
+              "playerPose": {
+                "x": 1.2384954965289323,
+                "y": 77.0,
+                "z": -26.379936672934974,
+                "yaw": 67.00009,
+                "pitch": 7.7000103
+              },
+              "absoluteEye": {
+                "x": 1.2384954965289323,
+                "y": 78.52999997138977,
+                "z": -26.379936672934974
+              },
+              "renderOrigin": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "worldTime": 21210,
+              "worldAge": 5493210,
+              "shaderGeneration": 6,
+              "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+              "nativeOwnershipRevision": 44,
+              "nearStorageRevision": 216,
+              "nearPublicationRevision": 628,
+              "distantSourceRevision": 1042,
+              "distantPublicationRevision": 4205,
+              "distantCoverageRevision": 44
+            },
+            "depthMin": 0.99995804,
+            "depthMax": 1.0,
+            "depthDiagnostics": {
+              "min": 0.99995804,
+              "max": 1.0,
+              "nonFiniteCount": 0,
+              "samples": [
+                {
+                  "x": 0,
+                  "y": 255,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 251,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 247,
+                  "value": 0.9999746
+                },
+                {
+                  "x": 0,
+                  "y": 243,
+                  "value": 0.99997455
+                },
+                {
+                  "x": 0,
+                  "y": 239,
+                  "value": 0.9999735
+                },
+                {
+                  "x": 0,
+                  "y": 235,
+                  "value": 0.99996775
+                },
+                {
+                  "x": 0,
+                  "y": 231,
+                  "value": 0.9999677
+                },
+                {
+                  "x": 0,
+                  "y": 227,
+                  "value": 0.99996305
+                },
+                {
+                  "x": 0,
+                  "y": 223,
+                  "value": 0.999964
+                },
+                {
+                  "x": 0,
+                  "y": 219,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 215,
+                  "value": 0.9999606
+                },
+                {
+                  "x": 0,
+                  "y": 211,
+                  "value": 0.9999613
+                },
+                {
+                  "x": 0,
+                  "y": 207,
+                  "value": 0.9999662
+                },
+                {
+                  "x": 0,
+                  "y": 203,
+                  "value": 0.99996626
+                },
+                {
+                  "x": 0,
+                  "y": 199,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 195,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 191,
+                  "value": 0.99996156
+                },
+                {
+                  "x": 0,
+                  "y": 187,
+                  "value": 0.9999731
+                },
+                {
+                  "x": 0,
+                  "y": 183,
+                  "value": 0.9999614
+                },
+                {
+                  "x": 0,
+                  "y": 179,
+                  "value": 0.99996907
+                },
+                {
+                  "x": 0,
+                  "y": 175,
+                  "value": 0.9999687
+                },
+                {
+                  "x": 0,
+                  "y": 171,
+                  "value": 0.99997187
+                },
+                {
+                  "x": 0,
+                  "y": 167,
+                  "value": 0.999968
+                },
+                {
+                  "x": 0,
+                  "y": 163,
+                  "value": 0.999968
+                },
+                {
+                  "x": 0,
+                  "y": 159,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 155,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 151,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 147,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 143,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 139,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 135,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 131,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 127,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 123,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 119,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 115,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 111,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 107,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 103,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 99,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 95,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 91,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 87,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 83,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 79,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 75,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 71,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 67,
+                  "value": 0.99996203
+                },
+                {
+                  "x": 0,
+                  "y": 63,
+                  "value": 0.999962
+                },
+                {
+                  "x": 0,
+                  "y": 59,
+                  "value": 0.9999603
+                },
+                {
+                  "x": 0,
+                  "y": 55,
+                  "value": 0.9999669
+                },
+                {
+                  "x": 0,
+                  "y": 51,
+                  "value": 0.99996185
+                },
+                {
+                  "x": 0,
+                  "y": 47,
+                  "value": 0.99996084
+                },
+                {
+                  "x": 0,
+                  "y": 43,
+                  "value": 0.9999609
+                },
+                {
+                  "x": 0,
+                  "y": 39,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 35,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 31,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 27,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 23,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 19,
+                  "value": 0.99996316
+                },
+                {
+                  "x": 0,
+                  "y": 15,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 11,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 7,
+                  "value": 1.0
+                },
+                {
+                  "x": 0,
+                  "y": 3,
+                  "value": 1.0
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "motion-culling": {
+      "planName": "motion-culling",
+      "status": "passed",
+      "elapsedMs": 9458,
+      "sourceReportSha256": "154623f13deb1359559b60a80294e77a210dc105994bac3ba02b293b65e33a91",
+      "endpoints": {
+        "client": {
+          "id": "client-5918-1-d7b36d1f",
+          "role": "client",
+          "generation": 1,
+          "trajectory": "small-survival"
+        },
+        "server": {
+          "id": "server-5748-1-4be54708",
+          "role": "server",
+          "generation": 1,
+          "trajectory": "small-survival"
+        }
+      },
+      "counters": {
+        "connections": 2,
+        "requests": 154,
+        "artifactBytes": 13683396
+      },
+      "restoration": {
+        "total": 6,
+        "counts": {
+          "restored": 6
+        },
+        "operations": [
+          {
+            "operation": "input.schedule.cancel",
+            "status": "restored"
+          },
+          {
+            "operation": "render.capture.cancel",
+            "status": "restored"
+          },
+          {
+            "operation": "world.teleport-player",
+            "status": "restored"
+          },
+          {
+            "operation": "render.capture.cancel",
+            "status": "restored"
+          },
+          {
+            "operation": "core.ping",
+            "status": "restored"
+          },
+          {
+            "operation": "probe.presentation",
+            "status": "restored"
+          }
+        ]
+      },
+      "motion": {
+        "scheduleId": "6d00b6eb-81af-47ed-a745-2318b83b0f7c",
+        "generation": 1,
+        "status": "complete",
+        "late": false,
+        "settleFrames": 30,
+        "poseCertain": true,
+        "settledTicks": 3,
+        "startPose": {
+          "dimension": "minecraft:overworld",
+          "x": 1.2384954965289323,
+          "y": 77.0,
+          "z": -26.379936672934974,
+          "yaw": 67.00009,
+          "pitch": 7.7000103
+        },
+        "endPose": {
+          "dimension": "minecraft:overworld",
+          "x": 1.1912221868699788,
+          "y": 77.0,
+          "z": -26.34140625084046,
+          "yaw": 67.00009,
+          "pitch": 7.7000103
+        },
+        "releaseFrame": 7952,
+        "endFrame": 8591,
+        "pressedKeys": [],
+        "events": [
+          {
+            "index": 0,
+            "requestedFrame": 7902,
+            "executedFrame": 7902,
+            "code": "key_w",
+            "action": "press",
+            "late": false
+          },
+          {
+            "index": 1,
+            "requestedFrame": 7922,
+            "executedFrame": 7922,
+            "code": "key_w",
+            "action": "release",
+            "late": false
+          },
+          {
+            "index": 2,
+            "requestedFrame": 7932,
+            "executedFrame": 7932,
+            "code": "key_s",
+            "action": "press",
+            "late": false
+          },
+          {
+            "index": 3,
+            "requestedFrame": 7952,
+            "executedFrame": 7952,
+            "code": "key_s",
+            "action": "release",
+            "late": false
+          }
+        ]
+      },
+      "poseRestore": {
+        "status": "restored",
+        "previous": {
+          "dimension": "minecraft:overworld",
+          "x": 1.1912221868699788,
+          "y": 77.0,
+          "z": -26.34140625084046,
+          "yaw": 67.00009,
+          "pitch": 7.7000103
+        },
+        "current": {
+          "dimension": "minecraft:overworld",
+          "x": 1.2384954965289323,
+          "y": 77.0,
+          "z": -26.379936672934974,
+          "yaw": 67.00009,
+          "pitch": 7.7000103
+        }
+      },
+      "captures": {
+        "motionImage0": {
+          "artifact": {
+            "bytes": 2743431,
+            "sha256": "73e1c7b8ab0f22b619c42a089f280e06d780819cbd72ba9596c5899f44a78fd0"
+          },
+          "target": {
+            "index": 0,
+            "requestedFrame": 7912,
+            "copiedFrame": 7912,
+            "readbackFrame": 7913,
+            "copyNanos": 104708,
+            "readbackNanos": 163292,
+            "encodingNanos": 138509375,
+            "status": "ready",
+            "late": false,
+            "semantic": "framebuffer",
+            "source": "default_framebuffer",
+            "pixelTransform": "rgb8",
+            "region": {
+              "x": 0,
+              "y": 0,
+              "width": 1800,
+              "height": 1000
+            },
+            "capturedAt": "2026-09-07T20:54:32.262200Z",
+            "frameState": {
+              "dimension": "minecraft:overworld",
+              "playerPose": {
+                "x": 1.107245928604511,
+                "y": 77.0,
+                "z": -26.324210016910868,
+                "yaw": 67.00009,
+                "pitch": 7.7000103
+              },
+              "absoluteEye": {
+                "x": 1.1957583150053188,
+                "y": 78.52999997138977,
+                "z": -26.361791087758057
+              },
+              "renderOrigin": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "worldTime": 13975,
+              "worldAge": 5509975,
+              "shaderGeneration": 2,
+              "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+              "nativeOwnershipRevision": 44,
+              "nearStorageRevision": 79,
+              "nearPublicationRevision": 192,
+              "distantSourceRevision": 278,
+              "distantPublicationRevision": 460,
+              "distantCoverageRevision": 44
+            }
+          }
+        },
+        "motionImage1": {
+          "artifact": {
+            "bytes": 2737146,
+            "sha256": "2e22e230db5eddfb5a317dfa0c07fd6c53c6be1dd66dec182b98a64d00f2f550",
+            "file": "motion-success-image1.png"
+          },
+          "target": {
+            "index": 1,
+            "requestedFrame": 7927,
+            "copiedFrame": 7927,
+            "readbackFrame": 7928,
+            "copyNanos": 853208,
+            "readbackNanos": 137208,
+            "encodingNanos": 138351375,
+            "status": "ready",
+            "late": false,
+            "semantic": "framebuffer",
+            "source": "default_framebuffer",
+            "pixelTransform": "rgb8",
+            "region": {
+              "x": 0,
+              "y": 0,
+              "width": 1800,
+              "height": 1000
+            },
+            "capturedAt": "2026-09-07T20:54:32.387303Z",
+            "frameState": {
+              "dimension": "minecraft:overworld",
+              "playerPose": {
+                "x": 0.8713678509850489,
+                "y": 77.0,
+                "z": -26.22405961868101,
+                "yaw": 67.00009,
+                "pitch": 7.7000103
+              },
+              "absoluteEye": {
+                "x": 0.9451130052895541,
+                "y": 78.52999997138977,
+                "z": -26.25537073773733
+              },
+              "renderOrigin": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "worldTime": 13975,
+              "worldAge": 5509975,
+              "shaderGeneration": 2,
+              "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+              "nativeOwnershipRevision": 44,
+              "nearStorageRevision": 79,
+              "nearPublicationRevision": 192,
+              "distantSourceRevision": 278,
+              "distantPublicationRevision": 460,
+              "distantCoverageRevision": 44
+            }
+          }
+        },
+        "motionImage2": {
+          "artifact": {
+            "bytes": 2733050,
+            "sha256": "7b01d572b9c7f093cdd8636cbcfccc1df1bb35dde85e5d1538ff2c5830920b0e"
+          },
+          "target": {
+            "index": 2,
+            "requestedFrame": 7947,
+            "copiedFrame": 7947,
+            "readbackFrame": 7948,
+            "copyNanos": 1408542,
+            "readbackNanos": 141292,
+            "encodingNanos": 134979750,
+            "status": "ready",
+            "late": false,
+            "semantic": "framebuffer",
+            "source": "default_framebuffer",
+            "pixelTransform": "rgb8",
+            "region": {
+              "x": 0,
+              "y": 0,
+              "width": 1800,
+              "height": 1000
+            },
+            "capturedAt": "2026-09-07T20:54:32.553721Z",
+            "frameState": {
+              "dimension": "minecraft:overworld",
+              "playerPose": {
+                "x": 0.7225991714897693,
+                "y": 77.0,
+                "z": -26.160894602898498,
+                "yaw": 67.00009,
+                "pitch": 7.7000103
+              },
+              "absoluteEye": {
+                "x": 0.7219404440967857,
+                "y": 78.52999997138977,
+                "z": -26.160614916836114
+              },
+              "renderOrigin": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "worldTime": 13975,
+              "worldAge": 5509975,
+              "shaderGeneration": 2,
+              "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+              "nativeOwnershipRevision": 44,
+              "nearStorageRevision": 79,
+              "nearPublicationRevision": 192,
+              "distantSourceRevision": 278,
+              "distantPublicationRevision": 460,
+              "distantCoverageRevision": 44
+            }
+          }
+        },
+        "motionImage3": {
+          "artifact": {
+            "bytes": 2737773,
+            "sha256": "bb994c416c4683a70de2b6173ec5600568b8606039ab3b019d240999a678ade4",
+            "file": "motion-success-image3.png"
+          },
+          "target": {
+            "index": 3,
+            "requestedFrame": 7972,
+            "copiedFrame": 7972,
+            "readbackFrame": 7973,
+            "copyNanos": 111458,
+            "readbackNanos": 151667,
+            "encodingNanos": 134512333,
+            "status": "ready",
+            "late": false,
+            "semantic": "framebuffer",
+            "source": "default_framebuffer",
+            "pixelTransform": "rgb8",
+            "region": {
+              "x": 0,
+              "y": 0,
+              "width": 1800,
+              "height": 1000
+            },
+            "capturedAt": "2026-09-07T20:54:32.759156Z",
+            "frameState": {
+              "dimension": "minecraft:overworld",
+              "playerPose": {
+                "x": 0.8800838189853931,
+                "y": 77.0,
+                "z": -26.227760291821145,
+                "yaw": 67.00009,
+                "pitch": 7.7000103
+              },
+              "absoluteEye": {
+                "x": 0.8608613832464018,
+                "y": 78.52999997138977,
+                "z": -26.219598725415157
+              },
+              "renderOrigin": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "worldTime": 13975,
+              "worldAge": 5509975,
+              "shaderGeneration": 2,
+              "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+              "nativeOwnershipRevision": 44,
+              "nearStorageRevision": 79,
+              "nearPublicationRevision": 192,
+              "distantSourceRevision": 278,
+              "distantPublicationRevision": 460,
+              "distantCoverageRevision": 44
+            }
+          }
+        }
+      },
+      "comparisons": {
+        "comparison0": {
+          "reference": "stationary",
+          "observed": "motionImage0",
+          "pixelThreshold": 8,
+          "flatGradientThreshold": 4,
+          "pixels": 1800000,
+          "changedPixels": 191276,
+          "changedRatio": 0.10626444444444444,
+          "meanAbsoluteRgbError": 3.4466694444444443,
+          "meanAbsoluteLumaError": 3.4381672222222224,
+          "rootMeanSquareLumaError": 9.220825312543582,
+          "p95LumaError": 14,
+          "flatPixels": 1447975,
+          "flatChangedPixels": 59050,
+          "flatChangedRatio": 0.04078109083375058,
+          "flatMeanAbsoluteLumaError": 1.9231664911341702,
+          "interpretation": "descriptive_only",
+          "region": {
+            "x": 0,
+            "y": 0,
+            "width": 1800,
+            "height": 1000
+          },
+          "artifactHashes": {
+            "stationary": "554a365831f8ade9ce0857669a18a824f96b669a68c8f21c985aede4a6e1905e",
+            "motionImage0": "73e1c7b8ab0f22b619c42a089f280e06d780819cbd72ba9596c5899f44a78fd0"
+          }
+        },
+        "comparison1": {
+          "reference": "motionImage0",
+          "observed": "motionImage1",
+          "pixelThreshold": 8,
+          "flatGradientThreshold": 4,
+          "pixels": 1800000,
+          "changedPixels": 395199,
+          "changedRatio": 0.219555,
+          "meanAbsoluteRgbError": 8.429535185185186,
+          "meanAbsoluteLumaError": 8.361657777777777,
+          "rootMeanSquareLumaError": 22.66909991841562,
+          "p95LumaError": 47,
+          "flatPixels": 1472448,
+          "flatChangedPixels": 194040,
+          "flatChangedRatio": 0.13178054505150608,
+          "flatMeanAbsoluteLumaError": 5.387241518885556,
+          "interpretation": "descriptive_only",
+          "region": {
+            "x": 0,
+            "y": 0,
+            "width": 1800,
+            "height": 1000
+          },
+          "artifactHashes": {
+            "motionImage0": "73e1c7b8ab0f22b619c42a089f280e06d780819cbd72ba9596c5899f44a78fd0",
+            "motionImage1": "2e22e230db5eddfb5a317dfa0c07fd6c53c6be1dd66dec182b98a64d00f2f550"
+          }
+        },
+        "comparison2": {
+          "reference": "motionImage1",
+          "observed": "motionImage2",
+          "pixelThreshold": 8,
+          "flatGradientThreshold": 4,
+          "pixels": 1800000,
+          "changedPixels": 372621,
+          "changedRatio": 0.20701166666666668,
+          "meanAbsoluteRgbError": 7.866212222222222,
+          "meanAbsoluteLumaError": 7.804586111111111,
+          "rootMeanSquareLumaError": 21.664439795819018,
+          "p95LumaError": 42,
+          "flatPixels": 1480388,
+          "flatChangedPixels": 178465,
+          "flatChangedRatio": 0.1205528550623215,
+          "flatMeanAbsoluteLumaError": 4.943404026511969,
+          "interpretation": "descriptive_only",
+          "region": {
+            "x": 0,
+            "y": 0,
+            "width": 1800,
+            "height": 1000
+          },
+          "artifactHashes": {
+            "motionImage1": "2e22e230db5eddfb5a317dfa0c07fd6c53c6be1dd66dec182b98a64d00f2f550",
+            "motionImage2": "7b01d572b9c7f093cdd8636cbcfccc1df1bb35dde85e5d1538ff2c5830920b0e"
+          }
+        },
+        "comparison3": {
+          "reference": "motionImage2",
+          "observed": "motionImage3",
+          "pixelThreshold": 8,
+          "flatGradientThreshold": 4,
+          "pixels": 1800000,
+          "changedPixels": 325792,
+          "changedRatio": 0.18099555555555555,
+          "meanAbsoluteRgbError": 6.124091111111111,
+          "meanAbsoluteLumaError": 6.095753888888889,
+          "rootMeanSquareLumaError": 17.273990483447136,
+          "p95LumaError": 26,
+          "flatPixels": 1472460,
+          "flatChangedPixels": 143214,
+          "flatChangedRatio": 0.09726172527606862,
+          "flatMeanAbsoluteLumaError": 3.556870135691292,
+          "interpretation": "descriptive_only",
+          "region": {
+            "x": 0,
+            "y": 0,
+            "width": 1800,
+            "height": 1000
+          },
+          "artifactHashes": {
+            "motionImage2": "7b01d572b9c7f093cdd8636cbcfccc1df1bb35dde85e5d1538ff2c5830920b0e",
+            "motionImage3": "bb994c416c4683a70de2b6173ec5600568b8606039ab3b019d240999a678ade4"
+          }
+        }
+      }
+    }
+  },
+  "lifecycleNegativeChecks": {
+    "endpoints": {
+      "client": {
+        "id": "client-57078-1-8fc1c7d9",
+        "role": "client",
+        "generation": 1,
+        "trajectory": "small-survival"
+      },
+      "server": {
+        "id": "server-56841-1-3cd05752",
+        "role": "server",
+        "generation": 1,
+        "trajectory": "small-survival"
+      }
+    },
+    "forcedFailure": {
+      "status": "failed",
+      "error": "IOException: probe assertion failed: forcedFailure",
+      "elapsedMs": 177,
+      "counters": {
+        "connections": 1,
+        "requests": 4,
+        "artifactBytes": 0
+      },
+      "restoration": {
+        "restored": 1
+      },
+      "reportSha256": "67557994ca3c66c2de0486fcbd4002eeb8884305c6d268016aa53cb3822bd2bf"
+    },
+    "cancellation": {
+      "status": "cancelled",
+      "error": "CancellationException: probe cancelled",
+      "elapsedMs": 1024,
+      "counters": {
+        "connections": 1,
+        "requests": 7,
+        "artifactBytes": 4794
+      },
+      "restoration": {
+        "restored": 1
+      },
+      "reportSha256": "9037c85bcab1f8f101f71e4432daf8f217c09b4dbf323ba25d6abe6e92f4f3cc"
+    },
+    "ownershipConflict": {
+      "status": "restoration_failed",
+      "error": "CancellationException: probe cancelled",
+      "elapsedMs": 1407,
+      "counters": {
+        "connections": 1,
+        "requests": 10,
+        "artifactBytes": 9415
+      },
+      "restoration": {
+        "conflict": 1
+      },
+      "reportSha256": "4c02c5444fdb69cdf0bcf07741fffd53ddc529ecadffff282888e8f6803669ef"
+    },
+    "interveningOwnedChange": {
+      "previous": "disabled",
+      "current": "enabled",
+      "profileSlowRendering": true,
+      "frame": 64039
+    },
+    "explicitFinalRestore": {
+      "previous": "enabled",
+      "current": "default",
+      "profileSlowRendering": true,
+      "frame": 64043
+    },
+    "runtimeClose": {
+      "status": "closed"
+    }
+  },
+  "cameraBlocks": {
+    "min": {
+      "x": 0,
+      "y": 77,
+      "z": -28
+    },
+    "max": {
+      "x": 2,
+      "y": 79,
+      "z": -26
+    },
+    "order": "y,z,x",
+    "volume": 27,
+    "notLoaded": 0,
+    "palette": [
+      "minecraft:air"
+    ],
+    "runs": [
+      [
+        0,
+        27
+      ]
+    ],
+    "blockLight": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "skyLight": [
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15,
+      15
+    ]
+  },
+  "motionNegativeSnapshot": {
+    "planName": "motion-culling",
+    "status": "restoration_failed",
+    "qualification": "negative_incomplete_run",
+    "elapsedMs": 6257,
+    "sourceReportSha256": "648b757364edec835f735333541facd8ef45a1ac7caad5942e16baed278bc522",
+    "endpoints": {
+      "client": {
+        "id": "client-57078-1-8fc1c7d9",
+        "role": "client",
+        "generation": 1,
+        "trajectory": "small-survival"
+      },
+      "server": {
+        "id": "server-56841-1-3cd05752",
+        "role": "server",
+        "generation": 1,
+        "trajectory": "small-survival"
+      }
+    },
+    "counters": {
+      "connections": 2,
+      "requests": 90,
+      "artifactBytes": 14748005
+    },
+    "restoration": {
+      "total": 6,
+      "counts": {
+        "conflict": 1,
+        "restored": 5
+      }
+    },
+    "motion": {
+      "scheduleId": "ea14d1d3-1ded-4083-b43c-784ba9aabb6a",
+      "generation": 1,
+      "status": "complete",
+      "late": false,
+      "settleFrames": 30,
+      "poseCertain": true,
+      "startPose": {
+        "dimension": "minecraft:overworld",
+        "x": 1.2384954965289323,
+        "y": 77.0,
+        "z": -26.379936672934974,
+        "yaw": 67.00009,
+        "pitch": 7.7000103
+      },
+      "endPose": {
+        "dimension": "minecraft:overworld",
+        "x": 0.3115277055698896,
+        "y": 77.0,
+        "z": -25.986359642175177,
+        "yaw": 67.00009,
+        "pitch": 7.7000103
+      },
+      "releaseFrame": 65647,
+      "endFrame": 65677,
+      "pressedKeys": [],
+      "events": [
+        {
+          "index": 0,
+          "requestedFrame": 65597,
+          "executedFrame": 65597,
+          "code": "key_w",
+          "action": "press",
+          "late": false
+        },
+        {
+          "index": 1,
+          "requestedFrame": 65617,
+          "executedFrame": 65617,
+          "code": "key_w",
+          "action": "release",
+          "late": false
+        },
+        {
+          "index": 2,
+          "requestedFrame": 65627,
+          "executedFrame": 65627,
+          "code": "key_s",
+          "action": "press",
+          "late": false
+        },
+        {
+          "index": 3,
+          "requestedFrame": 65647,
+          "executedFrame": 65647,
+          "code": "key_s",
+          "action": "release",
+          "late": false
+        }
+      ]
+    },
+    "poseRestore": {
+      "status": "conflict",
+      "result": {
+        "conflict": true,
+        "current": {
+          "dimension": "minecraft:overworld",
+          "x": 0.6729915085357583,
+          "y": 77.0,
+          "z": -26.139831911315472,
+          "yaw": 67.00009,
+          "pitch": 7.7000103
+        }
+      }
+    },
+    "captures": {
+      "motionImage1": {
+        "artifact": {
+          "file": "motion-image1.png",
+          "bytes": 2962279,
+          "sha256": "97b69e5d0ba30d5aa5baa6a46501e78b4d9ae23e3560c0cfd4cda4ea398124a7"
+        },
+        "target": {
+          "index": 1,
+          "requestedFrame": 65622,
+          "copiedFrame": 65622,
+          "readbackFrame": 65623,
+          "copyNanos": 319875,
+          "readbackNanos": 171167,
+          "encodingNanos": 170641708,
+          "status": "ready",
+          "late": false,
+          "semantic": "framebuffer",
+          "source": "default_framebuffer",
+          "pixelTransform": "rgb8",
+          "region": {
+            "x": 0,
+            "y": 0,
+            "width": 1800,
+            "height": 1000
+          },
+          "capturedAt": "2026-09-07T20:43:31.125230Z",
+          "frameState": {
+            "dimension": "minecraft:overworld",
+            "playerPose": {
+              "x": -0.24180058730496526,
+              "y": 77.0,
+              "z": -25.751424503469043,
+              "yaw": 67.00009,
+              "pitch": 7.7000103
+            },
+            "absoluteEye": {
+              "x": -0.04865275478179096,
+              "y": 78.52999997138977,
+              "z": -25.833432261628055
+            },
+            "renderOrigin": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "worldTime": 1370,
+            "worldAge": 5497370,
+            "shaderGeneration": 6,
+            "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+            "nativeOwnershipRevision": 44,
+            "nearStorageRevision": 216,
+            "nearPublicationRevision": 628,
+            "distantSourceRevision": 1274,
+            "distantPublicationRevision": 5006,
+            "distantCoverageRevision": 44
+          }
+        }
+      },
+      "motionImage3": {
+        "artifact": {
+          "file": "motion-image3.png",
+          "bytes": 2978442,
+          "sha256": "dcca2aeee6bc88359a8dbbae81135b8b7b568419971c2acfdbbde2cfe9d1092e"
+        },
+        "target": {
+          "index": 3,
+          "requestedFrame": 65667,
+          "copiedFrame": 65667,
+          "readbackFrame": 65668,
+          "copyNanos": 1990250,
+          "readbackNanos": 142292,
+          "encodingNanos": 148444625,
+          "status": "ready",
+          "late": false,
+          "semantic": "framebuffer",
+          "source": "default_framebuffer",
+          "pixelTransform": "rgb8",
+          "region": {
+            "x": 0,
+            "y": 0,
+            "width": 1800,
+            "height": 1000
+          },
+          "capturedAt": "2026-09-07T20:43:31.981612Z",
+          "frameState": {
+            "dimension": "minecraft:overworld",
+            "playerPose": {
+              "x": 0.10875066597813736,
+              "y": 77.0,
+              "z": -25.900263462861098,
+              "yaw": 67.00009,
+              "pitch": 7.7000103
+            },
+            "absoluteEye": {
+              "x": 0.07839701188206027,
+              "y": 78.52999997138977,
+              "z": -25.887375743170768
+            },
+            "renderOrigin": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "worldTime": 1390,
+            "worldAge": 5497390,
+            "shaderGeneration": 6,
+            "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+            "nativeOwnershipRevision": 61,
+            "nearStorageRevision": 220,
+            "nearPublicationRevision": 648,
+            "distantSourceRevision": 1291,
+            "distantPublicationRevision": 5016,
+            "distantCoverageRevision": 61
+          }
+        }
+      }
+    },
+    "comparisons": {
+      "comparison0": {
+        "reference": "stationary",
+        "observed": "motionImage0",
+        "pixelThreshold": 8,
+        "flatGradientThreshold": 4,
+        "pixels": 1800000,
+        "changedPixels": 436364,
+        "changedRatio": 0.24242444444444444,
+        "meanAbsoluteRgbError": 9.205939814814815,
+        "meanAbsoluteLumaError": 9.116833333333334,
+        "rootMeanSquareLumaError": 23.796600480834325,
+        "p95LumaError": 51,
+        "flatPixels": 1381604,
+        "flatChangedPixels": 203322,
+        "flatChangedRatio": 0.1471637314310034,
+        "flatMeanAbsoluteLumaError": 6.152964959568733,
+        "interpretation": "descriptive_only",
+        "region": {
+          "x": 0,
+          "y": 0,
+          "width": 1800,
+          "height": 1000
+        },
+        "artifactHashes": {
+          "stationary": "25e5507509ceaf4d37940bfb69d4a98eb58467661c2ac1078a53264399c24b8b",
+          "motionImage0": "10a7827952c4f74392d9cd2250986e38854615d8487499a19203c9182bb0ba90"
+        }
+      },
+      "comparison1": {
+        "reference": "motionImage0",
+        "observed": "motionImage1",
+        "pixelThreshold": 8,
+        "flatGradientThreshold": 4,
+        "pixels": 1800000,
+        "changedPixels": 658288,
+        "changedRatio": 0.36571555555555557,
+        "meanAbsoluteRgbError": 20.28159351851852,
+        "meanAbsoluteLumaError": 19.841845555555555,
+        "rootMeanSquareLumaError": 42.879980086541806,
+        "p95LumaError": 113,
+        "flatPixels": 1408913,
+        "flatChangedPixels": 377173,
+        "flatChangedRatio": 0.2677049612005851,
+        "flatMeanAbsoluteLumaError": 16.089241848148184,
+        "interpretation": "descriptive_only",
+        "region": {
+          "x": 0,
+          "y": 0,
+          "width": 1800,
+          "height": 1000
+        },
+        "artifactHashes": {
+          "motionImage0": "10a7827952c4f74392d9cd2250986e38854615d8487499a19203c9182bb0ba90",
+          "motionImage1": "97b69e5d0ba30d5aa5baa6a46501e78b4d9ae23e3560c0cfd4cda4ea398124a7"
+        }
+      },
+      "comparison2": {
+        "reference": "motionImage1",
+        "observed": "motionImage2",
+        "pixelThreshold": 8,
+        "flatGradientThreshold": 4,
+        "pixels": 1800000,
+        "changedPixels": 600291,
+        "changedRatio": 0.333495,
+        "meanAbsoluteRgbError": 17.08524425925926,
+        "meanAbsoluteLumaError": 16.767993333333333,
+        "rootMeanSquareLumaError": 37.878378235845545,
+        "p95LumaError": 101,
+        "flatPixels": 1409036,
+        "flatChangedPixels": 335861,
+        "flatChangedRatio": 0.2383622561808215,
+        "flatMeanAbsoluteLumaError": 13.333860171067311,
+        "interpretation": "descriptive_only",
+        "region": {
+          "x": 0,
+          "y": 0,
+          "width": 1800,
+          "height": 1000
+        },
+        "artifactHashes": {
+          "motionImage1": "97b69e5d0ba30d5aa5baa6a46501e78b4d9ae23e3560c0cfd4cda4ea398124a7",
+          "motionImage2": "62e9a6f343db68b21a12aa1194ac3bf0f48bdad0313b769f79d849c0f74176d2"
+        }
+      },
+      "comparison3": {
+        "reference": "motionImage2",
+        "observed": "motionImage3",
+        "pixelThreshold": 8,
+        "flatGradientThreshold": 4,
+        "pixels": 1800000,
+        "changedPixels": 649991,
+        "changedRatio": 0.3611061111111111,
+        "meanAbsoluteRgbError": 19.39098925925926,
+        "meanAbsoluteLumaError": 18.969809444444444,
+        "rootMeanSquareLumaError": 41.48324874104138,
+        "p95LumaError": 110,
+        "flatPixels": 1377512,
+        "flatChangedPixels": 358067,
+        "flatChangedRatio": 0.25993748148836454,
+        "flatMeanAbsoluteLumaError": 14.985696676326594,
+        "interpretation": "descriptive_only",
+        "region": {
+          "x": 0,
+          "y": 0,
+          "width": 1800,
+          "height": 1000
+        },
+        "artifactHashes": {
+          "motionImage2": "62e9a6f343db68b21a12aa1194ac3bf0f48bdad0313b769f79d849c0f74176d2",
+          "motionImage3": "dcca2aeee6bc88359a8dbbae81135b8b7b568419971c2acfdbbde2cfe9d1092e"
+        }
+      }
+    },
+    "interpretation": [
+      "The four key events executed on their requested render frames.",
+      "The terminal pose was sampled before post-release inertia finished.",
+      "The server compare-and-set correctly refused the stale expected pose.",
+      "The image pair retains unresolved large near-hill/tree popping and the hand imprint; it is not coordinate-fix acceptance evidence."
+    ]
+  },
+  "finalBuildQuery": {
+    "file": "final-build-query.json",
+    "sha256": "f67429cc237d5c5ab71bf8f86369e59d830c4910f92c1e8af29c161a6fb489dc",
+    "correlation": {
+      "endpointGeneration": 1,
+      "frame": 2048,
+      "worldEpoch": 1,
+      "graphGeneration": 18,
+      "shaderGeneration": 2,
+      "terrainGeneration": 0
+    },
+    "sourceDimensions": {
+      "width": 1350,
+      "height": 750,
+      "scale": 0.75,
+      "coordinates": "world_framebuffer_pixels"
+    },
+    "data": {
+      "summary": {
+        "renderState": "running",
+        "dimension": "minecraft:overworld",
+        "shaderOwner": "minosoft:iris-1.7.2-shader-pipeline",
+        "shaderPack": "Bliss_v2.1.0_(Chocapic13_Shaders_edit).zip",
+        "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+        "framebufferWidth": 1800,
+        "framebufferHeight": 1000,
+        "worldFramebufferWidth": 1350,
+        "worldFramebufferHeight": 750,
+        "worldFramebufferScale": 0.75,
+        "semanticCaptureCoordinates": "world_framebuffer_pixels",
+        "profileViewDistance": 10,
+        "serverViewDistance": 6,
+        "effectiveNativeViewDistance": 6,
+        "serverViewDistanceAuthority": "server",
+        "visibilityCameraSection": {
+          "x": 0,
+          "y": 4,
+          "z": -2
+        }
+      },
+      "terrain": {
+        "available": true,
+        "generation": 0,
+        "nearProvider": "minosoft:sodium-compatible-terrain",
+        "nearProviderGeneration": 1,
+        "distantProvider": "minosoft:distant-terrain",
+        "distantProviderGeneration": 1,
+        "loadedNativeChunks": 51,
+        "culledQueue": 145,
+        "meshingQueue": 0,
+        "loadingQueue": 0,
+        "visibleRevision": 81327,
+        "visibleSections": 68,
+        "visibleConventionalMeshes": 129,
+        "visibleBlockEntities": 0,
+        "nearSubmission": {
+          "activePages": 79,
+          "pendingSubmissions": 79,
+          "pendingFences": 1,
+          "drawBatches": 28,
+          "drawCommands": 305,
+          "drawVertices": 1890150
+        },
+        "distantSubmission": {
+          "configuredDistanceChunks": 128,
+          "effectiveDistanceChunks": 8,
+          "indexedPages": 304,
+          "queuedBuildPages": 0,
+          "pendingUploadPages": 0,
+          "mainSelectedPages": 201,
+          "mainMaskedPages": 44,
+          "drawBatches": 0,
+          "drawCommands": 0,
+          "drawVertices": 0
+        }
+      }
+    }
+  },
+  "finalSemantic": {
+    "planName": "bliss-semantic-buffers",
+    "status": "passed",
+    "elapsedMs": 623,
+    "sourceReportSha256": "f2d58d6f4a30d6e2860789a1f3b6a6fe2445443e9c022b067d67fd5b22aa4d6f",
+    "endpoints": {
+      "client": {
+        "id": "client-5918-1-d7b36d1f",
+        "role": "client",
+        "generation": 1,
+        "trajectory": "small-survival"
+      },
+      "server": {
+        "id": "server-5748-1-4be54708",
+        "role": "server",
+        "generation": 1,
+        "trajectory": "small-survival"
+      }
+    },
+    "restoration": {
+      "total": 3,
+      "counts": {
+        "restored": 3
+      },
+      "operations": [
+        {
+          "operation": "render.capture.cancel",
+          "status": "restored"
+        },
+        {
+          "operation": "core.ping",
+          "status": "restored"
+        },
+        {
+          "operation": "probe.presentation",
+          "status": "restored"
+        }
+      ]
+    },
+    "targets": {
+      "pre_hand_depth": {
+        "artifact": {
+          "bytes": 850,
+          "sha256": "8a9af5dca456a264a7392061602b7187a2a4e4fd41dbc90c85b7025d79c73743"
+        },
+        "target": {
+          "index": 0,
+          "requestedFrame": 15872,
+          "copiedFrame": 15872,
+          "readbackFrame": 15873,
+          "copyNanos": 473250,
+          "readbackNanos": 8072875,
+          "encodingNanos": 1975333,
+          "status": "ready",
+          "late": false,
+          "semantic": "pre_hand_depth",
+          "source": "iris:depthtex2",
+          "pixelTransform": "depth_float_to_grayscale8",
+          "region": {
+            "x": 600,
+            "y": 240,
+            "width": 256,
+            "height": 256
+          },
+          "capturedAt": "2026-09-07T20:55:40.525451Z",
+          "frameState": {
+            "dimension": "minecraft:overworld",
+            "playerPose": {
+              "x": 1.2384954965289323,
+              "y": 77.0,
+              "z": -26.379936672934974,
+              "yaw": 67.00009,
+              "pitch": 7.7000103
+            },
+            "absoluteEye": {
+              "x": 1.2384954965289323,
+              "y": 78.52999997138977,
+              "z": -26.379936672934974
+            },
+            "renderOrigin": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "worldTime": 15335,
+            "worldAge": 5511335,
+            "shaderGeneration": 2,
+            "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+            "nativeOwnershipRevision": 44,
+            "nearStorageRevision": 79,
+            "nearPublicationRevision": 208,
+            "distantSourceRevision": 348,
+            "distantPublicationRevision": 750,
+            "distantCoverageRevision": 44
+          },
+          "depthMin": 0.9994813,
+          "depthMax": 1.0,
+          "depthDiagnostics": {
+            "min": 0.9994813,
+            "max": 1.0,
+            "nonFiniteCount": 0
+          }
+        }
+      },
+      "current_depth": {
+        "artifact": {
+          "bytes": 850,
+          "sha256": "8a9af5dca456a264a7392061602b7187a2a4e4fd41dbc90c85b7025d79c73743"
+        },
+        "target": {
+          "index": 1,
+          "requestedFrame": 15872,
+          "copiedFrame": 15872,
+          "readbackFrame": 15873,
+          "copyNanos": 350875,
+          "readbackNanos": 1123042,
+          "encodingNanos": 1687625,
+          "status": "ready",
+          "late": false,
+          "semantic": "current_depth",
+          "source": "iris:depthtex0",
+          "pixelTransform": "depth_float_to_grayscale8",
+          "region": {
+            "x": 600,
+            "y": 240,
+            "width": 256,
+            "height": 256
+          },
+          "capturedAt": "2026-09-07T20:55:40.526385Z",
+          "frameState": {
+            "dimension": "minecraft:overworld",
+            "playerPose": {
+              "x": 1.2384954965289323,
+              "y": 77.0,
+              "z": -26.379936672934974,
+              "yaw": 67.00009,
+              "pitch": 7.7000103
+            },
+            "absoluteEye": {
+              "x": 1.2384954965289323,
+              "y": 78.52999997138977,
+              "z": -26.379936672934974
+            },
+            "renderOrigin": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "worldTime": 15335,
+            "worldAge": 5511335,
+            "shaderGeneration": 2,
+            "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+            "nativeOwnershipRevision": 44,
+            "nearStorageRevision": 79,
+            "nearPublicationRevision": 208,
+            "distantSourceRevision": 348,
+            "distantPublicationRevision": 750,
+            "distantCoverageRevision": 44
+          },
+          "depthMin": 0.9994813,
+          "depthMax": 1.0,
+          "depthDiagnostics": {
+            "min": 0.9994813,
+            "max": 1.0,
+            "nonFiniteCount": 0
+          }
+        }
+      },
+      "hand_marker": {
+        "artifact": {
+          "bytes": 13266,
+          "sha256": "fd1bcbbfccaea06b6811b495a1144397d2af8fe7841a8fa35f21460e54e9550c"
+        },
+        "target": {
+          "index": 2,
+          "requestedFrame": 15872,
+          "copiedFrame": 15872,
+          "readbackFrame": 15873,
+          "copyNanos": 216584,
+          "readbackNanos": 55791,
+          "encodingNanos": 13212834,
+          "status": "ready",
+          "late": false,
+          "semantic": "hand_marker",
+          "source": "iris:colortex1",
+          "pixelTransform": "rgba8",
+          "region": {
+            "x": 600,
+            "y": 240,
+            "width": 256,
+            "height": 256
+          },
+          "capturedAt": "2026-09-07T20:55:40.527031Z",
+          "frameState": {
+            "dimension": "minecraft:overworld",
+            "playerPose": {
+              "x": 1.2384954965289323,
+              "y": 77.0,
+              "z": -26.379936672934974,
+              "yaw": 67.00009,
+              "pitch": 7.7000103
+            },
+            "absoluteEye": {
+              "x": 1.2384954965289323,
+              "y": 78.52999997138977,
+              "z": -26.379936672934974
+            },
+            "renderOrigin": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "worldTime": 15335,
+            "worldAge": 5511335,
+            "shaderGeneration": 2,
+            "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+            "nativeOwnershipRevision": 44,
+            "nearStorageRevision": 79,
+            "nearPublicationRevision": 208,
+            "distantSourceRevision": 348,
+            "distantPublicationRevision": 750,
+            "distantCoverageRevision": 44
+          }
+        }
+      },
+      "history": {
+        "artifact": {
+          "bytes": 28998,
+          "sha256": "c213d1f95f51ec72061cfb3055487f40d69e30ae4e51a313849d0d1a93fa92ea"
+        },
+        "target": {
+          "index": 3,
+          "requestedFrame": 15872,
+          "copiedFrame": 15872,
+          "readbackFrame": 15873,
+          "copyNanos": 80417,
+          "readbackNanos": 42875,
+          "encodingNanos": 13444625,
+          "status": "ready",
+          "late": false,
+          "semantic": "history",
+          "source": "iris:colortex5",
+          "pixelTransform": "rgba8",
+          "region": {
+            "x": 600,
+            "y": 240,
+            "width": 256,
+            "height": 256
+          },
+          "capturedAt": "2026-09-07T20:55:40.527522Z",
+          "frameState": {
+            "dimension": "minecraft:overworld",
+            "playerPose": {
+              "x": 1.2384954965289323,
+              "y": 77.0,
+              "z": -26.379936672934974,
+              "yaw": 67.00009,
+              "pitch": 7.7000103
+            },
+            "absoluteEye": {
+              "x": 1.2384954965289323,
+              "y": 78.52999997138977,
+              "z": -26.379936672934974
+            },
+            "renderOrigin": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "worldTime": 15335,
+            "worldAge": 5511335,
+            "shaderGeneration": 2,
+            "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+            "nativeOwnershipRevision": 44,
+            "nearStorageRevision": 79,
+            "nearPublicationRevision": 208,
+            "distantSourceRevision": 348,
+            "distantPublicationRevision": 750,
+            "distantCoverageRevision": 44
+          }
+        }
+      },
+      "current_color": {
+        "artifact": {
+          "bytes": 24940,
+          "sha256": "de20c2d6414140f8a6adf0c2e38b7686e6a6b6473d13c814cef80cb7a6da02a0"
+        },
+        "target": {
+          "index": 4,
+          "requestedFrame": 15873,
+          "copiedFrame": 15873,
+          "readbackFrame": 15874,
+          "copyNanos": 114667,
+          "readbackNanos": 57041,
+          "encodingNanos": 9425292,
+          "status": "ready",
+          "late": false,
+          "semantic": "current_color",
+          "source": "iris:colortex3",
+          "pixelTransform": "rgba8",
+          "region": {
+            "x": 600,
+            "y": 240,
+            "width": 256,
+            "height": 256
+          },
+          "capturedAt": "2026-09-07T20:55:40.532616Z",
+          "frameState": {
+            "dimension": "minecraft:overworld",
+            "playerPose": {
+              "x": 1.2384954965289323,
+              "y": 77.0,
+              "z": -26.379936672934974,
+              "yaw": 67.00009,
+              "pitch": 7.7000103
+            },
+            "absoluteEye": {
+              "x": 1.2384954965289323,
+              "y": 78.52999997138977,
+              "z": -26.379936672934974
+            },
+            "renderOrigin": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "worldTime": 15335,
+            "worldAge": 5511335,
+            "shaderGeneration": 2,
+            "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+            "nativeOwnershipRevision": 44,
+            "nearStorageRevision": 79,
+            "nearPublicationRevision": 208,
+            "distantSourceRevision": 348,
+            "distantPublicationRevision": 750,
+            "distantCoverageRevision": 44
+          }
+        }
+      },
+      "distant_depth": {
+        "artifact": {
+          "bytes": 850,
+          "sha256": "8a9af5dca456a264a7392061602b7187a2a4e4fd41dbc90c85b7025d79c73743"
+        },
+        "target": {
+          "index": 5,
+          "requestedFrame": 15873,
+          "copiedFrame": 15873,
+          "readbackFrame": 15874,
+          "copyNanos": 310833,
+          "readbackNanos": 154333,
+          "encodingNanos": 1905334,
+          "status": "ready",
+          "late": false,
+          "semantic": "distant_depth",
+          "source": "iris:dhDepthTex1",
+          "pixelTransform": "depth_float_to_grayscale8",
+          "region": {
+            "x": 600,
+            "y": 240,
+            "width": 256,
+            "height": 256
+          },
+          "capturedAt": "2026-09-07T20:55:40.531128Z",
+          "frameState": {
+            "dimension": "minecraft:overworld",
+            "playerPose": {
+              "x": 1.2384954965289323,
+              "y": 77.0,
+              "z": -26.379936672934974,
+              "yaw": 67.00009,
+              "pitch": 7.7000103
+            },
+            "absoluteEye": {
+              "x": 1.2384954965289323,
+              "y": 78.52999997138977,
+              "z": -26.379936672934974
+            },
+            "renderOrigin": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "worldTime": 15335,
+            "worldAge": 5511335,
+            "shaderGeneration": 2,
+            "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+            "nativeOwnershipRevision": 44,
+            "nearStorageRevision": 79,
+            "nearPublicationRevision": 208,
+            "distantSourceRevision": 348,
+            "distantPublicationRevision": 750,
+            "distantCoverageRevision": 44
+          },
+          "depthMin": 1.0,
+          "depthMax": 1.0,
+          "depthDiagnostics": {
+            "min": 1.0,
+            "max": 1.0,
+            "nonFiniteCount": 0
+          }
+        }
+      }
+    }
+  },
+  "finalHandoff": {
+    "planName": "final-handoff",
+    "status": "passed",
+    "elapsedMs": 67,
+    "sourceReportSha256": "536bf758116d7a510a86877e9196e2edbc8321985476401768dfb54d7e8c611c",
+    "endpoints": {
+      "client": {
+        "id": "client-5918-1-d7b36d1f",
+        "role": "client",
+        "generation": 1,
+        "trajectory": "small-survival"
+      },
+      "server": {
+        "id": "server-5748-1-4be54708",
+        "role": "server",
+        "generation": 1,
+        "trajectory": "small-survival"
+      }
+    },
+    "restoration": {
+      "total": 3,
+      "counts": {
+        "restored": 3
+      },
+      "operations": [
+        {
+          "operation": "mods.distanthorizons.probe",
+          "status": "restored"
+        },
+        {
+          "operation": "mods.iris.probe",
+          "status": "restored"
+        },
+        {
+          "operation": "probe.presentation",
+          "status": "restored"
+        }
+      ]
+    },
+    "presentation": {
+      "hudEnabled": true,
+      "hitboxesEnabled": false,
+      "entitiesSuppressed": false,
+      "cloudsSuppressed": false,
+      "worldBorderSuppressed": false,
+      "particlesSuppressed": false,
+      "armSuppressed": false,
+      "backgroundThrottle": null,
+      "timeOfDay": null,
+      "clearWeather": null
+    },
+    "providers": {
+      "iris": {
+        "enabled": true,
+        "packName": "Bliss_v2.1.0_(Chocapic13_Shaders_edit).zip",
+        "optionsRaw": "BLOOMY_FOG=0.0;BLOOM_STRENGTH=0.0;CLOUD_SHADOW_STRENGTH=0.5;CloudLayer0_coverage=0.3;CloudLayer0_density=0.2;CloudLayer1_coverage=0.3;CloudLayer1_density=0.2;Daily_Weather=false;EMISSIVE_TYPE=1;Haze_amount=0.0;SSS_TYPE=3;TOGGLE_VL_FOG=false;Vanilla_like_water=true;WATER_BACKGROUND_SPECULAR=false;ambient_brightness=2.0;SWAMP_ENV=false",
+        "fingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e"
+      },
+      "distantHorizons": {
+        "override": null,
+        "configuredEnabled": true
+      }
+    },
+    "player": {
+      "frame": 24515,
+      "sessionState": "playing",
+      "world": "minecraft:overworld",
+      "pose": {
+        "x": 1.2384954965289323,
+        "y": 77.0,
+        "z": -26.379936672934974,
+        "yaw": 67.00009,
+        "pitch": 7.7000103,
+        "health": 20.0,
+        "gamemode": "creative",
+        "sprinting": false
+      }
+    },
+    "render": {
+      "correlation": {
+        "endpointGeneration": 1,
+        "frame": 24516,
+        "worldEpoch": 1,
+        "graphGeneration": 18,
+        "shaderGeneration": 2,
+        "terrainGeneration": 0
+      },
+      "summary": {
+        "renderState": "running",
+        "dimension": "minecraft:overworld",
+        "shaderOwner": "minosoft:iris-1.7.2-shader-pipeline",
+        "shaderPack": "Bliss_v2.1.0_(Chocapic13_Shaders_edit).zip",
+        "shaderFingerprint": "470f848b4aef17276579e132370d27989171d3b4524fe3f91794e901c019da2e",
+        "framebufferWidth": 1800,
+        "framebufferHeight": 1000,
+        "worldFramebufferWidth": 1350,
+        "worldFramebufferHeight": 750,
+        "worldFramebufferScale": 0.75,
+        "semanticCaptureCoordinates": "world_framebuffer_pixels",
+        "profileViewDistance": 10,
+        "serverViewDistance": 6,
+        "effectiveNativeViewDistance": 6,
+        "serverViewDistanceAuthority": "server",
+        "visibilityCameraSection": {
+          "x": 0,
+          "y": 4,
+          "z": -2
+        }
+      },
+      "terrain": {
+        "available": true,
+        "generation": 0,
+        "nearProvider": "minosoft:sodium-compatible-terrain",
+        "nearProviderGeneration": 1,
+        "distantProvider": "minosoft:distant-terrain",
+        "distantProviderGeneration": 1,
+        "loadedNativeChunks": 51,
+        "culledQueue": 145,
+        "meshingQueue": 0,
+        "loadingQueue": 0,
+        "visibleRevision": 187183,
+        "visibleSections": 68,
+        "visibleConventionalMeshes": 129,
+        "visibleBlockEntities": 0,
+        "nearSubmission": {
+          "activePages": 79,
+          "pendingSubmissions": 68,
+          "pendingFences": 1,
+          "drawBatches": 16,
+          "drawCommands": 278,
+          "drawVertices": 957384
+        },
+        "distantSubmission": {
+          "configuredDistanceChunks": 128,
+          "effectiveDistanceChunks": 10,
+          "indexedPages": 545,
+          "queuedBuildPages": 0,
+          "pendingUploadPages": 0,
+          "mainSelectedPages": 382,
+          "mainMaskedPages": 44,
+          "drawBatches": 33,
+          "drawCommands": 826,
+          "drawVertices": 5562732
+        }
+      }
+    }
+  }
+}

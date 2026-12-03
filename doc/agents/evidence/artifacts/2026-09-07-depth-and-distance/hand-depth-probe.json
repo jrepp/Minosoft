@@ -1,0 +1,526 @@
+{
+  "schema": 1,
+  "name": "hand-depth-dh-ab",
+  "maxDurationMs": 120000,
+  "reference": {
+    "hudEnabled": false,
+    "hitboxesEnabled": false,
+    "cloudsSuppressed": true,
+    "particlesSuppressed": true,
+    "entitiesSuppressed": true,
+    "backgroundThrottle": false,
+    "timeOfDay": 6000,
+    "clearWeather": true
+  },
+  "steps": [
+    {
+      "name": "scene",
+      "type": "query",
+      "operation": "state.sample",
+      "body": {
+        "view": "client.player"
+      },
+      "assert": {
+        "/player/gamemode": "creative"
+      }
+    },
+    {
+      "name": "clearGui",
+      "type": "request",
+      "operation": "visual.prepare-reference",
+      "body": {
+        "hideHud": true,
+        "hideHitboxes": true,
+        "hideClouds": true,
+        "hideWorldBorder": false,
+        "hideEntities": true,
+        "hideParticles": true,
+        "hideArm": false
+      },
+      "restore": {
+        "operation": "core.ping"
+      }
+    },
+    {
+      "name": "dh",
+      "type": "request",
+      "operation": "mods.distanthorizons.probe",
+      "body": {
+        "action": "capture"
+      },
+      "restore": {
+        "operation": "mods.distanthorizons.probe",
+        "body": {
+          "action": "restore",
+          "token": {
+            "$ref": "/results/dh/token"
+          }
+        }
+      }
+    },
+    {
+      "name": "enableBaseline",
+      "type": "request",
+      "operation": "mods.distanthorizons.probe",
+      "body": {
+        "action": "apply",
+        "token": {
+          "$ref": "/results/dh/token"
+        },
+        "values": {
+          "override": true
+        }
+      },
+      "restore": {
+        "operation": "core.ping"
+      }
+    },
+    {
+      "name": "dhOnWarm",
+      "type": "sleep",
+      "durationMs": 2000
+    },
+    {
+      "name": "dhOnFrame",
+      "type": "query",
+      "operation": "render.query",
+      "body": {
+        "sections": [
+          "summary",
+          "terrain"
+        ]
+      }
+    },
+    {
+      "name": "dhOnTaps",
+      "type": "request",
+      "operation": "render.capture.schedule",
+      "body": {
+        "targets": [
+          {
+            "frame": {
+              "$ref": "/results/dhOnFrame/correlation/frame",
+              "add": 60
+            },
+            "semantic": "pre_hand_depth",
+            "region": {
+              "x": 975,
+              "y": 494,
+              "width": 256,
+              "height": 256
+            }
+          },
+          {
+            "frame": {
+              "$ref": "/results/dhOnFrame/correlation/frame",
+              "add": 60
+            },
+            "semantic": "current_depth",
+            "region": {
+              "x": 975,
+              "y": 494,
+              "width": 256,
+              "height": 256
+            }
+          },
+          {
+            "frame": {
+              "$ref": "/results/dhOnFrame/correlation/frame",
+              "add": 60
+            },
+            "semantic": "hand_marker",
+            "region": {
+              "x": 975,
+              "y": 494,
+              "width": 256,
+              "height": 256
+            }
+          },
+          {
+            "frame": {
+              "$ref": "/results/dhOnFrame/correlation/frame",
+              "add": 60
+            },
+            "semantic": "history",
+            "region": {
+              "x": 975,
+              "y": 494,
+              "width": 256,
+              "height": 256
+            }
+          },
+          {
+            "frame": {
+              "$ref": "/results/dhOnFrame/correlation/frame",
+              "add": 61
+            },
+            "semantic": "current_color",
+            "region": {
+              "x": 975,
+              "y": 494,
+              "width": 256,
+              "height": 256
+            }
+          },
+          {
+            "frame": {
+              "$ref": "/results/dhOnFrame/correlation/frame",
+              "add": 61
+            },
+            "semantic": "distant_depth",
+            "region": {
+              "x": 975,
+              "y": 494,
+              "width": 256,
+              "height": 256
+            }
+          },
+          {
+            "frame": {
+              "$ref": "/results/dhOnFrame/correlation/frame",
+              "add": 61
+            },
+            "semantic": "framebuffer"
+          }
+        ]
+      },
+      "restore": {
+        "operation": "render.capture.cancel",
+        "body": {
+          "scheduleId": {
+            "$ref": "/results/dhOnTaps/scheduleId"
+          }
+        }
+      }
+    },
+    {
+      "name": "dhOnReady",
+      "type": "await",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/dhOnTaps/scheduleId"
+        }
+      },
+      "until": {
+        "/targets/0/ready": true,
+        "/targets/1/ready": true,
+        "/targets/2/ready": true,
+        "/targets/3/ready": true,
+        "/targets/4/ready": true,
+        "/targets/5/ready": true,
+        "/targets/6/ready": true
+      },
+      "timeoutMs": 10000
+    },
+    {
+      "name": "dhOn_pre_hand_depth",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/dhOnTaps/scheduleId"
+        },
+        "index": 0
+      }
+    },
+    {
+      "name": "dhOn_current_depth",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/dhOnTaps/scheduleId"
+        },
+        "index": 1
+      }
+    },
+    {
+      "name": "dhOn_hand_marker",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/dhOnTaps/scheduleId"
+        },
+        "index": 2
+      }
+    },
+    {
+      "name": "dhOn_history",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/dhOnTaps/scheduleId"
+        },
+        "index": 3
+      }
+    },
+    {
+      "name": "dhOn_current_color",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/dhOnTaps/scheduleId"
+        },
+        "index": 4
+      }
+    },
+    {
+      "name": "dhOn_distant_depth",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/dhOnTaps/scheduleId"
+        },
+        "index": 5
+      }
+    },
+    {
+      "name": "dhOn_framebuffer",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/dhOnTaps/scheduleId"
+        },
+        "index": 6
+      }
+    },
+    {
+      "name": "disableDh",
+      "type": "request",
+      "operation": "mods.distanthorizons.probe",
+      "body": {
+        "action": "apply",
+        "token": {
+          "$ref": "/results/dh/token"
+        },
+        "values": {
+          "override": false
+        }
+      },
+      "restore": {
+        "operation": "core.ping"
+      }
+    },
+    {
+      "name": "dhOffWarm",
+      "type": "sleep",
+      "durationMs": 2000
+    },
+    {
+      "name": "dhOffFrame",
+      "type": "query",
+      "operation": "render.query",
+      "body": {
+        "sections": [
+          "summary",
+          "terrain"
+        ]
+      }
+    },
+    {
+      "name": "dhOffTaps",
+      "type": "request",
+      "operation": "render.capture.schedule",
+      "body": {
+        "targets": [
+          {
+            "frame": {
+              "$ref": "/results/dhOffFrame/correlation/frame",
+              "add": 60
+            },
+            "semantic": "pre_hand_depth",
+            "region": {
+              "x": 975,
+              "y": 494,
+              "width": 256,
+              "height": 256
+            }
+          },
+          {
+            "frame": {
+              "$ref": "/results/dhOffFrame/correlation/frame",
+              "add": 60
+            },
+            "semantic": "current_depth",
+            "region": {
+              "x": 975,
+              "y": 494,
+              "width": 256,
+              "height": 256
+            }
+          },
+          {
+            "frame": {
+              "$ref": "/results/dhOffFrame/correlation/frame",
+              "add": 60
+            },
+            "semantic": "hand_marker",
+            "region": {
+              "x": 975,
+              "y": 494,
+              "width": 256,
+              "height": 256
+            }
+          },
+          {
+            "frame": {
+              "$ref": "/results/dhOffFrame/correlation/frame",
+              "add": 60
+            },
+            "semantic": "history",
+            "region": {
+              "x": 975,
+              "y": 494,
+              "width": 256,
+              "height": 256
+            }
+          },
+          {
+            "frame": {
+              "$ref": "/results/dhOffFrame/correlation/frame",
+              "add": 61
+            },
+            "semantic": "current_color",
+            "region": {
+              "x": 975,
+              "y": 494,
+              "width": 256,
+              "height": 256
+            }
+          },
+          {
+            "frame": {
+              "$ref": "/results/dhOffFrame/correlation/frame",
+              "add": 61
+            },
+            "semantic": "distant_depth",
+            "region": {
+              "x": 975,
+              "y": 494,
+              "width": 256,
+              "height": 256
+            }
+          },
+          {
+            "frame": {
+              "$ref": "/results/dhOffFrame/correlation/frame",
+              "add": 61
+            },
+            "semantic": "framebuffer"
+          }
+        ]
+      },
+      "restore": {
+        "operation": "render.capture.cancel",
+        "body": {
+          "scheduleId": {
+            "$ref": "/results/dhOffTaps/scheduleId"
+          }
+        }
+      }
+    },
+    {
+      "name": "dhOffReady",
+      "type": "await",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/dhOffTaps/scheduleId"
+        }
+      },
+      "until": {
+        "/targets/0/ready": true,
+        "/targets/1/ready": true,
+        "/targets/2/ready": true,
+        "/targets/3/ready": true,
+        "/targets/4/ready": true,
+        "/targets/5/ready": true,
+        "/targets/6/ready": true
+      },
+      "timeoutMs": 10000
+    },
+    {
+      "name": "dhOff_pre_hand_depth",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/dhOffTaps/scheduleId"
+        },
+        "index": 0
+      }
+    },
+    {
+      "name": "dhOff_current_depth",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/dhOffTaps/scheduleId"
+        },
+        "index": 1
+      }
+    },
+    {
+      "name": "dhOff_hand_marker",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/dhOffTaps/scheduleId"
+        },
+        "index": 2
+      }
+    },
+    {
+      "name": "dhOff_history",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/dhOffTaps/scheduleId"
+        },
+        "index": 3
+      }
+    },
+    {
+      "name": "dhOff_current_color",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/dhOffTaps/scheduleId"
+        },
+        "index": 4
+      }
+    },
+    {
+      "name": "dhOff_distant_depth",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/dhOffTaps/scheduleId"
+        },
+        "index": 5
+      }
+    },
+    {
+      "name": "dhOff_framebuffer",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/dhOffTaps/scheduleId"
+        },
+        "index": 6
+      }
+    }
+  ]
+}

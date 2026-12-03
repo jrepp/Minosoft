@@ -279,6 +279,6 @@ handoff. Intentional presentation state is the persisted `SWAMP_ENV=false` optio
 The floating world tree was not edited. Full 128-chunk remote coverage and
 unsupported species geometry remain outside the accepted result.
 
-At the user's requested stopping point, code changes are saved and uncommitted;
-the next debugging/query/probe work is assessed in the
+The stopping slice was committed as `856ec1b84` on the user's request. Subsequent
+debugging/query/probe implementation follows the
 [agent-native tooling plan](../backlog/agent-native-debugging-plan.md).

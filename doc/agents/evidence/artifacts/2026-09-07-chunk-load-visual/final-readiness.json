@@ -1,0 +1,45 @@
+{
+  "status": {
+    "target": "both",
+    "parentPid": 63102,
+    "serverPid": 63126,
+    "clientPid": 63233,
+    "serverPortOpen": true,
+    "serverDebugReady": true,
+    "serverGameReady": true,
+    "serverReady": true,
+    "clientDebugReady": true,
+    "clientJoined": true,
+    "clientRenderReady": true,
+    "externalClientPids": []
+  },
+  "player": {
+    "x": -120.55286852323039,
+    "y": 67.83984232910339,
+    "z": -489.3747461060489,
+    "yaw": -46.286777,
+    "pitch": 2.2617204,
+    "health": 20.0,
+    "gamemode": "creative",
+    "sprinting": false
+  },
+  "worldState": {
+    "dimension": "minecraft:overworld",
+    "time": 11407,
+    "age": 5867407,
+    "dayPhase": "day",
+    "presentationTime": 11407,
+    "presentationDayPhase": "day",
+    "presentationTimeOverridden": false,
+    "weather": {
+      "rain": 1.0,
+      "thunder": 1.0
+    },
+    "presentationWeather": {
+      "rain": 1.0,
+      "thunder": 1.0,
+      "overridden": false
+    },
+    "loadedChunks": 3653
+  }
+}

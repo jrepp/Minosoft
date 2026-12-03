@@ -1,0 +1,249 @@
+{
+  "schema": 1,
+  "name": "hand-surface-stress-32-day",
+  "maxDurationMs": 150000,
+  "reference": {
+    "hudEnabled": false,
+    "hitboxesEnabled": false,
+    "backgroundThrottle": false,
+    "timeOfDay": 6000
+  },
+  "steps": [
+    {
+      "name": "matchPose",
+      "type": "request",
+      "role": "server",
+      "operation": "world.teleport-player",
+      "body": {
+        "dimension": "minecraft:overworld",
+        "position": {
+          "x": -120.55286852323039,
+          "y": 67.83984232910339,
+          "z": -489.3747461060489
+        },
+        "yaw": -54.99842,
+        "pitch": 10.822734,
+        "expected": {
+          "x": -120.55286852323039,
+          "y": 67.83984232910339,
+          "z": -489.3747461060489,
+          "yaw": 109.053856,
+          "pitch": -64.91016,
+          "dimension": "minecraft:overworld"
+        }
+      },
+      "restore": {
+        "role": "server",
+        "operation": "world.teleport-player",
+        "body": {
+          "dimension": "minecraft:overworld",
+          "position": {
+            "x": -120.55286852323039,
+            "y": 67.83984232910339,
+            "z": -489.3747461060489
+          },
+          "yaw": 109.053856,
+          "pitch": -64.91016,
+          "expected": {
+            "x": -120.55286852323039,
+            "y": 67.83984232910339,
+            "z": -489.3747461060489,
+            "yaw": -54.99842,
+            "pitch": 10.822734,
+            "dimension": "minecraft:overworld"
+          }
+        }
+      }
+    },
+    {
+      "name": "clearGui",
+      "type": "request",
+      "operation": "visual.prepare-reference",
+      "body": {
+        "hideHud": true,
+        "hideHitboxes": true,
+        "hideClouds": false,
+        "hideEntities": false,
+        "hideParticles": false,
+        "hideArm": false
+      },
+      "restore": {
+        "operation": "core.ping"
+      }
+    },
+    {
+      "name": "warmup",
+      "type": "sleep",
+      "durationMs": 5000
+    },
+    {
+      "name": "poseBefore",
+      "type": "query",
+      "role": "client",
+      "operation": "state.sample",
+      "body": {
+        "view": "client.player"
+      }
+    },
+    {
+      "name": "renderBefore",
+      "type": "request",
+      "role": "client",
+      "operation": "render.substrate",
+      "body": {},
+      "restore": {
+        "operation": "core.ping"
+      }
+    },
+    {
+      "name": "distantBefore",
+      "type": "request",
+      "role": "client",
+      "operation": "mods.distanthorizons.summary",
+      "body": {},
+      "restore": {
+        "operation": "core.ping"
+      }
+    },
+    {
+      "name": "metricsBefore",
+      "type": "query",
+      "role": "client",
+      "operation": "metrics.snapshot",
+      "body": {}
+    },
+    {
+      "name": "serverMetricsBefore",
+      "type": "query",
+      "role": "server",
+      "operation": "metrics.snapshot",
+      "body": {}
+    },
+    {
+      "name": "interval0",
+      "type": "sleep",
+      "durationMs": 10000
+    },
+    {
+      "name": "interval1",
+      "type": "sleep",
+      "durationMs": 10000
+    },
+    {
+      "name": "interval2",
+      "type": "sleep",
+      "durationMs": 10000
+    },
+    {
+      "name": "poseAfter",
+      "type": "query",
+      "role": "client",
+      "operation": "state.sample",
+      "body": {
+        "view": "client.player"
+      }
+    },
+    {
+      "name": "renderAfter",
+      "type": "request",
+      "role": "client",
+      "operation": "render.substrate",
+      "body": {},
+      "restore": {
+        "operation": "core.ping"
+      }
+    },
+    {
+      "name": "distantAfter",
+      "type": "request",
+      "role": "client",
+      "operation": "mods.distanthorizons.summary",
+      "body": {},
+      "restore": {
+        "operation": "core.ping"
+      }
+    },
+    {
+      "name": "metricsAfter",
+      "type": "query",
+      "role": "client",
+      "operation": "metrics.snapshot",
+      "body": {}
+    },
+    {
+      "name": "serverMetricsAfter",
+      "type": "query",
+      "role": "server",
+      "operation": "metrics.snapshot",
+      "body": {}
+    },
+    {
+      "name": "pose",
+      "type": "query",
+      "operation": "state.sample",
+      "body": {
+        "view": "client.player"
+      }
+    },
+    {
+      "name": "blocks",
+      "type": "query",
+      "operation": "world.blocks.sample",
+      "body": {
+        "min": {
+          "x": -122,
+          "y": 66,
+          "z": -491
+        },
+        "max": {
+          "x": -119,
+          "y": 69,
+          "z": -488
+        }
+      }
+    },
+    {
+      "name": "settle",
+      "type": "sleep",
+      "durationMs": 1000
+    },
+    {
+      "name": "baseline",
+      "type": "capture"
+    },
+    {
+      "name": "hideParticles",
+      "type": "request",
+      "operation": "probe.presentation",
+      "body": {
+        "action": "apply",
+        "token": {
+          "$ref": "/reference/token"
+        },
+        "values": {
+          "particlesSuppressed": true
+        }
+      },
+      "restore": {
+        "operation": "core.ping"
+      }
+    },
+    {
+      "name": "settleNoParticles",
+      "type": "sleep",
+      "durationMs": 1000
+    },
+    {
+      "name": "noParticles",
+      "type": "capture"
+    },
+    {
+      "name": "finalPose",
+      "type": "query",
+      "operation": "state.sample",
+      "body": {
+        "view": "client.player"
+      }
+    }
+  ]
+}
