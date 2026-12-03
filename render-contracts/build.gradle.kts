@@ -35,10 +35,27 @@ dependencies {
 }
 
 tasks.test {
-    useJUnitPlatform()
+    useJUnitPlatform {
+        // Wall-clock performance gates need an idle machine; they run alone in `performanceTest`, so the
+        // ordinary suite stays free to run on parallel workers.
+        excludeTags("performance")
+    }
 }
 
 val standardTest = tasks.named<Test>("test")
+
+tasks.register<Test>("performanceTest") {
+    group = "verification"
+    description = "Runs wall-clock performance gates on an otherwise idle build."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardTest.get().testClassesDirs
+    classpath = standardTest.get().classpath
+    useJUnitPlatform {
+        includeTags("performance")
+    }
+    maxParallelForks = 1
+    outputs.upToDateWhen { false }
+}
 
 tasks.register<Test>("localTerrainTest") {
     group = "verification"
