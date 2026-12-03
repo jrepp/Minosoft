@@ -43,16 +43,17 @@ commit time. Rules are in [the guardrails guide](../guides/guardrails.md).
 ### M1: gates in CI
 
 The local hooks can be skipped, so until these land the guardrails are
-advisory. GUARD-7 is a planning deliverable; the rest deliver its plan.
+advisory. GUARD-7 is a planning deliverable; the rest deliver its plan. The
+plan is [the CI and checks plan](ci-plan.md).
 
-| ID | Deliverable | Gate |
-| --- | --- | --- |
-| GUARD-7 | CI and checks plan: which checks run where (hook, pull request, `main`, nightly), time budget per tier, runner needs for GL and live-server jobs, and what is a required check | Plan recorded here and agreed |
-| GUARD-8 | `./gradlew check` on `main` and on pull requests, including guardrails, Error Prone and every subproject's tests | A deliberately violating pull request fails |
-| GUARD-9 | Required status checks and branch protection on `main` | A failing check blocks merge |
-| GUARD-10 | Pack checks in CI: every pack prepares from an empty store, pairs verify (COURIER-4), compliance matrices validate (LOADOUT-6) | Runs on pull requests that touch `modpacks/` |
-| GUARD-11 | Clean-clone job: a fresh checkout with an empty store builds and prepares the capstone pack with no local cache (decision 9) | Nightly on `main` |
-| GUARD-12 | Headless scenario smoke tier, then a nightly live tier for the Harvest and Lantern scenarios | Results published as artifacts |
+| ID | Deliverable | Gate | Status |
+| --- | --- | --- | --- |
+| GUARD-7 | CI and checks plan: which checks run where (hook, pull request, `main`, nightly), time budget per tier, runner needs for GL and live-server jobs, and what is a required check | Plan recorded here and agreed | In progress (branch guard-7-ci-plan) |
+| GUARD-8 | `./gradlew check` on `main` and on pull requests, including guardrails, Error Prone and every subproject's tests | A deliberately violating pull request fails | In progress (branch guard-7-ci-plan) |
+| GUARD-9 | Required status checks and branch protection on `main` | A failing check blocks merge | |
+| GUARD-10 | Pack checks in CI: every pack prepares from an empty store, pairs verify (COURIER-4), compliance matrices validate (LOADOUT-6) | Runs on pull requests that touch `modpacks/` | |
+| GUARD-11 | Clean-clone job: a fresh checkout with an empty store builds and prepares the capstone pack with no local cache (decision 9) | Nightly on `main` | |
+| GUARD-12 | Headless scenario smoke tier, then a nightly live tier for the Harvest and Lantern scenarios | Results published as artifacts | |
 
 GUARD-3 to GUARD-5 are scheduled opportunistically: do the split when a
 milestone deliverable next needs to grow the file, since the size rule will

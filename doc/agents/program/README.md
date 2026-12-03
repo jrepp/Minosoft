@@ -18,6 +18,7 @@ program decides sequence and scope across them.
 - [Capstone definition](capstone.md): the target experience, the full stack,
   and the exit gate.
 - [Workstreams](workstreams.md): ordered deliverables and gates per stream.
+- [CI and checks plan](ci-plan.md): which checks run at which tier (GUARD-7).
 
 Established 2026-12-03. Statuses below are as of that date.
 
