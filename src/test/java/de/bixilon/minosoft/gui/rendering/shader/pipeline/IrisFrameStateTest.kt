@@ -245,6 +245,21 @@ class IrisFrameStateTest {
     }
 
     @Test
+    fun `far uniform follows effective native render distance in blocks`() {
+        val far = irisRenderDistanceBlocks(6)
+        val state = frameState(
+            cameraPosition = Vec3d.EMPTY,
+            previousCameraPosition = Vec3d.EMPTY,
+            far = far,
+        )
+        val native = RecordingNativeShader()
+
+        assertEquals(96.0f, far)
+        assertEquals(1, state.uploadTo(native, setOf("far")))
+        assertEquals(96.0f, native.floats["far"])
+    }
+
+    @Test
     fun `shadow projection follows retained pack distance planes and fov`() {
         val orthographic = irisShadowProjection(
             IrisShadowDirectives(
@@ -1029,6 +1044,7 @@ class IrisFrameStateTest {
         modelViewMatrix: Mat4f = Mat4f(),
         shadowModelView: Mat4f = Mat4f(),
         previousModelViewMatrix: Mat4f = Mat4f(),
+        far: Float = 1.0f,
     ) = IrisFrameState(
         frameCounter = 0,
         frameTime = 0.0f,
@@ -1036,7 +1052,7 @@ class IrisFrameStateTest {
         viewWidth = 1.0f,
         viewHeight = 1.0f,
         near = 0.05f,
-        far = 1.0f,
+        far = far,
         modelViewMatrix = modelViewMatrix,
         modelViewMatrixInverse = modelViewMatrix.inverse(),
         previousModelViewMatrix = previousModelViewMatrix,

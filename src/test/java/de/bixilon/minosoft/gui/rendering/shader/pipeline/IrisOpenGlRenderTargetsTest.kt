@@ -20,6 +20,8 @@ package de.bixilon.minosoft.gui.rendering.shader.pipeline
 import de.bixilon.minosoft.gui.rendering.system.base.BlendFunctionState
 import de.bixilon.minosoft.gui.rendering.system.base.BlendingFunctions
 import de.bixilon.minosoft.gui.rendering.graph.resource.RenderClearPolicy
+import de.bixilon.minosoft.gui.rendering.util.ScheduledCaptureReadFormat
+import de.bixilon.minosoft.gui.rendering.util.ScheduledCaptureSemantic
 import org.lwjgl.opengl.GL11.GL_LINEAR
 import org.lwjgl.opengl.GL11.GL_LINEAR_MIPMAP_LINEAR
 import org.lwjgl.opengl.GL11.GL_NEAREST
@@ -31,6 +33,39 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class IrisOpenGlRenderTargetsTest {
+    @Test
+    fun `Bliss-only semantic aliases require the exact transformed temporal family`() {
+        val ordinary = ShaderProgramSource(
+            "composite6", ShaderProgramPhase.COMPOSITE, "", "void main() {}", uniforms = emptySet(), samplers = emptySet(),
+        )
+        val transformed = ordinary.copy(
+            fragment = "// minosoft: validate the current hand draw, not pre-hand background depth\n" +
+                "// minosoft: reject world history on the hand",
+        )
+        assertFalse(IrisWorldShaderPipeline.isBlissTemporalCapturePrograms(listOf(ordinary)))
+        assertTrue(IrisWorldShaderPipeline.isBlissTemporalCapturePrograms(listOf(transformed)))
+    }
+
+    @Test
+    fun `semantic capture names resolve to exact Bliss buffers and depth conversion`() {
+        val expected = mapOf(
+            ScheduledCaptureSemantic.CURRENT_COLOR to ("colortex3" to ScheduledCaptureReadFormat.RGBA8),
+            ScheduledCaptureSemantic.CURRENT_DEPTH to ("depthtex0" to ScheduledCaptureReadFormat.DEPTH_FLOAT),
+            ScheduledCaptureSemantic.PRE_HAND_DEPTH to ("depthtex2" to ScheduledCaptureReadFormat.DEPTH_FLOAT),
+            ScheduledCaptureSemantic.DISTANT_DEPTH to ("dhDepthTex1" to ScheduledCaptureReadFormat.DEPTH_FLOAT),
+            ScheduledCaptureSemantic.HAND_MARKER to ("colortex1" to ScheduledCaptureReadFormat.RGBA8),
+            ScheduledCaptureSemantic.HISTORY to ("colortex5" to ScheduledCaptureReadFormat.RGBA8),
+        )
+        expected.forEach { (semantic, source) ->
+            val (buffer, format) = IrisOpenGlRenderTargets.scheduledCaptureSource(semantic)
+            assertEquals(source.first, buffer.sampler)
+            assertEquals(source.second, format)
+        }
+        assertFailsWith<IllegalStateException> {
+            IrisOpenGlRenderTargets.scheduledCaptureSource(ScheduledCaptureSemantic.FRAMEBUFFER)
+        }
+    }
+
     @Test
     fun `identity caches suppress only committed matching Iris state`() {
         val shaderA = String(charArrayOf('a'))

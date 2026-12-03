@@ -71,5 +71,6 @@ enum class PipelineSemantic {
     PARTICLES_TRANSLUCENT,
     WEATHER,
     HAND,
+    HAND_TRANSLUCENT,
     WORLD_OVERLAY,
 }

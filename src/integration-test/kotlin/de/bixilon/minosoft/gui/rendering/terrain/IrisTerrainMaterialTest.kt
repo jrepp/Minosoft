@@ -27,6 +27,50 @@ import org.testng.annotations.Test
 
 @Test(groups = ["chunk_renderer"])
 class IrisTerrainMaterialTest {
+    fun `indexed material rules preserve authored order and live tag membership`() {
+        val state = TestBlockStates.MODEL1
+        val tag = ResourceLocation.of("test:tag")
+        val rules = listOf(
+            IrisBlockIdRule(10, ResourceLocation.of("test:unrelated")),
+            IrisBlockIdRule(20, tag, tag = true),
+            IrisBlockIdRule(30, state.block.identifier, properties = mapOf("missing" to "value")),
+            IrisBlockIdRule(40, state.block.identifier),
+            IrisBlockIdRule(50, tag, tag = true),
+        )
+        // Rotating the same rules exercises tags before/after direct matches,
+        // rejected property predicates, duplicate identifiers and fallback.
+        for (offset in rules.indices) {
+            val ordered = rules.drop(offset) + rules.take(offset)
+            val maps = IrisIdMaps(blocks = ordered)
+            for (tagEnabled in listOf(false, true, false)) {
+                val matcher = { identifier: ResourceLocation, _: de.bixilon.minosoft.data.registries.blocks.state.BlockState ->
+                    identifier == tag && tagEnabled
+                }
+                val expected = ordered.firstOrNull { it.matches(state, matcher) }?.id ?: -1
+                assertEquals(maps.block(state, -1, matcher), expected)
+            }
+        }
+        assertEquals(IrisIdMaps().block(state, -1) { _, _ -> false }, -1)
+        assertEquals(IrisIdMaps().block(null, -1) { _, _ -> false }, 0)
+        assertEquals(IrisIdMaps(blocks = listOf(rules[0])).block(state, 0) { _, _ -> false }, 0)
+    }
+
+    fun `indexed rules distinguish real block properties and replacement maps`() {
+        val state = IT.REGISTRIES.block[ResourceLocation.of("minecraft:oak_log")]!!.states.default
+        val properties = state.properties.entries.associate { it.key.name to it.value.toString().lowercase() }
+        assertTrue(properties.isNotEmpty())
+        val rejected = properties + (properties.keys.first() to "no_such_value")
+        val maps = IrisIdMaps(blocks = listOf(
+            IrisBlockIdRule(1, state.block.identifier, properties = rejected),
+            IrisBlockIdRule(2, state.block.identifier, properties = properties),
+            IrisBlockIdRule(3, state.block.identifier),
+        ))
+        assertEquals(maps.block(state, -1) { _, _ -> false }, 2)
+        val replacement = maps.copy(blocks = listOf(IrisBlockIdRule(4, state.block.identifier)))
+        assertEquals(replacement.block(state, -1) { _, _ -> false }, 4)
+        assertEquals(maps.block(state, -1) { _, _ -> false }, 2)
+    }
+
     fun `built in terrain layout exposes the complete Iris material payload`() {
         val layout = BuiltInTerrainVertexLayout.VALUE
 

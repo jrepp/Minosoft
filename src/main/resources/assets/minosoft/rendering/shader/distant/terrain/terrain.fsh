@@ -27,7 +27,10 @@ uniform float uDistantFarFogEnd;
 
 const uint DISTANT_SURFACE_BASE_PAGE = 0x2u;
 
+#include "minosoft:terrain_loading"
+
 void main() {
+    minosoftApplyTerrainLoading();
     if ((finSurfaceFlags & 0x1u) != 0u) discard;
     foutColor = finColor;
     bool basePage = (finSurfaceFlags & DISTANT_SURFACE_BASE_PAGE) != 0u;

@@ -166,9 +166,16 @@ class ArmRenderer(override val context: RenderContext) : WorldRenderer {
         passes.add(
             layer = HandLayer,
             shader = null,
-            renderer = this::drawHand,
+            renderer = { drawHand(translucent = false) },
             semantic = PipelineSemantic.HAND,
             passId = RenderPassId("minosoft:scene/hand"),
+        )
+        passes.add(
+            layer = TranslucentHandLayer,
+            shader = null,
+            renderer = { drawHand(translucent = true) },
+            semantic = PipelineSemantic.HAND_TRANSLUCENT,
+            passId = RenderPassId("minosoft:scene/hand-translucent"),
         )
     }
 
@@ -211,7 +218,7 @@ class ArmRenderer(override val context: RenderContext) : WorldRenderer {
         return context.models.skeletal[name]
     }
 
-    private fun drawHand() {
+    private fun drawHand(translucent: Boolean) {
         if (referenceSuppressed) return
         if (!context.camera.view.view.renderArm) return
         val entity = context.session.camera.entity.nullCast<PlayerEntity>() ?: return
@@ -227,7 +234,7 @@ class ArmRenderer(override val context: RenderContext) : WorldRenderer {
         val mainHand = entity.equipment[EquipmentSlots.MAIN_HAND]
         val skin = renderer?.model?.type
         val model = skin?.let { getModel(arm, it) }
-        if (mainHand == null && renderer != null && model != null) {
+        if (!translucent && mainHand == null && renderer != null && model != null) {
             val frame = renderer.skinFrame()
             val referenceSkin = referenceSkinTexture
             val fallbackSkin = context.textures.skins.default[entity]?.texture
@@ -301,8 +308,8 @@ class ArmRenderer(override val context: RenderContext) : WorldRenderer {
                 }
             }
         }
-        mainHandItem.draw(entity, EquipmentSlots.MAIN_HAND, arm, perspective)
-        offHandItem.draw(entity, EquipmentSlots.OFF_HAND, FirstPersonItemTransform.opposite(arm), perspective)
+        mainHandItem.draw(entity, EquipmentSlots.MAIN_HAND, arm, perspective, translucent)
+        offHandItem.draw(entity, EquipmentSlots.OFF_HAND, FirstPersonItemTransform.opposite(arm), perspective, translucent)
     }
 
     override fun unload() {
@@ -328,6 +335,11 @@ class ArmRenderer(override val context: RenderContext) : WorldRenderer {
     private object HandLayer : RenderLayer {
         override val settings = RenderSettings.DEFAULT
         override val priority = 0
+    }
+
+    private object TranslucentHandLayer : RenderLayer {
+        override val settings = RenderSettings.DEFAULT
+        override val priority = 1
     }
 }
 

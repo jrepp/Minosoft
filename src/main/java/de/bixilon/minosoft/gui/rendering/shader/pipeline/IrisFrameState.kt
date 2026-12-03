@@ -1290,7 +1290,7 @@ internal class IrisFrameStateClock {
             viewWidth = size.x.toFloat().coerceAtLeast(1.0f),
             viewHeight = size.y.toFloat().coerceAtLeast(1.0f),
             near = matrix.nearPlane,
-            far = matrix.farPlane,
+            far = irisRenderDistanceBlocks(world.view.viewDistance.coerceAtLeast(1)),
             modelViewMatrix = modelViewMatrix,
             modelViewMatrixInverse = modelViewMatrix.inverse(),
             previousModelViewMatrix = previousModelViewMatrix,
@@ -1377,6 +1377,12 @@ internal class IrisFrameStateClock {
         const val MAX_PLAYER_AIR = 300.0f
         const val CLOUD_TIME_SCALE = 0.03f
     }
+}
+
+/** Iris exposes the effective native chunk distance through its `far` uniform. */
+internal fun irisRenderDistanceBlocks(viewDistanceChunks: Int): Float {
+    require(viewDistanceChunks > 0) { "Iris render distance must be positive" }
+    return Math.multiplyExact(viewDistanceChunks, 16).toFloat()
 }
 
 private fun Vec3d.integerPart() = Vec3i(

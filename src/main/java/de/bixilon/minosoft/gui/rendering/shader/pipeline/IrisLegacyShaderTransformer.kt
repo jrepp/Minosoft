@@ -367,6 +367,14 @@ internal object IrisLegacyShaderTransformer {
         val transformed = transformBase(name, phase, vertex, fragment)
         val bridge = tessellationBridge(transformed.vertex, transformed.fragment)
         return transformed.copy(
+            fragment = if (
+                (phase == ShaderProgramPhase.TERRAIN || name == "dh_terrain" || name == "dh_water") &&
+                "uniform float minosoftTerrainLoading;" !in transformed.fragment
+            ) {
+                val renamed = renameMain(transformed.fragment, "minosoftLoadingPackMain")
+                insertAfterVersion(renamed, TERRAIN_LOADING_SOURCE) +
+                    "\nvoid main() { minosoftApplyTerrainLoading(); minosoftLoadingPackMain(); }\n"
+            } else transformed.fragment,
             tessellationControl = tessellationControl?.let {
                 transformTessellationControl(it, bridge)
             },
@@ -495,13 +503,7 @@ internal object IrisLegacyShaderTransformer {
             if (terrain && usesCompatibilityTerrain(vertex, fragment)) {
                 val terrainVertex = transformModernTerrainVertex(vertex, phase == ShaderProgramPhase.SHADOW)
                 return Stages(
-                    if (phase == ShaderProgramPhase.SHADOW) {
-                        wrapAfterVersion(
-                            terrainVertex,
-                            MODERN_SHADOW_SCENE_CONDITION,
-                            modernShadowSceneVertexBody(vertex),
-                        )
-                    } else if (name == "gbuffers_textured") {
+                    if (name == "gbuffers_textured") {
                         wrapAfterVersion(
                             terrainVertex,
                             MODERN_TEXTURED_SCENE_CONDITION,
@@ -527,11 +529,7 @@ internal object IrisLegacyShaderTransformer {
             phase == ShaderProgramPhase.SHADOW -> {
                 val terrainVertex = transformModernTerrainVertex(vertex, shadow = true)
                 Stages(
-                    wrapAfterVersion(
-                        terrainVertex,
-                        MODERN_SHADOW_SCENE_CONDITION,
-                        modernShadowSceneVertexBody(vertex),
-                    ),
+                    terrainVertex,
                     transformModernTerrainFragment(fragment),
                 )
             }
@@ -1157,9 +1155,18 @@ internal object IrisLegacyShaderTransformer {
             MATERIAL_LOGICAL_UV_FUNCTIONS + "\n" +
                 if (shadow) MODERN_SHADOW_TERRAIN_VERTEX_HEADER else MODERN_TERRAIN_VERTEX_HEADER,
         )
+        val prepareShadowInputs = if (shadow) """
+            #if $MODERN_SHADOW_SCENE_CONDITION
+            if (!minosoftPrepareShadowInputs()) {
+                gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+                return;
+            }
+            #endif
+        """.trimIndent() else ""
         return transformed + """
 
             void main() {
+                $prepareShadowInputs
                 uint minosoftTextureBits = floatBitsToUint(vinTexture);
                 minosoftTextureArray = minosoftTextureBits >> 28u;
                 minosoftTextureLayer = float((minosoftTextureBits >> 12u) & 0xFFFFu);
@@ -2348,6 +2355,12 @@ internal object IrisLegacyShaderTransformer {
             "\n#if $condition\n$body\n#else\n$originalBody\n#endif\n"
     }
 
+    private val TERRAIN_LOADING_SOURCE = checkNotNull(
+        IrisLegacyShaderTransformer::class.java.getResource(
+            "/assets/minosoft/rendering/shader/includes/terrain_loading.glsl",
+        ),
+    ).readText()
+
     private val TERRAIN_FALLBACKS = setOf(
         "gbuffers_terrain_solid",
         "gbuffers_terrain_cutout",
@@ -2520,6 +2533,7 @@ internal object IrisLegacyShaderTransformer {
 
     private val MODERN_ENTITY_VERTEX_BODY = """
         // minosoft:scene_bridge POSITION_TEXTURE GENERIC_TEXTURE uTextures,uViewProjectionMatrix
+        // minosoft:scene_bridge POSITION_TEXTURE ENTITY_SHADOW uTextures,uViewProjectionMatrix
         // minosoft:scene_bridge POSITION_TEXTURE ENTITY_FLAME uTextures,uViewProjectionMatrix,uCameraPosition,fog,uMatrix
         // minosoft:scene_bridge BLOCK_FEATURE BLOCK uTextures,uViewProjectionMatrix,uCameraPosition,fog,uMatrix,uTintColor,uOutlineColor
         // minosoft:scene_bridge BILLBOARD_TEXT BILLBOARD_TEXT uTextures,uViewProjectionMatrix,uCameraPosition,fog,uMatrix,uTintColor,uOutlineColor
@@ -2600,7 +2614,7 @@ internal object IrisLegacyShaderTransformer {
                 vec4(normalize(cross(reference, surfaceNormal)), 1.0)
             );
         }
-        #if defined(MINOSOFT_STATE_ABI_GENERIC_TEXTURE)
+        #if defined(MINOSOFT_STATE_ABI_GENERIC_TEXTURE) || defined(MINOSOFT_STATE_ABI_ENTITY_SHADOW)
         layout (location = 0) in vec3 vinPosition;
         layout (location = 1) in vec2 vinUV;
         layout (location = 2) in float vinTexture;
@@ -3921,7 +3935,8 @@ internal object IrisLegacyShaderTransformer {
         #endif
     """.trimIndent()
 
-    private fun modernTerrainVertexHeader(shadow: Boolean) = """
+    private fun modernTerrainVertexHeader(shadow: Boolean): String {
+        val terrain = """
         // minosoft:terrain_bridge modern-compatibility
         layout (location = 0) in vec3 vinPosition;
         layout (location = 1) in float vinAmbientUV;
@@ -3962,155 +3977,11 @@ internal object IrisLegacyShaderTransformer {
             return vec4(color, ao[ambient]);
         }
     """.trimIndent()
-
-    private fun modernShadowSceneVertexBody(source: String): String {
-        val shadowDistance = Regex("""\bconst\s+float\s+shadowDistance\s*=\s*[^;]+;""")
-            .find(source)?.value ?: "const float shadowDistance = 128.0;"
-        val shadowMapBias = Regex("""\bconst\s+float\s+shadowMapBias\s*=\s*[^;]+;""")
-            .find(source)?.value ?: "const float shadowMapBias = 0.8;"
-        return """
-            // minosoft:scene_bridge SKELETAL SKELETAL_TINTED uTextures,uSkeletalBuffer
-            // minosoft:scene_bridge SKELETAL SKELETAL_LIGHTMAP uTextures,uSkeletalBuffer
-            // minosoft:scene_bridge PLAYER_SKELETAL PLAYER uTextures,uSkeletalBuffer,uIndexLayer,uSkinParts,uInflate,uHideBase,uFeaturePart
-            // minosoft:scene_bridge BLOCK_FEATURE BLOCK uTextures,uMatrix
-            // minosoft:scene_bridge BLOCK_FEATURE FLASHING_BLOCK uTextures,uMatrix
-            // minosoft:scene_bridge POSITION_TEXTURE ENTITY_FLAME uTextures,uMatrix
-
-            flat out int mat;
-            out vec2 texCoord;
-            out vec2 texcoord;
-            flat out vec3 sunVec;
-            flat out vec3 upVec;
-            out vec4 position;
-            flat out vec4 glColor;
-            out vec4 color;
-            flat out uint minosoftTextureArray;
-            out float minosoftTextureLayer;
-            #ifdef CONNECTED_GLASS_EFFECT
-            out vec2 signMidCoordPos;
-            flat out vec2 absMidCoordPos;
-            #endif
-
-            uniform mat4 shadowProjection;
-            uniform mat4 shadowModelView;
-            uniform mat4 gbufferModelView;
-            uniform vec3 sunPosition;
-            uniform int entityId;
-            uniform int blockEntityId;
-            uniform int currentRenderedItemId;
-            $shadowDistance
-            $shadowMapBias
-
-            int minosoftShadowMaterial() {
-                if (currentRenderedItemId != 0) return currentRenderedItemId;
-                if (blockEntityId != 0) return blockEntityId;
-                return entityId;
-            }
-
-            void minosoftFinishShadow(vec4 worldPosition, vec2 uv, uint packedTexture) {
-                minosoftTextureArray = packedTexture >> 28u;
-                minosoftTextureLayer = float((packedTexture >> 12u) & 0xFFFFu);
-                position = worldPosition;
-                texCoord = minosoftMaterialLogicalUv(uv, minosoftTextureArray);
-                texcoord = texCoord;
-                glColor = vec4(1.0);
-                color = glColor;
-                mat = minosoftShadowMaterial();
-                sunVec = normalize(sunPosition);
-                upVec = normalize(gbufferModelView[1].xyz);
-                #ifdef CONNECTED_GLASS_EFFECT
-                signMidCoordPos = vec2(0.0);
-                absMidCoordPos = vec2(0.0);
-                #endif
-                gl_Position = shadowProjection * shadowModelView * worldPosition;
-                float radial = length(gl_Position.xy);
-                float distortion = radial * shadowMapBias + (1.0 - shadowMapBias);
-                gl_Position.xy /= distortion;
-                gl_Position.z *= 0.2;
-            }
-
-            #if defined(MINOSOFT_STATE_ABI_SKELETAL_TINTED) || defined(MINOSOFT_STATE_ABI_SKELETAL_LIGHTMAP)
-            layout (location = 0) in vec3 vinPosition;
-            layout (location = 1) in vec2 vinUV;
-            layout (location = 2) in float vinTransformNormal;
-            layout (location = 3) in float vinTexture;
-            #include "minosoft:skeletal/buffer"
-            void main() {
-                uint packed = floatBitsToUint(vinTransformNormal);
-                mat4 transform = uSkeletalTransforms[(packed >> 12u) & 0x7Fu];
-                minosoftFinishShadow(
-                    transform * vec4(vinPosition, 1.0),
-                    vinUV,
-                    floatBitsToUint(vinTexture)
-                );
-            }
-            #elif defined(MINOSOFT_STATE_ABI_PLAYER)
-            layout (location = 0) in vec3 vinPosition;
-            layout (location = 1) in vec2 vinUV;
-            layout (location = 2) in float vinPartTransformNormal;
-            uniform uint uIndexLayer;
-            uniform uint uSkinParts;
-            uniform float uInflate;
-            uniform bool uHideBase;
-            uniform uint uFeaturePart;
-            #include "minosoft:skeletal/buffer"
-            float minosoftShadowNormalPart(uint data) {
-                return data < 8u ? (float(data) / 8.0) - 1.0 : float(data - 8u) / 7.0;
-            }
-            vec3 minosoftShadowNormal(uint normal) {
-                return vec3(
-                    minosoftShadowNormalPart(normal & 0x0Fu),
-                    minosoftShadowNormalPart((normal >> 8u) & 0x0Fu),
-                    minosoftShadowNormalPart((normal >> 4u) & 0x0Fu)
-                );
-            }
-            void main() {
-                uint packed = floatBitsToUint(vinPartTransformNormal);
-                uint skinPart = (packed >> 19u) & 0xFFu;
-                bool hiddenFeature = skinPart >= 0xF0u && skinPart != uFeaturePart;
-                bool hiddenBase = skinPart == 0u && uHideBase;
-                bool hiddenSkinPart =
-                    skinPart > 0u && skinPart < 0xF0u &&
-                    ((1u << (skinPart - 1u)) & uSkinParts) == 0u;
-                if (hiddenFeature || hiddenBase || hiddenSkinPart) {
-                    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-                    return;
-                }
-                mat4 transform = uSkeletalTransforms[(packed >> 12u) & 0x7Fu];
-                vec3 inflated = vinPosition + minosoftShadowNormal(packed & 0xFFFu) * uInflate;
-                minosoftFinishShadow(transform * vec4(inflated, 1.0), vinUV, uIndexLayer);
-            }
-            #elif defined(MINOSOFT_STATE_ABI_BLOCK) || defined(MINOSOFT_STATE_ABI_FLASHING_BLOCK)
-            layout (location = 0) in vec3 vinPosition;
-            layout (location = 1) in float vinUV;
-            layout (location = 2) in float vinTexture;
-            layout (location = 3) in float vinTint;
-            uniform mat4 uMatrix;
-            vec2 minosoftShadowBlockUv(uint packed) {
-                return vec2(float((packed >> 12u) & 0xFFFu), float(packed & 0xFFFu)) / 4095.0;
-            }
-            void main() {
-                minosoftFinishShadow(
-                    uMatrix * vec4(vinPosition, 1.0),
-                    minosoftShadowBlockUv(floatBitsToUint(vinUV)),
-                    floatBitsToUint(vinTexture)
-                );
-            }
-            #else
-            layout (location = 0) in vec3 vinPosition;
-            layout (location = 1) in vec2 vinUV;
-            layout (location = 2) in float vinTexture;
-            uniform mat4 uMatrix;
-            void main() {
-                minosoftFinishShadow(
-                    uMatrix * vec4(vinPosition, 1.0),
-                    vinUV,
-                    floatBitsToUint(vinTexture)
-                );
-            }
-            #endif
-        """.trimIndent()
+        if (!shadow) return terrain
+        return "#if $MODERN_SHADOW_SCENE_CONDITION\n" + IrisShadowVertexInputs.SOURCE +
+            "\n#else\n" + terrain + "\n#endif"
     }
+
 
     private val MODERN_TEXTURED_SCENE_VERTEX_BODY = """
         // minosoft:scene_bridge POSITION_TEXTURE_2D GENERIC_TEXTURE_2D uTextures
@@ -4737,6 +4608,7 @@ internal object IrisLegacyShaderTransformer {
 
     private const val LEGACY_TEXTURED_SCENE_CONDITION =
         "defined(MINOSOFT_STATE_ABI_GENERIC_TEXTURE) || " +
+            "defined(MINOSOFT_STATE_ABI_ENTITY_SHADOW) || " +
             "defined(MINOSOFT_STATE_ABI_WORLD_BORDER) || " +
             "defined(MINOSOFT_STATE_ABI_SKELETAL_TINTED) || " +
             "defined(MINOSOFT_STATE_ABI_SKELETAL_LIGHTMAP) || " +
@@ -4745,6 +4617,7 @@ internal object IrisLegacyShaderTransformer {
 
     private val TEXTURED_SCENE_VERTEX_BODY = """
         // minosoft:scene_bridge POSITION_TEXTURE GENERIC_TEXTURE uTextures,uViewProjectionMatrix
+        // minosoft:scene_bridge POSITION_TEXTURE ENTITY_SHADOW uTextures,uViewProjectionMatrix
         // minosoft:scene_bridge WORLD_BORDER WORLD_BORDER uTextures,uViewProjectionMatrix,uCameraPosition,fog,uTintColor,uTexture,uTextureOffset
         // minosoft:scene_bridge SKELETAL SKELETAL_TINTED uTextures,uViewProjectionMatrix,uCameraPosition,fog,uSkeletalBuffer,uTintColor,uOutlineColor
         // minosoft:scene_bridge SKELETAL SKELETAL_LIGHTMAP uTextures,uViewProjectionMatrix,uCameraPosition,fog,uSkeletalBuffer,uLight,uLightMapBuffer,uPlayerLightPosition,uPlayerLightIntensity,uPlayerLightRadius
@@ -4808,7 +4681,7 @@ internal object IrisLegacyShaderTransformer {
             SIGN = 0;
         }
 
-        #if defined(MINOSOFT_STATE_ABI_GENERIC_TEXTURE)
+        #if defined(MINOSOFT_STATE_ABI_GENERIC_TEXTURE) || defined(MINOSOFT_STATE_ABI_ENTITY_SHADOW)
         layout (location = 0) in vec3 vinPosition;
         layout (location = 1) in vec2 vinUV;
         layout (location = 2) in float vinTexture;

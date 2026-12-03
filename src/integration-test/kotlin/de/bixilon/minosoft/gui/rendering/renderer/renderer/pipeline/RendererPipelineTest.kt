@@ -1029,14 +1029,22 @@ class RendererPipelineTest {
             passId = RenderPassId("minosoft:test/depth-block-entities-translucent"),
         )
         val base = pipelinePlan()
+        producer.passes.add(
+            OpaqueLayer, shader = null, renderer = {}, semantic = PipelineSemantic.HAND,
+            passId = RenderPassId("minosoft:test/depth-hand-opaque"),
+        )
+        producer.passes.add(
+            TranslucentLayer, shader = null, renderer = {}, semantic = PipelineSemantic.HAND_TRANSLUCENT,
+            passId = RenderPassId("minosoft:test/depth-hand-translucent"),
+        )
         val pipeline = object : WorldShaderPipeline {
             override val owner = IrisShaderPackPlanner.OWNER
             override val plan = base.copy(
                 separateEntityDraws = true,
                 buffers = ShaderBufferPlan(
-                    listOf(
+                    listOf(1, 2).map { index ->
                         ShaderBufferDescriptor(
-                            id = ShaderBufferId(ShaderBufferKind.DEPTHTEX, 1),
+                            id = ShaderBufferId(ShaderBufferKind.DEPTHTEX, index),
                             format = ShaderBufferFormat.Depth(RenderDepthFormat.DEPTH24),
                             size = RenderTargetSize.Relative(1.0f),
                             clear = RenderClearPolicy.CLEAR,
@@ -1044,8 +1052,8 @@ class RendererPipelineTest {
                             filter = ShaderBufferFilter.NEAREST,
                             mipmapped = false,
                             doubleBuffered = false,
-                        ),
-                    ),
+                        )
+                    },
                 ),
                 programs = base.programs + ShaderProgramSource(
                     name = "deferred",
@@ -1080,11 +1088,17 @@ class RendererPipelineTest {
         val deferred = positions.getValue(RenderPassId("iris:shaderpack/deferred"))
         val entities = positions.getValue(RenderPassId("minosoft:test/depth-entities-translucent"))
         val blocks = positions.getValue(RenderPassId("minosoft:test/depth-block-entities-translucent"))
+        val solidHand = positions.getValue(RenderPassId("minosoft:test/depth-hand-opaque"))
+        val translucentHand = positions.getValue(RenderPassId("minosoft:test/depth-hand-translucent"))
 
-        assertTrue(opaque < depth)
+        val preHand = positions.getValue(RenderPassId("iris:depth/before-hand"))
+        assertTrue(opaque < preHand)
+        assertTrue(preHand < solidHand)
+        assertTrue(solidHand < depth)
         assertTrue(depth < deferred)
         assertTrue(deferred < entities)
         assertTrue(entities < blocks)
+        assertTrue(blocks < translucentHand)
     }
 
     fun `Iris skip all rendering suppresses only main geometry producers`() {

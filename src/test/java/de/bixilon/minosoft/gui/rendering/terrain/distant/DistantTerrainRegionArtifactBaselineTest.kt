@@ -70,10 +70,21 @@ class DistantTerrainRegionArtifactBaselineTest {
                     assertEquals(normalMaterial, vertices.int, "$direction normal/material")
                 }
                 val base = Math.multiplyExact(quadIndex, 4)
+                val actualIndices = IntArray(6) { indices.int }
                 assertContentEquals(
-                    intArrayOf(base + 3, base + 2, base + 1, base + 3, base + 1, base),
-                    IntArray(6) { indices.int },
+                    intArrayOf(base, base + 1, base + 2, base + 2, base + 3, base),
+                    actualIndices,
                     "$direction indices",
+                )
+                val first = expected[actualIndices[0] - base]
+                val edge1 = subtract(expected[actualIndices[1] - base], first)
+                val edge2 = subtract(expected[actualIndices[2] - base], first)
+                val geometricNormal = cross(edge1, edge2)
+                val expectedNormal = DIRECTION_NORMALS.getValue(direction)
+                assertEquals(
+                    true,
+                    dot(geometricNormal, expectedNormal) > 0.0f,
+                    "$direction triangles must face their packed normal",
                 )
             }
             assertEquals(0, vertices.remaining())
@@ -184,6 +195,17 @@ class DistantTerrainRegionArtifactBaselineTest {
         }
     }
 
+    private fun subtract(first: FloatArray, second: FloatArray) = FloatArray(3) { first[it] - second[it] }
+
+    private fun cross(first: FloatArray, second: FloatArray) = floatArrayOf(
+        first[1] * second[2] - first[2] * second[1],
+        first[2] * second[0] - first[0] * second[2],
+        first[0] * second[1] - first[1] * second[0],
+    )
+
+    private fun dot(first: FloatArray, second: FloatArray) =
+        first[0] * second[0] + first[1] * second[1] + first[2] * second[2]
+
     private fun quad(
         direction: DistantFaceDirection,
         material: TerrainSemanticMaterialId,
@@ -240,6 +262,14 @@ class DistantTerrainRegionArtifactBaselineTest {
             DistantFaceDirection.WEST to 4,
             DistantFaceDirection.EAST to 5,
             DistantFaceDirection.DOWN to 6,
+        )
+        val DIRECTION_NORMALS = mapOf(
+            DistantFaceDirection.UP to floatArrayOf(0.0f, 1.0f, 0.0f),
+            DistantFaceDirection.NORTH to floatArrayOf(0.0f, 0.0f, -1.0f),
+            DistantFaceDirection.SOUTH to floatArrayOf(0.0f, 0.0f, 1.0f),
+            DistantFaceDirection.WEST to floatArrayOf(-1.0f, 0.0f, 0.0f),
+            DistantFaceDirection.EAST to floatArrayOf(1.0f, 0.0f, 0.0f),
+            DistantFaceDirection.DOWN to floatArrayOf(0.0f, -1.0f, 0.0f),
         )
     }
 }

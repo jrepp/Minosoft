@@ -55,6 +55,8 @@ class LoadedMeshes(
     private val meshes: MutableMap<ChunkPosition, Int2ObjectOpenHashMap<ChunkMeshes>> = HashMap(1000)
     private val lock = RWLock.rwlock()
     private var revision = 0L
+    private val publishedSurfaces = HashSet<ChunkPosition>()
+    private val appearanceFrames = HashMap<ChunkPosition, Long>()
     private val surfaceCoverage = NearSurfaceCoverageIndex {
         NearSurfaceCoverageEnvironment(
             worldEpoch = renderer.world.terrainEpoch,
@@ -71,6 +73,7 @@ class LoadedMeshes(
         var previous: ChunkMeshes? = null
         lock.locked {
             val chunk = meshes.getOrPut(mesh.position.chunkPosition) { Int2ObjectOpenHashMap() }
+            val previouslyPublished = mesh.position.chunkPosition in publishedSurfaces
             revision++
             previous = chunk.put(mesh.position.y, mesh)
             updateOwnership(mesh.position.chunkPosition, chunk, mesh)
@@ -78,9 +81,21 @@ class LoadedMeshes(
             val visible = renderer.visibility.meshes
             previous?.let { visible -= it }
 
-            val frustum = renderer.visibility.contains(mesh.position, mesh.min, mesh.max)
-            if (frustum != FrustumResults.OUTSIDE) {
-                visible.lock.locked { visible.unsafeAddSorted(mesh, frustum) }
+            if (mesh.position.chunkPosition in publishedSurfaces || allowPartialColumns()) {
+                // Release all staged sections together when the surface arrives.
+                // Previously uploaded surface sections must enter the same frame
+                // that transfers ownership away from the distant fallback.
+                val additions = if (!previouslyPublished && mesh.position.chunkPosition in publishedSurfaces) chunk.values else listOf(mesh)
+                val appeared = appearanceFrames.getOrPut(mesh.position.chunkPosition) { renderer.context.frameNumber }
+                visible.lock.locked {
+                    for (addition in additions) {
+                        addition.loadingStartedFrame = appeared
+                        addition.meshes.forEach { _, part -> part.loadingStartedFrame = appeared }
+                        visible -= addition
+                        val frustum = renderer.visibility.contains(addition.position, addition.min, addition.max)
+                        if (frustum != FrustumResults.OUTSIDE) visible.unsafeAddSorted(addition, frustum)
+                    }
+                }
             }
         }
 
@@ -99,7 +114,7 @@ class LoadedMeshes(
                 this.meshes -= position.chunkPosition
             }
             revision++
-            updateOwnership(position.chunkPosition, meshes, mesh)
+            updateOwnership(position.chunkPosition, meshes, mesh, retainPublished = false)
             return@locked mesh
         }
 
@@ -116,6 +131,8 @@ class LoadedMeshes(
             val removed = meshes.remove(position) ?: return
             revision++
             surfaceCoverage.remove(position)
+            publishedSurfaces -= position
+            appearanceFrames -= position
             removed
         }
         meshes.values.forEach { renderer.visibility.meshes -= it }
@@ -140,6 +157,8 @@ class LoadedMeshes(
             revision++
         }
         clearCoverage()
+        publishedSurfaces.clear()
+        appearanceFrames.clear()
         meshes.clear()
         renderer.regionTerrain?.clear()
     }
@@ -148,10 +167,12 @@ class LoadedMeshes(
     fun visibilitySnapshot(): LoadedVisibilitySnapshot = lock.acquired {
         val frustum = renderer.context.camera.frustum
         val candidates = ArrayList<Pair<ChunkMeshes, FrustumResults>>()
+        val partialColumns = allowPartialColumns()
 
         val iterator = this.meshes.iterator()
         while (iterator.hasNext()) {
             val (position, meshes) = iterator.next()
+            if (!partialColumns && position !in publishedSurfaces) continue
 
             if (position !in frustum) continue
 
@@ -168,9 +189,9 @@ class LoadedMeshes(
     }
 
     /**
-     * Chunks enter this snapshot only after at least one section mesh has been
-     * uploaded. Consumers must not infer render ownership from packet-loaded
-     * chunks because terrain can still be queued or rebuilding at that point.
+     * Chunks enter this snapshot only when every heightmap surface section has
+     * been uploaded. Packet-loaded chunks and isolated underground sections do
+     * not establish surface ownership.
      */
     fun ownershipSnapshot(): NativeTerrainOwnershipSnapshot = lock.acquired {
         surfaceCoverage.snapshot().let { NativeTerrainOwnershipSnapshot(it.revision, it.chunks, it.lifecycle) }
@@ -212,7 +233,9 @@ class LoadedMeshes(
     fun forEachLoaded(consumer: (ChunkMeshes) -> Unit) {
         val snapshot = lock.acquired {
             val snapshot = ArrayList<ChunkMeshes>()
-            for (column in meshes.values) {
+            val partialColumns = allowPartialColumns()
+            for ((position, column) in meshes) {
+                if (!partialColumns && position !in publishedSurfaces) continue
                 snapshot.addAll(column.values)
             }
             snapshot
@@ -243,6 +266,8 @@ class LoadedMeshes(
                     renderer.unloadingQueue += values
                     renderer.cache -= chunkPosition
                     surfaceCoverage.remove(chunkPosition)
+                    publishedSurfaces -= chunkPosition
+                    appearanceFrames -= chunkPosition
                     continue
                 }
 
@@ -258,7 +283,7 @@ class LoadedMeshes(
                         if (mesh.regionBacked) renderer.regionTerrain?.remove(mesh)
                         renderer.unloadingQueue += mesh
                         renderer.cache -= chunkPosition
-                        updateOwnership(chunkPosition, meshes, mesh)
+                        updateOwnership(chunkPosition, meshes, mesh, retainPublished = false)
                         continue
                     }
 
@@ -286,8 +311,29 @@ class LoadedMeshes(
         position: ChunkPosition,
         uploaded: Int2ObjectOpenHashMap<ChunkMeshes>,
         representative: ChunkMeshes,
+        retainPublished: Boolean = true,
     ) {
-        val required = NearSurfaceCoverage.requiredSections(representative.section.chunk.light.heightmap)
-        surfaceCoverage.update(position, required, uploaded.keys.toSet())
+        val required = NearSurfaceCoverage.requiredSections(representative.section.chunk)
+        val ready = NearSurfaceCoverage.isReady(required, uploaded.keys)
+        // Keep the existing native/DH ownership handoff while a replacement
+        // builds; only actual removal withdraws a previously published column.
+        if (ready || !retainPublished || position !in publishedSurfaces) {
+            surfaceCoverage.update(position, required, uploaded.keys.toSet())
+        }
+        if (ready) {
+            publishedSurfaces += position
+        } else if (!retainPublished) {
+            publishedSurfaces -= position
+            appearanceFrames -= position
+        }
+    }
+
+    private fun allowPartialColumns(): Boolean {
+        val eye = renderer.visibility.eyePosition
+        val cameraChunk = renderer.world.chunks[eye.chunkPosition] ?: return true
+        // A cave or skyless dimension must not wait for a distant surface that
+        // may lie outside vertical build range. In an outdoor view, stage new
+        // columns until their complete surface can hide the underground.
+        return eye.y < cameraChunk.light.heightmap[eye.inChunkPosition]
     }
 }

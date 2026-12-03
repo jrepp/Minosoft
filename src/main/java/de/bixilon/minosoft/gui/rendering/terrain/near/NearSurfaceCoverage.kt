@@ -17,6 +17,9 @@
 
 package de.bixilon.minosoft.gui.rendering.terrain.near
 
+import de.bixilon.minosoft.data.direction.Directions
+import de.bixilon.minosoft.data.world.chunk.chunk.Chunk
+import de.bixilon.minosoft.data.world.positions.InChunkPosition
 import de.bixilon.minosoft.data.world.chunk.ChunkSize
 import de.bixilon.minosoft.data.world.chunk.heightmap.Heightmap
 import de.bixilon.minosoft.data.world.positions.ChunkPosition
@@ -28,13 +31,26 @@ import de.bixilon.minosoft.terrain.model.identity.TerrainPageKey
 
 /** Conservative surface-readiness policy for near-to-distant masking. */
 object NearSurfaceCoverage {
-    fun requiredSections(heightmap: Heightmap): Set<Int> {
+    fun requiredSections(chunk: Chunk): Set<Int> = requiredSections(chunk.light.heightmap) { index, height ->
+        val state = chunk[InChunkPosition(index).with(y = height)] ?: return@requiredSections false
+        val light = state.block.getLightProperties(state)
+        // LightHeightmap's IN result points at a skylight-enterable filtering surface,
+        // whereas ABOVE points one block above an opaque surface.
+        light.skylightEnters && (light.filtersSkylight || !light.propagatesLight(Directions.DOWN))
+    }
+
+    fun requiredSections(
+        heightmap: Heightmap,
+        surfaceAtHeight: (index: Int, height: Int) -> Boolean = { _, _ -> false },
+    ): Set<Int> {
         val required = linkedSetOf<Int>()
         for (index in 0 until ChunkSize.SECTION_WIDTH_X * ChunkSize.SECTION_WIDTH_Z) {
             val height = heightmap[index]
             if (height == Int.MIN_VALUE) continue
             if (height == Int.MAX_VALUE) return emptySet()
-            required += Math.floorDiv(height - 1, ChunkSize.SECTION_HEIGHT_Y)
+            val onBoundary = Math.floorMod(height, ChunkSize.SECTION_HEIGHT_Y) == 0
+            val surface = if (onBoundary && surfaceAtHeight(index, height)) height else height - 1
+            required += Math.floorDiv(surface, ChunkSize.SECTION_HEIGHT_Y)
         }
         return required
     }

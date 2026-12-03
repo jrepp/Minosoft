@@ -238,6 +238,22 @@ class IrisShaderPackPlannerTest {
             "texture(depthtex1,taauTC).x < 1.0" in
                 plan.programs.single { it.name == "composite6" }.fragment,
         )
+        assertTrue(IrisWorldShaderPipeline.supportsScheduledCaptureSemantic(plan, de.bixilon.minosoft.gui.rendering.util.ScheduledCaptureSemantic.CURRENT_COLOR))
+        assertTrue(IrisWorldShaderPipeline.supportsScheduledCaptureSemantic(plan, de.bixilon.minosoft.gui.rendering.util.ScheduledCaptureSemantic.HAND_MARKER))
+        assertTrue(IrisWorldShaderPipeline.supportsScheduledCaptureSemantic(plan, de.bixilon.minosoft.gui.rendering.util.ScheduledCaptureSemantic.HISTORY))
+        assertContains(
+            plan.programs.single { it.name == "composite1" }.fragment,
+            "z = texture(depthtex0,texcoord).x;",
+        )
+        val forwardComposite = plan.programs.single { it.name == "composite2" }.fragment
+        assertContains(
+            forwardComposite,
+            "bool hand = abs(opaqueMasks-0.75) < 0.01 && z0 < 1.0;",
+        )
+        assertContains(forwardComposite, "z = z0;")
+        assertContains(forwardComposite, "swappedDepth = z0;")
+        assertContains(forwardComposite, "isDHrange = false;")
+        assertFalse("abs(opaqueMasks-0.75) < 0.01 && z < 1.0" in forwardComposite)
         val composite = plan.programs.single { it.name == "composite1" }.fragment
         assertContains(composite, "#ifdef Ambient_SSS")
         assertEquals(2, Regex("""#ifdef\s+Ambient_SSS""").findAll(composite).count())
@@ -384,7 +400,7 @@ class IrisShaderPackPlannerTest {
         val terrain = IrisShaderPackPlanner.plan(temporary.resolve("texture-size-transform"))
             .programs.single { it.name == "gbuffers_terrain" }
 
-        assertEquals(setOf(IrisTextureArrayState.UNIFORM), terrain.uniforms)
+        assertEquals(setOf(IrisTextureArrayState.UNIFORM, "minosoftTerrainLoading"), terrain.uniforms)
         assertContains(terrain.vertex, "uTextureSizes[int(textureArray)]")
         assertContains(terrain.fragment, "uTextureSizes[int(textureArray)]")
         assertTrue("uniform ivec2 atlasSize" !in terrain.vertex)
@@ -1977,7 +1993,7 @@ class IrisShaderPackPlannerTest {
         )
 
         assertEquals("iris-reference", plan.packName)
-        assertEquals("77ea5a23b0b29e149ff78ffdca11b3f236293124cc8e7c6ce32ecbc0ee124eef", plan.fingerprint)
+        assertEquals("d668d7a8fe1442e454eb343a5b9260011fe1c01ea8a3a5a1e3935264d8879d91", plan.fingerprint)
         assertEquals("default", plan.selectedProfile)
         assertEquals(18.0f, plan.sunPathRotation)
         assertEquals(IrisSmoothingDirectives(40.0f, 12.0f, 4.0f), plan.smoothingDirectives)

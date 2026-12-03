@@ -26,8 +26,9 @@ import de.bixilon.minosoft.gui.rendering.system.base.texture.TextureManager
 
 class GenericTextureShader(
     native: NativeShader,
+    stateAbi: SceneStateAbi = SceneStateAbi.GENERIC_TEXTURE,
 ) : Shader(native), TextureShader, ViewProjectionShader {
-    override val sceneContract = SceneShaderContract(SceneProgramFamily.TEXTURED_LIT, SceneVertexAbi.POSITION_TEXTURE, SceneStateAbi.GENERIC_TEXTURE)
+    override val sceneContract = SceneShaderContract(SceneProgramFamily.TEXTURED_LIT, SceneVertexAbi.POSITION_TEXTURE, stateAbi)
     override var textures: TextureManager by textureManager()
     override var viewProjectionMatrix: Mat4f by viewProjectionMatrix()
 }

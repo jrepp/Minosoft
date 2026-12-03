@@ -7,7 +7,9 @@
 
 package de.bixilon.minosoft.modding.loader.fabric
 
+import com.fasterxml.jackson.databind.node.ObjectNode
 import de.bixilon.minosoft.debug.ClientDebugChannel
+import de.bixilon.minosoft.debug.DebugProviderCheckpoint
 import de.bixilon.minosoft.debug.DebugJson
 import de.bixilon.minosoft.debug.DebugOperationException
 import de.bixilon.minosoft.debug.DebugOperationResult
@@ -388,6 +390,34 @@ private class IrisPresentationController : AutoCloseable {
     @Synchronized
     fun configuredOptions(): Map<String, String> = optionValues()
 
+    val probeCheckpoint = DebugProviderCheckpoint()
+
+    @Synchronized
+    fun probeState(context: RenderContext): ObjectNode = DebugJson.MAPPER.createObjectNode().apply {
+        put("enabled", isEnabled())
+        put("packPath", selectedPath()?.toString())
+        put("optionsRaw", options.string("shader_options"))
+        put("fingerprint", fingerprint(context))
+    }
+
+    @Synchronized
+    fun restoreProbeState(context: RenderContext, state: ObjectNode) {
+        val previous = options.string("shader_options")
+        val original = state.path("optionsRaw").asText()
+        if (closed || context.state == RenderingStates.QUITTING || context.state == RenderingStates.STOPPED) {
+            options.set("shader_options", original)
+            enabled = state.path("enabled").asBoolean()
+            return
+        }
+        if (previous != original) {
+            options.set("shader_options", original)
+            try { if (isEnabled()) reload(context) }
+            catch (failure: Throwable) { options.set("shader_options", previous); throw failure }
+        }
+        setEnabled(context, state.path("enabled").asBoolean())
+    }
+
+
     @Synchronized
     fun selectDiscoveredPack(context: RenderContext, requested: String): ShaderPipelinePlan {
         check(!closed) { "Iris shader pipeline controller is closed" }
@@ -633,20 +663,48 @@ private class IrisDebugProvider(
     override fun providerVersion() = "fabric-adapter-v2"
 
     override fun register(registrar: ModDebugRegistrar) {
+        val probeValues = DebugJson.MAPPER.createObjectNode().put("type", "object").put("additionalProperties", false).apply {
+            putObject("properties").apply {
+                putObject("enabled").put("type", "boolean")
+                putObject("options").put("type", "object").put("additionalProperties", true)
+            }
+        }
+        registrar.operation("probe", DebugProviderCheckpoint.descriptor(probeValues)) { request, body ->
+            val (_, context) = activeRenderSession()
+            val future = CompletableFuture<DebugOperationResult>()
+            context.queue += {
+                try {
+                    future.complete(presentation.probeCheckpoint.handle(context, request, body,
+                        read = { presentation.probeState(context) },
+                        apply = { values ->
+                            if (values.isEmpty || values.properties().any { it.key !in setOf("enabled", "options") }) throw DebugOperationException("invalid_request", "expected enabled or options")
+                            val enabled = values["enabled"]
+                            if (enabled != null && !enabled.isBoolean) throw DebugOperationException("invalid_request", "enabled must be boolean")
+                            val updates = values["options"]
+                            if (updates != null) {
+                                if (!updates.isObject || updates.size() !in 1..64 || updates.properties().any { !it.value.isTextual || it.key.length > 128 || it.value.asText().length > 128 }) throw DebugOperationException("invalid_request", "options requires 1..64 bounded strings")
+                                presentation.configureOptions(context, updates.properties().associate { it.key to it.value.asText() })
+                            }
+                            if (enabled != null) presentation.setEnabled(context, enabled.asBoolean())
+                        },
+                        restore = { presentation.restoreProbeState(context, it) },
+                    ))
+                } catch (failure: Throwable) { future.completeExceptionally(failure) }
+            }
+            future
+        }
         registrar.operation("presentation") { _, body ->
             val enabled = if (body.has("enabled")) {
                 if (!body.path("enabled").isBoolean) {
                     throw DebugOperationException("invalid_request", "enabled must be a boolean")
                 }
                 body.path("enabled").booleanValue()
-            } else {
-                presentation.isEnabled()
-            }
+            } else null
             val (_, context) = activeRenderSession()
             val future = CompletableFuture<DebugOperationResult>()
             context.queue += {
                 try {
-                    val installed = presentation.setEnabled(context, enabled)
+                    val installed = if (enabled == null) presentation.isInstalled(context) else presentation.setEnabled(context, enabled)
                     future.complete(
                         DebugOperationResult.json(
                             DebugJson.MAPPER.createObjectNode()

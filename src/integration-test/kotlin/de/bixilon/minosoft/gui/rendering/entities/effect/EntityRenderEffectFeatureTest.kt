@@ -187,7 +187,14 @@ class EntityRenderEffectFeatureTest {
         assertEquals(EntityShadowFeature.RENDER_SETTINGS.sourceAlpha, BlendingFunctions.ONE)
         assertEquals(EntityShadowFeature.RENDER_SETTINGS.destinationAlpha, BlendingFunctions.ONE_MINUS_SOURCE_ALPHA)
         assertEquals(EntityShadowFeature.RENDER_SETTINGS.depth, DepthFunctions.LESS_OR_EQUAL)
-        assertTrue(EntityShadowFeature.RENDER_SETTINGS.depthMask)
+        assertTrue(!EntityShadowFeature.RENDER_SETTINGS.depthMask)
+        assertTrue(EntityShadowFeature.RENDER_SETTINGS.polygonOffset)
+        assertTrue(EntityShadowFeature.RENDER_SETTINGS.polygonOffsetFactor < 0.0f)
+        assertTrue(EntityShadowFeature.RENDER_SETTINGS.polygonOffsetUnit < 0.0f)
+        assertEquals(
+            entities.context.shaders.entityShadowTextureShader.sceneContract.stateAbi,
+            de.bixilon.minosoft.gui.rendering.shader.SceneStateAbi.ENTITY_SHADOW,
+        )
     }
 
     fun `shadow projection requires a full collision surface`() {

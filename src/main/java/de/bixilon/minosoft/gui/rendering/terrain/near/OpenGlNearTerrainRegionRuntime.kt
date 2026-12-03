@@ -17,6 +17,8 @@
 
 package de.bixilon.minosoft.gui.rendering.terrain.near
 
+import de.bixilon.minosoft.gui.rendering.terrain.TerrainLoadingDraw
+import de.bixilon.minosoft.terrain.model.coverage.TerrainLoadingTransition
 import de.bixilon.minosoft.gui.rendering.RenderContext
 import de.bixilon.minosoft.gui.rendering.Rendering
 import de.bixilon.minosoft.gui.rendering.chunk.mesh.ChunkMeshBuilder
@@ -106,6 +108,8 @@ class OpenGlNearTerrainRegionRuntime private constructor(
         val residentRevision: Long,
         val activePages: Set<TerrainPageKey>,
     ) {
+        val appearanceFrames = source.mapNotNull { mesh -> mesh.terrainIdentity?.page?.let { it to mesh.loadingStartedFrame } }.toMap()
+        val revealEnds = appearanceFrames.values.maxOrNull()?.let { it + TerrainLoadingTransition.DURATION_FRAMES } ?: -1L
         var frontToBack: Map<TerrainRegionKey, List<TerrainPageKey>>? = null
         var backToFront: Map<TerrainRegionKey, List<TerrainPageKey>>? = null
     }
@@ -201,17 +205,28 @@ class OpenGlNearTerrainRegionRuntime private constructor(
         if (activePages.isEmpty() || layoutGeneration < 0L) return
         val semantic = material.semanticMaterial
         val byRegion = groupedPages(plan, material == TerrainMaterialClass.TRANSLUCENT)
-        for ((key, pages) in byRegion) {
-            val region = regions[key] ?: continue
-            frameSubmission.draw(
-                device = region.device,
-                storage = region.storage,
-                material = semantic,
-                view = viewKey,
-                orderedPages = pages,
-                layoutGeneration = layoutGeneration,
-                materialGeneration = materialGeneration,
-            )
+        val fading = view == RenderViewId.MAIN && context.frameNumber < plan.revealEnds
+        try {
+            for ((key, pages) in byRegion) {
+                val region = regions[key] ?: continue
+                TerrainLoadingDraw.runs(pages, { page ->
+                    if (fading) TerrainLoadingTransition.step(plan.appearanceFrames[page] ?: -1L, context.frameNumber)
+                    else TerrainLoadingTransition.STEPS
+                }) { run, step ->
+                    frameSubmission.draw(
+                        device = region.device,
+                        storage = region.storage,
+                        material = semantic,
+                        view = viewKey,
+                        orderedPages = run,
+                        layoutGeneration = layoutGeneration,
+                        materialGeneration = materialGeneration,
+                        beforeDraw = { TerrainLoadingDraw.apply(context, step) },
+                    )
+                }
+            }
+        } finally {
+            TerrainLoadingDraw.apply(context, TerrainLoadingTransition.STEPS)
         }
     }
 

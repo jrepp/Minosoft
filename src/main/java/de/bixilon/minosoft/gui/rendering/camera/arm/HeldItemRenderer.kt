@@ -60,14 +60,14 @@ class HeldItemRenderer(private val context: RenderContext) {
         shader.load()
     }
 
-    fun draw(entity: PlayerEntity, slot: EquipmentSlots, arm: Arms, perspective: Mat4f) {
+    fun draw(entity: PlayerEntity, slot: EquipmentSlots, arm: Arms, perspective: Mat4f, translucent: Boolean = false) {
         val stack = entity.equipment[slot] ?: return clear()
         context.shaderPipeline.withDrawState(IrisDrawState(item = stack.item.identifier)) {
-            drawStack(entity, stack, arm, perspective)
+            drawStack(entity, stack, arm, perspective, translucent)
         }
     }
 
-    private fun drawStack(entity: PlayerEntity, stack: ItemStack, arm: Arms, perspective: Mat4f) {
+    private fun drawStack(entity: PlayerEntity, stack: ItemStack, arm: Arms, perspective: Mat4f, translucent: Boolean) {
         val model = stack.item.getModel(context.session)?.resolve(
             stack,
             ItemPredicateContext.of(entity, stack, context.itemPredicates),
@@ -75,7 +75,7 @@ class HeldItemRenderer(private val context: RenderContext) {
         val skeletalName = context.models.skeletal.contentModel(GeckoLibModelTarget.ITEM, stack.item.identifier)
         val skeletalModel = skeletalName?.let(context.models.skeletal::get)
         if (skeletalModel != null) {
-            drawSkeletal(entity, stack, arm, perspective, model, skeletalModel)
+            drawSkeletal(entity, stack, arm, perspective, model, skeletalModel, translucent)
             return
         }
         clearSkeletal()
@@ -84,7 +84,10 @@ class HeldItemRenderer(private val context: RenderContext) {
         val meshes = this.meshes ?: return
 
         val matrix = FirstPersonItemTransform.create(arm, display, flat, entity.armSwing.progress(arm))
-        meshes.opaque?.let { drawMesh(it, SceneProgramFamily.HAND, perspective, matrix) }
+        if (!translucent) {
+            meshes.opaque?.let { drawMesh(it, SceneProgramFamily.HAND, perspective, matrix) }
+            return
+        }
         meshes.translucent?.let { mesh ->
             try {
                 context.system.reset(
@@ -109,7 +112,18 @@ class HeldItemRenderer(private val context: RenderContext) {
         perspective: Mat4f,
         vanilla: ItemRender?,
         model: BakedSkeletalModel,
+        translucent: Boolean,
     ) {
+        if (translucent) {
+            // Animation/events and the base draw run once in the opaque phase.
+            // Reuse that prepared pose for the later material layers.
+            if (skeletalKey != SkeletalKey(stack, arm, model)) return
+            val instance = skeletal ?: return
+            val shader = context.skeletal.shader
+            shader.viewProjectionMatrix = perspective
+            drawSkeletalLayers(instance, shader, translucent = true)
+            return
+        }
         clearMesh()
         val key = SkeletalKey(stack, arm, model)
         if (skeletalKey != key) {
@@ -159,7 +173,7 @@ class HeldItemRenderer(private val context: RenderContext) {
         val shader = context.skeletal.shader
         shader.viewProjectionMatrix = perspective
         instance.draw(ChatColors.WHITE.rgb())
-        drawSkeletalLayers(instance, shader)
+        drawSkeletalLayers(instance, shader, translucent = false)
     }
 
     private fun ensureMesh(stack: ItemStack, arm: Arms, model: ItemRender) {
@@ -251,10 +265,12 @@ class HeldItemRenderer(private val context: RenderContext) {
     private fun drawSkeletalLayers(
         instance: SkeletalInstance,
         shader: de.bixilon.minosoft.gui.rendering.skeletal.shader.SkeletalShader,
+        translucent: Boolean,
     ) {
         if (instance.model.geckoRenderLayers.isEmpty()) return
         try {
             for ((name, layer) in instance.model.geckoRenderLayers) {
+                if ((layer.blend != GeckoLibRenderLayerBlend.OPAQUE) != translucent) continue
                 instance.geckoAnimation.renderLayer(name, layer.registrationId) ?: continue
                 when (layer.blend) {
                     GeckoLibRenderLayerBlend.OPAQUE -> context.system.reset(

@@ -11,6 +11,7 @@
 package de.bixilon.minosoft.modding.loader.fabric
 
 import com.fasterxml.jackson.databind.node.ObjectNode
+import de.bixilon.minosoft.debug.DebugProviderCheckpoint
 import de.bixilon.minosoft.debug.DebugJson
 import de.bixilon.minosoft.debug.DebugOperationException
 import de.bixilon.minosoft.debug.DebugOperationResult
@@ -24,10 +25,34 @@ internal class DistantHorizonsDebugProvider(
     private val controller: DistantHorizonsLodController,
     private val options: DistantHorizonsOptions,
 ) : ModDebugProvider {
+    private val probeCheckpoint = DebugProviderCheckpoint()
+
     override fun modId() = "distanthorizons"
     override fun providerVersion() = "fabric-adapter-v2"
 
     override fun register(registrar: ModDebugRegistrar) {
+        val valuesSchema = DebugJson.MAPPER.createObjectNode().put("type", "object").put("additionalProperties", false).apply {
+            putObject("properties").putObject("override").put("type", "any").put("description", "Boolean override or null for configured behavior")
+            putArray("required").add("override")
+        }
+        registrar.operation("probe", DebugProviderCheckpoint.descriptor(valuesSchema)) { request, body ->
+            val context = activeSession().rendering?.context ?: throw DebugOperationException("not_ready", "render context required")
+            val future = CompletableFuture<DebugOperationResult>()
+            context.queue += {
+                try {
+                    future.complete(probeCheckpoint.handle(context, request, body,
+                        read = { DebugJson.MAPPER.createObjectNode().apply { putNullableBoolean("override", controller.presentationOverride()); put("configuredEnabled", options.enabled) } },
+                        apply = { values ->
+                            val value = values["override"]
+                            if (values.size() != 1 || value == null || (!value.isBoolean && !value.isNull)) throw DebugOperationException("invalid_request", "override must be boolean or null")
+                            controller.setPresentationOverride(if (value.isNull) null else value.asBoolean())
+                        },
+                        restore = { original -> controller.setPresentationOverride(original["override"].let { if (it.isNull) null else it.asBoolean() }) },
+                    ))
+                } catch (failure: Throwable) { future.completeExceptionally(failure) }
+            }
+            future
+        }
         registrar.operation("presentation") { _, body ->
             val restore = body.path("restore").asBoolean(false)
             val enabled = body["enabled"]

@@ -1,6 +1,7 @@
 /*
  * Minosoft
  * Copyright (C) 2020 Moritz Zwerger
+ * Copyright (C) 2026 Jacob Repp
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
  *
@@ -84,6 +85,36 @@ lowp vec4 getTexture(uint textureId, vec3 uv) {
     #endif
     #endif
 }
+
+#ifdef ENTITY_SHADOW_MASK
+// Static textures use three material planes. Clamp inside diffuse at level zero.
+vec4 sampleShadowMask(sampler2DArray mask, vec3 uv) {
+    vec2 halfTexel = 0.5 / vec2(textureSize(mask, 0).xy);
+    uv.xy = clamp(uv.xy, halfTexel, vec2(1.0, 1.0 / 3.0) - halfTexel);
+    return textureLod(mask, uv, 0.0);
+}
+vec4 getShadowMaskTexture(uint textureId, vec3 uv) {
+    switch (textureId) {
+        case 0u: return sampleShadowMask(uTextures[0], uv);
+        case 1u: return sampleShadowMask(uTextures[1], uv);
+        case 2u: return sampleShadowMask(uTextures[2], uv);
+        case 3u: return sampleShadowMask(uTextures[3], uv);
+        case 4u: return sampleShadowMask(uTextures[4], uv);
+        case 5u: return sampleShadowMask(uTextures[5], uv);
+        case 6u: return sampleShadowMask(uTextures[6], uv);
+        case 7u: return sampleShadowMask(uTextures[7], uv);
+        case 8u: return sampleShadowMask(uTextures[8], uv);
+        case 9u: return sampleShadowMask(uTextures[9], uv);
+        case 10u: return sampleShadowMask(uTextures[10], uv);
+        case 11u: return sampleShadowMask(uTextures[11], uv);
+        case 12u: return sampleShadowMask(uTextures[12], uv);
+        case 13u: return sampleShadowMask(uTextures[13], uv);
+        case 14u: return sampleShadowMask(uTextures[14], uv);
+        case 15u: return sampleShadowMask(uTextures[15], uv);
+        default: return vec4(0.0);
+    }
+}
+#endif
 
 void applyDefaults() {
     foutColor = vec4(1.0f);

@@ -44,6 +44,28 @@ class ShaderPipelineRegistryTest {
     )
 
     @Test
+    fun `native blob policy follows the pinned generation and restores built in`() {
+        val registry = ShaderPipelineRegistry()
+        val first = pipeline(required = setOf(VertexSemantic.POSITION)).apply { suppressEntityBlobShadows = true }
+        val registration = registry.replace(terrain) { first }
+        registry.withFramePipeline {
+            registration.close()
+            assertTrue(registry.withPipeline { it.suppressEntityBlobShadows })
+        }
+        assertFalse(registry.withPipeline { it.suppressEntityBlobShadows })
+        registry.close()
+    }
+
+    @Test
+    fun `Iris native blob policy requires an enabled shadow view`() {
+        val main = pipeline(required = emptySet()).plan
+        assertFalse(IrisWorldShaderPipeline.suppressesEntityBlobShadows(main))
+        val shadow = main.copy(views = setOf(RenderViewId.MAIN, IrisShaderPackPlanner.SHADOW_VIEW))
+        assertTrue(IrisWorldShaderPipeline.suppressesEntityBlobShadows(shadow))
+        assertFalse(IrisWorldShaderPipeline.suppressesEntityBlobShadows(shadow.copy(shadowDirectives = shadow.shadowDirectives.copy(enabled = false))))
+    }
+
+    @Test
     fun `accepted pipeline is selected and registration restores built in`() {
         val registry = ShaderPipelineRegistry()
         val pipeline = pipeline(required = setOf(VertexSemantic.POSITION))
@@ -262,6 +284,7 @@ class ShaderPipelineRegistryTest {
         override val plan: ShaderPipelinePlan,
     ) : WorldShaderPipeline {
         override val owner get() = plan.owner
+        override var suppressEntityBlobShadows = false
         var closed = false
         var hostStateRestores = 0
         var failHostStateRestore = false

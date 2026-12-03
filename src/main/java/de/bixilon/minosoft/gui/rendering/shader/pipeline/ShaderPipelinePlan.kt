@@ -790,6 +790,7 @@ internal object IrisAlphaTestDefaults {
             SceneStateAbi.HELD_ITEM,
             -> IrisAlphaTest.ONE_TENTH
 
+            SceneStateAbi.ENTITY_SHADOW,
             SceneStateAbi.GENERIC_TEXTURE_2D,
             SceneStateAbi.WORLD_BORDER,
             -> IrisAlphaTest.NON_ZERO

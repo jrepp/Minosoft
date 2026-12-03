@@ -13,6 +13,7 @@
 
 package de.bixilon.minosoft.data.world.view
 
+import de.bixilon.minosoft.MinosoftSIT
 import de.bixilon.kmath.vec.vec3.d.Vec3d
 import de.bixilon.kutil.reflection.ReflectionUtil.forceSet
 import de.bixilon.minosoft.data.world.positions.ChunkPosition
@@ -34,6 +35,7 @@ class WorldViewServerDistanceTest {
 
         session.world.view.updateServerDistance()
         assertEquals(session.world.view.serverViewDistance, 6)
+        assertEquals(session.world.view.serverViewDistanceAuthority, ServerViewDistanceAuthority.LOADED_CHUNK_BOUNDS)
 
         session.player.physics.forceTeleport(Vec3d(11.0 * 16.0, 64.0, 20.0 * 16.0))
         session.world.view.updateServerDistance()
@@ -47,12 +49,14 @@ class WorldViewServerDistanceTest {
 
         packet.handle(session)
         assertEquals(session.world.view.serverViewDistance, 6)
+        assertEquals(session.world.view.serverViewDistanceAuthority, ServerViewDistanceAuthority.SERVER)
 
         session.player.physics.forceTeleport(Vec3d(-31.0 * 16.0, 64.0, 47.0 * 16.0))
         session.world.chunks.size.onCreate(ChunkPosition(-32, 47))
         session.world.chunks.size.onCreate(ChunkPosition(-30, 48))
         session.world.view.updateServerDistance()
         assertEquals(session.world.view.serverViewDistance, 6)
+        assertEquals(session.world.view.serverViewDistanceAuthority, ServerViewDistanceAuthority.SERVER)
 
         session.world.chunks.clear()
         assertEquals(session.world.view.serverViewDistance, 6)
@@ -75,7 +79,11 @@ class WorldViewServerDistanceTest {
         }
     }
 
-    private fun session(): PlaySession = SessionTestUtil.createSession(version = "1.20.4").also { session ->
-        session.world::view.forceSet(WorldView(session))
+    private fun session(): PlaySession {
+        // A filtered invocation must bootstrap versions before selecting an explicit version.
+        MinosoftSIT.setup()
+        return SessionTestUtil.createSession(version = "1.20.4").also { session ->
+            session.world::view.forceSet(WorldView(session))
+        }
     }
 }

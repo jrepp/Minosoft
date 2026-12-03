@@ -29,6 +29,7 @@ import de.bixilon.minosoft.data.world.World
 import de.bixilon.minosoft.data.world.chunk.ChunkSection
 import de.bixilon.minosoft.data.world.chunk.chunk.Chunk
 import de.bixilon.minosoft.data.world.chunk.chunk.ChunkData
+import de.bixilon.minosoft.data.world.chunk.heightmap.FixedHeightmap
 import de.bixilon.minosoft.data.world.positions.ChunkPosition
 import de.bixilon.minosoft.gui.rendering.RenderContext
 import de.bixilon.minosoft.gui.rendering.RenderingStates
@@ -64,6 +65,7 @@ import de.bixilon.minosoft.gui.rendering.shader.pipeline.WorldShaderPipeline
 import de.bixilon.minosoft.gui.rendering.system.dummy.DummyRenderSystem
 import de.bixilon.minosoft.gui.rendering.system.dummy.buffer.DummyVertexBuffer
 import de.bixilon.minosoft.gui.rendering.system.dummy.texture.DummyTextureManager
+import de.bixilon.minosoft.gui.rendering.terrain.near.NearSurfaceCoverage
 import de.bixilon.minosoft.gui.rendering.terrain.BuiltInTerrainVertexLayout
 import de.bixilon.minosoft.gui.rendering.terrain.TerrainBackendDescriptor
 import de.bixilon.minosoft.gui.rendering.terrain.TerrainMaterialClass
@@ -204,6 +206,93 @@ class ChunkRendererTest {
 
 
         return ChunkRenderer(session, context)
+    }
+
+    fun `outdoor columns publish their lower geometry only with the surface`() {
+        val renderer = create()
+        val camera = renderer.create(ChunkPosition(0, 0), true, false)
+        camera.light::heightmap.forceSet(FixedHeightmap(Int.MIN_VALUE))
+        val chunk = renderer.create(ChunkPosition(2, 2), true, true)
+        chunk.light::heightmap.forceSet(FixedHeightmap(51))
+        val lower = chunk.sections.create(1)!!.apply { blocks[1, 2, 3] = TestBlockStates.MODEL1 }
+        val top = chunk.sections.create(3)!!.apply { blocks[1, 2, 3] = TestBlockStates.MODEL1 }
+
+        renderer.upload(lower)
+        assert(renderer.isLoaded(lower))
+        assert(renderer.loaded.visibilitySnapshot().candidates.isEmpty())
+        assert(renderer.visibility.meshes.meshes.all { it.isEmpty() })
+        val shadowSections = mutableListOf<ChunkMeshes>()
+        renderer.loaded.forEachLoaded(shadowSections::add)
+        assert(shadowSections.isEmpty())
+        assert(chunk.position !in renderer.loaded.ownershipSnapshot().chunks)
+
+        renderer.upload(top)
+        assert(renderer.loaded.visibilitySnapshot().candidates.map { it.first.section }.toSet() == setOf(lower, top))
+        assert(chunk.position in renderer.loaded.ownershipSnapshot().chunks)
+        val appearance = renderer.loaded.visibilitySnapshot().candidates.map { it.first.loadingStartedFrame }.toSet()
+        assert(appearance.size == 1 && appearance.single() >= 0L)
+        renderer.loaded.forEachLoaded(shadowSections::add)
+        assert(shadowSections.map { it.section }.toSet() == setOf(lower, top))
+        assert(renderer.visibility.meshes.meshes.sumOf { it.size } == 2)
+
+        // A changed surface awaiting replacement retains existing drawable sections.
+        chunk.light::heightmap.forceSet(FixedHeightmap(67))
+        renderer.upload(lower)
+        assert(renderer.loaded.visibilitySnapshot().candidates.size == 2)
+        assert(renderer.loaded.visibilitySnapshot().candidates.map { it.first.loadingStartedFrame }.toSet() == appearance)
+        assert(chunk.position in renderer.loaded.ownershipSnapshot().chunks)
+        renderer.loaded -= renderer.loaded.visibilitySnapshot().candidates.single { it.first.section === top }.first.position
+        assert(renderer.loaded.visibilitySnapshot().candidates.isEmpty())
+    }
+
+    fun `surface sections respect real block skylight entry semantics at boundaries`() {
+        val renderer = create()
+        val chunk = renderer.create(ChunkPosition(2, 2), true, true)
+        chunk.light::heightmap.forceSet(FixedHeightmap(64))
+        val surface = chunk.sections.create(4)!!
+        assert(NearSurfaceCoverage.requiredSections(chunk) == setOf(3))
+        // These states return ABOVE in LightHeightmap; height 65 owns section 4.
+        for (identifier in listOf("minecraft:water", "minecraft:ice")) {
+            surface.blocks[1, 0, 3] = IT.REGISTRIES.block[identifier]!!.states.default
+            chunk.light::heightmap.forceSet(FixedHeightmap(65))
+            assert(NearSurfaceCoverage.requiredSections(chunk) == setOf(4)) { identifier }
+        }
+        // A shulker admits and filters skylight: IN points at y=64 itself.
+        chunk.light::heightmap.forceSet(FixedHeightmap(64))
+        surface.blocks[1, 0, 3] = IT.REGISTRIES.block["minecraft:shulker_box"]!!.states.default
+        assert(NearSurfaceCoverage.requiredSections(chunk) == setOf(3, 4))
+    }
+
+    fun `underground and skyless views do not wait for an unreachable surface`() {
+        val renderer = create()
+        val camera = renderer.create(ChunkPosition(0, 0), true, false)
+        camera.light::heightmap.forceSet(FixedHeightmap.MAX_VALUE)
+        val chunk = renderer.create(ChunkPosition(2, 2), true, true)
+        chunk.light::heightmap.forceSet(FixedHeightmap(251))
+        val lower = chunk.sections.create(1)!!.apply { blocks[1, 2, 3] = TestBlockStates.MODEL1 }
+        renderer.upload(lower)
+        assert(renderer.loaded.visibilitySnapshot().candidates.single().first.section === lower)
+        assert(chunk.position !in renderer.loaded.ownershipSnapshot().chunks)
+
+        // Re-entering daylight reapplies staging, including to shadow traversal.
+        camera.light::heightmap.forceSet(FixedHeightmap(Int.MIN_VALUE))
+        assert(renderer.loaded.visibilitySnapshot().candidates.isEmpty())
+        var shadows = 0
+        renderer.loaded.forEachLoaded { shadows++ }
+        assert(shadows == 0)
+    }
+
+    private fun ChunkRenderer.upload(section: ChunkSection) {
+        invalidate(section)
+        meshingQueue.work()
+        for (i in 0 until 100) {
+            sleep(10.milliseconds)
+            meshingQueue.publishCompleted()
+            if (isLoading(section)) break
+        }
+        assert(isLoading(section))
+        loadingQueue.work()
+        assert(isLoaded(section))
     }
 
     fun `block entity phases let each renderer bind its exact scene shader`() {

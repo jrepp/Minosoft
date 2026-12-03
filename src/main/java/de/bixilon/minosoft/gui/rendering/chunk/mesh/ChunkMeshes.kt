@@ -47,6 +47,8 @@ class ChunkMeshes(
     var entities: Array<BlockEntityRenderer>?,
     val artifact: TerrainMeshArtifact? = null,
 ) {
+    var loadingStartedFrame: Long = -1L
+
     val entityPositions: List<InSectionPosition> = java.util.List.copyOf(entityPositions)
     var artifactDigest: TerrainArtifactDigest? = null
         private set

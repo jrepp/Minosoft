@@ -50,6 +50,8 @@ import de.bixilon.minosoft.gui.rendering.system.opengl.irisPerBufferBlending
 import de.bixilon.minosoft.gui.rendering.light.LightmapBuffer
 import de.bixilon.minosoft.gui.rendering.terrain.TerrainMaterialClass
 import de.bixilon.minosoft.gui.rendering.terrain.NEAR_TERRAIN_MATERIALS
+import de.bixilon.minosoft.gui.rendering.util.ScheduledCaptureBoundaries
+import de.bixilon.minosoft.gui.rendering.util.ScheduledCaptureSemantic
 import de.bixilon.minosoft.util.logging.Log
 import de.bixilon.minosoft.util.logging.LogLevels
 import de.bixilon.minosoft.util.logging.LogMessageType
@@ -224,6 +226,7 @@ class IrisWorldShaderPipeline private constructor(
     private var textureArrayState = IrisTextureArrayState.capture(context.textures)
     private val frameSmoothing = IrisFrameSmoothing(plan.smoothingDirectives)
     private val customUniformEvaluator = IrisCustomUniformEvaluator(plan.customUniforms, plan.sunPathRotation)
+    private val blissTemporalCaptureSemantics = isBlissTemporalCapturePlan(plan)
     private var frameUniformUploads = 0L
     private var textureArrayUniformUploads = 0L
     private val textureArrayUploadFrames = IdentityHashMap<Shader, Int>()
@@ -568,6 +571,16 @@ class IrisWorldShaderPipeline private constructor(
         if (!targets.snapshotDepth(snapshot)) return
         val key = snapshot.name.lowercase()
         depthSnapshots[key] = (depthSnapshots[key] ?: 0L) + 1L
+        val semantic = when (snapshot) {
+            ShaderDepthSnapshot.BEFORE_HAND -> ScheduledCaptureSemantic.PRE_HAND_DEPTH
+            ShaderDepthSnapshot.DISTANT_BEFORE_TRANSLUCENT -> ScheduledCaptureSemantic.DISTANT_DEPTH
+            else -> null
+        }
+        semantic?.takeIf { ScheduledCaptureBoundaries.wants(context, it) }?.let { captureSemantic ->
+            ScheduledCaptureBoundaries.emit(context, captureSemantic) { region ->
+                targets.beginScheduledCapture(captureSemantic, region)
+            }
+        }
     }
 
     override fun diagnostics() = WorldShaderPipelineDiagnostics(
@@ -781,6 +794,9 @@ class IrisWorldShaderPipeline private constructor(
         return passCutoff?.wireName
     }
 
+    override val suppressEntityBlobShadows: Boolean
+        get() = suppressesEntityBlobShadows(plan)
+
     override fun beginView(view: RenderViewId) {
         check(!closed) { "Iris shader pipeline is closed" }
         if (view != IrisShaderPackPlanner.SHADOW_VIEW) return
@@ -846,6 +862,13 @@ class IrisWorldShaderPipeline private constructor(
 
     override fun executePrograms(phase: ShaderProgramPhase, drawFullscreen: () -> Unit) {
         check(!closed) { "Iris shader pipeline is closed" }
+        if (phase == ShaderProgramPhase.COMPOSITE && blissTemporalCaptureSemantics && ScheduledCaptureBoundaries.active) {
+            COMPOSITE_CAPTURE_SEMANTICS.forEach { semantic ->
+                if (ScheduledCaptureBoundaries.wants(context, semantic)) {
+                    ScheduledCaptureBoundaries.emit(context, semantic) { region -> targets.beginScheduledCapture(semantic, region) }
+                }
+            }
+        }
         val cutoff = passCutoff
         if (cutoff?.allows(phase) == false) return
         val programs = fullscreenPrograms[phase].orEmpty()
@@ -1107,6 +1130,34 @@ class IrisWorldShaderPipeline private constructor(
         private const val UNKNOWN_FALLBACK_KIND = 1
         private const val FALLBACK_KIND_COUNT = 2
         private const val DIAGNOSTIC_SAMPLE_MASK = 0xFFL
+        private val COMPOSITE_CAPTURE_SEMANTICS = arrayOf(
+            ScheduledCaptureSemantic.CURRENT_COLOR,
+            ScheduledCaptureSemantic.CURRENT_DEPTH,
+            ScheduledCaptureSemantic.HAND_MARKER,
+            ScheduledCaptureSemantic.HISTORY,
+        )
+
+        internal fun suppressesEntityBlobShadows(plan: ShaderPipelinePlan): Boolean =
+            plan.shadowDirectives.enabled && IrisShaderPackPlanner.SHADOW_VIEW in plan.views
+
+        internal fun supportsScheduledCaptureSemantic(
+            plan: ShaderPipelinePlan,
+            semantic: ScheduledCaptureSemantic,
+        ): Boolean {
+            if (semantic == ScheduledCaptureSemantic.FRAMEBUFFER) return true
+            val source = IrisOpenGlRenderTargets.scheduledCaptureSource(semantic).first
+            if (plan.buffers[source] == null) return false
+            return semantic !in COMPOSITE_CAPTURE_SEMANTICS || isBlissTemporalCapturePlan(plan)
+        }
+
+        internal fun isBlissTemporalCapturePlan(plan: ShaderPipelinePlan): Boolean =
+            isBlissTemporalCapturePrograms(plan.programs)
+
+        internal fun isBlissTemporalCapturePrograms(programs: List<ShaderProgramSource>): Boolean = programs.any { program ->
+            program.phase == ShaderProgramPhase.COMPOSITE && program.name == "composite6" &&
+                "minosoft: validate the current hand draw, not pre-hand background depth" in program.fragment &&
+                "minosoft: reject world history on the hand" in program.fragment
+        }
 
         private fun IrisBlendMode.diagnostic(): String = when (this) {
             IrisBlendMode.Off -> "off"
@@ -1175,9 +1226,15 @@ class IrisWorldShaderPipeline private constructor(
                                 variant,
                                 layout,
                                 IrisAlphaTestDefaults.scene(selected.source, selected.bridge),
+                                shadowMask = selected.bridge.stateAbi == SceneStateAbi.ENTITY_SHADOW,
                             )
                             native.defines["MINOSOFT_VERTEX_ABI_${selected.bridge.vertexAbi.name}"] = ""
                             native.defines["MINOSOFT_STATE_ABI_${selected.bridge.stateAbi.name}"] = ""
+                            if (selected.bridge.stateAbi == SceneStateAbi.ENTITY_SHADOW) {
+                                native.defines["DISABLE_MIPMAPS"] = ""
+                                native.defines["CLAMP_TEXTURE_UV"] = ""
+                                native.defines["ENTITY_SHADOW_MASK"] = ""
+                            }
                             if (selected.bridge.stateAbi in SKELETAL_STATES) {
                                 native.defines["TRANSFORMS"] = SkeletalManager.MAX_TRANSFORMS
                             }
@@ -1503,6 +1560,7 @@ class IrisWorldShaderPipeline private constructor(
                         else -> program.phase
                     }
                     val unbound = program.uniforms -
+                        TERRAIN_DRAW_UNIFORMS -
                         SUPPORTED_UNIFORMS.getValue(executionPhase) -
                         IrisFrameState.SUPPORTED_UNIFORMS -
                         IrisHeldItemsFrameState.SUPPORTED_UNIFORMS -
@@ -1568,6 +1626,7 @@ class IrisWorldShaderPipeline private constructor(
                         bridgedUniforms
                     }
                     val unbound = program.uniforms -
+                        TERRAIN_DRAW_UNIFORMS -
                         expandedBridgeUniforms -
                         IrisFrameState.SUPPORTED_UNIFORMS -
                         IrisHeldItemsFrameState.SUPPORTED_UNIFORMS -
@@ -1666,9 +1725,14 @@ class IrisWorldShaderPipeline private constructor(
         private fun List<ShaderProgramSource>.describe(): String =
             if (isEmpty()) "none" else joinToString(prefix = "[", postfix = "]") { "${it.name}=${it.phase}" }
 
+        // Fallback scene fragments may inherit this declaration. Zero is full
+        // visibility; only terrain submission writes it and restores zero afterward.
+        private val TERRAIN_DRAW_UNIFORMS = setOf("minosoftTerrainLoading")
+
         private val SUPPORTED_UNIFORMS = mapOf(
             ShaderProgramPhase.SETUP to setOf("uTexture"),
             ShaderProgramPhase.TERRAIN to setOf(
+                "minosoftTerrainLoading",
                 "uViewProjectionMatrix",
                 "uCameraPosition",
                 "uFogStart",
@@ -1762,6 +1826,7 @@ class IrisWorldShaderPipeline private constructor(
                 "uMatrix",
             ),
             SceneStateAbi.GENERIC_TEXTURE to setOf("uTextures", "uViewProjectionMatrix"),
+            SceneStateAbi.ENTITY_SHADOW to setOf("uTextures", "uViewProjectionMatrix"),
             SceneStateAbi.GENERIC_TEXTURE_2D to setOf("uTextures"),
             SceneStateAbi.ENTITY_FLAME to setOf(
                 "uTextures",
@@ -1958,6 +2023,7 @@ class IrisWorldShaderPipeline private constructor(
             variant: String? = null,
             textureLayout: IrisTextureArrayLayout? = null,
             alphaTest: IrisAlphaTest? = program.alphaTest,
+            shadowMask: Boolean = false,
         ): NativeShader {
             val textureSlots = textureLayout?.physicalSlots ?: textures.shaderTextureSizes()
                 .mapIndexedNotNull { index, size -> index.takeIf { size.x > 0 && size.y > 0 } }
@@ -2016,7 +2082,9 @@ class IrisWorldShaderPipeline private constructor(
                     ResourceLocation("iris", "shaderpack/${program.name}${variant?.let { "-$it" }.orEmpty()}.fsh"),
                     specialize(
                         IrisLegacyShaderTransformer.alphaTest(
-                            program.inspectionFragment ?: program.fragment,
+                            (program.inspectionFragment ?: program.fragment).let {
+                                if (shadowMask) IrisShadowMaskSampling.transform(it) else it
+                            },
                             alphaTest,
                         ),
                     ),

@@ -22,6 +22,8 @@ class ChunkMesh(
     buffer: VertexBuffer,
     val query: RenderQuery? = null,
 ) : Mesh(buffer), Comparable<ChunkMesh> {
+    var loadingStartedFrame: Long = -1L
+
     var distance: Int = 0
     var occlusion = OcclusionStates.MAYBE
     var cameraDelta: BlockPosition = BlockPosition.EMPTY

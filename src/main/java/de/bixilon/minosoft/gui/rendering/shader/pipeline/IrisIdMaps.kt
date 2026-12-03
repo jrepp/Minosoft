@@ -52,10 +52,11 @@ data class IrisBlockIdRule(
             return false
         }
         if (properties.isEmpty()) return true
-        val actual = state.properties.entries.associate { (property, value) ->
-            property.name to value.toString().lowercase()
+        return properties.all { (name, value) ->
+            state.properties.entries.any { (property, actual) ->
+                property.name == name && actual.toString().lowercase() == value
+            }
         }
-        return properties.all { (name, value) -> actual[name] == value }
     }
 }
 
@@ -64,13 +65,24 @@ data class IrisIdMaps(
     val entities: IrisIdTable = IrisIdTable(),
     val blocks: List<IrisBlockIdRule> = emptyList(),
 ) {
+    // Preserve authored precedence, including tags interleaved with identifiers.
+    // Meshing resolves this for every block; unrelated identifiers must not be
+    // scanned on every lookup. Tag membership remains live, not cached by state.
+    private val identifierRules = blocks.withIndex().filter { !it.value.tag }.groupBy { it.value.identifier }
+    private val tagRules = blocks.withIndex().filter { it.value.tag }
+
     fun block(
         state: BlockState?,
         missing: Int,
         tagMatcher: (ResourceLocation, BlockState) -> Boolean,
     ): Int {
         if (state == null) return 0
-        return blocks.firstOrNull { it.matches(state, tagMatcher) }?.id ?: missing
+        val direct = identifierRules[state.block.identifier]?.firstOrNull { it.value.matches(state, tagMatcher) }
+        for (rule in tagRules) {
+            if (direct != null && rule.index > direct.index) break
+            if (rule.value.matches(state, tagMatcher)) return rule.value.id
+        }
+        return direct?.value?.id ?: missing
     }
 
     companion object {

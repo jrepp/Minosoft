@@ -46,6 +46,13 @@ class IrisRenderStageTest {
         assertEquals(
             IrisRenderStage.HAND_TRANSLUCENT,
             IrisRenderStage.scene(
+                PipelineSemantic.HAND_TRANSLUCENT,
+                contract(SceneProgramFamily.HAND_WATER, SceneStateAbi.HELD_ITEM),
+            ),
+        )
+        assertEquals(
+            IrisRenderStage.HAND_TRANSLUCENT,
+            IrisRenderStage.scene(
                 PipelineSemantic.HAND,
                 contract(SceneProgramFamily.HAND_WATER, SceneStateAbi.HELD_ITEM),
             ),

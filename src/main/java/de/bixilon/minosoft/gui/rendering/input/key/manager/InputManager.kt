@@ -28,6 +28,7 @@ import de.bixilon.minosoft.gui.rendering.input.CameraInput
 import de.bixilon.minosoft.gui.rendering.input.interaction.InteractionManagerKeys
 import de.bixilon.minosoft.gui.rendering.input.key.manager.binding.BindingsManager
 import de.bixilon.minosoft.gui.rendering.system.window.KeyChangeTypes
+import de.bixilon.minosoft.gui.rendering.util.ScheduledInputOrigin
 import de.bixilon.minosoft.modding.EventPriorities
 import de.bixilon.minosoft.modding.event.listener.CallbackEventListener.Companion.listen
 import de.bixilon.minosoft.modding.loader.fabric.FabricCharInput
@@ -53,10 +54,14 @@ class InputManager(
 
 
     private val pressed: BitEnumSet<KeyCodes> = KeyCodes.set()
+    private val physicallyPressed: BitEnumSet<KeyCodes> = KeyCodes.set()
     private val times: EnumMap<KeyCodes, ValueTimeMark> = EnumMap(KeyCodes::class.java)
     private var fabricKeyBindings: AutoCloseable? = null
 
     var mousePosition: Vec2f = Vec2f.EMPTY
+        private set
+
+    var externalInputRevision: Long = 0L
         private set
 
 
@@ -84,11 +89,13 @@ class InputManager(
 
     fun clear() {
         pressed.clear()
+        physicallyPressed.clear()
         times.clear()
         bindings.clear()
     }
 
     private fun onMouse(delta: Vec2f, position: Vec2f) {
+        if (!ScheduledInputOrigin.owned) externalInputRevision++
         this.mousePosition = position
         val consumed = handler.onMouse(position)
         if (!consumed) cameraInput.updateMouse(delta)
@@ -99,6 +106,14 @@ class InputManager(
     }
 
     private fun onKey(code: KeyCodes, change: KeyChangeTypes) {
+        if (!ScheduledInputOrigin.owned) {
+            externalInputRevision++
+            when (change) {
+                KeyChangeTypes.PRESS -> physicallyPressed += code
+                KeyChangeTypes.RELEASE -> physicallyPressed -= code
+                KeyChangeTypes.REPEAT -> Unit
+            }
+        }
         val handler = this.handler.handler
         this.handler.onKey(code, change)
 
@@ -137,12 +152,14 @@ class InputManager(
     }
 
     private fun onChar(char: Int) {
+        if (!ScheduledInputOrigin.owned) externalInputRevision++
         val consumed = handler.handler != null
         handler.onChar(char)
         FabricInputEvents.dispatch(FabricInputEventType.CHAR, FabricCharInput(context, char, consumed))
     }
 
     private fun scroll(scrollOffset: Vec2f) {
+        if (!ScheduledInputOrigin.owned) externalInputRevision++
         val consumed = handler.onScroll(scrollOffset)
         FabricInputEvents.dispatch(
             FabricInputEventType.MOUSE_SCROLL,
@@ -158,6 +175,8 @@ class InputManager(
         }
         return true
     }
+
+    fun isPhysicallyKeyDown(key: KeyCodes): Boolean = key in physicallyPressed
 
     fun areKeysDown(keys: Collection<KeyCodes>): Boolean {
         for (key in keys) {

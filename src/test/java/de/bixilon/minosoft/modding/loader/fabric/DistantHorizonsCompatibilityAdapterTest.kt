@@ -46,11 +46,13 @@ import kotlin.test.assertTrue
 
 class DistantHorizonsCompatibilityAdapterTest {
     @Test
-    fun `distant passes precede native opaque terrain so the native depth wins`() {
+    fun `distant solid precedes native opaque while distant water precedes native water`() {
         assertEquals("minosoft:distant-terrain", DistantTerrainRenderer.OWNER.toString())
         assertTrue(RenderPhase.DISTANT_TERRAIN < RenderPhase.DISTANT_DEPTH_BEFORE_TRANSLUCENT)
-        assertTrue(RenderPhase.DISTANT_DEPTH_BEFORE_TRANSLUCENT < RenderPhase.DISTANT_WATER)
-        assertTrue(RenderPhase.DISTANT_WATER < RenderPhase.WORLD_OPAQUE)
+        assertTrue(RenderPhase.DISTANT_DEPTH_BEFORE_TRANSLUCENT < RenderPhase.WORLD_OPAQUE)
+        assertTrue(RenderPhase.DEPTH_BEFORE_TRANSLUCENT < RenderPhase.DISTANT_WATER)
+        assertTrue(RenderPhase.IRIS_DEFERRED < RenderPhase.DISTANT_WATER)
+        assertTrue(RenderPhase.DISTANT_WATER < RenderPhase.WORLD_TRANSLUCENT)
     }
 
     @Test

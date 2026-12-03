@@ -47,6 +47,26 @@ class RenderGraphTest {
     }
 
     @Test
+    fun `distant water follows native depth production and precedes native translucent terrain`() {
+        val phases = listOf(
+            RenderPhase.DISTANT_TERRAIN,
+            RenderPhase.DISTANT_DEPTH_BEFORE_TRANSLUCENT,
+            RenderPhase.WORLD_OPAQUE,
+            RenderPhase.DEPTH_BEFORE_TRANSLUCENT,
+            RenderPhase.IRIS_DEFERRED,
+            RenderPhase.DISTANT_WATER,
+            RenderPhase.WORLD_TRANSLUCENT,
+        )
+        val generation = RenderGraphBuilder<Unit>(1L).apply {
+            phases.reversed().forEach { phase ->
+                add(pass(phase.name.lowercase().replace('_', '-'), phase))
+            }
+        }.build()
+
+        assertEquals(phases, generation.passes.map(RenderPass<Unit>::phase))
+    }
+
+    @Test
     fun `rejects duplicate identifiers`() {
         val builder = RenderGraphBuilder<Unit>(1L)
             .add(pass("duplicate", RenderPhase.SKY))

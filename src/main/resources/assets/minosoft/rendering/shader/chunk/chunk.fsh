@@ -26,7 +26,10 @@ in lowp vec3 finPlayerLightTint;
 #include "minosoft:animation"
 #include "minosoft:player_light"
 
+#include "minosoft:terrain_loading"
+
 void main() {
+    minosoftApplyTerrainLoading();
     applyDefaults();
     applyTint();
     foutColor.rgb = max(foutColor.rgb, finPlayerLightTint * playerLightContribution(finFragmentPosition));

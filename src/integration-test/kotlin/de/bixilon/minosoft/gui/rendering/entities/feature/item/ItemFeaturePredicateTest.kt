@@ -16,6 +16,8 @@ package de.bixilon.minosoft.gui.rendering.entities.feature.item
 import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.kmath.vec.vec3.f.Vec3f
 import de.bixilon.minosoft.data.container.stack.ItemStack
+import de.bixilon.minosoft.data.container.stack.properties.NbtProperty
+import de.bixilon.minosoft.data.entities.entities.display.ItemDisplayEntity
 import de.bixilon.minosoft.data.entities.entities.LivingEntity
 import de.bixilon.minosoft.data.entities.entities.animal.Pig
 import de.bixilon.minosoft.data.entities.entities.player.Hands
@@ -35,12 +37,32 @@ import de.bixilon.minosoft.gui.rendering.models.item.ItemRender
 import de.bixilon.minosoft.gui.rendering.models.item.PredicateItemRender
 import de.bixilon.minosoft.gui.rendering.models.raw.display.DisplayPositions
 import org.testng.Assert.assertEquals
+import org.testng.Assert.assertFalse
 import org.testng.Assert.assertSame
 import org.testng.Assert.assertTrue
 import org.testng.annotations.Test
 import kotlin.time.Duration
 
 class ItemFeaturePredicateTest {
+
+    @Test
+    fun `character additive material is display scoped and follows stack replacement`() {
+        de.bixilon.minosoft.test.IT.VERSION
+        val entities = create(version = "1.20.4")
+        val paper = requireNotNull(entities.session.registries.item[ResourceLocation.of("minecraft:paper")])
+        val additive = ItemStack(paper, nbt = NbtProperty(mapOf("minosoft:character_material" to "additive")))
+        val display = entities.create(ItemDisplayEntity)
+        val feature = ItemFeature(display, additive, DisplayPositions.FIXED, many = false)
+        assertFalse(feature.castsShadow, "Additive smoke must not cast an opaque shadow")
+        feature.stack = ItemStack(paper)
+        assertTrue(feature.castsShadow, "Ordinary replacement must restore normal material state")
+        feature.stack = additive
+        assertFalse(feature.castsShadow)
+        feature.stack = null
+        assertTrue(feature.castsShadow)
+        assertTrue(ItemFeature(entities.create(Pig), additive, DisplayPositions.GROUND).castsShadow,
+            "The test extension must not alter held/dropped item rendering")
+    }
 
     @Test
     fun `remote living item use retains elapsed ticks and resets with tracked state`() {

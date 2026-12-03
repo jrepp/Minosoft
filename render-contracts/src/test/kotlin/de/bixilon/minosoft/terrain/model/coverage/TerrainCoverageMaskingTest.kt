@@ -21,6 +21,16 @@ class TerrainCoverageMaskingTest {
     private val policy = TerrainCoverageTransitionPolicy(true, 8)
 
     @Test
+    fun `distant fallback survives every incomplete reveal step`() {
+        val distant = page(TerrainDomain.DISTANT, x = 3L, z = -2L)
+        for (age in 0 until policy.durationFrames) {
+            val covered = snapshot(listOf(cell(x = 3L, z = -2L, coverageAge = age)))
+            assertTrue(TerrainCoveragePageMask(covered, policy).drawDistant(distant))
+        }
+        assertFalse(TerrainCoveragePageMask(snapshot(listOf(cell(x = 3L, z = -2L, coverageAge = policy.durationFrames))), policy).drawDistant(distant))
+    }
+
+    @Test
     fun `new ready coverage overlaps then deterministically excludes distant`() {
         val start = TerrainCoverageMasking.decide(cell(TerrainCoverageState.READY, coverageAge = 0), policy)
         val middle = TerrainCoverageMasking.decide(cell(TerrainCoverageState.READY, coverageAge = 4), policy)

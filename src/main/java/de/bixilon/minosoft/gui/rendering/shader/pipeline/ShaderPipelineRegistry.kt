@@ -92,6 +92,9 @@ interface WorldShaderPipeline : AutoCloseable {
     val owner: RenderOwnerId
     val plan: ShaderPipelinePlan?
 
+    /** The frame-pinned provider decides whether native ground decals are needed. */
+    val suppressEntityBlobShadows: Boolean get() = false
+
     fun beginFrame(state: IrisFrameState) = Unit
     fun bindTerrain(view: RenderViewId, material: TerrainMaterialClass, fallback: Shader)
     fun bindScene(

@@ -223,7 +223,7 @@ class RendererPipeline(private val renderer: RendererManager) : Drawable {
                 RenderPass(
                     id = RenderPassId("iris:depth/before-hand"),
                     owner = shaderPlan.owner,
-                    phase = RenderPhase.HAND,
+                    phase = RenderPhase.HAND_OPAQUE,
                     order = Int.MIN_VALUE,
                     draw = { execution ->
                         execution.context.shaderPipeline.withPipeline { pipeline ->
@@ -432,7 +432,8 @@ class RendererPipeline(private val renderer: RendererManager) : Drawable {
                 }
             }
             PipelineSemantic.WEATHER -> return RenderPhase.WEATHER
-            PipelineSemantic.HAND -> return RenderPhase.HAND
+            PipelineSemantic.HAND -> return if (shaderPlan != null) RenderPhase.HAND_OPAQUE else RenderPhase.HAND
+            PipelineSemantic.HAND_TRANSLUCENT -> return RenderPhase.HAND
             PipelineSemantic.WORLD_OVERLAY -> return RenderPhase.WORLD_OVERLAY
             PipelineSemantic.AUTO -> {
                 return if (priority >= TRANSLUCENT_PRIORITY) {

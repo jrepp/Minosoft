@@ -1,6 +1,7 @@
 /*
  * Minosoft
  * Copyright (C) 2020-2026 Moritz Zwerger
+ * Copyright (C) 2026 Jacob Repp
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
  *
@@ -20,6 +21,7 @@ import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibAnimation
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibModelTarget
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRenderLayerBlend
 import de.bixilon.minosoft.data.container.stack.ItemStack
+import de.bixilon.minosoft.data.entities.entities.display.ItemDisplayEntity
 import de.bixilon.minosoft.data.text.formatting.color.ChatColors
 import de.bixilon.minosoft.gui.rendering.entities.feature.EntityRenderStateKey
 import de.bixilon.minosoft.gui.rendering.entities.feature.EntityRenderStateKeys
@@ -58,7 +60,8 @@ open class ItemFeature(
 ) : MeshedFeature<Mesh>(renderer, EntityRenderStateKeys.ITEM_BLOCK), ContentModelReloadable, EntityOutlineFeature {
     override val renderStateKey: EntityRenderStateKey
         get() = if (skeletal == null) EntityRenderStateKeys.ITEM_BLOCK else EntityRenderStateKeys.ITEM_SKELETAL
-    override val castsShadow get() = true
+    override val castsShadow get() = !characterAdditive
+    private var characterAdditive = isCharacterAdditive(stack)
     var display: DisplayPositions = display
         set(value) {
             if (field == value) return
@@ -75,10 +78,14 @@ open class ItemFeature(
         set(value) {
             if (field == value) return
             field = value
+            characterAdditive = isCharacterAdditive(value)
             unload = true
         }
 
     override val layer get() = EntityLayer.Translucent // TODO
+
+    private fun isCharacterAdditive(stack: ItemStack?): Boolean =
+        renderer.entity is ItemDisplayEntity && stack?.nbt?.nbt?.get("minosoft:character_material") == "additive"
 
     override fun update(delta: Duration) {
         val stack = this.stack
@@ -218,9 +225,27 @@ open class ItemFeature(
     }
 
     override fun draw(mesh: Mesh) {
-        renderer.renderer.context.system.set(layer.settings)
+        val system = renderer.renderer.context.system
+        system.set(layer.settings)
         val shader = renderer.renderer.features.block.shader
-        draw(mesh, shader)
+        if (!characterAdditive) {
+            draw(mesh, shader)
+            return
+        }
+        try {
+            system.reset(
+                blending = true,
+                faceCulling = false,
+                depthMask = false,
+                sourceRGB = BlendingFunctions.SOURCE_ALPHA,
+                destinationRGB = BlendingFunctions.ONE,
+                sourceAlpha = BlendingFunctions.ONE,
+                destinationAlpha = BlendingFunctions.ONE,
+            )
+            draw(mesh, shader)
+        } finally {
+            system.set(layer.settings)
+        }
     }
 
 

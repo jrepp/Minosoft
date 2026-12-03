@@ -113,10 +113,10 @@ class EntityShadowFeature(
                     Vec3f(x1, y, z0),
                 ),
                 uvs = arrayOf(
-                    Vec2f(quad.u0, quad.v0),
-                    Vec2f(quad.u0, quad.v1),
-                    Vec2f(quad.u1, quad.v1),
-                    Vec2f(quad.u1, quad.v0),
+                    texture.transformUV(Vec2f(quad.u0, quad.v0)),
+                    texture.transformUV(Vec2f(quad.u0, quad.v1)),
+                    texture.transformUV(Vec2f(quad.u1, quad.v1)),
+                    texture.transformUV(Vec2f(quad.u1, quad.v0)),
                 ),
                 texture = texture,
                 color = color,
@@ -161,6 +161,7 @@ class EntityShadowFeature(
 
     override fun draw(mesh: Mesh) {
         val context = entityRenderer.renderer.context
+        if (context.shaderPipeline.withPipeline { it.suppressEntityBlobShadows }) return
         try {
             context.system.set(RENDER_SETTINGS)
             context.shaders.entityShadowTextureShader.use()
@@ -202,7 +203,7 @@ class EntityShadowFeature(
         failure?.let { throw it }
     }
 
-    private fun shadowColor(opacity: Float) = RGBAColor(1.0f, 1.0f, 1.0f, opacity)
+    private fun shadowColor(opacity: Float) = RGBAColor(0.0f, 0.0f, 0.0f, opacity)
 
     private data class Key(
         val x: Double,
@@ -250,7 +251,10 @@ class EntityShadowFeature(
         val RENDER_SETTINGS = EntityLayer.Translucent.settings.copy(
             blending = true,
             faceCulling = false,
-            depthMask = true,
+            depthMask = false,
+            polygonOffset = true,
+            polygonOffsetFactor = -1.0f,
+            polygonOffsetUnit = -1.0f,
             sourceRGB = BlendingFunctions.SOURCE_ALPHA,
             destinationRGB = BlendingFunctions.ONE_MINUS_SOURCE_ALPHA,
             sourceAlpha = BlendingFunctions.ONE,

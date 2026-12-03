@@ -17,10 +17,20 @@ import de.bixilon.kmath.vec.vec2.i.Vec2i
 import de.bixilon.minosoft.protocol.network.session.play.PlaySession
 import kotlin.math.abs
 
+enum class ServerViewDistanceAuthority {
+    UNANNOUNCED,
+    LOADED_CHUNK_BOUNDS,
+    SERVER,
+}
+
 open class WorldView(
     private val session: PlaySession,
 ) {
     private var hasAnnouncedServerViewDistance = false
+
+    @Volatile
+    var serverViewDistanceAuthority = ServerViewDistanceAuthority.UNANNOUNCED
+        private set
 
     var serverViewDistance = Int.MAX_VALUE
         set(value) {
@@ -70,6 +80,7 @@ open class WorldView(
     fun announceServerViewDistance(viewDistance: Int) {
         require(viewDistance >= 0) { "Server view distance must not be negative: $viewDistance" }
         hasAnnouncedServerViewDistance = true
+        serverViewDistanceAuthority = ServerViewDistanceAuthority.SERVER
         serverViewDistance = viewDistance
     }
 
@@ -80,6 +91,7 @@ open class WorldView(
         val size = session.world.chunks.size.size
         val min = Vec2i(size.min.x - cameraPosition.x, size.min.y - cameraPosition.z)
         val max = Vec2i(size.max.x - cameraPosition.x, size.max.y - cameraPosition.z)
+        serverViewDistanceAuthority = ServerViewDistanceAuthority.LOADED_CHUNK_BOUNDS
         serverViewDistance = maxOf(3, minOf(abs(min.x), abs(max.x), abs(min.y), abs(max.y)))
     }
 }

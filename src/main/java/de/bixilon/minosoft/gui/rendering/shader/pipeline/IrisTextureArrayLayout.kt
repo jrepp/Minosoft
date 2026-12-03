@@ -60,6 +60,7 @@ internal data class IrisTextureArrayLayouts(
 ) {
     fun scene(state: SceneStateAbi): IrisTextureArrayLayout = when (state) {
         SceneStateAbi.BILLBOARD_TEXT -> font
+        SceneStateAbi.ENTITY_SHADOW -> terrain
         else -> scene
     }
 

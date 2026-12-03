@@ -302,7 +302,7 @@ class TerrainArchitectureBoundaryTest {
         assertTrue("TerrainCoveragePageMask" in distant)
         assertTrue("mainDrawSelection" in distant && "shadowDrawSelection" in distant)
         assertTrue("nativeOwnership.lifecycle" in distant)
-        assertTrue("TerrainCoverageTransitionPolicy(true, 8)" in distant)
+        assertTrue("TerrainCoverageTransitionPolicy(true, TerrainLoadingTransition.DURATION_FRAMES)" in distant)
         assertTrue("nearCoverageRevision" in distant)
         assertTrue("input.copy(dataRevision = previousInput.dataRevision)" in distant)
         assertEquals(2, "nearCoverage = nearCoverage".toRegex().findAll(distant).count())

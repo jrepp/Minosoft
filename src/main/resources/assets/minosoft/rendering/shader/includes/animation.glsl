@@ -56,7 +56,11 @@ vec2 textureUV = finTextureUV;
     #ifdef CLAMP_TEXTURE_UV
     textureUV = clamp(textureUV, vec2(0.0f), vec2(1.0f));
     #endif
+#ifdef ENTITY_SHADOW_MASK
+vec4 texel = getShadowMaskTexture(finTextureArray, vec3(textureUV, finTextureLayer));
+#else
 vec4 texel = getTexture(finTextureArray, vec3(textureUV, finTextureLayer));
+#endif
 discard_if_0(texel.a);
 
 foutColor *= texel;

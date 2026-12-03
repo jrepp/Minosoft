@@ -5,6 +5,7 @@
  */
 
 // minosoft:scene_bridge POSITION_TEXTURE GENERIC_TEXTURE uTextures,uViewProjectionMatrix
+// minosoft:scene_bridge POSITION_TEXTURE ENTITY_SHADOW uTextures,uViewProjectionMatrix
 
 #version 330 core
 
@@ -21,6 +22,6 @@ uniform mat4 uViewProjectionMatrix;
 
 void main() {
     gl_Position = uViewProjectionMatrix * vec4(vinPosition, 1.0);
-    finTintColor = getRGBColor(floatBitsToUint(vinTintColor) & 0xFFFFFFu);
+    finTintColor = getRGBAColor(floatBitsToUint(vinTintColor));
     setTexture(vinUV, vinTexture);
 }

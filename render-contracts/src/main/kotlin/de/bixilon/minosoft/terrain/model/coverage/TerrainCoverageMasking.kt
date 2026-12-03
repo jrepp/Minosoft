@@ -97,9 +97,8 @@ enum class TerrainCoverageRelationship {
  * Frame-pinned, page-granular distant mask derived from near coverage cells.
  *
  * A distant page is hidden only when every base chunk it spans has retained
- * surface coverage. Different pages use a stable threshold within the policy
- * duration, producing a deterministic spatial transition without requiring a
- * mutable per-draw clock. Missing cells, wrong-world snapshots, and unsupported
+ * surface coverage. Every covered cell must finish its reveal before the distant
+ * fallback can be excluded. Missing cells, wrong-world snapshots, and unsupported
  * page spans all fail open to distant geometry.
  */
 class TerrainCoveragePageMask(
@@ -115,26 +114,17 @@ class TerrainCoveragePageMask(
         LinkedHashMap(),
     ) { CellCoordinate(it.page.x, it.page.z) }
     private val coverageCountsByDetail = HashMap<Int, Map<CellCoordinate, Long>>()
-    private val thresholdPolicies = if (policy.enabled) {
-        Array(policy.durationFrames) { threshold ->
-            TerrainCoverageTransitionPolicy(true, threshold + 1)
-        }
-    } else {
-        emptyArray()
-    }
-
     fun drawDistant(page: TerrainPageKey): Boolean {
         require(page.domain == TerrainDomain.DISTANT) { "Coverage page masking requires a distant page" }
         if (!policy.enabled) return true
         if (relationship(page) != TerrainCoverageRelationship.FULL) return true
         val bounds = bounds(page) ?: return true
-        val thresholdPolicy = thresholdPolicies[stableThreshold(page, policy.durationFrames) - 1]
         for (z in bounds.minimumZ..<bounds.maximumZ) {
             for (x in bounds.minimumX..<bounds.maximumX) {
                 val cell = nearCellsByCoordinate[CellCoordinate(x, z)]
                     ?.firstOrNull(TerrainCoverageCell::contributesCoverage)
                     ?: return true
-                if (TerrainCoverageMasking.decide(cell, thresholdPolicy).drawDistant) return true
+                if (TerrainCoverageMasking.decide(cell, policy).drawDistant) return true
             }
         }
         return false
@@ -189,14 +179,6 @@ class TerrainCoveragePageMask(
         val maximumX = exactOrNull { Math.addExact(minimumX, span) } ?: return null
         val maximumZ = exactOrNull { Math.addExact(minimumZ, span) } ?: return null
         return Bounds(minimumX, maximumX, minimumZ, maximumZ, expectedCells)
-    }
-
-    private fun stableThreshold(page: TerrainPageKey, durationFrames: Int): Int {
-        var mixed = page.x * -7046029254386353131L
-        mixed = mixed xor (page.z * -4417276706812531889L)
-        mixed = mixed xor (page.detailLevel.toLong() * 1609587929392839161L)
-        mixed = mixed xor (mixed ushr 33)
-        return Math.floorMod(mixed, durationFrames.toLong()).toInt() + 1
     }
 
     private inline fun exactOrNull(operation: () -> Long): Long? = try {

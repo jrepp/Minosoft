@@ -146,6 +146,7 @@ object IrisProgramFallbacks {
 
         PipelineSemantic.WEATHER -> SceneProgramFamily.WEATHER
         PipelineSemantic.HAND -> SceneProgramFamily.HAND
+        PipelineSemantic.HAND_TRANSLUCENT -> SceneProgramFamily.HAND_WATER
         PipelineSemantic.TERRAIN_OPAQUE,
         PipelineSemantic.TERRAIN_CUTOUT,
         PipelineSemantic.TERRAIN_TRANSLUCENT,

@@ -28,6 +28,8 @@ import de.bixilon.minosoft.data.world.chunk.ChunkSection
 import de.bixilon.minosoft.data.world.chunk.chunk.Chunk
 import de.bixilon.minosoft.data.world.positions.SectionHeight
 import de.bixilon.minosoft.data.world.positions.SectionPosition
+import de.bixilon.minosoft.gui.rendering.terrain.TerrainLoadingDraw
+import de.bixilon.minosoft.terrain.model.coverage.TerrainLoadingTransition
 import de.bixilon.minosoft.gui.rendering.RenderContext
 import de.bixilon.minosoft.gui.rendering.RenderingStates
 import de.bixilon.minosoft.gui.rendering.chunk.entities.BlockEntityRenderer
@@ -393,25 +395,26 @@ class ChunkRenderer(
                 null
             }
             val plan = terrainFramePlans.getOrPut(view) { buildTerrainFramePlan(shadow) }
-            if (regionTerrain != null) {
-                regionTerrain.submit(
-                    view,
-                    material,
-                    plan.regionSections,
-                    context.shaderPipeline.selection().generation,
-                )
-                if (shadow != null) {
-                    plan.conventional[type.ordinal].forEach { it.drawShadow() }
-                } else {
-                    plan.conventional[type.ordinal].forEach { it.draw() }
+            regionTerrain?.submit(
+                view,
+                material,
+                plan.regionSections,
+                context.shaderPipeline.selection().generation,
+            )
+            try {
+                for (mesh in plan.conventional[type.ordinal]) {
+                    val step = if (shadow != null) TerrainLoadingTransition.STEPS
+                    else TerrainLoadingTransition.step(mesh.loadingStartedFrame, context.frameNumber)
+                    TerrainLoadingDraw.apply(context, step)
+                    // Partial reveal cannot establish absence in a hardware occlusion query.
+                    if (shadow != null || step < TerrainLoadingTransition.STEPS) mesh.drawShadow() else mesh.draw()
                 }
-            } else if (shadow != null) {
-                plan.conventional[type.ordinal].forEach { it.drawShadow() }
-            } else {
-                plan.conventional[type.ordinal].forEach { it.draw() }
+            } finally {
+                TerrainLoadingDraw.apply(context, TerrainLoadingTransition.STEPS)
             }
         }
     }
+
 
     private fun buildTerrainFramePlan(
         shadow: de.bixilon.minosoft.gui.rendering.shader.pipeline.IrisShadowDirectives?,

@@ -19,6 +19,38 @@ import kotlin.test.assertTrue
 
 class IrisBlissHandTransformerTest {
     @Test
+    fun `Bliss forward lighting selects current hand depth over DH background`() {
+        val transformedSetup = IrisBlissHandTransformer.transform(
+            "composite1",
+            ShaderProgramPhase.COMPOSITE,
+            stages(blissLightingSetupFragment()),
+        )
+        assertContains(
+            transformedSetup.fragment,
+            "z = texture2D(depthtex0,texcoord).x;",
+        )
+        assertContains(transformedSetup.fragment, "convertHandDepth(z);")
+
+        val transformedLighting = IrisBlissHandTransformer.transform(
+            "composite2",
+            ShaderProgramPhase.COMPOSITE,
+            stages(blissForwardLightingFragment()),
+        )
+        assertContains(
+            transformedLighting.fragment,
+            "bool hand = abs(opaqueMasks-0.75) < 0.01 && z0 < 1.0;",
+        )
+        assertContains(transformedLighting.fragment, "z = z0;")
+        assertContains(transformedLighting.fragment, "swappedDepth = z0;")
+        assertContains(transformedLighting.fragment, "isDHrange = false;")
+        assertContains(transformedLighting.fragment, "normal = decode(dataUnpacked0.yw);")
+        assertContains(
+            transformedLighting.fragment,
+            "vec3 viewPos = toScreenSpace_DH(texcoord, z, DH_depth1);",
+        )
+    }
+
+    @Test
     fun `Bliss hand pixels reject temporal world history`() {
         val transformed = IrisBlissHandTransformer.transform(
             "composite6",
@@ -84,6 +116,19 @@ class IrisBlissHandTransformerTest {
     }
 
     @Test
+    fun `changed Bliss forward hand depth rule fails closed`() {
+        val failure = assertFailsWith<IllegalArgumentException> {
+            IrisBlissHandTransformer.transform(
+                "composite2",
+                ShaderProgramPhase.COMPOSITE,
+                stages(blissForwardLightingFragment().replace("z < 1.0", "z <= 1.0")),
+            )
+        }
+
+        assertContains(failure.message.orEmpty(), "Bliss forward hand classifier changed")
+    }
+
+    @Test
     fun `unrelated composite is unchanged`() {
         val original = stages("void main() { gl_FragData[0] = vec4(1.0); }")
         assertEquals(
@@ -107,6 +152,44 @@ class IrisBlissHandTransformerTest {
             bool hand = abs(dataUnpacked-0.75) < 0.01 && texture2D(depthtex1,taauTC).x < 1.0;
         }
     """.trimIndent()
+
+    private fun blissLightingSetupFragment() =
+        """
+            /* RENDERTARGETS:3,14,12*/
+            void main() {
+                float z = texture2D(depthtex1,texcoord).x;
+                bool hand = abs(dataUnpacked1.w-0.75) < 0.01;
+        """.trimIndent() +
+            "\nif(hand){\n\t\tconvertHandDepth(z);\n\t}\n" +
+            """
+                vec3 viewPos = toScreenSpace_DH(texcoord, z, DH_depth1);
+            }
+            """.trimIndent()
+
+    private fun blissForwardLightingFragment() =
+        """
+            void BilateralUpscale_REUSE_Z() {}
+            void main() {
+                /* DRAWBUFFERS:3 */
+                float z0 = texture2D(depthtex0,texcoord).x;
+                float z = texture2D(depthtex1,texcoord).x;
+                float swappedDepth = z;
+                bool isDHrange = z >= 1.0;
+                float DH_mixedLinearZ = sqrt(texture2D(colortex12,texcoord).a/65000.0);
+                vec4 dataUnpacked0 = vec4(0.0);
+                vec4 normalAndAO = vec4(0.0);
+                vec3 normal = vec3(0.0);
+                vec3 FlatNormals = vec3(0.0);
+                vec3 slopednormal = normal;
+                float vanilla_AO = 0.0;
+                float opaqueMasks = 0.75;
+                bool hand = abs(opaqueMasks-0.75) < 0.01 && z < 1.0;
+        """.trimIndent() +
+            "\nif(hand){\n\t\t\tconvertHandDepth(z);\n\t\t\tconvertHandDepth(z0);\n\t\t}\n" +
+            """
+                vec3 viewPos = toScreenSpace_DH(texcoord, z, DH_depth1);
+            }
+            """.trimIndent()
 
     private fun stages(fragment: String) = IrisLegacyShaderTransformer.Stages(
         vertex = "#version 330 compatibility\nvoid main() { gl_Position = ftransform(); }",

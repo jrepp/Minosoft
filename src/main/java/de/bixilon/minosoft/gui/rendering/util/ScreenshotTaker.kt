@@ -30,13 +30,18 @@ import de.bixilon.minosoft.gui.rendering.RenderContext
 import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.confirmation.DeleteScreenshotDialog
 import de.bixilon.minosoft.gui.rendering.system.base.texture.data.buffer.TextureBuffer
+import de.bixilon.minosoft.gui.rendering.system.opengl.OpenGlRenderSystem
 import de.bixilon.minosoft.gui.rendering.textures.TextureUtil
 import de.bixilon.minosoft.terminal.RunConfiguration
 import java.io.File
+import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
 import java.nio.file.Path
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import javax.imageio.ImageIO
+import org.lwjgl.opengl.GL
 
 
 data class CapturedScreenshot(
@@ -109,6 +114,35 @@ class ScreenshotTaker(
         )
     }
 
+    internal val scheduledCaptureBackend: String
+        get() = if (supportsPboCapture()) "pbo_fence" else "synchronous_fallback"
+
+    internal fun beginScheduledCapture(region: ScheduledCaptureRegion): ScheduledCaptureTransfer {
+        val size = context.window.size
+        region.validate(size.x, size.y)
+        val system = context.system
+        if (system is OpenGlRenderSystem && supportsPboCapture()) {
+            return OpenGlScheduledScreenshot.copy(system, size.y, region)
+        }
+        val buffer = system.readPixels(
+            Vec2i(region.x, size.y - region.y - region.height),
+            Vec2i(region.width, region.height),
+        )
+        return object : ScheduledCaptureTransfer {
+            override val immediate: Boolean = true
+            private var available: TextureBuffer? = buffer
+
+            override fun poll(): TextureBuffer? = available.also { available = null }
+            override fun close() { available = null }
+        }
+    }
+
+    private fun supportsPboCapture(): Boolean {
+        if (context.system !is OpenGlRenderSystem) return false
+        val capabilities = runCatching { GL.getCapabilities() }.getOrNull() ?: return false
+        return capabilities.OpenGL21 && capabilities.OpenGL32
+    }
+
     fun takeScreenshot() {
         try {
             val screenshot = capture()
@@ -134,6 +168,17 @@ class ScreenshotTaker(
         internal fun standardDirectory(home: Path): Path = home / "screenshots"
 
         internal fun filename(time: Instant): String = "${DATE_FORMATTER.format(time)}.png"
+
+        internal fun encodePng(buffer: TextureBuffer): ByteArray {
+            val image = BufferedImage(buffer.size.x, buffer.size.y, BufferedImage.TYPE_INT_ARGB)
+            for (x in 0 until buffer.size.x) for (y in 0 until buffer.size.y) {
+                image.setRGB(x, buffer.size.y - 1 - y, buffer.getRGBA(x, y).argb)
+            }
+            return ByteArrayOutputStream().use { output ->
+                check(ImageIO.write(image, "png", output)) { "PNG encoder is unavailable" }
+                output.toByteArray()
+            }
+        }
 
         internal fun destinationFile(base: Path, time: Instant): File {
             val timestamp = DATE_FORMATTER.format(time)

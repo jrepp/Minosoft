@@ -83,6 +83,7 @@ enum class SceneStateAbi {
     BEACON_BEAM,
     LIGHTNING,
     GENERIC_TEXTURE,
+    ENTITY_SHADOW,
     GENERIC_TEXTURE_2D,
     ENTITY_FLAME,
     BLOCK,

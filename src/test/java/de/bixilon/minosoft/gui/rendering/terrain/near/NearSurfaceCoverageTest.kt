@@ -43,6 +43,16 @@ class NearSurfaceCoverageTest {
     }
 
     @Test
+    fun `filtering surfaces at section boundaries wait for their own section`() {
+        val heights = IntArray(256) { 64 }
+        heights[1] = -16
+        val required = NearSurfaceCoverage.requiredSections(ArrayHeightmap(heights)) { index, _ -> index <= 1 }
+        assertEquals(setOf(4, -1, 3), required)
+        assertFalse(NearSurfaceCoverage.isReady(required, setOf(3, -1)))
+        assertTrue(NearSurfaceCoverage.isReady(required, setOf(3, 4, -1)))
+    }
+
+    @Test
     fun `unknown or fixed maximum height remains conservatively uncovered`() {
         assertTrue(NearSurfaceCoverage.requiredSections(ArrayHeightmap(IntArray(256) { Int.MIN_VALUE })).isEmpty())
         assertTrue(NearSurfaceCoverage.requiredSections(ArrayHeightmap(IntArray(256) { Int.MAX_VALUE })).isEmpty())

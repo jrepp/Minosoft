@@ -40,6 +40,11 @@ import de.bixilon.minosoft.gui.rendering.system.opengl.OpenGlRenderSystem.Compan
 import de.bixilon.minosoft.gui.rendering.system.opengl.OpenGlUtil.gl
 import de.bixilon.minosoft.gui.rendering.system.opengl.irisPerBufferBlending
 import de.bixilon.minosoft.gui.rendering.system.opengl.resource.OpenGlResourceType
+import de.bixilon.minosoft.gui.rendering.util.OpenGlScheduledScreenshot
+import de.bixilon.minosoft.gui.rendering.util.ScheduledCaptureReadFormat
+import de.bixilon.minosoft.gui.rendering.util.ScheduledCaptureRegion
+import de.bixilon.minosoft.gui.rendering.util.ScheduledCaptureSemantic
+import de.bixilon.minosoft.gui.rendering.util.ScheduledCaptureTransfer
 import org.lwjgl.opengl.ARBDrawBuffersBlend.glBlendFuncSeparateiARB
 import org.lwjgl.opengl.GL
 import org.lwjgl.opengl.GL11.*
@@ -173,6 +178,62 @@ internal class IrisOpenGlRenderTargets(
         val target = buffers[targetId] ?: return false
         copyDepth(source, target)
         return true
+    }
+
+    internal fun beginScheduledCapture(
+        semantic: ScheduledCaptureSemantic,
+        region: ScheduledCaptureRegion,
+    ): ScheduledCaptureTransfer {
+        check(initialized && !closed) { "Iris render targets are unavailable" }
+        val (id, format) = scheduledCaptureSource(semantic)
+        val buffer = requireNotNull(buffers[id]) { "Iris buffer ${id.sampler} is unavailable" }
+        require(region.x.toLong() + region.width <= buffer.size.x && region.y.toLong() + region.height <= buffer.size.y) {
+            "capture region exceeds ${semantic.wireName} source ${buffer.size.x}x${buffer.size.y} in source pixel coordinates"
+        }
+        region.validate(buffer.size.x, buffer.size.y)
+        val depth = format == ScheduledCaptureReadFormat.DEPTH_FLOAT
+        val state = IrisOpenGlStateSnapshot.capture(system)
+        try {
+            system.bindFramebuffer(GL_READ_FRAMEBUFFER, copyReadFramebuffer)
+            system.work.framebufferAttachmentChange()
+            gl {
+                // This is an owned scratch FBO. Detach the opposite kind so a
+                // prior differently-scaled diagnostic target cannot make this
+                // read framebuffer incomplete or constrain its dimensions.
+                glFramebufferTexture2D(
+                    GL_READ_FRAMEBUFFER,
+                    if (depth) GL_COLOR_ATTACHMENT0 else GL_DEPTH_ATTACHMENT,
+                    GL_TEXTURE_2D,
+                    0,
+                    0,
+                )
+            }
+            system.work.framebufferAttachmentChange()
+            gl {
+                glFramebufferTexture2D(
+                    GL_READ_FRAMEBUFFER,
+                    if (depth) GL_DEPTH_ATTACHMENT else GL_COLOR_ATTACHMENT0,
+                    GL_TEXTURE_2D,
+                    buffer.readTexture(),
+                    0,
+                )
+            }
+            system.work.readBufferChange()
+            gl { glReadBuffer(if (depth) GL_NONE else GL_COLOR_ATTACHMENT0) }
+            system.work.framebufferCompletenessCheck()
+            require(gl { glCheckFramebufferStatus(GL_READ_FRAMEBUFFER) } == GL_FRAMEBUFFER_COMPLETE) {
+                "Iris scheduled-capture framebuffer for ${id.sampler} is incomplete"
+            }
+            return OpenGlScheduledScreenshot.copy(
+                system = system,
+                framebufferHeight = buffer.size.y,
+                region = region,
+                format = format,
+                source = "iris:${id.sampler}",
+            )
+        } finally {
+            state.restore(system)
+        }
     }
 
     fun bindProgram(view: RenderViewId, program: ShaderProgramSource) {
@@ -553,6 +614,18 @@ internal class IrisOpenGlRenderTargets(
     }
 
     companion object {
+        internal fun scheduledCaptureSource(
+            semantic: ScheduledCaptureSemantic,
+        ): Pair<ShaderBufferId, ScheduledCaptureReadFormat> = when (semantic) {
+            ScheduledCaptureSemantic.CURRENT_COLOR -> ShaderBufferId(ShaderBufferKind.COLORTEX, 3) to ScheduledCaptureReadFormat.RGBA8
+            ScheduledCaptureSemantic.CURRENT_DEPTH -> ShaderBufferId(ShaderBufferKind.DEPTHTEX, 0) to ScheduledCaptureReadFormat.DEPTH_FLOAT
+            ScheduledCaptureSemantic.PRE_HAND_DEPTH -> ShaderBufferId(ShaderBufferKind.DEPTHTEX, 2) to ScheduledCaptureReadFormat.DEPTH_FLOAT
+            ScheduledCaptureSemantic.DISTANT_DEPTH -> ShaderBufferId(ShaderBufferKind.DHDEPTHTEX, 1) to ScheduledCaptureReadFormat.DEPTH_FLOAT
+            ScheduledCaptureSemantic.HAND_MARKER -> ShaderBufferId(ShaderBufferKind.COLORTEX, 1) to ScheduledCaptureReadFormat.RGBA8
+            ScheduledCaptureSemantic.HISTORY -> ShaderBufferId(ShaderBufferKind.COLORTEX, 5) to ScheduledCaptureReadFormat.RGBA8
+            ScheduledCaptureSemantic.FRAMEBUFFER -> error("the default framebuffer is captured by ScreenshotTaker")
+        }
+
         internal fun depthSnapshotBuffers(
             snapshot: ShaderDepthSnapshot,
         ): Pair<ShaderBufferId, ShaderBufferId> = when (snapshot) {

@@ -40,7 +40,8 @@ class ShaderManager(
     val entityShadowTextureShader = context.system.shader.create(minosoft("generic/texture")) {
         it.defines["DISABLE_MIPMAPS"] = ""
         it.defines["CLAMP_TEXTURE_UV"] = ""
-        GenericTextureShader(it)
+        it.defines["ENTITY_SHADOW_MASK"] = ""
+        GenericTextureShader(it, SceneStateAbi.ENTITY_SHADOW)
     }
     val genericTexture2dShader = context.system.shader.create(minosoft("generic/texture_2d")) { Generic2dTextureShader(it) }
 

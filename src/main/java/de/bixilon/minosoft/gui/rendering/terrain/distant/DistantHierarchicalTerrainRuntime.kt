@@ -22,6 +22,8 @@ import de.bixilon.minosoft.data.registries.blocks.state.BlockStateFlags
 import de.bixilon.minosoft.data.registries.blocks.types.fluid.FluidHolder
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.data.world.positions.ChunkPosition
+import de.bixilon.minosoft.gui.rendering.terrain.TerrainLoadingDraw
+import de.bixilon.minosoft.terrain.model.coverage.TerrainLoadingTransition
 import de.bixilon.minosoft.gui.rendering.RenderContext
 import de.bixilon.minosoft.gui.rendering.Rendering
 import de.bixilon.minosoft.gui.rendering.chunk.NativeTerrainOwnershipSnapshot
@@ -223,6 +225,7 @@ internal class DistantHierarchicalTerrainRuntime(
         val region: Region?,
         val hasSolid: Boolean,
         val hasWater: Boolean,
+        var loadingStartedFrame: Long = -1L,
     )
 
     private data class DrawGroup(
@@ -396,25 +399,32 @@ internal class DistantHierarchicalTerrainRuntime(
             for (group in plan.groups) {
                 val region = group.region
                 val key = region.key
-                frameSubmission.draw(
-                    device = region.device,
-                    storage = region.storage,
-                    material = material,
-                    view = view,
-                    orderedPages = group.pages,
-                    layoutGeneration = layoutGeneration,
-                    materialGeneration = group.materialGeneration,
-                    beforeDraw = {
-                        val pageSizeBlocks = Math.multiplyExact(16L, 1L shl key.detailLevel)
-                        shader.pageOffset = Vec3f(
-                            (Math.multiplyExact(Math.multiplyExact(key.x, REGION_EXTENT.x.toLong()), pageSizeBlocks) - origin.x).toFloat(),
-                            (context.session.world.dimension.minY - origin.y).toFloat(),
-                            (Math.multiplyExact(Math.multiplyExact(key.z, REGION_EXTENT.z.toLong()), pageSizeBlocks) - origin.z).toFloat(),
-                        )
-                    },
-                )
+                TerrainLoadingDraw.runs(group.pages, { page ->
+                    if (view == MAIN_VIEW) TerrainLoadingTransition.step(gpuPages[page]?.loadingStartedFrame ?: -1L, context.frameNumber)
+                    else TerrainLoadingTransition.STEPS
+                }) { run, step ->
+                    frameSubmission.draw(
+                        device = region.device,
+                        storage = region.storage,
+                        material = material,
+                        view = view,
+                        orderedPages = run,
+                        layoutGeneration = layoutGeneration,
+                        materialGeneration = group.materialGeneration,
+                        beforeDraw = {
+                            val pageSizeBlocks = Math.multiplyExact(16L, 1L shl key.detailLevel)
+                            shader.pageOffset = Vec3f(
+                                (Math.multiplyExact(Math.multiplyExact(key.x, REGION_EXTENT.x.toLong()), pageSizeBlocks) - origin.x).toFloat(),
+                                (context.session.world.dimension.minY - origin.y).toFloat(),
+                                (Math.multiplyExact(Math.multiplyExact(key.z, REGION_EXTENT.z.toLong()), pageSizeBlocks) - origin.z).toFloat(),
+                            )
+                            TerrainLoadingDraw.apply(context, step)
+                        },
+                    )
+                }
             }
         } finally {
+            TerrainLoadingDraw.apply(context, TerrainLoadingTransition.STEPS)
             shader.pageOffset = Vec3f()
         }
     }
@@ -1062,10 +1072,30 @@ internal class DistantHierarchicalTerrainRuntime(
 
     private fun replaceGpuPage(key: TerrainPageKey, page: GpuPage) {
         val previous = gpuPages.put(key, page)
+        page.loadingStartedFrame = previous?.loadingStartedFrame ?: inheritedAppearance(key)
         gpuPublicationVersions[key] = page.publicationVersion
         gpuRevision = Math.addExact(gpuRevision, 1L)
         if (previous == null) return
         if (previous.region !== page.region) previous.region?.storage?.remove(key)
+    }
+
+    private fun inheritedAppearance(key: TerrainPageKey): Long {
+        // Refining an already drawable parent must not dissolve back to empty space.
+        for (detail in key.detailLevel + 1..30) {
+            val shift = detail - key.detailLevel
+            val span = 1L shl shift
+            val ancestor = key.copy(detailLevel = detail, x = Math.floorDiv(key.x, span), z = Math.floorDiv(key.z, span))
+            val started = gpuPages[ancestor]?.loadingStartedFrame ?: continue
+            if (started >= 0L) return started
+        }
+        if (key.detailLevel > 0) {
+            for (z in 0L..1L) for (x in 0L..1L) {
+                val child = key.copy(detailLevel = key.detailLevel - 1, x = key.x * 2 + x, z = key.z * 2 + z)
+                val started = gpuPages[child]?.loadingStartedFrame ?: continue
+                if (started >= 0L) return started
+            }
+        }
+        return -1L
     }
 
     private fun regionCount(): Int = regions.values.sumOf { it.size }
@@ -1223,6 +1253,10 @@ internal class DistantHierarchicalTerrainRuntime(
         val mainCoverage = distantCoverageDrawSelection(mainSelection, coverage, COVERAGE_TRANSITION_POLICY)
         val shadowCoverage = distantCoverageDrawSelection(shadowSelection, coverage, COVERAGE_TRANSITION_POLICY)
         mainDrawSelection = mainCoverage.drawable
+        for (key in mainDrawSelection) {
+            val page = gpuPages[key] ?: continue
+            if (page.loadingStartedFrame < 0L) page.loadingStartedFrame = context.frameNumber
+        }
         shadowDrawSelection = shadowCoverage.drawable
         mainMaskedPages = mainCoverage.maskedPages
         shadowMaskedPages = shadowCoverage.maskedPages
@@ -1872,7 +1906,7 @@ internal class DistantHierarchicalTerrainRuntime(
         private const val MAX_FAILURES_PER_SOURCE = 3
         private const val FAILURE_RETRY_BACKOFF_NANOS = 250_000_000L
         private const val SHADOW_DISTANCE_CHUNKS = 128
-        private val COVERAGE_TRANSITION_POLICY = TerrainCoverageTransitionPolicy(true, 8)
+        private val COVERAGE_TRANSITION_POLICY = TerrainCoverageTransitionPolicy(true, TerrainLoadingTransition.DURATION_FRAMES)
         private const val MAX_NODE_VISITS = 4_096
         private const val MAX_SELECTION_CHANGES = 1_024
         // Bound both retained replacement sets below the shared region-store

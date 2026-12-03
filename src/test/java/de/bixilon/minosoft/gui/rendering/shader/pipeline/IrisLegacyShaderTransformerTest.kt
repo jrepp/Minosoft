@@ -21,6 +21,20 @@ import kotlin.test.assertTrue
 
 class IrisLegacyShaderTransformerTest {
     @Test
+    fun `terrain reveal wraps authored MRT writes while hands remain unchanged`() {
+        val vertex = "#version 120\nvoid main() { gl_Position = ftransform(); }"
+        val fragment = "#version 120\nvoid main() { gl_FragData[0] = vec4(1.0); gl_FragData[1] = vec4(0.5); }"
+        for ((name, phase) in listOf("gbuffers_terrain" to ShaderProgramPhase.TERRAIN, "dh_terrain" to ShaderProgramPhase.DISTANT_HORIZONS, "dh_water" to ShaderProgramPhase.DISTANT_HORIZONS)) {
+            val result = IrisLegacyShaderTransformer.transform(name, phase, vertex, fragment)
+            assertContains(result.fragment, "uniform float minosoftTerrainLoading;")
+            assertContains(result.fragment, "minosoftApplyTerrainLoading(); minosoftLoadingPackMain();")
+            assertContains(result.fragment, "vec4(0.5)")
+        }
+        val hand = IrisLegacyShaderTransformer.transform("gbuffers_hand", ShaderProgramPhase.HAND, vertex, fragment)
+        assertFalse("minosoftTerrainLoading" in hand.fragment)
+    }
+
+    @Test
     fun `legacy terrain preserves explicitly normalized light coordinates`() {
         val transformed = IrisLegacyShaderTransformer.transform(
             "gbuffers_terrain",
@@ -481,8 +495,8 @@ class IrisLegacyShaderTransformerTest {
             )
             assertContains(transformed.vertex, "vec3 position = mat3(shadowModelView) * vec4(vinPosition, 1.0).xyz + shadowModelView[3].xyz;")
             assertContains(transformed.vertex, "vec3 normal = mat3(shadowModelView) * vaNormal;")
-            // One declaration in each mutually exclusive terrain/entity branch.
-            assertEquals(2, Regex("""uniform mat4 shadowModelView;""").findAll(transformed.vertex).count())
+            // Casters share the authored body and one host light matrix.
+            assertEquals(1, Regex("""uniform mat4 shadowModelView;""").findAll(transformed.vertex).count())
             assertFalse("mat3(gbufferModelView) * vec4(vinPosition" in transformed.vertex)
         }
     }
@@ -519,14 +533,16 @@ class IrisLegacyShaderTransformerTest {
         assertContains(transformed.vertex, "shadowProjection * minosoftPlayerShadowModelView * position")
         assertContains(transformed.vertex, "uniform mat4 minosoftPlayerShadowModelView;")
         assertContains(transformed.vertex, "uniform mat4 minosoftPlayerShadowModelViewInverse;")
-        // The mutually exclusive scene and terrain branches each retain their own
-        // declaration; either compiled specialization still sees exactly one.
-        assertEquals(2, Regex("""uniform mat4 shadowProjection;""").findAll(transformed.vertex).count())
+        // Terrain and entity inputs now share one authored projection declaration.
+        assertEquals(1, Regex("""uniform mat4 shadowProjection;""").findAll(transformed.vertex).count())
         assertContains(transformed.vertex, "minosoft:scene_bridge SKELETAL SKELETAL_TINTED")
         assertContains(transformed.vertex, "defined(MINOSOFT_STATE_ABI_PLAYER)")
-        assertContains(transformed.vertex, "minosoftFinishShadow")
-        assertContains(transformed.vertex, "out vec2 texCoord;")
-        assertContains(transformed.vertex, "texcoord = texCoord;")
+        assertContains(transformed.vertex, "minosoftPrepareShadowInputs")
+        assertContains(transformed.vertex, "minosoftPackMain();")
+        assertFalse("minosoftFinishShadow" in transformed.vertex)
+        assertFalse("gl_Position.z *= 0.2" in transformed.vertex)
+        assertFalse("out vec2 texCoord;" in transformed.vertex)
+        assertFalse("texcoord = texCoord;" in transformed.vertex)
     }
 
     @Test
@@ -589,7 +605,10 @@ class IrisLegacyShaderTransformerTest {
         assertContains(transformed.vertex, "minosoft:scene_bridge PLAYER_SKELETAL PLAYER")
         assertContains(transformed.vertex, "minosoft:scene_bridge POSITION_TEXTURE ENTITY_FLAME")
         assertContains(transformed.vertex, "defined(MINOSOFT_STATE_ABI_PLAYER)")
-        assertContains(transformed.vertex, "minosoftFinishShadow")
+        assertContains(transformed.vertex, "minosoftPrepareShadowInputs")
+        assertContains(transformed.vertex, "minosoftPackMain();")
+        assertFalse("minosoftFinishShadow" in transformed.vertex)
+        assertFalse("gl_Position.z *= 0.2" in transformed.vertex)
     }
 
     @Test

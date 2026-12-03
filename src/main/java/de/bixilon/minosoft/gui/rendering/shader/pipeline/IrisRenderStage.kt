@@ -108,6 +108,7 @@ internal enum class IrisRenderStage(val shaderValue: Int) {
             -> PARTICLES
 
             PipelineSemantic.WEATHER -> RAIN_SNOW
+            PipelineSemantic.HAND_TRANSLUCENT -> HAND_TRANSLUCENT
             PipelineSemantic.HAND -> if (contract.family == SceneProgramFamily.HAND_WATER) {
                 HAND_TRANSLUCENT
             } else {

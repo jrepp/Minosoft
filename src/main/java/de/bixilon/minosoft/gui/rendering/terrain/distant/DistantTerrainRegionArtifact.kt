@@ -153,11 +153,11 @@ internal object DistantTerrainRegionArtifactEncoder {
         quads.forEachIndexed { quadIndex, quad ->
             encodeQuad(vertices, quad, offsetX, offsetZ, surfaceFlags)
             val base = Math.multiplyExact(quadIndex, 4)
-            indices.putInt(base + 3)
+            indices.putInt(base)
+            indices.putInt(base + 1)
             indices.putInt(base + 2)
-            indices.putInt(base + 1)
+            indices.putInt(base + 2)
             indices.putInt(base + 3)
-            indices.putInt(base + 1)
             indices.putInt(base)
         }
         return TerrainArtifactStream(
