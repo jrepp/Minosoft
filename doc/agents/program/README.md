@@ -19,6 +19,8 @@ program decides sequence and scope across them.
   and the exit gate.
 - [Workstreams](workstreams.md): ordered deliverables and gates per stream.
 - [CI and checks plan](ci-plan.md): which checks run at which tier (GUARD-7).
+- [Launcher design](launcher-design.md): the proposed modpack-aware launcher
+  (COURIER-12), its journeys, options and delivery plan.
 
 Established 2026-12-03. Statuses below are as of that date.
 
