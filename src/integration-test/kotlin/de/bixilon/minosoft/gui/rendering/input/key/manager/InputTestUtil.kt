@@ -38,6 +38,7 @@ object InputTestUtil {
     private val onKey = InputManager::class.java.getDeclaredMethod("onKey", KeyCodes::class.java, KeyChangeTypes::class.java).apply { setUnsafeAccessible() }
     private val onChar = InputManager::class.java.getDeclaredMethod("onChar", Int::class.java).apply { setUnsafeAccessible() }
     private val times = InputManager::class.java.getFieldOrNull("times")!!
+    private val physicallyPressed = InputManager::class.java.getFieldOrNull("physicallyPressed")!!
 
 
     fun create(): InputManager {
@@ -59,6 +60,7 @@ object InputTestUtil {
         manager::handler.forceSet(handler)
         this.times.forceSet(manager, EnumMap<KeyCodes, ValueTimeMark>(KeyCodes::class.java))
         keysPressed[manager] = KeyCodes.set()
+        physicallyPressed.forceSet(manager, KeyCodes.set())
 
         return manager
     }

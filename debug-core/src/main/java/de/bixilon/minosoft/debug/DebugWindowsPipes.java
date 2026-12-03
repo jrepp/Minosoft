@@ -40,6 +40,12 @@ final class DebugWindowsPipes {
             String descriptor, int revision, PointerByReference securityDescriptor, IntByReference descriptorSize);
     }
 
+    private interface IoApi extends StdCallLibrary {
+        IoApi INSTANCE = Native.load("kernel32", IoApi.class, W32APIOptions.DEFAULT_OPTIONS);
+
+        boolean CancelIoEx(WinNT.HANDLE handle, Pointer overlapped);
+    }
+
     static DebugTransportListener listen(String address) throws IOException {
         return new Listener(address);
     }
@@ -181,6 +187,7 @@ final class DebugWindowsPipes {
             @Override
             public int read(byte[] target, int offset, int length) throws IOException {
                 if (length == 0) return 0;
+                if (!open.get()) throw new IOException("named debug pipe is closed");
                 boolean direct = offset == 0 && length == target.length;
                 byte[] buffer = direct ? target : new byte[length];
                 IntByReference read = new IntByReference();
@@ -199,6 +206,7 @@ final class DebugWindowsPipes {
 
             @Override
             public void write(byte[] source, int offset, int length) throws IOException {
+                if (!open.get()) throw new IOException("named debug pipe is closed");
                 byte[] buffer = offset == 0 && length == source.length ? source : Arrays.copyOfRange(source, offset, offset + length);
                 int writtenTotal = 0;
                 while (writtenTotal < buffer.length) {
@@ -216,6 +224,11 @@ final class DebugWindowsPipes {
             if (!open.compareAndSet(true, false)) return;
             // This instance is never reused. DisconnectNamedPipe would discard an
             // unread final response; closing our handle lets the peer drain it.
+            // A handler thread may be blocked in a synchronous ReadFile on this handle when the server
+            // closes the connection from another thread. Cancel that read first: it does not observe
+            // interruption, and CloseHandle would otherwise wait for it. The result is ignored because
+            // "nothing pending" is the ordinary case.
+            IoApi.INSTANCE.CancelIoEx(handle, null);
             Kernel32.INSTANCE.CloseHandle(handle);
         });
     }
