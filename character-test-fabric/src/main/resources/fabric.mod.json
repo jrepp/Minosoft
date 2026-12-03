@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "minosoft_character_test",
+  "version": "0.1.0",
+  "name": "Minosoft Character Laboratory",
+  "description": "Temporary server-authoritative display rigs exported by content-forge.",
+  "environment": "server",
+  "license": "GPL-3.0-or-later",
+  "authors": ["Jacob Repp"],
+  "accessWidener": "character-test.accesswidener",
+  "entrypoints": {"main": ["de.bixilon.minosoft.characters.CharacterTestMod"]},
+  "depends": {"fabricloader": ">=0.15.11", "fabric-api": "*", "minecraft": "1.20.4", "java": ">=25"}
+}

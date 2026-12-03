@@ -1,0 +1,46 @@
+# Copyright (C) 2026 Jacob Repp
+
+hash-format = "sha256"
+
+[[files]]
+file = "fabric.mod.json"
+hash = "346dd8ea3e1a15c549e9549cbf873764e3bbe5d69f05c3b417ea301b5778272b"
+
+[[files]]
+file = "ladder.tsv"
+hash = "9f29b42d1a3f2fbf6f1d2e71caa884e6409b05104a99f982b24e912ae5c8347b"
+
+[[files]]
+file = "mods/fabric-api.pw.toml"
+hash = "9d99d1fcad45387093968a5657aff7db7985135317434a1b00b4edbae3a7bafc"
+metafile = true
+
+[[files]]
+file = "mods/sodium.pw.toml"
+hash = "8c8358aca0b62f662b7aebd5856de5eb957648eb8213c5bcac2028963aece888"
+metafile = true
+
+[[files]]
+file = "mods/iris.pw.toml"
+hash = "19b22ca1413e79c5deebd4aff9560507ed534cfd497ba61bea94476d2c7f6c7e"
+metafile = true
+
+[[files]]
+file = "mods/distant-horizons.pw.toml"
+hash = "286d738296cdeae9b62f2d7e683decac0a92f524264e942c8afc705cdb8cae1c"
+metafile = true
+
+[[files]]
+file = "shaderpacks/bliss.pw.toml"
+hash = "4f3578f87201c56ec2b55d14670898b20eac32fba79f62fe6cd4f7ec7634cfca"
+metafile = true
+
+[[files]]
+file = "mods/character-test.pw.toml"
+hash = "8836d9e6223afce1b31956299b143a982aea76c27c8ca65213a9d266632ade87"
+metafile = true
+
+[[files]]
+file = "resourcepacks/wizard.pw.toml"
+hash = "1d134ea7783956cc20b632963771bd7dbf826ed18db20d7eec0a5dd687be152c"
+metafile = true

@@ -1,0 +1,14 @@
+# Copyright (C) 2026 Jacob Repp
+
+name = "Minosoft Character Laboratory"
+version = "0.1.0"
+pack-format = "packwiz:1.1.0"
+
+[index]
+file = "index.toml"
+hash-format = "sha256"
+hash = "f67979a2f54674fbe9a017a490bba3ff4d457af666da7dd153f624dc7650d37f"
+
+[versions]
+fabric = "0.15.11"
+minecraft = "1.20.4"

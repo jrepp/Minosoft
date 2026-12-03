@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "minosoft_character_lab",
+  "version": "0.1.0",
+  "name": "Minosoft Character Laboratory",
+  "description": "content-forge character exports with a temporary server-owned display rig.",
+  "environment": "client",
+  "license": "GPL-3.0-or-later",
+  "authors": ["Jacob Repp"],
+  "depends": {
+    "fabricloader": ">=0.15.11",
+    "minecraft": "1.20.4",
+    "fabric-api": "0.97.3+1.20.4",
+    "sodium": "=0.5.8+mc1.20.4",
+    "iris": "=1.7.2+mc1.20.4",
+    "distanthorizons": "=2.4.4-b"
+  }
+}

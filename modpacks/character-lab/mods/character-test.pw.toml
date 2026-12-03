@@ -1,0 +1,10 @@
+# Copyright (C) 2026 Jacob Repp
+
+name = "character-test"
+filename = "minosoft-character-test-fabric-1.20.4-0.1.0.jar"
+side = "server"
+
+[download]
+hash-format = "sha256"
+hash = "747e673a59e3583ea38f35d398fc9723ee305f1f457295384cd37989be354e23"
+url = "minosoft-cache:minosoft-character-test-fabric-1.20.4-0.1.0.jar"

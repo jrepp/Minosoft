@@ -1,0 +1,10 @@
+# Copyright (C) 2026 Jacob Repp
+
+name = "wizard"
+filename = "wizard-5eb00937ded9986c.zip"
+side = "client"
+
+[download]
+hash-format = "sha256"
+hash = "73c5c158334015c6991243d23ab4cab8d5f7b38607949df28acdf96564db2470"
+url = "minosoft-cache:wizard-5eb00937ded9986c.zip"

@@ -1,0 +1,5 @@
+order	area	goal	status	evidence
+00	pack	Load a cache-pinned wizard resource pack and server test mod	implemented	prepare.py hashes exports and keeps generated assets outside the repository
+10	character	Spawn, select animation, and remove a temporary server-authoritative display rig	implemented	character-test-fabric; 40 bounded parts and five exported wizard clips
+15	shader	Use the reviewed Bliss shader stack for character previews	implemented	Exact fabric-stack pins for Bliss 2.1.0, Iris 1.7.2, Sodium 0.5.8, and Distant Horizons 2.4.4-b; inherited launcher selection and artifact verification
+20	fidelity	Preserve rig, UVs, inflation, emissive and additive materials, and texture flipbooks	pending	Focused exporter gates; real in-game acceptance tracked separately
