@@ -19,6 +19,7 @@ package de.bixilon.minosoft.gui.rendering.terrain.runtime
 
 import java.util.concurrent.atomic.AtomicLong
 import java.util.function.LongSupplier
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.assertThrows
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -176,6 +177,7 @@ class TerrainPerformanceTelemetryTest {
     }
 
     @Test
+    @Tag("performance")
     fun `instrumentation does not regress representative workload p95`() {
         repeat(WARMUP_ROUNDS) {
             representativeWorkload(TerrainPerformanceTelemetry().apply { enabled = false })

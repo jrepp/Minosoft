@@ -55,8 +55,11 @@ jobs:
         run: './gradlew assemble "-Pminosoft.updates=true"'
 
       - name: Unit test
-        # Do not run compiler workers alongside the timed telemetry A/B test.
-        run: './gradlew test --max-workers=1 --no-parallel --continue'
+        run: './gradlew test --continue'
+
+      - name: Performance gates
+        # Wall-clock gates run alone so the unit suite can use parallel workers.
+        run: './gradlew :render-contracts:performanceTest'
 
       - name: Install Mesa Iris acceptance dependencies
         if: matrix.os == 'ubuntu'

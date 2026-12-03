@@ -26,7 +26,7 @@ about "today" were checked against the workflow files and the Gradle build on
   of ubuntu, windows and macos with Java 25 (zulu). It runs on pushes and pull
   requests to `main` and `master`, except changes that touch only `**.md`,
   `schemas/**`, `.editorconfig` or `.gitignore`. Steps: `:debug-core:test`,
-  `assemble`, `test` with one worker, the Mesa/xvfb Iris OpenGL gate (ubuntu
+  `assemble`, `test` on parallel workers, the isolated performance gate, the Mesa/xvfb Iris OpenGL gate (ubuntu
   only), `integrationTest`, two `fatJar` packages, artifact uploads. It does
   not run `check`, `:guardrails:verifyGuardrails` or `dev/guardrails.sh`.
 - **GitHub Actions, `guardrails.yml` ("Guardrails")**: added by GUARD-8, see
@@ -114,14 +114,16 @@ lint`, on pushes to `main`, pull requests to `main` and manual dispatch:
 ```sh
 ./dev/guardrails.sh
 ./gradlew :guardrails:check :debug-core:test :play-util:test \
-  :render-contracts:test :debug-server-fabric:test :character-test-fabric:test \
-  --max-workers=1 --no-parallel
+  :render-contracts:test :debug-server-fabric:test :character-test-fabric:test
 ```
 
-- The single-worker flags match the `Unit test` step in `build.yml`.
-  `TerrainPerformanceTelemetryTest` in `render-contracts` is a timed A/B test;
-  it failed once in six local runs, the one that ran with parallel workers on
-  a cold daemon under other machine load.
+- Unit tests run on parallel workers, on purpose: serializing them would hide
+  thread-safety and shared-state defects. The one wall-clock gate,
+  `TerrainPerformanceTelemetryTest`'s p95 A/B check, is tagged `performance`,
+  excluded from `test`, and runs alone through
+  `./gradlew :render-contracts:performanceTest` as its own step. It is a
+  single-threaded timing measurement that needs an idle machine; it is not a
+  concurrency test.
 - It has no path filter, so documentation-only changes also run it. That is
   the price of being usable as a required check.
 - `build.yml` is unchanged. Together the two workflows run every task that

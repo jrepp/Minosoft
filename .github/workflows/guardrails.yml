@@ -60,7 +60,6 @@ jobs:
           :render-contracts:test
           :debug-server-fabric:test
           :character-test-fabric:test
-          --max-workers=1 --no-parallel
 
       - name: Upload test reports
         if: always()
