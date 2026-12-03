@@ -90,6 +90,46 @@ file cited in its `evidence` column, and never raise a cell on the strength of
 code alone. The matrices summarise; `ladder.tsv` and the evidence files remain
 the detailed record.
 
+### Row conventions and validation
+
+The matrices are validated on every commit by the structural guardrails
+(`ComplianceMatrices` in the `guardrails` module). Run the check directly, or
+through Gradle together with its tests:
+
+```sh
+./dev/guardrails.sh
+./gradlew :guardrails:check
+```
+
+It reports every violation as `file:line` and fails. A row must follow these
+conventions:
+
+- Columns are tab-separated and match the family header exactly: `name`,
+  `version`, `packs`, `capstone`, the family's status columns, `next_gap`,
+  `evidence`. No field is empty or padded; use `None recorded` for an empty
+  `next_gap`. Blank lines and lines starting with `#` are ignored.
+- `name` is the artifact id, unique within a file. For a pinned artifact it is
+  exactly the stem of its `*.pw.toml` file (`entityculling`, `reborncore`), so
+  the row and the pin can be matched without an alias table.
+- `packs` is a semicolon-separated list. Each entry is a pack directory name
+  under `modpacks/` (a directory with a `pack.toml`), a repository-relative
+  path that exists (for example `debug-server-fabric` or
+  `content-stacks/standalone.json`) for something no pack pins, or a free-text
+  note in parentheses such as `(none)`. List packs explicitly; there is no
+  "all" or "all but" shorthand.
+- `evidence` is a semicolon-separated list of paths that exist, resolved under
+  `modpacks/` first (`fabric-stack/ladder.tsv`) and otherwise from the
+  repository root (`doc/...`, `acceptance/...`). A ladder may be followed by
+  `:` and the rungs relied on, as a comma-separated list of rung ids or
+  `first-last` ranges (`fabric-stack/ladder.tsv:57,91`,
+  `sodium/ladder.tsv:50-70`); every rung id named must exist in that ladder.
+- Coverage: every artifact pinned under a pack's `mods/`, `resourcepacks/` or
+  `shaderpacks/` needs a row with its name in a matrix that judges it (`mods/`:
+  client mods, content or server; `resourcepacks/`: content; `shaderpacks/`:
+  shader packs), and at least one of those rows must list the pinning pack.
+  When pinning a new artifact before assessing it, add the row with `none`
+  cells, capstone `optional` and next_gap `Not yet assessed`.
+
 ## Pack contract
 
 Each pack directory contains:

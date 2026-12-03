@@ -292,6 +292,11 @@ public final class Guardrails {
     }
 
     static int run(Path root, List<String> arguments, PrintStream out) throws IOException {
+        int structural = runStructural(root, arguments, out);
+        return arguments.contains("--report") ? structural : Math.max(structural, ComplianceMatrices.run(root, out));
+    }
+
+    private static int runStructural(Path root, List<String> arguments, PrintStream out) throws IOException {
         Path baselineFile = root.resolve(BASELINE_PATH);
         List<Rule> rules = rules();
         List<SourceFile> files = scan(root);

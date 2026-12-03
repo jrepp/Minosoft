@@ -8,7 +8,7 @@ name	version	packs	capstone	resolve	registry	blocks_items	entities	models_textur
 naturalist	5.0.0-pre.4 (local port)	fabric-stack	required	ready	adapted	none	partial	partial	partial	none	n/a	partial	none	Checked remote pixels, render layers, sound timing; harvest drops unproven	fabric-stack/ladder.tsv:59.5
 geckolib	4.4.4	fabric-stack;content-fidelity	required	ready	n/a	n/a	partial	partial	partial	n/a	n/a	n/a	partial	Controller, event and render-layer parity for dependent mods	content-fidelity/ladder.tsv:60,65
 techreborn	5.10.4	tech-reborn	deferred	ready	adapted	adapted	n/a	partial	none	blocked	adapted	blocked	blocked	Local world only; machines, recipes, energy, screens	tech-reborn/ladder.tsv:30-90
-reborn-core	5.10.4	tech-reborn	deferred	ready	n/a	n/a	n/a	n/a	n/a	n/a	n/a	partial	blocked	Energy API has fixtures only	tech-reborn/ladder.tsv:40
+reborncore	5.10.4	tech-reborn	deferred	ready	n/a	n/a	n/a	n/a	n/a	n/a	n/a	partial	blocked	Energy API has fixtures only	tech-reborn/ladder.tsv:40
 entity-texture-features	7.0.13	content-fidelity	optional	ready	n/a	n/a	partial	partial	n/a	n/a	n/a	n/a	partial	Beyond one checked zombie scene	content-fidelity/ladder.tsv:50,80
 entity-model-features	3.0.17	content-fidelity	optional	ready	n/a	n/a	partial	partial	n/a	n/a	n/a	n/a	partial	Part binding breadth, expression coverage	content-fidelity/ladder.tsv:40,45,80
 generated-content	hash-addressed	content-stacks/standalone.json	required	ready	partial	partial	none	partial	none	none	none	none	none	About 454 missing textures; no drops, recipes or server data	doc/agents/evidence/2026-08-10-content-forge-block-load-gate.md
