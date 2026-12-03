@@ -65,7 +65,7 @@ final class DebugUnixSockets {
 
     private static IOException transportFailure(ReflectiveOperationException error) {
         Throwable cause = error instanceof InvocationTargetException && error.getCause() != null ? error.getCause() : error;
-        if (cause instanceof IOException) return (IOException) cause;
+        if (cause instanceof IOException ioException) return ioException;
         return new IOException("Unix-domain debug transport requires a Java 16+ runtime with Unix socket support", cause);
     }
 }

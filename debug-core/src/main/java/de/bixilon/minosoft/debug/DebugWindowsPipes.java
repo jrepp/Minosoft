@@ -11,6 +11,7 @@ import com.sun.jna.Pointer;
 import com.sun.jna.Native;
 import com.sun.jna.platform.win32.Kernel32;
 import com.sun.jna.platform.win32.WinBase;
+import com.sun.jna.platform.win32.WinDef;
 import com.sun.jna.platform.win32.WinError;
 import com.sun.jna.platform.win32.WinNT;
 import com.sun.jna.ptr.IntByReference;
@@ -99,7 +100,7 @@ final class DebugWindowsPipes {
         Pointer pointer = descriptor.getValue();
         try {
             WinBase.SECURITY_ATTRIBUTES security = new WinBase.SECURITY_ATTRIBUTES();
-            security.dwLength = new WinNT.DWORD(security.size());
+            security.dwLength = new WinDef.DWORD(security.size());
             security.lpSecurityDescriptor = pointer;
             security.bInheritHandle = false;
             security.write();
@@ -127,7 +128,8 @@ final class DebugWindowsPipes {
             @Override
             public int read(byte[] target, int offset, int length) throws IOException {
                 if (length == 0) return 0;
-                byte[] buffer = offset == 0 && length == target.length ? target : new byte[length];
+                boolean direct = offset == 0 && length == target.length;
+                byte[] buffer = direct ? target : new byte[length];
                 IntByReference read = new IntByReference();
                 if (!Kernel32.INSTANCE.ReadFile(handle, buffer, length, read, null)) {
                     int error = Kernel32.INSTANCE.GetLastError();
@@ -135,7 +137,7 @@ final class DebugWindowsPipes {
                     throw winError("could not read named debug pipe", error);
                 }
                 int count = read.getValue();
-                if (buffer != target && count > 0) System.arraycopy(buffer, 0, target, offset, count);
+                if (!direct && count > 0) System.arraycopy(buffer, 0, target, offset, count);
                 return count == 0 ? -1 : count;
             }
         };

@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "name": "orchestration-ping-eight",
+  "maxDurationMs": 10000,
+  "steps": [
+    {
+      "name": "ping0",
+      "type": "query",
+      "operation": "core.ping"
+    },
+    {
+      "name": "ping1",
+      "type": "query",
+      "operation": "core.ping"
+    },
+    {
+      "name": "ping2",
+      "type": "query",
+      "operation": "core.ping"
+    },
+    {
+      "name": "ping3",
+      "type": "query",
+      "operation": "core.ping"
+    },
+    {
+      "name": "ping4",
+      "type": "query",
+      "operation": "core.ping"
+    },
+    {
+      "name": "ping5",
+      "type": "query",
+      "operation": "core.ping"
+    },
+    {
+      "name": "ping6",
+      "type": "query",
+      "operation": "core.ping"
+    },
+    {
+      "name": "ping7",
+      "type": "query",
+      "operation": "core.ping"
+    }
+  ]
+}

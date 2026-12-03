@@ -1,0 +1,353 @@
+{
+  "schema": 1,
+  "name": "hand-history-dh",
+  "maxDurationMs": 120000,
+  "reference": {
+    "hudEnabled": false,
+    "hitboxesEnabled": false,
+    "cloudsSuppressed": true,
+    "particlesSuppressed": true,
+    "entitiesSuppressed": true,
+    "backgroundThrottle": false,
+    "timeOfDay": 6000,
+    "clearWeather": true
+  },
+  "steps": [
+    {
+      "name": "scene",
+      "type": "query",
+      "operation": "state.sample",
+      "body": {
+        "view": "client.player"
+      },
+      "assert": {
+        "/player/gamemode": "creative"
+      }
+    },
+    {
+      "name": "clearGui",
+      "type": "request",
+      "operation": "visual.prepare-reference",
+      "body": {
+        "hideHud": true,
+        "hideHitboxes": true,
+        "hideClouds": true,
+        "hideWorldBorder": false,
+        "hideEntities": true,
+        "hideParticles": true,
+        "hideArm": false
+      },
+      "restore": {
+        "operation": "core.ping"
+      }
+    },
+    {
+      "name": "dh",
+      "type": "request",
+      "operation": "mods.distanthorizons.probe",
+      "body": {
+        "action": "capture"
+      },
+      "restore": {
+        "operation": "mods.distanthorizons.probe",
+        "body": {
+          "action": "restore",
+          "token": {
+            "$ref": "/results/dh/token"
+          }
+        }
+      }
+    },
+    {
+      "name": "enableBaseline",
+      "type": "request",
+      "operation": "mods.distanthorizons.probe",
+      "body": {
+        "action": "apply",
+        "token": {
+          "$ref": "/results/dh/token"
+        },
+        "values": {
+          "override": true
+        }
+      },
+      "restore": {
+        "operation": "core.ping"
+      }
+    },
+    {
+      "name": "baselineWarmup",
+      "type": "sleep",
+      "durationMs": 1500
+    },
+    {
+      "name": "dhImageFrame",
+      "type": "await",
+      "operation": "render.query",
+      "body": {
+        "sections": [
+          "summary",
+          "terrain"
+        ]
+      },
+      "until": {
+        "/data/terrain/meshingQueue": 0,
+        "/data/terrain/loadingQueue": 0
+      },
+      "timeoutMs": 20000
+    },
+    {
+      "name": "dhImageSchedule",
+      "type": "request",
+      "operation": "render.capture.schedule",
+      "body": {
+        "targets": [
+          {
+            "frame": {
+              "$ref": "/results/dhImageFrame/correlation/frame",
+              "add": 30
+            }
+          }
+        ]
+      },
+      "restore": {
+        "operation": "render.capture.cancel",
+        "body": {
+          "scheduleId": {
+            "$ref": "/results/dhImageSchedule/scheduleId"
+          }
+        }
+      }
+    },
+    {
+      "name": "dhImageReady",
+      "type": "await",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/dhImageSchedule/scheduleId"
+        }
+      },
+      "until": {
+        "/targets/0/ready": true
+      },
+      "timeoutMs": 20000
+    },
+    {
+      "name": "dhImage",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/dhImageSchedule/scheduleId"
+        },
+        "index": 0
+      }
+    },
+    {
+      "name": "withoutDh",
+      "type": "request",
+      "operation": "mods.distanthorizons.probe",
+      "body": {
+        "action": "apply",
+        "token": {
+          "$ref": "/results/dh/token"
+        },
+        "values": {
+          "override": false
+        }
+      },
+      "restore": {
+        "operation": "core.ping"
+      }
+    },
+    {
+      "name": "withoutDhWarmup",
+      "type": "sleep",
+      "durationMs": 1500
+    },
+    {
+      "name": "withoutDhImageFrame",
+      "type": "await",
+      "operation": "render.query",
+      "body": {
+        "sections": [
+          "summary",
+          "terrain"
+        ]
+      },
+      "until": {
+        "/data/terrain/meshingQueue": 0,
+        "/data/terrain/loadingQueue": 0
+      },
+      "timeoutMs": 20000
+    },
+    {
+      "name": "withoutDhImageSchedule",
+      "type": "request",
+      "operation": "render.capture.schedule",
+      "body": {
+        "targets": [
+          {
+            "frame": {
+              "$ref": "/results/withoutDhImageFrame/correlation/frame",
+              "add": 30
+            }
+          }
+        ]
+      },
+      "restore": {
+        "operation": "render.capture.cancel",
+        "body": {
+          "scheduleId": {
+            "$ref": "/results/withoutDhImageSchedule/scheduleId"
+          }
+        }
+      }
+    },
+    {
+      "name": "withoutDhImageReady",
+      "type": "await",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/withoutDhImageSchedule/scheduleId"
+        }
+      },
+      "until": {
+        "/targets/0/ready": true
+      },
+      "timeoutMs": 20000
+    },
+    {
+      "name": "withoutDhImage",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/withoutDhImageSchedule/scheduleId"
+        },
+        "index": 0
+      }
+    },
+    {
+      "name": "withoutArm",
+      "type": "request",
+      "operation": "probe.presentation",
+      "body": {
+        "action": "apply",
+        "token": {
+          "$ref": "/reference/token"
+        },
+        "values": {
+          "armSuppressed": true
+        }
+      },
+      "restore": {
+        "operation": "core.ping"
+      }
+    },
+    {
+      "name": "withDhNoArm",
+      "type": "request",
+      "operation": "mods.distanthorizons.probe",
+      "body": {
+        "action": "apply",
+        "token": {
+          "$ref": "/results/dh/token"
+        },
+        "values": {
+          "override": true
+        }
+      },
+      "restore": {
+        "operation": "core.ping"
+      }
+    },
+    {
+      "name": "withoutArmWarmup",
+      "type": "sleep",
+      "durationMs": 1500
+    },
+    {
+      "name": "withoutArmImageFrame",
+      "type": "await",
+      "operation": "render.query",
+      "body": {
+        "sections": [
+          "summary",
+          "terrain"
+        ]
+      },
+      "until": {
+        "/data/terrain/meshingQueue": 0,
+        "/data/terrain/loadingQueue": 0
+      },
+      "timeoutMs": 20000
+    },
+    {
+      "name": "withoutArmImageSchedule",
+      "type": "request",
+      "operation": "render.capture.schedule",
+      "body": {
+        "targets": [
+          {
+            "frame": {
+              "$ref": "/results/withoutArmImageFrame/correlation/frame",
+              "add": 30
+            }
+          }
+        ]
+      },
+      "restore": {
+        "operation": "render.capture.cancel",
+        "body": {
+          "scheduleId": {
+            "$ref": "/results/withoutArmImageSchedule/scheduleId"
+          }
+        }
+      }
+    },
+    {
+      "name": "withoutArmImageReady",
+      "type": "await",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/withoutArmImageSchedule/scheduleId"
+        }
+      },
+      "until": {
+        "/targets/0/ready": true
+      },
+      "timeoutMs": 20000
+    },
+    {
+      "name": "withoutArmImage",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/withoutArmImageSchedule/scheduleId"
+        },
+        "index": 0
+      }
+    },
+    {
+      "name": "comparison0",
+      "type": "compare",
+      "reference": "dhImage",
+      "observed": "withoutDhImage",
+      "pixelThreshold": 8,
+      "flatGradientThreshold": 4
+    },
+    {
+      "name": "comparison1",
+      "type": "compare",
+      "reference": "dhImage",
+      "observed": "withoutArmImage",
+      "pixelThreshold": 8,
+      "flatGradientThreshold": 4
+    }
+  ]
+}

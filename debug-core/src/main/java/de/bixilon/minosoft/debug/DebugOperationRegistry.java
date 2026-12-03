@@ -10,32 +10,66 @@ package de.bixilon.minosoft.debug;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class DebugOperationRegistry {
+    private static final int MAX_OWNER_LENGTH = 256;
+    private static final int MAX_OPERATION_NAME_LENGTH = 128;
+    public static final int MAX_OPERATIONS = 512;
+
     public static final class Operation {
         private final String name;
         private final String owner;
+        private final DebugOperationDescriptor descriptor;
         private final DebugOperationHandler handler;
 
-        private Operation(String name, String owner, DebugOperationHandler handler) {
+        private Operation(String name, String owner, DebugOperationDescriptor descriptor, DebugOperationHandler handler) {
             this.name = name;
             this.owner = owner;
+            this.descriptor = descriptor;
             this.handler = handler;
         }
 
         public String name() { return name; }
         public String owner() { return owner; }
+        public Optional<DebugOperationDescriptor> descriptor() { return Optional.ofNullable(descriptor); }
         public DebugOperationHandler handler() { return handler; }
     }
 
     private final ConcurrentHashMap<String, Operation> operations = new ConcurrentHashMap<>();
 
     public AutoCloseable register(String owner, String name, DebugOperationHandler handler) {
-        if (owner == null || owner.isBlank()) throw new IllegalArgumentException("owner must not be blank");
-        if (name == null || !name.matches("[a-z][a-z0-9_.-]*")) throw new IllegalArgumentException("invalid operation name");
-        Operation operation = new Operation(name, owner, Objects.requireNonNull(handler, "handler"));
-        if (operations.putIfAbsent(name, operation) != null) throw new IllegalStateException("operation already registered: " + name);
+        return registerInternal(owner, name, null, handler);
+    }
+
+    public AutoCloseable register(
+        String owner,
+        String name,
+        DebugOperationDescriptor descriptor,
+        DebugOperationHandler handler
+    ) {
+        return registerInternal(owner, name, Objects.requireNonNull(descriptor, "descriptor"), handler);
+    }
+
+    private AutoCloseable registerInternal(
+        String owner,
+        String name,
+        DebugOperationDescriptor descriptor,
+        DebugOperationHandler handler
+    ) {
+        if (owner == null || owner.isBlank() || owner.length() > MAX_OWNER_LENGTH) {
+            throw new IllegalArgumentException("owner must contain 1 to " + MAX_OWNER_LENGTH + " characters");
+        }
+        if (name == null || name.length() > MAX_OPERATION_NAME_LENGTH || !name.matches("[a-z][a-z0-9_.-]*")) {
+            throw new IllegalArgumentException("invalid operation name");
+        }
+        Operation operation = new Operation(name, owner, descriptor, Objects.requireNonNull(handler, "handler"));
+        synchronized (operations) {
+            if (operations.containsKey(name)) throw new IllegalStateException("operation already registered: " + name);
+            if (operations.size() >= MAX_OPERATIONS) throw new IllegalStateException("debug operation limit exceeded");
+            operations.put(name, operation);
+        }
         return () -> operations.remove(name, operation);
     }
 

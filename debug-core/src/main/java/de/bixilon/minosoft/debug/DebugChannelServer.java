@@ -121,24 +121,67 @@ public final class DebugChannelServer implements AutoCloseable {
     }
 
     private void registerCoreOperations() {
-        operations.register("core", "core.ping", (context, body) -> CompletableFuture.completedFuture(
+        operations.register("core", "core.ping", coreDescriptor(
+            "Report the authenticated endpoint identity and current time.",
+            DebugOperationDescriptor.OwnerThread.TRANSPORT,
+            emptyRequestSchema(),
+            objectSchema(false,
+                field("endpointId", "string"), field("role", "string"),
+                field("generation", "integer"), field("time", "string"))
+        ), (context, body) -> CompletableFuture.completedFuture(
             DebugOperationResult.json(DebugJson.MAPPER.createObjectNode()
                 .put("endpointId", endpoint.getId())
                 .put("role", endpoint.getRole().wireName())
                 .put("generation", endpoint.getGeneration())
                 .put("time", Instant.now().toString()))
         ));
-        operations.register("core", "core.capabilities", (context, body) -> {
+        operations.register("core", "core.capabilities", coreDescriptor(
+            "List bounded discovery metadata for every registered operation.",
+            DebugOperationDescriptor.OwnerThread.TRANSPORT,
+            emptyRequestSchema(),
+            objectSchema(false,
+                arrayField("operations", objectSchema(true)),
+                field("maxPayloadBytes", "integer"), field("maxDeadlineMs", "integer"))
+        ), (context, body) -> {
             ObjectNode result = DebugJson.MAPPER.createObjectNode();
             ArrayNode available = result.putArray("operations");
             for (DebugOperationRegistry.Operation operation : operations.snapshot()) {
-                available.addObject().put("name", operation.name()).put("owner", operation.owner());
+                available.add(capability(operation));
             }
             result.put("maxPayloadBytes", DebugFrameCodec.DEFAULT_MAX_PAYLOAD);
             result.put("maxDeadlineMs", MAX_DEADLINE_MS);
             return CompletableFuture.completedFuture(DebugOperationResult.json(result));
         });
-        operations.register("core", "core.status", (context, body) -> {
+        ObjectNode describeRequest = objectSchema(false, field("name", "string"));
+        ((ObjectNode) describeRequest.path("properties").path("name")).put("maxLength", 128);
+        operations.register("core", "core.describe", coreDescriptor(
+            "Describe one exact registered operation.",
+            DebugOperationDescriptor.OwnerThread.TRANSPORT,
+            describeRequest,
+            objectSchema(false,
+                field("name", "string"), field("owner", "string"), field("descriptor", "object"))
+        ), (context, body) -> {
+            if (!body.isObject() || body.size() != 1 || !body.path("name").isTextual()) {
+                throw new DebugOperationException("invalid_request", "core.describe requires only a textual name");
+            }
+            String name = body.path("name").asText();
+            if (name.isBlank() || name.length() > 128) {
+                throw new DebugOperationException("invalid_request", "core.describe name must contain 1 to 128 characters");
+            }
+            DebugOperationRegistry.Operation operation = operations.find(name);
+            if (operation == null) {
+                throw new DebugOperationException("unsupported_operation", "operation is not available: " + name);
+            }
+            return CompletableFuture.completedFuture(DebugOperationResult.json(capability(operation)));
+        });
+        operations.register("core", "core.status", coreDescriptor(
+            "Report the endpoint identity and its immutable readiness snapshot.",
+            DebugOperationDescriptor.OwnerThread.IMMUTABLE_SNAPSHOT,
+            emptyRequestSchema(),
+            objectSchema(true,
+                field("endpointId", "string"), field("role", "string"), field("pid", "integer"),
+                field("trajectory", "string"), field("generation", "integer"))
+        ), (context, body) -> {
             ObjectNode result = DebugJson.MAPPER.createObjectNode();
             JsonNode supplied = statusSupplier.get();
             if (supplied != null && supplied.isObject()) result.setAll((ObjectNode) supplied);
@@ -149,12 +192,70 @@ public final class DebugChannelServer implements AutoCloseable {
             result.put("generation", endpoint.getGeneration());
             return CompletableFuture.completedFuture(DebugOperationResult.json(result));
         });
-        operations.register("core", "metrics.snapshot", (context, body) -> {
+        operations.register("core", "metrics.snapshot", coreDescriptor(
+            "Report bounded operation metrics and role-owned immutable runtime gauges.",
+            DebugOperationDescriptor.OwnerThread.IMMUTABLE_SNAPSHOT,
+            emptyRequestSchema(),
+            objectSchema(true,
+                field("role", "string"), field("generation", "integer"), arrayField("operations", objectSchema(true)))
+        ), (context, body) -> {
             ObjectNode result = metrics.snapshot(endpoint);
             JsonNode supplied = metricsSupplier.get();
             if (supplied != null && supplied.isObject()) result.set("runtime", supplied);
             return CompletableFuture.completedFuture(DebugOperationResult.json(result));
         });
+    }
+
+    private static DebugOperationDescriptor coreDescriptor(
+        String summary,
+        DebugOperationDescriptor.OwnerThread ownerThread,
+        ObjectNode requestSchema,
+        ObjectNode responseSchema
+    ) {
+        return DebugOperationDescriptor.builder(summary)
+            .role(DebugOperationDescriptor.Role.BOTH)
+            .ownerThread(ownerThread)
+            .effect(DebugOperationDescriptor.Effect.READ_ONLY)
+            .requestSchema(requestSchema)
+            .responseSchema(responseSchema)
+            .restoration(DebugOperationDescriptor.Restoration.none())
+            .attachment(DebugOperationDescriptor.Attachment.none())
+            .build();
+    }
+
+    private static ObjectNode capability(DebugOperationRegistry.Operation operation) {
+        ObjectNode result = DebugJson.MAPPER.createObjectNode()
+            .put("name", operation.name())
+            .put("owner", operation.owner());
+        result.set("descriptor", operation.descriptor()
+            .map(DebugOperationDescriptor::toJson)
+            .orElseGet(DebugOperationDescriptor::unavailableJson));
+        return result;
+    }
+
+    private static ObjectNode emptyRequestSchema() { return DebugOperationDescriptor.emptyObjectSchema(); }
+
+    private static ObjectNode field(String name, String type) {
+        return DebugJson.MAPPER.createObjectNode().put("name", name).put("type", type);
+    }
+
+    private static ObjectNode arrayField(String name, ObjectNode items) {
+        return field(name, "array").set("items", items);
+    }
+
+    private static ObjectNode objectSchema(boolean additionalProperties, ObjectNode... fields) {
+        ObjectNode schema = DebugJson.MAPPER.createObjectNode().put("type", "object");
+        ObjectNode properties = schema.putObject("properties");
+        ArrayNode required = schema.putArray("required");
+        for (ObjectNode field : fields) {
+            String name = field.remove("name").asText();
+            String type = field.remove("type").asText();
+            ObjectNode property = properties.putObject(name).put("type", type);
+            if (field.has("items")) property.set("items", field.get("items"));
+            required.add(name);
+        }
+        schema.put("additionalProperties", additionalProperties);
+        return schema;
     }
 
     private void acceptLoop() {
@@ -176,10 +277,12 @@ public final class DebugChannelServer implements AutoCloseable {
     }
 
     private void handleConnection(DebugTransportConnection connection) {
+        DebugConnectionLifecycle lifecycle = null;
         try (connection) {
             InputStream input = connection.input;
             OutputStream output = connection.output;
             if (!authenticate(input, output)) return;
+            lifecycle = new DebugConnectionLifecycle(UUID.randomUUID().toString());
             while (true) {
                 DebugFrame frame;
                 try {
@@ -191,10 +294,12 @@ public final class DebugChannelServer implements AutoCloseable {
                     sendError(output, null, "invalid_request", "expected request frame");
                     continue;
                 }
-                handleRequest(output, frame);
+                handleRequest(output, frame, lifecycle);
             }
         } catch (IOException ignored) {
             // A local debugging client can disconnect at any point.
+        } finally {
+            if (lifecycle != null) lifecycle.close();
         }
     }
 
@@ -224,7 +329,7 @@ public final class DebugChannelServer implements AutoCloseable {
         return true;
     }
 
-    private void handleRequest(OutputStream output, DebugFrame frame) throws IOException {
+    private void handleRequest(OutputStream output, DebugFrame frame, DebugConnectionLifecycle lifecycle) throws IOException {
         JsonNode request;
         try {
             request = DebugJson.MAPPER.readTree(frame.payload());
@@ -245,7 +350,7 @@ public final class DebugChannelServer implements AutoCloseable {
             return;
         }
         Instant deadline = Instant.now().plusMillis(deadlineMs);
-        DebugRequestContext context = new DebugRequestContext(id, operationName, deadline, endpoint);
+        DebugRequestContext context = new DebugRequestContext(id, operationName, deadline, endpoint, lifecycle);
         JsonNode body = request.path("body");
         long startedNanos = System.nanoTime();
         String outcome = "error";
@@ -288,8 +393,7 @@ public final class DebugChannelServer implements AutoCloseable {
             sendError(output, id, "cancelled", "operation was interrupted");
         } catch (Exception error) {
             Throwable cause = unwrap(error);
-            if (cause instanceof DebugOperationException) {
-                DebugOperationException operationError = (DebugOperationException) cause;
+            if (cause instanceof DebugOperationException operationError) {
                 sendError(output, id, operationError.code(), operationError.getMessage());
             } else {
                 System.err.println("Debug operation failed: " + operationName);

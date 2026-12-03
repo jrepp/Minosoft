@@ -1,0 +1,255 @@
+{
+  "schema": 1,
+  "name": "material-biome-isolation",
+  "maxDurationMs": 120000,
+  "reference": {
+    "hudEnabled": false,
+    "hitboxesEnabled": false,
+    "cloudsSuppressed": true,
+    "particlesSuppressed": true,
+    "entitiesSuppressed": true,
+    "backgroundThrottle": false,
+    "timeOfDay": 6000,
+    "clearWeather": true
+  },
+  "steps": [
+    {
+      "name": "scene",
+      "type": "query",
+      "operation": "state.sample",
+      "body": {
+        "view": "client.player"
+      },
+      "assert": {
+        "/player/gamemode": "creative"
+      }
+    },
+    {
+      "name": "clearGui",
+      "type": "request",
+      "operation": "visual.prepare-reference",
+      "body": {
+        "hideHud": true,
+        "hideHitboxes": true,
+        "hideClouds": true,
+        "hideWorldBorder": false,
+        "hideEntities": true,
+        "hideParticles": true,
+        "hideArm": false
+      },
+      "restore": {
+        "operation": "core.ping"
+      }
+    },
+    {
+      "name": "iris",
+      "type": "request",
+      "operation": "mods.iris.probe",
+      "body": {
+        "action": "capture"
+      },
+      "restore": {
+        "operation": "mods.iris.probe",
+        "body": {
+          "action": "restore",
+          "token": {
+            "$ref": "/results/iris/token"
+          }
+        }
+      }
+    },
+    {
+      "name": "enableBaseline",
+      "type": "request",
+      "operation": "mods.iris.probe",
+      "body": {
+        "action": "apply",
+        "token": {
+          "$ref": "/results/iris/token"
+        },
+        "values": {
+          "enabled": true
+        }
+      },
+      "restore": {
+        "operation": "core.ping"
+      }
+    },
+    {
+      "name": "baselineWarmup",
+      "type": "sleep",
+      "durationMs": 1500
+    },
+    {
+      "name": "materialBaselineFrame",
+      "type": "await",
+      "operation": "render.query",
+      "body": {
+        "sections": [
+          "summary",
+          "terrain"
+        ]
+      },
+      "until": {
+        "/data/terrain/meshingQueue": 0,
+        "/data/terrain/loadingQueue": 0
+      },
+      "timeoutMs": 20000
+    },
+    {
+      "name": "materialBaselineSchedule",
+      "type": "request",
+      "operation": "render.capture.schedule",
+      "body": {
+        "targets": [
+          {
+            "frame": {
+              "$ref": "/results/materialBaselineFrame/correlation/frame",
+              "add": 30
+            }
+          }
+        ]
+      },
+      "restore": {
+        "operation": "render.capture.cancel",
+        "body": {
+          "scheduleId": {
+            "$ref": "/results/materialBaselineSchedule/scheduleId"
+          }
+        }
+      }
+    },
+    {
+      "name": "materialBaselineReady",
+      "type": "await",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/materialBaselineSchedule/scheduleId"
+        }
+      },
+      "until": {
+        "/targets/0/ready": true
+      },
+      "timeoutMs": 20000
+    },
+    {
+      "name": "materialBaseline",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/materialBaselineSchedule/scheduleId"
+        },
+        "index": 0
+      }
+    },
+    {
+      "name": "flatMaterials",
+      "type": "request",
+      "operation": "mods.iris.probe",
+      "body": {
+        "action": "apply",
+        "token": {
+          "$ref": "/results/iris/token"
+        },
+        "values": {
+          "options": {
+            "SSS_TYPE": "0",
+            "SWAMP_ENV": "false"
+          }
+        }
+      },
+      "restore": {
+        "operation": "core.ping"
+      }
+    },
+    {
+      "name": "materialWarmup",
+      "type": "sleep",
+      "durationMs": 1500
+    },
+    {
+      "name": "flatMaterialImageFrame",
+      "type": "await",
+      "operation": "render.query",
+      "body": {
+        "sections": [
+          "summary",
+          "terrain"
+        ]
+      },
+      "until": {
+        "/data/terrain/meshingQueue": 0,
+        "/data/terrain/loadingQueue": 0
+      },
+      "timeoutMs": 20000
+    },
+    {
+      "name": "flatMaterialImageSchedule",
+      "type": "request",
+      "operation": "render.capture.schedule",
+      "body": {
+        "targets": [
+          {
+            "frame": {
+              "$ref": "/results/flatMaterialImageFrame/correlation/frame",
+              "add": 30
+            }
+          }
+        ]
+      },
+      "restore": {
+        "operation": "render.capture.cancel",
+        "body": {
+          "scheduleId": {
+            "$ref": "/results/flatMaterialImageSchedule/scheduleId"
+          }
+        }
+      }
+    },
+    {
+      "name": "flatMaterialImageReady",
+      "type": "await",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/flatMaterialImageSchedule/scheduleId"
+        }
+      },
+      "until": {
+        "/targets/0/ready": true
+      },
+      "timeoutMs": 20000
+    },
+    {
+      "name": "flatMaterialImage",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/flatMaterialImageSchedule/scheduleId"
+        },
+        "index": 0
+      }
+    },
+    {
+      "name": "materialContext",
+      "type": "query",
+      "operation": "render.query",
+      "body": {
+        "sections": [
+          "shaders"
+        ]
+      }
+    },
+    {
+      "name": "comparison0",
+      "type": "compare",
+      "reference": "materialBaseline",
+      "observed": "flatMaterialImage",
+      "pixelThreshold": 8,
+      "flatGradientThreshold": 4
+    }
+  ]
+}

@@ -1,0 +1,242 @@
+{
+  "schema": 1,
+  "name": "shader-native-ab",
+  "maxDurationMs": 120000,
+  "reference": {
+    "hudEnabled": false,
+    "hitboxesEnabled": false,
+    "cloudsSuppressed": true,
+    "particlesSuppressed": true,
+    "entitiesSuppressed": true,
+    "backgroundThrottle": false,
+    "timeOfDay": 6000,
+    "clearWeather": true
+  },
+  "steps": [
+    {
+      "name": "scene",
+      "type": "query",
+      "operation": "state.sample",
+      "body": {
+        "view": "client.player"
+      },
+      "assert": {
+        "/player/gamemode": "creative"
+      }
+    },
+    {
+      "name": "clearGui",
+      "type": "request",
+      "operation": "visual.prepare-reference",
+      "body": {
+        "hideHud": true,
+        "hideHitboxes": true,
+        "hideClouds": true,
+        "hideWorldBorder": false,
+        "hideEntities": true,
+        "hideParticles": true,
+        "hideArm": false
+      },
+      "restore": {
+        "operation": "core.ping"
+      }
+    },
+    {
+      "name": "iris",
+      "type": "request",
+      "operation": "mods.iris.probe",
+      "body": {
+        "action": "capture"
+      },
+      "restore": {
+        "operation": "mods.iris.probe",
+        "body": {
+          "action": "restore",
+          "token": {
+            "$ref": "/results/iris/token"
+          }
+        }
+      }
+    },
+    {
+      "name": "enableBaseline",
+      "type": "request",
+      "operation": "mods.iris.probe",
+      "body": {
+        "action": "apply",
+        "token": {
+          "$ref": "/results/iris/token"
+        },
+        "values": {
+          "enabled": true
+        }
+      },
+      "restore": {
+        "operation": "core.ping"
+      }
+    },
+    {
+      "name": "baselineWarmup",
+      "type": "sleep",
+      "durationMs": 1500
+    },
+    {
+      "name": "irisImageFrame",
+      "type": "await",
+      "operation": "render.query",
+      "body": {
+        "sections": [
+          "summary",
+          "terrain"
+        ]
+      },
+      "until": {
+        "/data/terrain/meshingQueue": 0,
+        "/data/terrain/loadingQueue": 0
+      },
+      "timeoutMs": 20000
+    },
+    {
+      "name": "irisImageSchedule",
+      "type": "request",
+      "operation": "render.capture.schedule",
+      "body": {
+        "targets": [
+          {
+            "frame": {
+              "$ref": "/results/irisImageFrame/correlation/frame",
+              "add": 30
+            }
+          }
+        ]
+      },
+      "restore": {
+        "operation": "render.capture.cancel",
+        "body": {
+          "scheduleId": {
+            "$ref": "/results/irisImageSchedule/scheduleId"
+          }
+        }
+      }
+    },
+    {
+      "name": "irisImageReady",
+      "type": "await",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/irisImageSchedule/scheduleId"
+        }
+      },
+      "until": {
+        "/targets/0/ready": true
+      },
+      "timeoutMs": 20000
+    },
+    {
+      "name": "irisImage",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/irisImageSchedule/scheduleId"
+        },
+        "index": 0
+      }
+    },
+    {
+      "name": "native",
+      "type": "request",
+      "operation": "mods.iris.probe",
+      "body": {
+        "action": "apply",
+        "token": {
+          "$ref": "/results/iris/token"
+        },
+        "values": {
+          "enabled": false
+        }
+      },
+      "restore": {
+        "operation": "core.ping"
+      }
+    },
+    {
+      "name": "nativeWarmup",
+      "type": "sleep",
+      "durationMs": 1500
+    },
+    {
+      "name": "nativeImageFrame",
+      "type": "await",
+      "operation": "render.query",
+      "body": {
+        "sections": [
+          "summary",
+          "terrain"
+        ]
+      },
+      "until": {
+        "/data/terrain/meshingQueue": 0,
+        "/data/terrain/loadingQueue": 0
+      },
+      "timeoutMs": 20000
+    },
+    {
+      "name": "nativeImageSchedule",
+      "type": "request",
+      "operation": "render.capture.schedule",
+      "body": {
+        "targets": [
+          {
+            "frame": {
+              "$ref": "/results/nativeImageFrame/correlation/frame",
+              "add": 30
+            }
+          }
+        ]
+      },
+      "restore": {
+        "operation": "render.capture.cancel",
+        "body": {
+          "scheduleId": {
+            "$ref": "/results/nativeImageSchedule/scheduleId"
+          }
+        }
+      }
+    },
+    {
+      "name": "nativeImageReady",
+      "type": "await",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/nativeImageSchedule/scheduleId"
+        }
+      },
+      "until": {
+        "/targets/0/ready": true
+      },
+      "timeoutMs": 20000
+    },
+    {
+      "name": "nativeImage",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/nativeImageSchedule/scheduleId"
+        },
+        "index": 0
+      }
+    },
+    {
+      "name": "comparison0",
+      "type": "compare",
+      "reference": "irisImage",
+      "observed": "nativeImage",
+      "pixelThreshold": 8,
+      "flatGradientThreshold": 4
+    }
+  ]
+}

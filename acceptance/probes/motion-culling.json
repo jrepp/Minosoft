@@ -1,0 +1,364 @@
+{
+  "schema": 1,
+  "name": "motion-culling",
+  "maxDurationMs": 120000,
+  "reference": {
+    "hudEnabled": false,
+    "hitboxesEnabled": false,
+    "cloudsSuppressed": true,
+    "particlesSuppressed": true,
+    "entitiesSuppressed": true,
+    "backgroundThrottle": false,
+    "timeOfDay": 6000,
+    "clearWeather": true
+  },
+  "steps": [
+    {
+      "name": "scene",
+      "type": "query",
+      "operation": "state.sample",
+      "body": {
+        "view": "client.player"
+      },
+      "assert": {
+        "/player/gamemode": "creative"
+      }
+    },
+    {
+      "name": "clearGui",
+      "type": "request",
+      "operation": "visual.prepare-reference",
+      "body": {
+        "hideHud": true,
+        "hideHitboxes": true,
+        "hideClouds": true,
+        "hideWorldBorder": false,
+        "hideEntities": true,
+        "hideParticles": true,
+        "hideArm": false
+      },
+      "restore": {
+        "operation": "core.ping"
+      }
+    },
+    {
+      "name": "warmup",
+      "type": "sleep",
+      "durationMs": 1500
+    },
+    {
+      "name": "stationaryFrame",
+      "type": "await",
+      "operation": "render.query",
+      "body": {
+        "sections": [
+          "summary",
+          "terrain"
+        ]
+      },
+      "until": {
+        "/data/terrain/meshingQueue": 0,
+        "/data/terrain/loadingQueue": 0
+      },
+      "timeoutMs": 20000
+    },
+    {
+      "name": "stationarySchedule",
+      "type": "request",
+      "operation": "render.capture.schedule",
+      "body": {
+        "targets": [
+          {
+            "frame": {
+              "$ref": "/results/stationaryFrame/correlation/frame",
+              "add": 30
+            }
+          }
+        ]
+      },
+      "restore": {
+        "operation": "render.capture.cancel",
+        "body": {
+          "scheduleId": {
+            "$ref": "/results/stationarySchedule/scheduleId"
+          }
+        }
+      }
+    },
+    {
+      "name": "stationaryReady",
+      "type": "await",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/stationarySchedule/scheduleId"
+        }
+      },
+      "until": {
+        "/targets/0/ready": true
+      },
+      "timeoutMs": 20000
+    },
+    {
+      "name": "stationary",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/stationarySchedule/scheduleId"
+        },
+        "index": 0
+      }
+    },
+    {
+      "name": "motionFrame",
+      "type": "query",
+      "operation": "render.query",
+      "body": {}
+    },
+    {
+      "name": "poseRestoration",
+      "type": "request",
+      "operation": "core.ping",
+      "body": {},
+      "restore": {
+        "role": "server",
+        "operation": "world.teleport-player",
+        "body": {
+          "dimension": {
+            "$ref": "/results/motion/startPose/dimension"
+          },
+          "position": {
+            "x": {
+              "$ref": "/results/motion/startPose/x"
+            },
+            "y": {
+              "$ref": "/results/motion/startPose/y"
+            },
+            "z": {
+              "$ref": "/results/motion/startPose/z"
+            }
+          },
+          "yaw": {
+            "$ref": "/results/motion/startPose/yaw"
+          },
+          "pitch": {
+            "$ref": "/results/motion/startPose/pitch"
+          },
+          "expected": {
+            "$ref": "/results/motionDone/endPose"
+          }
+        }
+      }
+    },
+    {
+      "name": "motionCaptures",
+      "type": "request",
+      "operation": "render.capture.schedule",
+      "body": {
+        "targets": [
+          {
+            "frame": {
+              "$ref": "/results/motionFrame/correlation/frame",
+              "add": 90
+            }
+          },
+          {
+            "frame": {
+              "$ref": "/results/motionFrame/correlation/frame",
+              "add": 105
+            }
+          },
+          {
+            "frame": {
+              "$ref": "/results/motionFrame/correlation/frame",
+              "add": 125
+            }
+          },
+          {
+            "frame": {
+              "$ref": "/results/motionFrame/correlation/frame",
+              "add": 150
+            }
+          }
+        ],
+        "expireAfterFrames": 1200
+      },
+      "restore": {
+        "operation": "render.capture.cancel",
+        "body": {
+          "scheduleId": {
+            "$ref": "/results/motionCaptures/scheduleId"
+          }
+        }
+      }
+    },
+    {
+      "name": "motion",
+      "type": "request",
+      "operation": "input.schedule",
+      "body": {
+        "events": [
+          {
+            "frame": {
+              "$ref": "/results/motionFrame/correlation/frame",
+              "add": 80
+            },
+            "code": "key_w",
+            "action": "press"
+          },
+          {
+            "frame": {
+              "$ref": "/results/motionFrame/correlation/frame",
+              "add": 100
+            },
+            "code": "key_w",
+            "action": "release"
+          },
+          {
+            "frame": {
+              "$ref": "/results/motionFrame/correlation/frame",
+              "add": 110
+            },
+            "code": "key_s",
+            "action": "press"
+          },
+          {
+            "frame": {
+              "$ref": "/results/motionFrame/correlation/frame",
+              "add": 130
+            },
+            "code": "key_s",
+            "action": "release"
+          }
+        ],
+        "settleFrames": 30
+      },
+      "restore": {
+        "operation": "input.schedule.cancel",
+        "body": {
+          "scheduleId": {
+            "$ref": "/results/motion/scheduleId"
+          }
+        }
+      }
+    },
+    {
+      "name": "motionDone",
+      "type": "await",
+      "operation": "input.schedule.inspect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/motion/scheduleId"
+        }
+      },
+      "until": {
+        "/status": "complete"
+      },
+      "timeoutMs": 20000
+    },
+    {
+      "name": "motionImagesReady",
+      "type": "await",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/motionCaptures/scheduleId"
+        }
+      },
+      "until": {
+        "/targets/0/ready": true,
+        "/targets/1/ready": true,
+        "/targets/2/ready": true,
+        "/targets/3/ready": true
+      },
+      "timeoutMs": 20000
+    },
+    {
+      "name": "motionImage0",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/motionCaptures/scheduleId"
+        },
+        "index": 0
+      }
+    },
+    {
+      "name": "motionImage1",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/motionCaptures/scheduleId"
+        },
+        "index": 1
+      }
+    },
+    {
+      "name": "motionImage2",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/motionCaptures/scheduleId"
+        },
+        "index": 2
+      }
+    },
+    {
+      "name": "motionImage3",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/motionCaptures/scheduleId"
+        },
+        "index": 3
+      }
+    },
+    {
+      "name": "motionCoverage",
+      "type": "query",
+      "operation": "render.query",
+      "body": {
+        "sections": [
+          "coverage"
+        ]
+      }
+    },
+    {
+      "name": "comparison0",
+      "type": "compare",
+      "reference": "stationary",
+      "observed": "motionImage0",
+      "pixelThreshold": 8,
+      "flatGradientThreshold": 4
+    },
+    {
+      "name": "comparison1",
+      "type": "compare",
+      "reference": "motionImage0",
+      "observed": "motionImage1",
+      "pixelThreshold": 8,
+      "flatGradientThreshold": 4
+    },
+    {
+      "name": "comparison2",
+      "type": "compare",
+      "reference": "motionImage1",
+      "observed": "motionImage2",
+      "pixelThreshold": 8,
+      "flatGradientThreshold": 4
+    },
+    {
+      "name": "comparison3",
+      "type": "compare",
+      "reference": "motionImage2",
+      "observed": "motionImage3",
+      "pixelThreshold": 8,
+      "flatGradientThreshold": 4
+    }
+  ]
+}

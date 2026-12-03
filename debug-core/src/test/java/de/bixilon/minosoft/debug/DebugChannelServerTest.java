@@ -13,7 +13,9 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -34,16 +36,26 @@ class DebugChannelServerTest {
             .put("ready", true)
             .put("endpointId", "spoofed")
             .put("pid", -1));
-        server.operations().register("test.mod", "test.echo", (context, body) ->
+        server.operations().register("test.mod", "test.echo", readOnlyDescriptor(), (context, body) ->
             CompletableFuture.completedFuture(DebugOperationResult.json(DebugJson.MAPPER.createObjectNode()
                 .put("requestId", context.requestId())
                 .set("echo", body)))
         );
+        CountDownLatch connectionCleanup = new CountDownLatch(1);
+        server.operations().register("test.mod", "test.connection", (context, body) -> {
+            context.onConnectionClose(connectionCleanup::countDown);
+            return CompletableFuture.completedFuture(DebugOperationResult.json(DebugJson.MAPPER.createObjectNode()
+                .put("connectionId", context.connectionId())));
+        });
         server.operations().register("test.mod", "test.attachment", (context, body) ->
             CompletableFuture.completedFuture(DebugOperationResult.attachment(
                 DebugJson.MAPPER.createObjectNode().put("kind", "fixture"), new byte[] {1, 2, 3}, "application/octet-stream", "fixture.bin"))
         );
-        server.operations().register("test.mod", "test.never", (context, body) -> new CompletableFuture<>());
+        CountDownLatch deadlineCleanup = new CountDownLatch(1);
+        server.operations().register("test.mod", "test.never", (context, body) -> {
+            context.onConnectionClose(deadlineCleanup::countDown);
+            return new CompletableFuture<>();
+        });
         server.operations().register("test.mod", "test.oversized", (context, body) ->
             CompletableFuture.completedFuture(DebugOperationResult.attachment(
                 DebugJson.MAPPER.createObjectNode(),
@@ -75,8 +87,21 @@ class DebugChannelServerTest {
                 assertTrue(capabilities.path("operations").toString().contains("test.echo"));
                 assertTrue(capabilities.path("operations").toString().contains("metrics.snapshot"));
                 assertFalse(capabilities.path("operations").toString().contains("test.temporary"));
+                JsonNode echoCapability = findCapability(capabilities, "test.echo");
+                assertTrue(echoCapability.path("descriptor").path("available").asBoolean());
+                assertEquals("read_only", echoCapability.path("descriptor").path("effect").asText());
+                JsonNode legacyCapability = findCapability(capabilities, "test.attachment");
+                assertFalse(legacyCapability.path("descriptor").path("available").asBoolean());
+                assertEquals("metadata unavailable", legacyCapability.path("descriptor").path("reason").asText());
+                assertEquals(echoCapability, client.request("core.describe",
+                    DebugJson.MAPPER.createObjectNode().put("name", "test.echo"), 1_000));
+                DebugClientException malformedDescription = assertThrows(DebugClientException.class,
+                    () -> client.request("core.describe", DebugJson.MAPPER.createObjectNode()
+                        .put("name", "test.echo").put("extra", true), 1_000));
+                assertEquals("invalid_request", malformedDescription.code());
                 assertEquals("value", client.request("test.echo",
                     DebugJson.MAPPER.createObjectNode().put("key", "value"), 1_000).path("echo").path("key").asText());
+                assertFalse(client.request("test.connection").path("connectionId").asText().isBlank());
                 DebugResponse attachment = client.requestWithAttachment("test.attachment", DebugJson.MAPPER.createObjectNode(), 1_000);
                 assertTrue(attachment.hasAttachment());
                 assertEquals(3, attachment.attachment().length);
@@ -91,6 +116,7 @@ class DebugChannelServerTest {
                 DebugClientException deadline = assertThrows(DebugClientException.class,
                     () -> client.request("test.never", DebugJson.MAPPER.createObjectNode(), 25));
                 assertEquals("deadline_exceeded", deadline.code());
+                assertEquals(1L, deadlineCleanup.getCount());
                 JsonNode metrics = client.request("metrics.snapshot");
                 assertEquals("client", metrics.path("role").asText());
                 assertTrue(metrics.path("latencyBucketUpperBoundsNanos").size() > 10);
@@ -103,6 +129,8 @@ class DebugChannelServerTest {
                 assertEquals(1, timeoutMetrics.path("timeout").asInt());
                 assertEquals("client", client.request("core.ping").path("role").asText());
             }
+            assertTrue(connectionCleanup.await(2, TimeUnit.SECONDS));
+            assertTrue(deadlineCleanup.await(2, TimeUnit.SECONDS));
         } finally {
             server.close();
         }
@@ -118,5 +146,24 @@ class DebugChannelServerTest {
             if (operation.equals(metric.path("operation").asText())) return metric;
         }
         throw new AssertionError("Missing metric " + operation + " in " + snapshot);
+    }
+
+    private static JsonNode findCapability(JsonNode capabilities, String operation) {
+        for (JsonNode capability : capabilities.path("operations")) {
+            if (operation.equals(capability.path("name").asText())) return capability;
+        }
+        throw new AssertionError("Missing capability " + operation + " in " + capabilities);
+    }
+
+    private static DebugOperationDescriptor readOnlyDescriptor() {
+        return DebugOperationDescriptor.builder("Echo one bounded JSON request.")
+            .role(DebugOperationDescriptor.Role.BOTH)
+            .ownerThread(DebugOperationDescriptor.OwnerThread.TRANSPORT)
+            .effect(DebugOperationDescriptor.Effect.READ_ONLY)
+            .requestSchema(DebugJson.MAPPER.createObjectNode().put("type", "object").put("additionalProperties", true))
+            .responseSchema(DebugJson.MAPPER.createObjectNode().put("type", "object").put("additionalProperties", true))
+            .restoration(DebugOperationDescriptor.Restoration.none())
+            .attachment(DebugOperationDescriptor.Attachment.none())
+            .build();
     }
 }

@@ -1,0 +1,236 @@
+{
+  "schema": 1,
+  "name": "bliss-semantic-buffers",
+  "maxDurationMs": 60000,
+  "reference": {
+    "hudEnabled": false,
+    "hitboxesEnabled": false,
+    "cloudsSuppressed": true,
+    "particlesSuppressed": true,
+    "entitiesSuppressed": true,
+    "backgroundThrottle": false,
+    "timeOfDay": 6000,
+    "clearWeather": true
+  },
+  "steps": [
+    {
+      "name": "scene",
+      "type": "query",
+      "operation": "state.sample",
+      "body": {
+        "view": "client.player"
+      },
+      "assert": {
+        "/player/gamemode": "creative"
+      }
+    },
+    {
+      "name": "clearGui",
+      "type": "request",
+      "operation": "visual.prepare-reference",
+      "body": {
+        "hideHud": true,
+        "hideHitboxes": true,
+        "hideClouds": true,
+        "hideWorldBorder": false,
+        "hideEntities": true,
+        "hideParticles": true,
+        "hideArm": false
+      },
+      "restore": {
+        "operation": "core.ping"
+      }
+    },
+    {
+      "name": "frame",
+      "type": "query",
+      "operation": "render.query",
+      "body": {
+        "sections": [
+          "summary",
+          "terrain"
+        ]
+      }
+    },
+    {
+      "name": "taps",
+      "type": "request",
+      "operation": "render.capture.schedule",
+      "body": {
+        "targets": [
+          {
+            "frame": {
+              "$ref": "/results/frame/correlation/frame",
+              "add": 60
+            },
+            "semantic": "pre_hand_depth",
+            "region": {
+              "x": 600,
+              "y": 240,
+              "width": 256,
+              "height": 256
+            }
+          },
+          {
+            "frame": {
+              "$ref": "/results/frame/correlation/frame",
+              "add": 60
+            },
+            "semantic": "current_depth",
+            "region": {
+              "x": 600,
+              "y": 240,
+              "width": 256,
+              "height": 256
+            }
+          },
+          {
+            "frame": {
+              "$ref": "/results/frame/correlation/frame",
+              "add": 60
+            },
+            "semantic": "hand_marker",
+            "region": {
+              "x": 600,
+              "y": 240,
+              "width": 256,
+              "height": 256
+            }
+          },
+          {
+            "frame": {
+              "$ref": "/results/frame/correlation/frame",
+              "add": 60
+            },
+            "semantic": "history",
+            "region": {
+              "x": 600,
+              "y": 240,
+              "width": 256,
+              "height": 256
+            }
+          },
+          {
+            "frame": {
+              "$ref": "/results/frame/correlation/frame",
+              "add": 61
+            },
+            "semantic": "current_color",
+            "region": {
+              "x": 600,
+              "y": 240,
+              "width": 256,
+              "height": 256
+            }
+          },
+          {
+            "frame": {
+              "$ref": "/results/frame/correlation/frame",
+              "add": 61
+            },
+            "semantic": "distant_depth",
+            "region": {
+              "x": 600,
+              "y": 240,
+              "width": 256,
+              "height": 256
+            }
+          }
+        ]
+      },
+      "restore": {
+        "operation": "render.capture.cancel",
+        "body": {
+          "scheduleId": {
+            "$ref": "/results/taps/scheduleId"
+          }
+        }
+      }
+    },
+    {
+      "name": "ready",
+      "type": "await",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/taps/scheduleId"
+        }
+      },
+      "until": {
+        "/targets/0/ready": true,
+        "/targets/1/ready": true,
+        "/targets/2/ready": true,
+        "/targets/3/ready": true,
+        "/targets/4/ready": true,
+        "/targets/5/ready": true
+      },
+      "timeoutMs": 20000
+    },
+    {
+      "name": "pre_hand_depth",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/taps/scheduleId"
+        },
+        "index": 0
+      }
+    },
+    {
+      "name": "current_depth",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/taps/scheduleId"
+        },
+        "index": 1
+      }
+    },
+    {
+      "name": "hand_marker",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/taps/scheduleId"
+        },
+        "index": 2
+      }
+    },
+    {
+      "name": "history",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/taps/scheduleId"
+        },
+        "index": 3
+      }
+    },
+    {
+      "name": "current_color",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/taps/scheduleId"
+        },
+        "index": 4
+      }
+    },
+    {
+      "name": "distant_depth",
+      "type": "query",
+      "operation": "render.capture.collect",
+      "body": {
+        "scheduleId": {
+          "$ref": "/results/taps/scheduleId"
+        },
+        "index": 5
+      }
+    }
+  ]
+}

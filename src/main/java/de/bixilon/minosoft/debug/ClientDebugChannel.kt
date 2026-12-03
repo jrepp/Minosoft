@@ -86,6 +86,7 @@ import de.bixilon.minosoft.gui.rendering.models.loader.ContentReloadRejectionPoi
 import de.bixilon.minosoft.gui.rendering.particle.ParticleRenderer
 import de.bixilon.minosoft.gui.rendering.particle.types.render.texture.simple.cloud.SneezeParticle
 import de.bixilon.minosoft.gui.rendering.shader.pipeline.IrisEntityOverlay
+import de.bixilon.minosoft.gui.rendering.shader.pipeline.IrisWorldShaderPipeline
 import de.bixilon.minosoft.gui.rendering.sky.SkyRenderer
 import de.bixilon.minosoft.gui.rendering.sky.box.SkyboxRenderer
 import de.bixilon.minosoft.gui.rendering.sky.clouds.CloudRenderer
@@ -99,10 +100,29 @@ import de.bixilon.minosoft.gui.rendering.system.opengl.texture.OpenGlTextureMana
 import de.bixilon.minosoft.gui.rendering.system.window.KeyChangeTypes
 import de.bixilon.minosoft.gui.rendering.terrain.runtime.TerrainPerformanceSnapshot
 import de.bixilon.minosoft.gui.rendering.terrain.distant.DistantTerrainRenderer
+import de.bixilon.minosoft.gui.rendering.util.ScheduledCaptureCollection
+import de.bixilon.minosoft.gui.rendering.util.ScheduledCaptureBoundaries
+import de.bixilon.minosoft.gui.rendering.util.ScheduledCaptureRegion
+import de.bixilon.minosoft.gui.rendering.util.ScheduledCaptureSnapshot
+import de.bixilon.minosoft.gui.rendering.util.ScheduledCaptureSemantic
+import de.bixilon.minosoft.gui.rendering.util.ScheduledCaptureTargetRequest
+import de.bixilon.minosoft.gui.rendering.util.ScheduledCaptureTargetSnapshot
+import de.bixilon.minosoft.gui.rendering.util.ScheduledFrameInputQueue
+import de.bixilon.minosoft.gui.rendering.util.ScheduledInputSnapshot
+import de.bixilon.minosoft.gui.rendering.util.ScheduledInputOrigin
+import de.bixilon.minosoft.gui.rendering.util.ScheduledKeyEventRequest
+import de.bixilon.minosoft.gui.rendering.util.ScheduledPlayerPose
+import de.bixilon.minosoft.gui.rendering.util.ScheduledRenderCaptureQueue
+import de.bixilon.minosoft.gui.rendering.util.ScheduledRenderFrameState
+import de.bixilon.minosoft.gui.rendering.util.ScreenshotTaker
 import de.bixilon.minosoft.local.LocalConnection
 import de.bixilon.minosoft.local.datapack.parseLocalBlockState
 import de.bixilon.minosoft.modding.loader.ModOptions
 import de.bixilon.minosoft.modding.loader.fabric.FabricModDiagnostics
+import de.bixilon.minosoft.modding.loader.fabric.FabricClientEventPhase
+import de.bixilon.minosoft.modding.loader.fabric.FabricClientEvents
+import de.bixilon.minosoft.modding.loader.fabric.FabricFrameHook
+import de.bixilon.minosoft.modding.loader.fabric.FabricFrameHooks
 import de.bixilon.minosoft.modding.loader.fabric.FabricResourceReloadEvents
 import de.bixilon.minosoft.modding.loader.fabric.FabricResourceReloadType
 import de.bixilon.minosoft.modding.event.events.BlockBreakAnimationEvent
@@ -113,14 +133,11 @@ import de.bixilon.minosoft.util.KUtil.startInit
 import de.bixilon.minosoft.util.logging.Log
 import de.bixilon.minosoft.util.logging.LogLevels
 import de.bixilon.minosoft.util.logging.LogMessageType
-import java.awt.image.BufferedImage
-import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
 import java.time.Instant
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
-import javax.imageio.ImageIO
 import org.lwjgl.opengl.GL11.glFinish
 
 object ClientDebugChannel : AutoCloseable {
@@ -143,6 +160,62 @@ object ClientDebugChannel : AutoCloseable {
     private const val DEFAULT_LIGHTNING_CANARY_DISTANCE = 4.0
     private const val MIN_LIGHTNING_CANARY_DISTANCE = 1.0
     private const val MAX_LIGHTNING_CANARY_DISTANCE = 16.0
+    private val STATE_SAMPLE_DESCRIPTOR = DebugOperationDescriptor.builder("Sample bounded client session state")
+        .role(DebugOperationDescriptor.Role.BOTH)
+        .ownerThread(DebugOperationDescriptor.OwnerThread.IMMUTABLE_SNAPSHOT)
+        .effect(DebugOperationDescriptor.Effect.READ_ONLY)
+        .requestSchema(DebugJson.MAPPER.createObjectNode().apply {
+            put("type", "object")
+            putObject("properties").set<ObjectNode>("view", DebugJson.MAPPER.createObjectNode().apply {
+                put("type", "string")
+                put("maxLength", 128)
+            })
+            putArray("required")
+            put("additionalProperties", false)
+        })
+        .responseSchema(openObjectSchema())
+        .restoration(DebugOperationDescriptor.Restoration.none())
+        .attachment(DebugOperationDescriptor.Attachment.none())
+        .build()
+    private val CAPTURE_SCHEDULE_DESCRIPTOR = operationDescriptor(
+        summary = "Schedule bounded framebuffer copies at absolute render frames",
+        effect = DebugOperationDescriptor.Effect.MUTATION,
+        owner = DebugOperationDescriptor.OwnerThread.CLIENT_RENDER,
+        restoration = DebugOperationDescriptor.Restoration.relatedOperation("render.capture.cancel", "scheduleId"),
+        requestSchema = captureScheduleSchema(),
+    )
+    private val CAPTURE_COLLECT_DESCRIPTOR = operationDescriptor(
+        summary = "Inspect or collect a completed scheduled framebuffer copy",
+        effect = DebugOperationDescriptor.Effect.READ_ONLY,
+        owner = DebugOperationDescriptor.OwnerThread.IMMUTABLE_SNAPSHOT,
+        attachment = DebugOperationDescriptor.Attachment.optional("image/png", ScheduledRenderCaptureQueue.MAX_ATTACHMENT_BYTES),
+        requestSchema = scheduleLookupSchema(index = true),
+    )
+    private val CAPTURE_CANCEL_DESCRIPTOR = operationDescriptor(
+        summary = "Cancel a scheduled framebuffer capture and release its resources",
+        effect = DebugOperationDescriptor.Effect.MUTATION,
+        owner = DebugOperationDescriptor.OwnerThread.CLIENT_RENDER,
+        requestSchema = scheduleLookupSchema(),
+    )
+    private val INPUT_SCHEDULE_DESCRIPTOR = operationDescriptor(
+        summary = "Schedule balanced key presses and releases at absolute render frames",
+        effect = DebugOperationDescriptor.Effect.MUTATION,
+        owner = DebugOperationDescriptor.OwnerThread.CLIENT_RENDER,
+        restoration = DebugOperationDescriptor.Restoration.relatedOperation("input.schedule.cancel", "scheduleId"),
+        requestSchema = inputScheduleSchema(),
+    )
+    private val INPUT_INSPECT_DESCRIPTOR = operationDescriptor(
+        summary = "Inspect scheduled input completion and its exact start and end poses",
+        effect = DebugOperationDescriptor.Effect.READ_ONLY,
+        owner = DebugOperationDescriptor.OwnerThread.IMMUTABLE_SNAPSHOT,
+        requestSchema = scheduleLookupSchema(),
+    )
+    private val INPUT_CANCEL_DESCRIPTOR = operationDescriptor(
+        summary = "Cancel scheduled input and release every key it still owns",
+        effect = DebugOperationDescriptor.Effect.MUTATION,
+        owner = DebugOperationDescriptor.OwnerThread.CLIENT_RENDER,
+        requestSchema = scheduleLookupSchema(),
+    )
     private const val BLOCK_BREAK_CANARY_ID = -2_000_000_002
     private const val BLOCK_BREAK_CANARY_PROGRESS = 4.0f / 9.0f
     private const val BEACON_CANARY_HORIZONTAL_RADIUS = 6
@@ -173,20 +246,117 @@ object ClientDebugChannel : AutoCloseable {
     private var preparedChunkBorder: PreparedChunkBorder? = null
     @Volatile
     private var lastOpenGlWorkCapture: OpenGlWorkCapture? = null
+    private val scheduledCaptures = ScheduledRenderCaptureQueue()
+    private val scheduledInputs = ScheduledFrameInputQueue()
+    private val presentationCheckpoint = DebugPresentationCheckpoint()
+    private var scheduledFrameHook: AutoCloseable? = null
+    private var scheduledCaptureBoundaryHook: AutoCloseable? = null
+    private var scheduledStopHook: AutoCloseable? = null
 
     @Volatile
     private var channel: DebugChannelServer? = null
+
+    private fun operationDescriptor(
+        summary: String,
+        effect: DebugOperationDescriptor.Effect,
+        owner: DebugOperationDescriptor.OwnerThread,
+        restoration: DebugOperationDescriptor.Restoration = DebugOperationDescriptor.Restoration.none(),
+        attachment: DebugOperationDescriptor.Attachment = DebugOperationDescriptor.Attachment.none(),
+        requestSchema: ObjectNode = openObjectSchema(),
+    ): DebugOperationDescriptor = DebugOperationDescriptor.builder(summary)
+        .role(DebugOperationDescriptor.Role.CLIENT)
+        .ownerThread(owner)
+        .effect(effect)
+        .requestSchema(requestSchema)
+        .responseSchema(openObjectSchema())
+        .restoration(restoration)
+        .attachment(attachment)
+        .build()
+
+    private fun openObjectSchema(): ObjectNode = DebugJson.MAPPER.createObjectNode().apply {
+        put("type", "object")
+        put("additionalProperties", true)
+    }
+
+    private fun scheduleLookupSchema(index: Boolean = false): ObjectNode = DebugJson.MAPPER.createObjectNode().apply {
+        put("type", "object")
+        putObject("properties").apply {
+            putObject("scheduleId").put("type", "string").put("maxLength", 64)
+            if (index) putObject("index").put("type", "integer").put("minimum", 0)
+        }
+        putArray("required").add("scheduleId")
+        put("additionalProperties", false)
+    }
+
+    private fun captureScheduleSchema(): ObjectNode = DebugJson.MAPPER.createObjectNode().apply {
+        put("type", "object")
+        putObject("properties").apply {
+            putObject("expireAfterFrames").put("type", "integer").put("minimum", 1)
+                .put("maximum", ScheduledRenderCaptureQueue.MAX_EXPIRE_AFTER_FRAMES)
+            putObject("targets").apply {
+                put("type", "array"); put("minItems", 1); put("maxItems", ScheduledRenderCaptureQueue.MAX_TARGETS_PER_SCHEDULE)
+                set<ObjectNode>("items", DebugJson.MAPPER.createObjectNode().apply {
+                    put("type", "object")
+                    putObject("properties").apply {
+                        putObject("frame").put("type", "integer")
+                        putObject("semantic").put("type", "string").putArray("enum").also { values ->
+                            ScheduledCaptureSemantic.entries.forEach { values.add(it.wireName) }
+                        }
+                        set<ObjectNode>("region", captureRegionSchema())
+                    }
+                    putArray("required").add("frame")
+                    put("additionalProperties", false)
+                })
+            }
+        }
+        putArray("required").add("targets")
+        put("additionalProperties", false)
+    }
+
+    private fun captureRegionSchema(): ObjectNode = DebugJson.MAPPER.createObjectNode().apply {
+        put("type", "object")
+        putObject("properties").apply {
+            listOf("x", "y", "width", "height").forEach { name -> putObject(name).put("type", "integer") }
+        }
+        putArray("required").add("x").add("y").add("width").add("height")
+        put("additionalProperties", false)
+    }
+
+    private fun inputScheduleSchema(): ObjectNode = DebugJson.MAPPER.createObjectNode().apply {
+        put("type", "object")
+        putObject("properties").apply {
+            putObject("expireAfterFrames").put("type", "integer").put("minimum", 1)
+                .put("maximum", ScheduledFrameInputQueue.MAX_EXPIRE_AFTER_FRAMES)
+            putObject("settleFrames").put("type", "integer").put("minimum", 0)
+                .put("maximum", ScheduledFrameInputQueue.MAX_SETTLE_FRAMES)
+            putObject("events").apply {
+                put("type", "array"); put("minItems", 1); put("maxItems", ScheduledFrameInputQueue.MAX_EVENTS_PER_SCHEDULE)
+                set<ObjectNode>("items", DebugJson.MAPPER.createObjectNode().apply {
+                    put("type", "object")
+                    putObject("properties").apply {
+                        putObject("frame").put("type", "integer")
+                        putObject("code").put("type", "string")
+                        putObject("action").put("type", "string").putArray("enum").add("press").add("release")
+                    }
+                    putArray("required").add("frame").add("code").add("action")
+                    put("additionalProperties", false)
+                })
+            }
+        }
+        putArray("required").add("events")
+        put("additionalProperties", false)
+    }
 
     fun register(provider: ModDebugProvider): AutoCloseable {
         val server = channel ?: return AutoCloseable { }
         require(provider.modId().matches(Regex("[a-z0-9][a-z0-9_-]*"))) { "Invalid mod debug provider id: ${provider.modId()}" }
         require(provider.providerVersion().isNotBlank()) { "Mod debug provider version must not be blank." }
         val registrations = ArrayDeque<AutoCloseable>()
-        val registrar = ModDebugRegistrar { localName, handler ->
-            require(localName.matches(Regex("[a-z][a-z0-9_.-]*"))) { "Invalid mod debug operation: $localName" }
-            server.operations().register("mod:${provider.modId()}@${provider.providerVersion()}", "mods.${provider.modId()}.$localName", handler)
-                .also { registrations.addFirst(it) }
-        }
+        val registrar = ModDebugRegistrar.namespaced(
+            server.operations(),
+            "mod:${provider.modId()}@${provider.providerVersion()}",
+            "mods.${provider.modId()}.",
+        ) { registrations.addFirst(it) }
         try {
             provider.register(registrar)
         } catch (error: Throwable) {
@@ -225,8 +395,10 @@ object ClientDebugChannel : AutoCloseable {
         server.setStatusSupplier(::status)
         server.setMetricsSupplier(::metrics)
         try {
+            installScheduledHooks()
             server.start()
         } catch (error: Throwable) {
+            closeScheduledHooks(error)
             runCatching { server.close() }.onFailure(error::addSuppressed)
             throw error
         }
@@ -237,7 +409,7 @@ object ClientDebugChannel : AutoCloseable {
     }
 
     private fun register(server: DebugChannelServer) {
-        server.operations().register("client", "state.sample") { _, body -> completed(sampleState(body)) }
+        server.operations().register("client", "state.sample", STATE_SAMPLE_DESCRIPTOR) { _, body -> completed(sampleState(body)) }
         server.operations().register("client", "visual.capture") { _, body ->
             onRender { capture(it, body.path("includeScene").asBoolean(false)) }
         }
@@ -248,6 +420,33 @@ object ClientDebugChannel : AutoCloseable {
         }
         server.operations().register("client", "state.respawn") { _, _ -> onRender(::respawn) }
         server.operations().register("client", "input.inject") { _, body -> onRender { injectInput(it, body) } }
+        server.operations().register("client", "render.capture.schedule", CAPTURE_SCHEDULE_DESCRIPTOR) { request, body ->
+            onRender { scheduleCapture(it, request.endpoint().generation, body) }
+        }
+        server.operations().register("client", "render.capture.collect", CAPTURE_COLLECT_DESCRIPTOR) { request, body ->
+            completed(collectCapture(request.endpoint().generation, body))
+        }
+        server.operations().register("client", "render.capture.cancel", CAPTURE_CANCEL_DESCRIPTOR) { request, body ->
+            onRender { cancelCapture(it, request.endpoint().generation, body) }
+        }
+        server.operations().register("client", "input.schedule", INPUT_SCHEDULE_DESCRIPTOR) { request, body ->
+            onRender { scheduleInput(it, request, body) }
+        }
+        server.operations().register("client", "input.schedule.inspect", INPUT_INSPECT_DESCRIPTOR) { request, body ->
+            completed(inspectInput(request.endpoint().generation, body))
+        }
+        server.operations().register("client", "input.schedule.cancel", INPUT_CANCEL_DESCRIPTOR) { request, body ->
+            onRender { cancelInput(it, request.endpoint().generation, body) }
+        }
+        server.operations().register("client", "probe.presentation", DebugPresentationCheckpoint.descriptor()) { request, body ->
+            onRender { presentationCheckpoint.handle(it, request, body) }
+        }
+        server.operations().register("client", "render.query", DebugRenderQueries.QUERY_DESCRIPTOR) { request, body ->
+            onRender { DebugRenderQueries.query(it, request, body) }
+        }
+        server.operations().register("client", "render.shader-source", DebugRenderQueries.SHADER_SOURCE_DESCRIPTOR) { request, body ->
+            onRender { DebugRenderQueries.shaderSource(it, request, body) }
+        }
         server.operations().register("client", "world.blocks.sample") { _, body -> completed(sampleBlocks(body)) }
         server.operations().register("client", "world.aoi") { _, body -> completed(sampleBlocks(body)) }
         server.operations().register("client", "mods.debug") { _, _ -> completed(modDiagnostics()) }
@@ -363,6 +562,100 @@ object ClientDebugChannel : AutoCloseable {
         server.operations().register("client", "content.place-block-state-sculpture") { _, body ->
             onRender { placeBlockStateSculpture(it, body) }
         }
+    }
+
+    private fun installScheduledHooks() {
+        check(scheduledFrameHook == null && scheduledStopHook == null) { "scheduled render hooks are already installed" }
+        scheduledFrameHook = FabricFrameHooks.register("minosoft:debug-scheduled-render", object : FabricFrameHook {
+            override fun beforeFrame(context: RenderContext) {
+                if (!scheduledInputs.hasActive()) return
+                scheduledInputs.beforeFrame(
+                    owner = context,
+                    generation = ModOptions.hotReloadGeneration,
+                    frame = context.frameNumber,
+                    pose = { scheduledPlayerPose(context) },
+                    inputRevision = { context.input.externalInputRevision },
+                    isPhysicallyPressed = context.input::isPhysicallyKeyDown,
+                    settlementTick = { context.session.world.time.age },
+                    motionSettled = {
+                        val squared = context.session.player.physics.velocity.length2()
+                        squared.isFinite() && squared <= ScheduledFrameInputQueue.SETTLED_VELOCITY_SQUARED
+                    },
+                    sink = { code, action -> dispatchScheduledInput(context, code, action) },
+                )
+            }
+
+            override fun beforeQueueFlush(context: RenderContext) {
+                if (!scheduledCaptures.hasActive()) return
+                scheduledCaptures.afterDraw(
+                    owner = context,
+                    generation = ModOptions.hotReloadGeneration,
+                    frame = context.frameNumber,
+                    transferFactory = context.screenshotTaker::beginScheduledCapture,
+                    frameState = { scheduledRenderFrameState(context) },
+                )
+            }
+        })
+        try {
+            scheduledCaptureBoundaryHook = ScheduledCaptureBoundaries.register(object : ScheduledCaptureBoundaries.Listener {
+                override fun wants(context: RenderContext, semantic: ScheduledCaptureSemantic): Boolean =
+                    scheduledCaptures.hasDue(context, ModOptions.hotReloadGeneration, context.frameNumber, semantic)
+
+                override fun capture(
+                    context: RenderContext,
+                    semantic: ScheduledCaptureSemantic,
+                    factory: de.bixilon.minosoft.gui.rendering.util.ScheduledCaptureTransferFactory,
+                ) {
+                    scheduledCaptures.captureBoundary(
+                        context, ModOptions.hotReloadGeneration, context.frameNumber, semantic, factory,
+                    ) { scheduledRenderFrameState(context) }
+                }
+            })
+            scheduledStopHook = FabricClientEvents.register(
+                "minosoft:debug-scheduled-render",
+                FabricClientEventPhase.CLIENT_STOPPING,
+            ) { context ->
+                scheduledInputs.cancelOwner(
+                    owner = context,
+                    frame = context.frameNumber,
+                    pose = { scheduledPlayerPose(context) },
+                    isPhysicallyPressed = context.input::isPhysicallyKeyDown,
+                    sink = { code, action -> dispatchScheduledInput(context, code, action) },
+                )
+                scheduledCaptures.cancelOwner(context)
+                closeDebugCheckpoints(context)
+            }
+        } catch (error: Throwable) {
+            runCatching { scheduledCaptureBoundaryHook?.close() }.onFailure(error::addSuppressed)
+            scheduledCaptureBoundaryHook = null
+            runCatching { scheduledFrameHook?.close() }.onFailure(error::addSuppressed)
+            scheduledFrameHook = null
+            throw error
+        }
+    }
+
+    private fun closeScheduledHooks(failure: Throwable? = null) {
+        listOfNotNull(scheduledStopHook, scheduledCaptureBoundaryHook, scheduledFrameHook).forEach { hook ->
+            runCatching { hook.close() }.onFailure { cleanup ->
+                failure?.addSuppressed(cleanup) ?: cleanup.printStackTrace()
+            }
+        }
+        scheduledStopHook = null
+        scheduledCaptureBoundaryHook = null
+        scheduledFrameHook = null
+    }
+
+    private fun dispatchScheduledInput(context: RenderContext, code: KeyCodes, action: KeyChangeTypes) {
+        ScheduledInputOrigin.runOwned { context.session.events.fire(KeyInputEvent(context, code, action)) }
+    }
+
+    private fun closeDebugCheckpoints(context: RenderContext) {
+        var failure: Throwable? = null
+        runCatching { presentationCheckpoint.close(context) }.onFailure { failure = it }
+        runCatching { DebugProviderCheckpoint.closeAll(context) }.onFailure { cleanup ->
+            failure?.addSuppressed(cleanup) ?: run { failure = cleanup }
+        }
+        failure?.let { throw it }
     }
 
     private fun status(): JsonNode {
@@ -698,7 +991,7 @@ object ClientDebugChannel : AutoCloseable {
     private fun capture(context: RenderContext, includeScene: Boolean = false): DebugOperationResult {
         val screenshot = context.screenshotTaker.capture()
         validateFramebuffer(screenshot.size)
-        val bytes = encodePng(screenshot.buffer)
+        val bytes = ScreenshotTaker.encodePng(screenshot.buffer)
         val metadata = DebugJson.MAPPER.createObjectNode().apply {
             put("width", screenshot.size.x); put("height", screenshot.size.y)
             put("frame", screenshot.frame)
@@ -711,6 +1004,350 @@ object ClientDebugChannel : AutoCloseable {
             if (includeScene) set<ObjectNode>("scene", SceneReviewCapture.capture(context))
         }
         return DebugOperationResult.attachment(metadata, bytes, "image/png", screenshot.suggestedFilename)
+    }
+
+    private fun scheduleCapture(context: RenderContext, generation: Int, body: JsonNode): DebugOperationResult {
+        val targets = body.path("targets")
+        if (!targets.isArray || targets.isEmpty) {
+            throw DebugOperationException("invalid_request", "targets must be a non-empty array")
+        }
+        if (targets.size() > ScheduledRenderCaptureQueue.MAX_TARGETS_PER_SCHEDULE) {
+            throw DebugOperationException("limit_exceeded", "too many capture targets")
+        }
+        val framebuffer = context.window.size
+        val requests = targets.map { target ->
+            if (!target.isObject) throw DebugOperationException("invalid_request", "capture target must be an object")
+            val frameNode = target["frame"]
+            if (frameNode == null || !frameNode.isIntegralNumber || !frameNode.canConvertToLong()) {
+                throw DebugOperationException("invalid_request", "capture target frame must be an integer")
+            }
+            val regionNode = target["region"]
+            val region = if (regionNode == null || regionNode.isNull) {
+                ScheduledCaptureRegion(0, 0, framebuffer.x, framebuffer.y)
+            } else {
+                if (!regionNode.isObject) throw DebugOperationException("invalid_request", "capture region must be an object")
+                ScheduledCaptureRegion(
+                    x = requiredInt(regionNode, "x", "capture region"),
+                    y = requiredInt(regionNode, "y", "capture region"),
+                    width = requiredInt(regionNode, "width", "capture region"),
+                    height = requiredInt(regionNode, "height", "capture region"),
+                )
+            }
+            val semantic = try {
+                ScheduledCaptureSemantic.parse(target.path("semantic").asText("framebuffer"))
+            } catch (error: IllegalArgumentException) {
+                throw DebugOperationException("invalid_request", error.message ?: "invalid capture semantic")
+            }
+            val plan = context.shaderPipeline.plan()
+            if (semantic != ScheduledCaptureSemantic.FRAMEBUFFER &&
+                (plan == null || !IrisWorldShaderPipeline.supportsScheduledCaptureSemantic(plan, semantic))
+            ) {
+                throw DebugOperationException("unsupported", "capture semantic ${semantic.wireName} is unavailable for the active shader plan")
+            }
+            ScheduledCaptureTargetRequest(frameNode.longValue(), region, semantic)
+        }
+        val expireAfterFrames = boundedFrameExpiry(
+            body,
+            ScheduledRenderCaptureQueue.DEFAULT_EXPIRE_AFTER_FRAMES,
+            ScheduledRenderCaptureQueue.MAX_EXPIRE_AFTER_FRAMES,
+        )
+        val snapshot = try {
+            scheduledCaptures.schedule(
+                owner = context,
+                generation = generation,
+                submittedFrame = context.frameNumber,
+                framebufferWidth = framebuffer.x,
+                framebufferHeight = framebuffer.y,
+                backend = context.screenshotTaker.scheduledCaptureBackend,
+                requests = requests,
+                expireAfterFrames = expireAfterFrames,
+            )
+        } catch (error: IllegalArgumentException) {
+            val code = if (error.message?.contains("budget") == true || error.message?.contains("too many") == true || error.message?.contains("exceeds") == true) {
+                "limit_exceeded"
+            } else {
+                "invalid_request"
+            }
+            throw DebugOperationException(code, error.message ?: "capture schedule was rejected")
+        }
+        return DebugOperationResult.json(captureSnapshotJson(snapshot))
+    }
+
+    private fun collectCapture(generation: Int, body: JsonNode): DebugOperationResult {
+        val indexNode = body["index"]
+        val index = if (indexNode == null || indexNode.isNull) null else {
+            if (!indexNode.isIntegralNumber || !indexNode.canConvertToInt() || indexNode.intValue() < 0) {
+                throw DebugOperationException("invalid_request", "index must be a non-negative integer")
+            }
+            indexNode.intValue()
+        }
+        val collection = try {
+            scheduledCaptures.collect(requiredScheduleId(body), generation, index)
+        } catch (error: NoSuchElementException) {
+            throw DebugOperationException("invalid_request", error.message ?: "unknown capture schedule")
+        } catch (error: IllegalArgumentException) {
+            throw DebugOperationException("invalid_request", error.message ?: "capture schedule was rejected")
+        }
+        val result = captureCollectionJson(collection)
+        val bytes = collection.bytes ?: return DebugOperationResult.json(result)
+        return DebugOperationResult.attachment(
+            result,
+            bytes,
+            "image/png",
+            requireNotNull(collection.suggestedFilename),
+        )
+    }
+
+    private fun cancelCapture(context: RenderContext, generation: Int, body: JsonNode): DebugOperationResult {
+        val snapshot = try {
+            scheduledCaptures.cancel(requiredScheduleId(body), generation)
+        } catch (error: NoSuchElementException) {
+            throw DebugOperationException("invalid_request", error.message ?: "unknown capture schedule")
+        } catch (error: IllegalArgumentException) {
+            throw DebugOperationException("invalid_request", error.message ?: "capture schedule was rejected")
+        }
+        return DebugOperationResult.json(captureSnapshotJson(snapshot).put("cancelledFrame", context.frameNumber))
+    }
+
+    private fun scheduleInput(
+        context: RenderContext,
+        request: DebugRequestContext,
+        body: JsonNode,
+    ): DebugOperationResult {
+        val events = body.path("events")
+        if (!events.isArray || events.isEmpty) throw DebugOperationException("invalid_request", "events must be a non-empty array")
+        if (events.size() > ScheduledFrameInputQueue.MAX_EVENTS_PER_SCHEDULE) {
+            throw DebugOperationException("limit_exceeded", "too many scheduled input events")
+        }
+        val input = events.map { event ->
+            if (!event.isObject) throw DebugOperationException("invalid_request", "scheduled input event must be an object")
+            val frameNode = event["frame"]
+            if (frameNode == null || !frameNode.isIntegralNumber || !frameNode.canConvertToLong()) {
+                throw DebugOperationException("invalid_request", "scheduled input frame must be an integer")
+            }
+            ScheduledKeyEventRequest(
+                requestedFrame = frameNode.longValue(),
+                code = enumValue(event, "code"),
+                action = enumValue(event, "action"),
+            )
+        }
+        val expireAfterFrames = boundedFrameExpiry(
+            body,
+            ScheduledFrameInputQueue.DEFAULT_EXPIRE_AFTER_FRAMES,
+            ScheduledFrameInputQueue.MAX_EXPIRE_AFTER_FRAMES,
+        )
+        val settleFramesNode = body["settleFrames"]
+        val settleFrames = if (settleFramesNode == null || settleFramesNode.isNull) 30 else {
+            if (!settleFramesNode.isIntegralNumber || !settleFramesNode.canConvertToInt() ||
+                settleFramesNode.intValue() !in 0..ScheduledFrameInputQueue.MAX_SETTLE_FRAMES
+            ) {
+                throw DebugOperationException("invalid_request", "settleFrames must be within 0..${ScheduledFrameInputQueue.MAX_SETTLE_FRAMES}")
+            }
+            settleFramesNode.intValue()
+        }
+        val snapshot = try {
+            scheduledInputs.schedule(
+                owner = context,
+                generation = request.endpoint().generation,
+                submittedFrame = context.frameNumber,
+                startPose = scheduledPlayerPose(context),
+                requests = input,
+                expireAfterFrames = expireAfterFrames,
+                settleFrames = settleFrames,
+                inputRevision = context.input.externalInputRevision,
+                isPhysicallyPressed = context.input::isPhysicallyKeyDown,
+            )
+        } catch (error: IllegalArgumentException) {
+            val code = if (error.message?.contains("too many") == true) "limit_exceeded" else "invalid_request"
+            throw DebugOperationException(code, error.message ?: "input schedule was rejected")
+        }
+        try {
+            val ownership = request.onConnectionClose {
+                context.queue += {
+                    runCatching {
+                        scheduledInputs.cancel(
+                            scheduleId = snapshot.scheduleId,
+                            generation = snapshot.generation,
+                            frame = context.frameNumber,
+                            pose = { scheduledPlayerPose(context) },
+                            isPhysicallyPressed = context.input::isPhysicallyKeyDown,
+                            sink = { code, action -> dispatchScheduledInput(context, code, action) },
+                        )
+                    }
+                }
+            }
+            scheduledInputs.attachConnectionOwnership(snapshot.scheduleId, ownership)
+        } catch (error: Throwable) {
+            runCatching {
+                scheduledInputs.cancel(
+                    snapshot.scheduleId,
+                    snapshot.generation,
+                    context.frameNumber,
+                    { scheduledPlayerPose(context) },
+                    context.input::isPhysicallyKeyDown,
+                    { code, action -> dispatchScheduledInput(context, code, action) },
+                )
+            }.onFailure(error::addSuppressed)
+            throw error
+        }
+        return DebugOperationResult.json(inputSnapshotJson(snapshot))
+    }
+
+    private fun inspectInput(generation: Int, body: JsonNode): DebugOperationResult {
+        val snapshot = try {
+            scheduledInputs.inspect(requiredScheduleId(body), generation)
+        } catch (error: NoSuchElementException) {
+            throw DebugOperationException("invalid_request", error.message ?: "unknown input schedule")
+        } catch (error: IllegalArgumentException) {
+            throw DebugOperationException("invalid_request", error.message ?: "input schedule was rejected")
+        }
+        return DebugOperationResult.json(inputSnapshotJson(snapshot))
+    }
+
+    private fun cancelInput(context: RenderContext, generation: Int, body: JsonNode): DebugOperationResult {
+        val snapshot = try {
+            scheduledInputs.cancel(
+                scheduleId = requiredScheduleId(body),
+                generation = generation,
+                frame = context.frameNumber,
+                pose = { scheduledPlayerPose(context) },
+                isPhysicallyPressed = context.input::isPhysicallyKeyDown,
+                sink = { code, action -> dispatchScheduledInput(context, code, action) },
+            )
+        } catch (error: NoSuchElementException) {
+            throw DebugOperationException("invalid_request", error.message ?: "unknown input schedule")
+        } catch (error: IllegalArgumentException) {
+            throw DebugOperationException("invalid_request", error.message ?: "input schedule was rejected")
+        }
+        return DebugOperationResult.json(inputSnapshotJson(snapshot))
+    }
+
+    private fun captureCollectionJson(collection: ScheduledCaptureCollection): ObjectNode {
+        val result = captureSnapshotJson(collection.snapshot)
+        collection.target?.let { target ->
+            result.set<ObjectNode>("target", captureTargetJson(target))
+            target.capturedAt?.let { result.put("capturedAt", it.toString()) }
+            result.put("width", target.region.width)
+            result.put("height", target.region.height)
+            result.put("pixelFormat", "rgba8")
+            result.put("origin", "top-left")
+        }
+        collection.bytes?.let { bytes ->
+            result.put("sha256", MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) })
+            result.put("suggestedFilename", collection.suggestedFilename)
+        }
+        return result
+    }
+
+    private fun captureSnapshotJson(snapshot: ScheduledCaptureSnapshot) = DebugJson.MAPPER.createObjectNode().apply {
+        put("schema", 1)
+        put("scheduleId", snapshot.scheduleId)
+        put("generation", snapshot.generation)
+        put("submittedFrame", snapshot.submittedFrame)
+        put("deadlineFrame", snapshot.deadlineFrame)
+        put("backend", snapshot.backend)
+        put("synchronousFallback", snapshot.backend == "synchronous_fallback")
+        putArray("targets").also { targets -> snapshot.targets.forEach { targets.add(captureTargetJson(it)) } }
+    }
+
+    private fun captureTargetJson(target: ScheduledCaptureTargetSnapshot) = DebugJson.MAPPER.createObjectNode().apply {
+        put("index", target.index)
+        put("requestedFrame", target.requestedFrame)
+        target.copiedFrame?.let { put("copiedFrame", it) }
+        target.readbackFrame?.let { put("readbackFrame", it) }
+        target.copyNanos?.let { put("copyNanos", it) }
+        target.readbackNanos?.let { put("readbackNanos", it) }
+        target.encodingNanos?.let { put("encodingNanos", it) }
+        put("status", target.status.wireName)
+        put("late", target.late)
+        put("ready", target.ready)
+        put("hasAttachment", target.hasAttachment)
+        put("semantic", target.semantic.wireName)
+        target.source?.let { put("source", it) }
+        target.pixelTransform?.let { put("pixelTransform", it) }
+        target.depthMin?.let { put("depthMin", it) }
+        target.depthMax?.let { put("depthMax", it) }
+        if (target.pixelTransform == "depth_float_to_grayscale8") {
+            putObject("depthDiagnostics").apply {
+                target.depthMin?.let { put("min", it) }
+                target.depthMax?.let { put("max", it) }
+                put("nonFiniteCount", target.depthNonFiniteCount)
+                putArray("samples").also { samples ->
+                    target.depthSamples.forEach { sample ->
+                        samples.addObject().apply {
+                            put("x", sample.x); put("y", sample.y)
+                            if (sample.value.isFinite()) put("value", sample.value) else put("value", sample.value.toString())
+                        }
+                    }
+                }
+            }
+        }
+        putObject("region").apply {
+            put("x", target.region.x); put("y", target.region.y)
+            put("width", target.region.width); put("height", target.region.height)
+        }
+        target.capturedAt?.let { put("capturedAt", it.toString()) }
+        target.frameState?.let { set<ObjectNode>("frameState", scheduledFrameStateJson(it)) }
+        target.failure?.let { put("failure", it) }
+    }
+
+    private fun inputSnapshotJson(snapshot: ScheduledInputSnapshot) = DebugJson.MAPPER.createObjectNode().apply {
+        put("schema", 1)
+        put("scheduleId", snapshot.scheduleId)
+        put("generation", snapshot.generation)
+        put("submittedFrame", snapshot.submittedFrame)
+        put("deadlineFrame", snapshot.deadlineFrame)
+        put("status", snapshot.status.wireName)
+        put("late", snapshot.late)
+        put("settleFrames", snapshot.settleFrames)
+        put("poseCertain", snapshot.poseCertain)
+        put("settledTicks", snapshot.settledTicks)
+        set<ObjectNode>("startPose", scheduledPoseJson(snapshot.startPose))
+        snapshot.endPose?.let { set<ObjectNode>("endPose", scheduledPoseJson(it)) }
+        snapshot.releaseFrame?.let { put("releaseFrame", it) }
+        snapshot.endFrame?.let { put("endFrame", it) }
+        putArray("pressedKeys").also { keys -> snapshot.pressedKeys.forEach { keys.add(it.name.lowercase()) } }
+        putArray("events").also { events ->
+            snapshot.events.forEach { event ->
+                events.addObject().apply {
+                    put("index", event.index)
+                    put("requestedFrame", event.requestedFrame)
+                    event.executedFrame?.let { put("executedFrame", it) }
+                    put("code", event.code.name.lowercase())
+                    put("action", event.action.name.lowercase())
+                    put("late", event.late)
+                }
+            }
+        }
+        snapshot.failure?.let { put("failure", it) }
+    }
+
+    private fun scheduledPoseJson(pose: ScheduledPlayerPose) = DebugJson.MAPPER.createObjectNode().apply {
+        put("dimension", pose.dimension)
+        put("x", pose.x); put("y", pose.y); put("z", pose.z)
+        put("yaw", pose.yaw); put("pitch", pose.pitch)
+    }
+
+    private fun scheduledFrameStateJson(state: ScheduledRenderFrameState) = DebugJson.MAPPER.createObjectNode().apply {
+        put("dimension", state.dimension)
+        putObject("playerPose").apply {
+            put("x", state.playerX); put("y", state.playerY); put("z", state.playerZ)
+            put("yaw", state.yaw); put("pitch", state.pitch)
+        }
+        putObject("absoluteEye").apply { put("x", state.eyeX); put("y", state.eyeY); put("z", state.eyeZ) }
+        putObject("renderOrigin").apply {
+            put("x", state.renderOriginX); put("y", state.renderOriginY); put("z", state.renderOriginZ)
+        }
+        put("worldTime", state.worldTime)
+        put("worldAge", state.worldAge)
+        put("shaderGeneration", state.shaderGeneration)
+        put("shaderFingerprint", state.shaderFingerprint)
+        state.nativeOwnershipRevision?.let { put("nativeOwnershipRevision", it) }
+        state.nearStorageRevision?.let { put("nearStorageRevision", it) }
+        state.nearPublicationRevision?.let { put("nearPublicationRevision", it) }
+        state.distantSourceRevision?.let { put("distantSourceRevision", it) }
+        state.distantPublicationRevision?.let { put("distantPublicationRevision", it) }
+        state.distantCoverageRevision?.let { put("distantCoverageRevision", it) }
     }
 
     private fun sampleVisual(context: RenderContext, body: JsonNode): DebugOperationResult {
@@ -3126,6 +3763,85 @@ object ClientDebugChannel : AutoCloseable {
         })
     }
 
+    private fun scheduledPlayerPose(context: RenderContext): ScheduledPlayerPose {
+        val session = context.session
+        val position = session.player.physics.position
+        val rotation = session.player.physics.rotation
+        return ScheduledPlayerPose(
+            dimension = session.world.name?.toString(),
+            x = position.x,
+            y = position.y,
+            z = position.z,
+            yaw = rotation.yaw,
+            pitch = rotation.pitch,
+        )
+    }
+
+    private fun scheduledRenderFrameState(context: RenderContext): ScheduledRenderFrameState {
+        val session = context.session
+        val pose = scheduledPlayerPose(context)
+        val eye = context.camera.view.view.eyePosition
+        val origin = context.camera.offset.offset
+        val shader = context.shaderPipeline.selection()
+        val chunks = context.renderer[ChunkRenderer]
+        val near = chunks?.regionTerrain?.publicationDiagnostics()
+        val distant = context.renderer.asSequence()
+            .filterIsInstance<DistantTerrainRenderer>()
+            .firstOrNull()
+            ?.hierarchyDiagnostics()
+        return ScheduledRenderFrameState(
+            dimension = pose.dimension,
+            playerX = pose.x,
+            playerY = pose.y,
+            playerZ = pose.z,
+            yaw = pose.yaw,
+            pitch = pose.pitch,
+            eyeX = eye.x,
+            eyeY = eye.y,
+            eyeZ = eye.z,
+            renderOriginX = origin.x,
+            renderOriginY = origin.y,
+            renderOriginZ = origin.z,
+            worldTime = session.world.time.time,
+            worldAge = session.world.time.age,
+            shaderGeneration = shader.generation,
+            shaderFingerprint = shader.fingerprint,
+            nativeOwnershipRevision = chunks?.loaded?.ownershipSnapshot()?.revision,
+            nearStorageRevision = near?.storageGeneration,
+            nearPublicationRevision = near?.selection?.generation,
+            distantSourceRevision = distant?.sourcePublicationRevision,
+            distantPublicationRevision = distant?.selectionPublication?.generation,
+            distantCoverageRevision = distant?.coverageRevision,
+        )
+    }
+
+    private fun requiredScheduleId(body: JsonNode): String {
+        val value = body["scheduleId"]?.takeIf(JsonNode::isTextual)?.asText()
+            ?: throw DebugOperationException("invalid_request", "scheduleId must be a string")
+        if (value.length !in 1..128) throw DebugOperationException("invalid_request", "scheduleId is too long")
+        return value
+    }
+
+    private fun requiredInt(node: JsonNode, field: String, owner: String): Int {
+        val value = node[field]
+        if (value == null || !value.isIntegralNumber || !value.canConvertToInt()) {
+            throw DebugOperationException("invalid_request", "$owner $field must be an integer")
+        }
+        return value.intValue()
+    }
+
+    private fun boundedFrameExpiry(body: JsonNode, default: Long, maximum: Long): Long {
+        val node = body["expireAfterFrames"] ?: return default
+        if (!node.isIntegralNumber || !node.canConvertToLong()) {
+            throw DebugOperationException("invalid_request", "expireAfterFrames must be an integer")
+        }
+        val value = node.longValue()
+        if (value !in 1L..maximum) {
+            throw DebugOperationException("invalid_request", "expireAfterFrames must be within 1..$maximum")
+        }
+        return value
+    }
+
     private inline fun <reified T : Enum<T>> enumValue(node: JsonNode, field: String): T {
         val value = node.path(field).asText().uppercase()
         return try { enumValueOf<T>(value) } catch (_: IllegalArgumentException) {
@@ -4569,20 +5285,22 @@ object ClientDebugChannel : AutoCloseable {
         val snapshot: OpenGlWorkSnapshot,
     )
 
-    private fun encodePng(buffer: TextureBuffer): ByteArray {
-        val image = BufferedImage(buffer.size.x, buffer.size.y, BufferedImage.TYPE_INT_ARGB)
-        for (x in 0 until buffer.size.x) for (y in 0 until buffer.size.y) {
-            image.setRGB(x, buffer.size.y - 1 - y, buffer.getRGBA(x, y).argb)
-        }
-        return ByteArrayOutputStream().use { output ->
-            check(ImageIO.write(image, "png", output)) { "PNG encoder is unavailable" }
-            output.toByteArray()
-        }
-    }
-
     @Synchronized
     override fun close() {
         lastOpenGlWorkCapture = null
+        renderContextOrNull()?.let { context ->
+            context.queue += {
+                scheduledInputs.cancelOwner(
+                    owner = context,
+                    frame = context.frameNumber,
+                    pose = { scheduledPlayerPose(context) },
+                    isPhysicallyPressed = context.input::isPhysicallyKeyDown,
+                    sink = { code, action -> dispatchScheduledInput(context, code, action) },
+                )
+                scheduledCaptures.cancelOwner(context)
+                closeDebugCheckpoints(context)
+            }
+        }
         // A client generation owns these presentation checkpoints. Restore
         // only values still owned by this channel, then release the session
         // references so a later generation can prepare its own reference.
@@ -4607,5 +5325,6 @@ object ClientDebugChannel : AutoCloseable {
             .mapNotNull { runCatching { it.renderer[ChunkRenderer] }.getOrNull() }
             .forEach { it.terrainFaults.invalidate() }
         try { current.close() } catch (error: Throwable) { error.printStackTrace() }
+        closeScheduledHooks()
     }
 }
