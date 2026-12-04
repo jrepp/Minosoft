@@ -51,8 +51,8 @@ gate is recorded as evidence, not when the code is merged.
 
 | ID | Milestone | Exit gate | Status |
 | --- | --- | --- | --- |
-| M0 | Foundation | Commit gates on locally; all in-flight work landed on `origin/main` | In progress |
-| M1 | Gates in CI | The CI and checks plan is written and delivered: `check`, guardrails, Java lint, pack and matrix validation run on `main` and on pull requests as required checks | Not started |
+| M0 | Foundation | Commit gates on locally; all in-flight work landed on `origin/main` | Done 2026-12-03 |
+| M1 | Gates in CI | The CI and checks plan is written and delivered: `check`, guardrails, Java lint, pack and matrix validation run on `main` and on pull requests as required checks | In progress |
 | M2 | One stack, one world | The capstone pack pair resolves and verifies; a fresh survival world runs on an isolated server instance; the client joins with every stack mod reporting its adapter | Not started |
 | M3 | Vanilla harvest loop | Scenario-proven in survival: break, drop, pickup, craft, tool tiers, smelt, farm, eat, sleep, die and respawn | Not started |
 | M4 | Modded harvest loop | Naturalist animals harvested, JEI consulted for a recipe and Inventory Management used on storage, all against the server | Not started |

@@ -148,7 +148,7 @@ keep the job reporting when `modpacks/` is untouched if it is to be required.
 
 ### GUARD-11: clean-clone job
 
-Needs: COURIER-11, since the Naturalist port, wizard pack, character-test mod,
+Needs: COURIER-11, since the wizard pack, character-test mod,
 content-forge output and VoxeLibre base resolve only from local caches or
 sibling checkouts today; LOADOUT-1 (`modpacks/capstone` does not exist yet); a
 `schedule` trigger, which runs only from the default branch; caches disabled

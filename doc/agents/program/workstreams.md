@@ -16,6 +16,12 @@ and tracking rules.
 
 ## Trunk: integration and branch hygiene (M0)
 
+Status: TRUNK-1 to TRUNK-3 done 2026-12-03. The in-flight work landed as
+eight grouped commits plus a merge of `origin/main`, pushed directly; the two
+defects it carried (a Windows debug-server lifecycle bug and an input test
+utility gap) were fixed in [#6](https://github.com/jrepp/Minosoft/pull/6).
+Merged branches and the stale worktree are removed.
+
 Outcome: one clean `main` that every stream builds on. This is the immediate
 priority: land everything quickly, then pivot to M2. From here on, each
 deliverable is developed in its own worktree.
@@ -48,8 +54,8 @@ plan is [the CI and checks plan](ci-plan.md).
 
 | ID | Deliverable | Gate | Status |
 | --- | --- | --- | --- |
-| GUARD-7 | CI and checks plan: which checks run where (hook, pull request, `main`, nightly), time budget per tier, runner needs for GL and live-server jobs, and what is a required check | Plan recorded here and agreed | In progress (branch guard-7-ci-plan) |
-| GUARD-8 | `./gradlew check` on `main` and on pull requests, including guardrails, Error Prone and every subproject's tests | A deliberately violating pull request fails | In progress (branch guard-7-ci-plan) |
+| GUARD-7 | CI and checks plan: which checks run where (hook, pull request, `main`, nightly), time budget per tier, runner needs for GL and live-server jobs, and what is a required check | Plan recorded here and agreed | In progress: plan landed in [#3](https://github.com/jrepp/Minosoft/pull/3); owner agreement on the tier table and required checks is open |
+| GUARD-8 | `./gradlew check` on `main` and on pull requests, including guardrails, Error Prone and every subproject's tests | A deliberately violating pull request fails | In progress: the Guardrails workflow landed in [#3](https://github.com/jrepp/Minosoft/pull/3) and passes; it does not yet run every subproject through `check`, and the violating-pull-request gate has not been demonstrated |
 | GUARD-9 | Required status checks and branch protection on `main` | A failing check blocks merge | |
 | GUARD-10 | Pack checks in CI: every pack prepares from an empty store, pairs verify (COURIER-4), compliance matrices validate (LOADOUT-6) | Runs on pull requests that touch `modpacks/` | |
 | GUARD-11 | Clean-clone job: a fresh checkout with an empty store builds and prepares the capstone pack with no local cache (decision 9) | Nightly on `main` | |
@@ -76,24 +82,24 @@ hash and never embed third-party JARs.
 
 Observed today: client pack (`--modpack`) and server pack
 (`MINOSOFT_SERVER_MODPACK`, default `fabric-stack`) are chosen independently;
-artifacts carry a `side` field (12 both, 14 client, 5 server across packs);
+artifacts carry a `side` field (12 both, 23 client, 5 server across packs, counted from the manifests on 2026-12-03);
 a trajectory isolates client state but not the dedicated server's directory,
 port or level; the server is the official Minecraft 1.20.4 Fabric server and
 requires its EULA.
 
 | ID | Deliverable | Gate | Status |
 | --- | --- | --- | --- |
-| COURIER-1 | Delivery model written down: a pack is one manifest with per-artifact `side`; the server view is the `server` and `both` artifacts; the client view is the `client` and `both` artifacts plus client-only additions. The client view is a non-strict superset of the server view's `both` artifacts. | Recorded in map 08 and `modpacks/README.md` | In progress (branch courier-4-verify-pair) |
+| COURIER-1 | Delivery model written down: a pack is one manifest with per-artifact `side`; the server view is the `server` and `both` artifacts; the client view is the `client` and `both` artifacts plus client-only additions. The client view is a non-strict superset of the server view's `both` artifacts. | Recorded in map 08 and `modpacks/README.md` | Done 2026-12-03 ([#5](https://github.com/jrepp/Minosoft/pull/5)) |
 | COURIER-2 | Standard formats, open first. Packwiz stays the source-of-truth authoring format (already used by every pack here). Add Modrinth `.mrpack` as the interchange format: `./play.sh modpack import FILE.mrpack` produces a Packwiz pack with hashes preserved, and `modpack export` writes an `.mrpack`. | Round trip of `fabric-stack` preserves every artifact URL, hash and side; an upstream `.mrpack` imports without hand edits | |
 | COURIER-3 | Side mapping: `.mrpack` per-file `env` (client and server each `required`, `optional` or `unsupported`) maps to and from the Packwiz `side` field, including optional client extras; `overrides`, `client-overrides` and `server-overrides` map to the client and server views | Fixture packs for each combination in `play-util` tests | |
-| COURIER-4 | `./play.sh modpack verify-pair CLIENT SERVER`: every `both` artifact on the server is present on the client at a compatible version; registry-affecting client extras are rejected; cosmetic client extras are allowed and listed | Passing and failing fixture pairs in `play-util` tests | In progress (branch courier-4-verify-pair) |
+| COURIER-4 | `./play.sh modpack verify-pair CLIENT SERVER`: every `both` artifact on the server is present on the client at a compatible version; registry-affecting client extras are rejected; cosmetic client extras are allowed and listed | Passing and failing fixture pairs in `play-util` tests | Done 2026-12-03 ([#5](https://github.com/jrepp/Minosoft/pull/5)) |
 | COURIER-5 | Launch refuses an unverified pair and prints the difference; `status --json` reports both pack identities and hashes | Scenario assertion | |
 | COURIER-6 | Isolated server instance per trajectory: own directory, port, level, `server.properties` and mods (trajectory backlog P1) | Two trajectories run concurrently without sharing a world | |
 | COURIER-7 | One command provisions a fresh world: seed, game mode, pack pair, EULA acknowledgement, safe spawn, start and readiness | Empty store to joined client with no manual step | |
 | COURIER-8 | Join-time handshake: the server bridge advertises pack id and index hash; the client compares it with its prepared view before play | Mismatch is reported in the client and through the debug channel | |
 | COURIER-9 | Shader pack options, resource-pack order and the composed generated-content hash are part of the pack lock | Options no longer live only in a cache directory | |
 | COURIER-10 | Document the server dependency and its boundary (capstone decision 2) | Recorded in map 04 | |
-| COURIER-11 | Reproducible from a clone (decision 9): every capstone artifact resolves from a public URL and hash or is built by the repository. Covers the Naturalist local port, the wizard pack, the character-test mod, content-forge output and the VoxeLibre base, which today need a local cache or sibling checkout | GUARD-11 clean-clone job passes | |
+| COURIER-11 | Reproducible from a clone (decision 9): every capstone artifact resolves from a public URL and hash or is built by the repository. Covers the wizard pack, the character-test mod, content-forge output and the VoxeLibre base, which today need a local cache or sibling checkout | GUARD-11 clean-clone job passes | |
 | COURIER-12 | Modpack-aware launcher, design first: what a user-facing launcher must do (select or import a pack, prepare client and server views, provision and start the server, accept the EULA, launch, update), and whether it extends `play-util` or is a new front end | Design recorded and agreed before any build work; needed for M7 | |
 
 ## Loadout: unified capstone stack (M2, M4)
@@ -109,7 +115,7 @@ deliverable is done when the cells it targets move, with evidence.
 | LOADOUT-3 | Deferred (decision 5): Tech Reborn against the server. Tracked only through its `deferred` rows in the compliance matrices until after the capstone | None for the capstone | |
 | LOADOUT-4 | Refresh `modpacks/catalog.tsv` dispositions | Catalog matches ladders | |
 | LOADOUT-5 | Freeze the stack and lock for M7 | No pack change without re-running M2 | |
-| LOADOUT-6 | Check the compliance matrices mechanically: every pinned artifact has a row in its families, every row names an existing pack and evidence path, values use the vocabulary | `./dev/guardrails.sh` and `./gradlew :guardrails:check` fail on a missing or stale row | In progress (branch loadout-6-matrix-check) |
+| LOADOUT-6 | Check the compliance matrices mechanically: every pinned artifact has a row in its families, every row names an existing pack and evidence path, values use the vocabulary | `./dev/guardrails.sh` and `./gradlew :guardrails:check` fail on a missing or stale row | Done 2026-12-03 ([#4](https://github.com/jrepp/Minosoft/pull/4)) |
 
 ## Harvest: survival and harvest loop (M3, M4)
 
@@ -159,6 +165,20 @@ content-forge (`github.com/jrepp/content-forge`) is the upstream producer
 (decision 11): its build emits the pack, and Minosoft and the server consume
 that pack. Deliverables marked (cf) land in the content-forge repository.
 
+Findings from the 2026-12-03 content-forge validation and coverage surveys
+(run from a scratch worktree and read-only respectively) put pipeline
+reproducibility ahead of the contract. These come first:
+
+| ID | Deliverable | Gate |
+| --- | --- | --- |
+| FORGE-14 | (cf) Break the demand-queue cycle: the first pipeline stage needs a queue only Minosoft's `./play.sh content queue` produces, and that queue treats the previous `out/` as a source, so a clean run emits no blockstates | The pipeline runs from a clean content-forge clone with no Minosoft checkout and no prior output |
+| FORGE-15 | (cf) Fix the two producer defects found: `resolve-candidates.mjs` overwrites base block models with item stubs, and `synth.mjs` overwrites the producer map so a rerun loses provenance for 853 assets | Regression tests in content-forge; the determinism check also covers provenance |
+| FORGE-16 | (cf) Decide and implement how Blockbench-authored assets (about 1,170) reach a headless build: commit base shapes and exports, or make the stage headless | Block models and blockstates build without a running Blockbench |
+| FORGE-17 | (cf) content-forge CI runs the build, gate, determinism and exemplar checks; commit the character exporter that `modpacks/character-lab/prepare.py` invokes | A clean-checkout CI job produces the pack |
+| FORGE-18 | (cf) Survival item models first: tools, ingots and nuggets, block items | Harvest scenarios show no missing item model |
+
+Then the contract and delivery work:
+
 | ID | Deliverable | Gate |
 | --- | --- | --- |
 | FORGE-5 | Asset provenance map in `doc/agents/`: per asset family (blocks, items, textures, characters, resource packs), the source repository and producer, the generate command, the output location, how it is mounted and how it is pinned | A reader can trace any capstone asset from authoring tool to runtime |
@@ -167,7 +187,7 @@ that pack. Deliverables marked (cf) land in the content-forge repository.
 | FORGE-8 | (cf) content-forge publishes versioned pack releases at stable URLs | A release resolves by URL and hash with no checkout |
 | FORGE-9 | Minosoft consumes the published pack through the modpack store like any other pinned artifact; `content-stacks/standalone.local.json` is no longer needed for the capstone | Clean-clone job (GUARD-11) composes the same pack hash |
 | FORGE-10 | The managed server installs the pack's server view | Generated content has drops and recipes on the capstone world (FORGE-2) |
-| FORGE-11 | (cf) Whole-content lens: one view in content-forge over every target asset (its quality backlog records 4,146 audited targets, 2,816 resolved and 1,330 open), driven by the asset database (`db/asset-index.db`) that records generation progress. Per asset: family, generation state, review state, Minosoft preview state and whether it ships in the current pack release. Category sheets remain the per-family drill-down from this view | The whole-content view totals match the database, and every asset links to its sheet and its Minosoft preview |
+| FORGE-11 | (cf) Whole-content lens: one view in content-forge over every target asset (its quality backlog records 4,146 audited targets, 2,816 resolved and 1,330 open), driven by the durable records: the committed `db/*.json` files and the workspace database (`.forge-workspace/workspace.sqlite`). `db/asset-index.db` is a git-ignored, regenerable index and can serve the view but is not the record. The demand queue (4,146 targets) and the index (5,047 rows) describe different sets, so the view must state which it totals. Per asset: family, generation state, review state, Minosoft preview state and whether it ships in the current pack release. Category sheets remain the per-family drill-down from this view | The whole-content view totals match the database, and every asset links to its sheet and its Minosoft preview |
 | FORGE-12 | Minosoft preview results feed the content-forge database: the preview capture reports, per asset, loaded, rendered and baseline-accepted against the pack release it previewed | A preview run updates the whole-content view without manual entry |
 | FORGE-13 | Coverage rolls up into the program: the content compliance matrix row for generated content cites the whole-content totals for the pinned pack release instead of a hand-written gap | The matrix validator checks the cited release exists |
 
@@ -175,8 +195,8 @@ Earlier deliverables, now sequenced after the contract:
 
 | ID | Deliverable | Gate |
 | --- | --- | --- |
-| FORGE-1 | Generation contract for the missing textures (about 454) closed or explicitly excluded | No missing-texture render in the capstone world |
-| FORGE-2 | Survival obtainability: generated blocks and items have drops, recipes or loot delivered as server data | Obtained and crafted in a Harvest scenario |
+| FORGE-1 | Replace placeholder textures and close open models on the survival path. The earlier "about 454 missing textures" figure is stale: every queued texture target is now generated, 267 of them as placeholders, and the open work is 1,306 item models and 23 block models (content-forge asset index, 2026-12-03) | No missing or placeholder render on the Harvest scenarios |
+| FORGE-2 | Survival obtainability. Undefined until the owner decides what the server view is for: every generated asset today restyles a vanilla id, which already has drops and recipes on the server (see the pack contract questions) | Obtained and crafted in a Harvest scenario |
 | FORGE-3 | Generated content delivered through the pack lock (COURIER-9) rather than a machine-local override file | Fresh checkout reproduces the composed pack hash |
 | FORGE-4 | Preview baselines accepted for the block and item sets used in the capstone | Baselines checked in |
 
