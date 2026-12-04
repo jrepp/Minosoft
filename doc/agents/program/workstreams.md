@@ -100,7 +100,7 @@ requires its EULA.
 | COURIER-9 | Shader pack options, resource-pack order and the composed generated-content hash are part of the pack lock | Options no longer live only in a cache directory | |
 | COURIER-10 | Document the server dependency and its boundary (capstone decision 2) | Recorded in map 04 | |
 | COURIER-11 | Reproducible from a clone (decision 9): every capstone artifact resolves from a public URL and hash or is built by the repository. Covers the wizard pack, the character-test mod, content-forge output and the VoxeLibre base, which today need a local cache or sibling checkout | GUARD-11 clean-clone job passes | |
-| COURIER-12 | Modpack-aware launcher, design first: what a user-facing launcher must do (select or import a pack, prepare client and server views, provision and start the server, accept the EULA, launch, update), and whether it extends `play-util` or is a new front end | Design recorded and agreed before any build work; needed for M7 | |
+| COURIER-12 | Modpack-aware launcher, design first: what a user-facing launcher must do (select or import a pack, prepare client and server views, provision and start the server, accept the EULA, launch, update), and whether it extends `play-util` or is a new front end | Design recorded and agreed before any build work; needed for M7 | In progress: design recorded in [launcher design](launcher-design.md), agreement pending |
 
 ## Loadout: unified capstone stack (M2, M4)
 
