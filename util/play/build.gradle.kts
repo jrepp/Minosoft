@@ -36,6 +36,7 @@ sourceSets {
         java.include("AgentDebugMcp.java")
         java.include("DebugProbeEvidence.java")
         java.include("ContentPackAdapter.java")
+        java.include("ContentPreviewCapture.java")
         java.include("ContentPackComposer.java")
         java.include("ContentStackManifest.java")
         java.include("ContentSubmissionQueue.java")

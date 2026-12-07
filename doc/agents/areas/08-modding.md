@@ -10,6 +10,17 @@ Horizons 2.4.4-b manifests as its default client shader setup; preparation regen
 See the
 pack README for the isolated-server identity, build, and command contracts.
 
+The isolated [Blockbench Gecko acceptance fixture](../../src/integration-test/resources/content_fidelity/blockbench-gecko/README.md) exercises an actual editor export through the content loader, timed loop and trigger evaluation, and retained bone hierarchy. The opt-in `geckoReferenceTest`, `geckoGeometryReferenceTest`, and `geckoAnimationReferenceTest` compare the pinned GeckoLib 4.4.4 easing, stage builder, exported geometry, and linear animation samples directly with upstream code and pinned Minecraft 1.20.4 classes. This found and fixed exact step boundaries. The opt-in `geckoControllerReferenceTest` executes upstream controller state against the retained fixture and currently exposes a trigger completion timing mismatch; it uses a synthetic animatable with upstream baked bones and exposes sampled pose timing differences. Upstream controller and rendered parity remain open (FORGE-4, FORGE-12).
+
+The Gecko world acceptance lane records the actual server-created entity spawn
+payload and replays it after synthesized Fabric registry synchronization in a
+Minosoft test session. For a registered non-living Gecko route, the normal
+entity renderer manager selects `RoutedSkeletalEntityRenderer`; an unregistered route
+continues to select the dummy renderer. The test discovers and bakes the fixture through the normal content loader in a dummy render context, then
+checks retained pose matrices, content replacement, and a synthesized removal
+packet. This is not a live Minosoft socket or framebuffer test (FORGE-4,
+FORGE-12).
+
 ## Boundary
 
 This layer owns mod discovery, metadata and dependency resolution, isolated code
@@ -380,6 +391,10 @@ animatable caches. Stable content identities now route adapted entity types to
 owner-scoped controller factories. Generation-baked opaque, translucent, and
 additive texture passes evaluate entity-state predicates without retaining a
 closed registration or claiming GeckoLib/Mojang binary linkage.
+The Gecko reference-client [acceptance guide](../../../acceptance/geckolib-reference-client/README.md)
+includes a four-direction live entity-facing capture and review command. Its
+bounded non-living fixture and diagnostic color gate do not establish living
+entity or custom-renderer compatibility.
 Version/entity aliases now affect CEM geometry, transforms, and
 expressions. Per-instance CEM evaluation reads live aliased pivot, rotation,
 scale, visibility, and box-hidden state, applies ordered absolute writes,

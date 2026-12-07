@@ -63,10 +63,16 @@ class GeckoLibParser {
         if (!geometry.isObject) fail(source, path, "Expected a geometry object.")
         val description = geometry["description"] ?: fail(source, "$path.description", "Missing geometry description.")
         val identifier = description["identifier"]?.textOrNull() ?: fail(source, "$path.description.identifier", "Missing identifier.")
-        val textureSize = Vec2i(
-            description["texture_width"]?.intOrNull() ?: 64,
-            description["texture_height"]?.intOrNull() ?: 32,
-        )
+        fun textureDimension(name: String): Int {
+            val node = description[name] ?: fail(source, "$path.description.$name", "Missing required texture dimension.")
+            val value = node.takeIf(JsonNode::isNumber)?.doubleValue()
+                ?: fail(source, "$path.description.$name", "Expected a positive integral texture dimension.")
+            if (!value.isFinite() || value < 1.0 || value > Int.MAX_VALUE.toDouble() || value % 1.0 != 0.0) {
+                fail(source, "$path.description.$name", "Only positive integral texture dimensions are supported.")
+            }
+            return value.toInt()
+        }
+        val textureSize = Vec2i(textureDimension("texture_width"), textureDimension("texture_height"))
         val bones = geometry["bones"] ?: fail(source, "$path.bones", "Missing bones array.")
         if (!bones.isArray) fail(source, "$path.bones", "Expected an array.")
 
@@ -81,7 +87,24 @@ class GeckoLibParser {
         raw.values.forEach { bone ->
             if (bone.parent != null && bone.parent !in raw) fail(source, "${bone.path}.parent", "Unknown parent '${bone.parent}'.")
         }
-        val childrenByParent = raw.values.groupBy(RawBone::parent)
+        // GeckoLib 4.4.4 inserts bones while scanning the source backwards,
+        // then traverses fastutil hash-map values when it bakes the tree.
+        // The resulting order affects depth ties between overlapping cubes.
+        val childrenByParent = mutableMapOf<String?, it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<String, RawBone>>()
+        val pending = raw.values.toMutableList()
+        val attached = hashSetOf<String>()
+        while (pending.isNotEmpty()) {
+            var changed = false
+            for (index in pending.lastIndex downTo 0) {
+                val bone = pending[index]
+                if (bone.parent != null && bone.parent !in attached) continue
+                childrenByParent.getOrPut(bone.parent) { it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap() }[bone.name] = bone
+                attached += bone.name
+                pending.removeAt(index)
+                changed = true
+            }
+            if (!changed) fail(source, pending.first().path, "Bone hierarchy contains a cycle at '${pending.first().name}'.")
+        }
 
         val visiting = hashSetOf<String>()
         val built = hashMapOf<String, SkeletalBone>()
@@ -92,24 +115,26 @@ class GeckoLibParser {
             val node = rawBone.node
             val pivot = node.vector3(source, "${rawBone.path}.pivot", "pivot", Vec3f.EMPTY)
             val mirror = node["mirror"]?.booleanValue() ?: false
+            val inflate = node["inflate"]?.numberOrNull()?.toFloat() ?: 0.0f
             val cubes = node["cubes"]?.let { values ->
                 if (!values.isArray) fail(source, "${rawBone.path}.cubes", "Expected an array.")
                 values.mapIndexed { index, cube ->
-                    parseCube(source, cube, "${rawBone.path}.cubes[$index]", pivot, mirror)
+                    parseCube(source, cube, "${rawBone.path}.cubes[$index]", inflate)
                 }
             } ?: emptyList()
-            val children = childrenByParent[rawBone.name].orEmpty().map { build(it, depth + 1) }
+            val children = childrenByParent[rawBone.name]?.values?.map { build(it, depth + 1) }.orEmpty()
             visiting.remove(rawBone.name)
             return SkeletalBone(
                 name = rawBone.name,
                 pivot = pivot,
                 rotation = node.vector3(source, "${rawBone.path}.rotation", "rotation", Vec3f.EMPTY),
                 mirrorTextureU = mirror,
+                defaultHidden = node["neverRender"]?.booleanValue() ?: false,
                 cubes = cubes,
                 children = children,
             ).also { built[rawBone.name] = it }
         }
-        val roots = childrenByParent[null].orEmpty().map { build(it, 0) }
+        val roots = childrenByParent[null]?.values?.map { build(it, 0) }.orEmpty()
         if (built.size != raw.size) {
             raw.values.firstOrNull { it.name !in built }?.let { build(it, 0) }
         }
@@ -135,10 +160,10 @@ class GeckoLibParser {
         }
     }
 
-    private fun parseCube(source: ResourceLocation, node: JsonNode, path: String, bonePivot: Vec3f, boneMirror: Boolean): SkeletalCube {
+    private fun parseCube(source: ResourceLocation, node: JsonNode, path: String, boneInflate: Float): SkeletalCube {
         if (!node.isObject) fail(source, path, "Expected a cube object.")
-        val origin = node.vector3(source, "$path.origin", "origin")
-        val size = node.vector3(source, "$path.size", "size")
+        val origin = node.vector3(source, "$path.origin", "origin", Vec3f.EMPTY)
+        val size = node.vector3(source, "$path.size", "size", Vec3f.EMPTY)
         val uvNode = node["uv"] ?: fail(source, "$path.uv", "Missing cube UV.")
         val uv = when {
             uvNode.isArray -> SkeletalUv.Box(uvNode.vector2(source, "$path.uv"))
@@ -147,10 +172,9 @@ class GeckoLibParser {
                 for (direction in Directions) {
                     val face = uvNode[direction.name.lowercase()] ?: continue
                     if (!face.isObject) fail(source, "$path.uv.${direction.name.lowercase()}", "Expected a face object.")
-                    val offset = face["uv"]?.vector2(source, "$path.uv.${direction.name.lowercase()}.uv")
-                        ?: fail(source, "$path.uv.${direction.name.lowercase()}.uv", "Missing face UV.")
-                    val dimensions = face["uv_size"]?.vector2(source, "$path.uv.${direction.name.lowercase()}.uv_size")
-                        ?: Vec2f(size.x, size.y)
+                    // GeckoLib 4.4.4 defaults omitted face vectors to zero.
+                    val offset = face["uv"]?.vector2(source, "$path.uv.${direction.name.lowercase()}.uv") ?: Vec2f.EMPTY
+                    val dimensions = face["uv_size"]?.vector2(source, "$path.uv.${direction.name.lowercase()}.uv_size") ?: Vec2f.EMPTY
                     faces[direction] = SkeletalFaceUv(offset, dimensions)
                 }
                 if (faces.isEmpty()) fail(source, "$path.uv", "Per-face UV object contains no directions.")
@@ -158,14 +182,16 @@ class GeckoLibParser {
             }
             else -> fail(source, "$path.uv", "Expected a box UV array or per-face object.")
         }
-        val inflate = node["inflate"]?.numberOrNull()?.toFloat() ?: 0.0f
+        val inflate = node["inflate"]?.numberOrNull()?.toFloat() ?: boneInflate
         return SkeletalCube(
             origin = origin,
             size = size,
-            pivot = node["pivot"]?.let { node.vector3(source, "$path.pivot", "pivot") } ?: bonePivot,
+            pivot = node.vector3(source, "$path.pivot", "pivot", Vec3f.EMPTY),
             rotation = node.vector3(source, "$path.rotation", "rotation", Vec3f.EMPTY),
             inflate = Vec3f(inflate),
-            mirror = node["mirror"]?.booleanValue() ?: boneMirror,
+            // GeckoLib 4.4.4's BakedModelFactory consults only Cube.mirror;
+            // preserve Bone.mirror separately rather than inheriting it here.
+            mirror = node["mirror"]?.booleanValue() ?: false,
             uv = uv,
         )
     }
@@ -194,7 +220,8 @@ class GeckoLibParser {
                 if (boneChannels.isNotEmpty()) channels[bone] = boneChannels
             }
         }
-        val length = node["animation_length"]?.numberOrNull()?.toFloat() ?: maximumTime
+        val unbounded = !node.has("animation_length") && maximumTime == 0f
+        val length = node["animation_length"]?.numberOrNull()?.toFloat() ?: if (unbounded) Float.MAX_VALUE else maximumTime
         val loopValue = node["loop"]
         val loop = when (val value = loopValue) {
             null -> SkeletalAnimationLoop.ONCE
@@ -213,10 +240,13 @@ class GeckoLibParser {
         return SkeletalAnimationClip(
             name = name,
             lengthSeconds = length,
+            geckoUnboundedDuration = unbounded,
             loop = loop,
             channels = channels,
             events = parseEvents(source, node, path),
             sourceLoopType = sourceLoopType,
+            easingUsesDestination = true,
+            geckoExpressionSemantics = true,
         )
     }
 
@@ -254,7 +284,8 @@ class GeckoLibParser {
         entries("timeline") { time, value, eventPath ->
             val instructions = when {
                 value.isTextual -> value.asText()
-                value.isArray && value.all(JsonNode::isTextual) -> value.joinToString(";") { it.asText() }
+                // GeckoLib 4.4.4 passes the parsed list's string representation to the instruction handler.
+                value.isArray && value.all(JsonNode::isTextual) -> value.joinToString(", ", "[", "]") { it.asText() }
                 else -> fail(source, eventPath, "Expected a custom instruction string or string array.")
             }
             events += SkeletalAnimationEvent(time, SkeletalAnimationEventType.CUSTOM_INSTRUCTION, instructions)
@@ -267,10 +298,21 @@ class GeckoLibParser {
             return listOf(parseKeyframe(source, 0.0f, node, path))
         }
         if (!node.isObject) fail(source, path, "Expected a vector or keyed channel object.")
-        val keyframes = node.properties().asSequence().map { (time, value) ->
-            val seconds = time.toFloatOrNull() ?: fail(source, "$path.$time", "Keyframe key must be a time in seconds.")
-            parseKeyframe(source, seconds, value, "$path.$time")
-        }.sortedBy { it.timeSeconds }.toList()
+        val keyframes = node.properties().asSequence().flatMap { (time, value) ->
+            val seconds = time.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0.0 && it <= Float.MAX_VALUE }
+                ?: fail(source, "$path.$time", "Keyframe key must be a non-negative finite time in seconds.")
+            val framePath = "$path.$time"
+            if (value.isObject && !value.has("vector") && (value.has("pre") || value.has("post"))) {
+                sequence {
+                    for ((field, offset) in listOf("pre" to 0.0, "post" to 0.0000001)) {
+                        val item = value[field] ?: continue
+                        val vector = if (item.isObject) item["vector"] ?: fail(source, "$framePath.$field", "Missing vector.") else item
+                        val precise = seconds + offset
+                        yield(SkeletalAnimationKeyframe(precise.toFloat(), vectorValue(source, vector, "$framePath.$field"), preciseTimeSeconds = precise))
+                    }
+                }
+            } else sequenceOf(parseKeyframe(source, seconds.toFloat(), value, framePath).copy(preciseTimeSeconds = seconds))
+        }.sortedBy { it.preciseTimeSeconds }.toList()
         if (keyframes.isEmpty()) fail(source, path, "Animation channel must not be empty.")
         return keyframes
     }
@@ -287,21 +329,22 @@ class GeckoLibParser {
             "step" -> SkeletalInterpolation.STEP
             else -> SkeletalInterpolation.LINEAR
         }
-        val easingArguments = node["easingArgs"]?.takeIf(JsonNode::isArray)?.mapNotNull { it.numberOrNull()?.toFloat() } ?: emptyList()
-        return SkeletalAnimationKeyframe(time, value, interpolation, node["easing"]?.textOrNull(), easingArguments)
+        val preciseArguments = node["easingArgs"]?.takeIf(JsonNode::isArray)?.mapNotNull { it.numberOrNull()?.toDouble() } ?: emptyList()
+        val easingArguments = preciseArguments.map(Double::toFloat)
+        return SkeletalAnimationKeyframe(time, value, interpolation, node["easing"]?.textOrNull(), easingArguments, preciseEasingArguments = preciseArguments)
     }
 
     private fun vectorValue(source: ResourceLocation, node: JsonNode, path: String): SkeletalVectorValue {
         if (node.isNumber) {
             val value = node.floatValue()
-            return SkeletalVectorValue.Constant(Vec3f(value))
+            return SkeletalVectorValue.Constant(Vec3f(value), List(3) { node.doubleValue() })
         }
         if (node.isTextual) {
             return SkeletalVectorValue.Expression(List(3) { node.asText() })
         }
         if (!node.isArray || node.size() != 3) fail(source, path, "Expected a three-component vector.")
         return if (node.all(JsonNode::isNumber)) {
-            SkeletalVectorValue.Constant(Vec3f(node[0].floatValue(), node[1].floatValue(), node[2].floatValue()))
+            SkeletalVectorValue.Constant(Vec3f(node[0].floatValue(), node[1].floatValue(), node[2].floatValue()), node.map { it.doubleValue() })
         } else {
             SkeletalVectorValue.Expression(node.map { it.asText() })
         }
@@ -330,7 +373,6 @@ class GeckoLibParser {
 
     private fun JsonNode?.textOrNull() = this?.takeIf(JsonNode::isTextual)?.asText()
     private fun JsonNode?.numberOrNull() = this?.takeIf(JsonNode::isNumber)?.numberValue()
-    private fun JsonNode?.intOrNull() = this?.takeIf(JsonNode::isIntegralNumber)?.intValue()
 
     private fun fail(source: ResourceLocation, path: String, message: String): Nothing {
         throw SkeletalContentParseException(source, path, message)

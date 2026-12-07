@@ -24,7 +24,7 @@ import de.bixilon.minosoft.util.logging.LogMessageType
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
 
-data class GeckoLibRuntimeEventContext(
+data class SkeletalAnimationEventContext(
     val animation: String,
     val event: SkeletalAnimationEvent,
     val position: Vec3d,
@@ -33,8 +33,8 @@ data class GeckoLibRuntimeEventContext(
     val contentIdentity: SkeletalContentIdentity? = null,
 )
 
-fun interface GeckoLibRuntimeEventListener {
-    fun onEvent(context: GeckoLibRuntimeEventContext)
+fun interface SkeletalAnimationEventListener {
+    fun onEvent(context: SkeletalAnimationEventContext)
 }
 
 /**
@@ -42,18 +42,18 @@ fun interface GeckoLibRuntimeEventListener {
  * instructions or need to observe sound/particle keyframes. Closing the
  * registration removes it without retaining the adapter generation.
  */
-object GeckoLibRuntimeEvents {
+object SkeletalAnimationEvents {
     private data class Registration(
         val id: Long,
         val owner: String,
-        val listener: QuiescentCallback<GeckoLibRuntimeEventListener>,
+        val listener: QuiescentCallback<SkeletalAnimationEventListener>,
     )
 
     private val nextId = AtomicLong()
     private val registrations = linkedMapOf<Long, Registration>()
 
     @Synchronized
-    fun register(owner: String, listener: GeckoLibRuntimeEventListener): AutoCloseable {
+    fun register(owner: String, listener: SkeletalAnimationEventListener): AutoCloseable {
         require(owner.isNotBlank() && owner.length <= MAX_OWNER_LENGTH) {
             "GeckoLib runtime event owner must contain 1..$MAX_OWNER_LENGTH characters."
         }
@@ -73,7 +73,7 @@ object GeckoLibRuntimeEvents {
     @Synchronized
     fun owners(): List<String> = registrations.values.map(Registration::owner)
 
-    fun dispatch(context: GeckoLibRuntimeEventContext) {
+    fun dispatch(context: SkeletalAnimationEventContext) {
         val listeners = synchronized(this) { registrations.values.toList() }
         for (registration in listeners) {
             try {
@@ -90,22 +90,22 @@ object GeckoLibRuntimeEvents {
     private const val MAX_REGISTRATIONS = 1_024
 }
 
-interface GeckoLibEventPlaybackTarget {
-    fun playSound(context: GeckoLibRuntimeEventContext, sound: ResourceLocation)
-    fun spawnParticle(context: GeckoLibRuntimeEventContext, particle: ResourceLocation)
-    fun customInstruction(context: GeckoLibRuntimeEventContext)
-    fun rejected(context: GeckoLibRuntimeEventContext, reason: String)
+interface SkeletalAnimationEventTarget {
+    fun playSound(context: SkeletalAnimationEventContext, sound: ResourceLocation)
+    fun spawnParticle(context: SkeletalAnimationEventContext, particle: ResourceLocation)
+    fun customInstruction(context: SkeletalAnimationEventContext)
+    fun rejected(context: SkeletalAnimationEventContext, reason: String)
 }
 
 /**
  * Headless routing and validation boundary. Platform targets decide how to
  * resolve actual sounds, particles, and custom instruction callbacks.
  */
-object GeckoLibEventPlayback {
+object SkeletalAnimationEventPlayback {
     fun dispatch(
-        context: GeckoLibRuntimeEventContext,
-        target: GeckoLibEventPlaybackTarget,
-        effectBinding: GeckoLibRuntimeEffectRegistry.Binding? = null,
+        context: SkeletalAnimationEventContext,
+        target: SkeletalAnimationEventTarget,
+        effectBinding: SkeletalAnimationEffectRegistry.Binding? = null,
     ): Boolean {
         when (context.event.type) {
             SkeletalAnimationEventType.SOUND -> {
@@ -122,14 +122,14 @@ object GeckoLibEventPlayback {
     }
 
     private fun effect(
-        context: GeckoLibRuntimeEventContext,
-        target: GeckoLibEventPlaybackTarget,
-        effectBinding: GeckoLibRuntimeEffectRegistry.Binding?,
+        context: SkeletalAnimationEventContext,
+        target: SkeletalAnimationEventTarget,
+        effectBinding: SkeletalAnimationEffectRegistry.Binding?,
     ): ResourceLocation? {
         when (val resolution = effectBinding?.resolve(context)) {
-            is GeckoLibRuntimeEffectResolution.Play -> return resolution.effect
-            GeckoLibRuntimeEffectResolution.Ignore -> return null
-            GeckoLibRuntimeEffectResolution.PassThrough, null -> Unit
+            is SkeletalAnimationEffectResolution.Play -> return resolution.effect
+            SkeletalAnimationEffectResolution.Ignore -> return null
+            SkeletalAnimationEffectResolution.PassThrough, null -> Unit
         }
         val value = context.event.payload.trim()
         if (!EFFECT.matches(value)) {

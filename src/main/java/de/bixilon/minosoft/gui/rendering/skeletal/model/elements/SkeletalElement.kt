@@ -38,6 +38,8 @@ data class SkeletalElement(
     val transform: String? = null,
     @field:JsonDeserialize(using = SkeletalFaceDeserializer::class) val faces: Map<Directions, SkeletalFace>,
     val children: Map<String, SkeletalElement> = emptyMap(),
+    val flatNormalMask: Int = 0,
+    val geckoFaceDiagonals: Boolean = false,
 ) {
 
     fun bake(context: SkeletalBakeContext, path: String) {

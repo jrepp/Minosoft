@@ -38,7 +38,9 @@ class NeutralAnimationManager(private val instance: SkeletalInstance) {
     }
 
     fun play(name: String, transitionSeconds: Float = 0.0f, restart: Boolean = false) {
-        controller.play(name, transitionSeconds, restart)
+        if (!restart && current == name) return
+        val source = controller.pose(expressionContext, easingResolver = GeckoLibEasingRegistry)
+        controller.play(name, transitionSeconds, restart, transitionSourcePose = source)
     }
 
     fun draw(delta: Duration) {
@@ -81,16 +83,33 @@ internal fun SkeletalPose.apply(
 ) {
     for ((bone, pose) in bones) {
         val transform = transforms[bone] ?: transforms[bone.normalizedBoneName()] ?: continue
-        val rotation = if (format == SkeletalContentFormat.GECKOLIB) -pose.rotation.rad else pose.rotation.rad
-        transform.recordTranslationPixels(pose.translation)
+        val precise = pose.preciseRotationDegrees
+        val radians = pose.preciseRotationRadians
+        val rotation = if (format?.usesSourceSpaceConvention == true && radians != null) {
+            Vec3f(radians[0].toFloat(), (-radians[1]).toFloat(), (-radians[2]).toFloat())
+        } else if (format?.usesSourceSpaceConvention == true && precise != null) {
+            Vec3f((precise[0] * Math.PI / 180.0).toFloat(), (-precise[1] * Math.PI / 180.0).toFloat(), (-precise[2] * Math.PI / 180.0).toFloat())
+        } else if (format?.usesSourceSpaceConvention == true) Vec3f(pose.rotation.x, -pose.rotation.y, -pose.rotation.z).rad else pose.rotation.rad
+        val translation = if (format?.usesSourceSpaceConvention == true) Vec3f(pose.translation.x, pose.translation.y, -pose.translation.z) else pose.translation
+        transform.recordTranslationPixels(translation)
         transform.recordRotation(rotation)
         transform.recordScale(pose.scale)
         transform.matrix.apply {
-            translateAssign(pose.translation / BLOCK_SIZE)
-            translateAssign(transform.pivot)
-            rotateRadAssign(rotation)
-            scaleAssign(pose.scale)
-            translateAssign(transform.nPivot)
+            if (format?.usesSourceSpaceConvention == true) {
+                // Gecko adds sampled Euler components to the rest pose before rotating.
+                clearAssign()
+                translateAssign(translation / BLOCK_SIZE)
+                translateAssign(transform.pivot)
+                rotateGeckoExact(transform.baseRotation + rotation)
+                scaleAssign(Vec3f(transform.baseScale.x * pose.scale.x, transform.baseScale.y * pose.scale.y, transform.baseScale.z * pose.scale.z))
+                translateAssign(transform.nPivot)
+            } else {
+                translateAssign(translation / BLOCK_SIZE)
+                translateAssign(transform.pivot)
+                rotateSkeletalExact(rotation)
+                scaleAssign(pose.scale)
+                translateAssign(transform.nPivot)
+            }
         }
     }
 }

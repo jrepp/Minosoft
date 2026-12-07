@@ -14,6 +14,10 @@
 package de.bixilon.minosoft.assets.model.skeletal
 
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
+import de.bixilon.minosoft.assets.model.skeletal.runtime.SkeletalAnimationRuntimeFactory
+import de.bixilon.minosoft.assets.model.skeletal.runtime.SkeletalAnimationBackend
+import de.bixilon.minosoft.assets.model.skeletal.SkeletalAnimationClip
+import de.bixilon.minosoft.assets.model.skeletal.SkeletalContentIdentity
 import java.io.InputStream
 
 fun interface SkeletalResourceResolver {
@@ -36,10 +40,11 @@ interface SkeletalAnimationParser {
     fun parse(context: SkeletalParseContext, input: InputStream): Map<String, SkeletalAnimationClip>
 }
 
-data class SkeletalParserRegistration(
+data class SkeletalParserRegistration @JvmOverloads constructor(
     val id: String,
     val geometry: SkeletalGeometryParser? = null,
     val animation: SkeletalAnimationParser? = null,
+    val animationRuntimeFactory: SkeletalAnimationRuntimeFactory? = null,
 ) {
     init {
         require(id.isNotBlank()) { "Skeletal parser registration id must not be blank." }
@@ -52,32 +57,136 @@ data class SkeletalParserRegistration(
  * to be owned by the activating compatibility generation.
  */
 object SkeletalContentParsers {
-    private val registrations = linkedMapOf<String, SkeletalParserRegistration>()
+    private class Entry(registration: SkeletalParserRegistration) {
+        private val lifecycle = Any()
+        private var active = true
+        private var factoryLeases = 0
+        private var retiringFactory: SkeletalAnimationRuntimeFactory? = null
+        private val id = registration.id
+        @Volatile
+        var registration: SkeletalParserRegistration? = registration
+            private set
+
+        fun create(identity: SkeletalContentIdentity, animations: Map<String, SkeletalAnimationClip>): SkeletalAnimationBackend {
+            val (factory, formats) = synchronized(lifecycle) {
+                check(active) { "Skeletal parser registration '$id' is retired." }
+                val registration = requireNotNull(registration) { "Skeletal parser registration '$id' has been cleared." }
+                val factory = requireNotNull(registration.animationRuntimeFactory) { "Skeletal parser registration '$id' has no runtime factory." }
+                factoryLeases++
+                factory to setOfNotNull(registration.geometry?.format, registration.animation?.format)
+            }
+            var failure: Throwable? = null
+            var backend: SkeletalAnimationBackend? = null
+            try {
+                require(identity.format in formats) {
+                    "Skeletal runtime factory '$id' cannot create a backend for ${identity.format}."
+                }
+                val created = factory.create(identity, animations)
+                backend = created
+                if (!isActive()) {
+                    val failure = IllegalStateException("Skeletal parser registration '$id' retired during backend creation.")
+                    try {
+                        backend = null
+                        created.close()
+                    } catch (cleanup: Throwable) {
+                        failure.addSuppressed(cleanup)
+                    }
+                    throw failure
+                }
+                return created
+            } catch (error: Throwable) {
+                failure = error
+                throw error
+            } finally {
+                try {
+                    releaseFactoryLease()
+                } catch (cleanup: Throwable) {
+                    val primary = failure
+                    if (primary != null) {
+                        primary.addSuppressed(cleanup)
+                    } else {
+                        try {
+                            backend?.close()
+                        } catch (backendCleanup: Throwable) {
+                            cleanup.addSuppressed(backendCleanup)
+                        }
+                        throw cleanup
+                    }
+                }
+            }
+        }
+
+        private fun isActive() = synchronized(lifecycle) { active }
+
+        private fun releaseFactoryLease() {
+            val close = synchronized(lifecycle) {
+                factoryLeases--
+                if (!active && factoryLeases == 0) retiringFactory.also { retiringFactory = null } else null
+            }
+            close?.close()
+        }
+
+        private fun closeFactory(factory: SkeletalAnimationRuntimeFactory) {
+            factory.close()
+        }
+
+        fun retire() {
+            val close = synchronized(lifecycle) {
+                active = false
+                val factory = registration?.animationRuntimeFactory
+                registration = null
+                if (factoryLeases == 0) factory else {
+                    retiringFactory = factory
+                    null
+                }
+            }
+            close?.let(::closeFactory)
+        }
+    }
+
+    private val registrations = linkedMapOf<String, Entry>()
 
     @Synchronized
     fun register(registration: SkeletalParserRegistration): AutoCloseable {
-        require(registrations.putIfAbsent(registration.id, registration) == null) {
+        val entry = Entry(registration)
+        require(registrations.putIfAbsent(registration.id, entry) == null) {
             "Skeletal parser registration id is already registered: ${registration.id}"
         }
         return AutoCloseable {
-            synchronized(this) {
-                registrations.remove(registration.id, registration)
+            try {
+                entry.retire()
+            } finally {
+                synchronized(this) {
+                    registrations.remove(registration.id, entry)
+                }
             }
         }
     }
 
     @Synchronized
     fun geometry(source: ResourceLocation): SkeletalGeometryParser? {
-        return select(source.path, registrations.values.mapNotNull { it.geometry }) { it.suffixes }
+        return select(source.path, registrations.values.mapNotNull { it.registration?.geometry }) { it.suffixes }
     }
 
     @Synchronized
     fun animation(source: ResourceLocation): SkeletalAnimationParser? {
-        return select(source.path, registrations.values.mapNotNull { it.animation }) { it.suffixes }
+        return select(source.path, registrations.values.mapNotNull { it.registration?.animation }) { it.suffixes }
     }
 
     @Synchronized
-    fun snapshot(): List<SkeletalParserRegistration> = registrations.values.toList()
+    fun animationRuntimeFactory(format: SkeletalContentFormat): SkeletalAnimationRuntimeFactory? {
+        val matches = registrations.values.filter { entry ->
+            val registration = entry.registration ?: return@filter false
+            registration.animationRuntimeFactory != null &&
+                (registration.geometry?.format == format || registration.animation?.format == format)
+        }
+        require(matches.size <= 1) { "Multiple skeletal runtime factories are registered for $format." }
+        val entry = matches.singleOrNull() ?: return null
+        return SkeletalAnimationRuntimeFactory { identity, animations -> entry.create(identity, animations) }
+    }
+
+    @Synchronized
+    fun snapshot(): List<SkeletalParserRegistration> = registrations.values.mapNotNull { it.registration }
 
     private fun <T> select(path: String, values: List<T>, suffixes: (T) -> Set<String>): T? {
         val matches = values.mapNotNull { parser ->

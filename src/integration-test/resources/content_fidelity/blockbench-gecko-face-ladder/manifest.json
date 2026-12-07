@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "generator": "scripts/acceptance/gecko-fixture.mjs",
+  "sourceMode": "synthetic",
+  "fixtureKind": "face-ladder",
+  "editorBuild": "9203a6223985a217e834b11550a8a597f276214c827ecf381b1e67293036f4a3",
+  "editorVersion": "5.1.6",
+  "editorCommit": "92fe9bb5f94102efe8f1e477f1ed2ae44caf9094",
+  "textures": [
+    {
+      "path": "textures/texture-01.png",
+      "name": "fixture_faces",
+      "width": 16,
+      "height": 16
+    }
+  ],
+  "files": {
+    "source.bbmodel": "885efe25055165d649166fabe04bf700d48440662aeba14e706d68fcfcaa8e9c",
+    "fixture.geo.json": "36d65bdd68e6d0de6d92d860668d418bf5f947e904306adb5fe903fceb83ad08",
+    "fixture.animation.json": "8f7cbbf1b117697431b07b60f0c02e92db9456a41e03a110d1e86d8b337e896c",
+    "textures/texture-01.png": "e406288a624a6802be72f6d580aedb04e36e0000a6ef5368ec3e2578d7e22dbd"
+  }
+}

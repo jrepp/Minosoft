@@ -57,11 +57,16 @@ internal object IrisShadowVertexInputs {
         layout (location = 3) in float minosoftCasterTexture;
         layout (location = 4) in vec2 minosoftCasterPhysicalMidUv;
         layout (location = 5) in vec4 minosoftCasterTangent;
+        layout (location = 6) in vec3 minosoftCasterNormal;
         #endif
         bool minosoftPrepareShadowInputs() {
             uint packed = floatBitsToUint(minosoftCasterPackedNormal);
             vec3 localPosition = minosoftCasterPosition;
+            #if defined(MINOSOFT_STATE_ABI_PLAYER)
             vec3 localNormal = decodeNormal(packed & 0xFFFu);
+            #else
+            vec3 localNormal = minosoftCasterNormal;
+            #endif
             #if defined(MINOSOFT_STATE_ABI_PLAYER)
             uint skinPart = (packed >> 19u) & 0xFFu;
             if ((skinPart >= 0xF0u && skinPart != uFeaturePart) ||
@@ -74,7 +79,7 @@ internal object IrisShadowVertexInputs {
             #endif
             mat4 transform = uSkeletalTransforms[(packed >> 12u) & 0x7Fu];
             vinPosition = (transform * vec4(localPosition, 1.0)).xyz;
-            vaNormal = transformNormal(localNormal, transform);
+            vaNormal = applyFlatNormalCorrection(transformNormal(localNormal, transform), packed);
             at_tangent = vec4(normalize(mat3(transform) * minosoftCasterTangent.xyz), minosoftCasterTangent.w);
             minosoftCasterUv = minosoftCasterPhysicalUv;
             minosoftCasterMidUv = minosoftCasterPhysicalMidUv;

@@ -23,7 +23,14 @@ interface VertexBuffer : GpuBuffer {
     val primitive: PrimitiveTypes
     val struct: MeshStruct
 
+    val supportsDrawRanges: Boolean get() = false
+
     fun draw()
+
+    /** Draws a contiguous range of vertices or indices, in the same units as [vertices]. */
+    fun drawRange(first: Int, count: Int) {
+        throw UnsupportedOperationException("Ranged draws are not supported by ${this::class.java.name}")
+    }
 
     /**
      * Replaces vertex contents without changing the GPU buffer or vertex-array

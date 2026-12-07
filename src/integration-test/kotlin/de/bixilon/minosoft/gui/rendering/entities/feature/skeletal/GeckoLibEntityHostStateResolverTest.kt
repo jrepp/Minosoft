@@ -10,8 +10,8 @@
 package de.bixilon.minosoft.gui.rendering.entities.feature.skeletal
 
 import de.bixilon.kmath.vec.vec3.d.Vec3d
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibHostStateInput
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibHostStateQuery
+import de.bixilon.minosoft.assets.model.skeletal.runtime.SkeletalHostStateInput
+import de.bixilon.minosoft.assets.model.skeletal.runtime.SkeletalHostStateQuery
 import de.bixilon.minosoft.data.abilities.Gamemodes
 import de.bixilon.minosoft.data.entities.entities.animal.Pig
 import de.bixilon.minosoft.data.entities.entities.player.RemotePlayerEntity
@@ -22,7 +22,7 @@ import org.testng.annotations.Test
 import kotlin.random.Random
 
 @Test(groups = ["entities", "skeletal"])
-class GeckoLibEntityHostStateResolverTest {
+class SkeletalEntityHostStateResolverTest {
     fun `entity host queries resolve random type and exact nearby player bounds`() {
         val entities = EntityRendererTestUtil.create()
         val subject = entities.createEntity(Pig)
@@ -32,17 +32,17 @@ class GeckoLibEntityHostStateResolverTest {
         entities.session.world.entities.add(1, null, subject)
         entities.session.world.entities.add(2, null, player)
 
-        val randomInput = GeckoLibHostStateInput(
+        val randomInput = SkeletalHostStateInput(
             "test.random",
-            GeckoLibHostStateQuery.RandomInteger(1_000),
+            SkeletalHostStateQuery.RandomInteger(1_000),
         )
-        val typeInput = GeckoLibHostStateInput(
+        val typeInput = SkeletalHostStateInput(
             "test.type",
-            GeckoLibHostStateQuery.EntityType(Pig.identifier),
+            SkeletalHostStateQuery.EntityType(Pig.identifier),
         )
-        val nearbyInput = GeckoLibHostStateInput(
+        val nearbyInput = SkeletalHostStateInput(
             "test.nearby",
-            GeckoLibHostStateQuery.NearbyPlayer(
+            SkeletalHostStateQuery.NearbyPlayer(
                 range = 4.0,
                 horizontalExpansion = 4.0,
                 verticalExpansion = 2.0,
@@ -51,16 +51,16 @@ class GeckoLibEntityHostStateResolverTest {
         val expectedRandom = Random(7).nextInt(1_000).toDouble()
 
         assertEquals(
-            GeckoLibEntityHostStateResolver.resolve(subject, randomInput, Random(7)),
+            SkeletalEntityHostStateResolver.resolve(subject, randomInput, Random(7)),
             expectedRandom,
         )
-        assertEquals(GeckoLibEntityHostStateResolver.resolve(subject, typeInput, Random(0)), 1.0)
-        assertEquals(GeckoLibEntityHostStateResolver.resolve(subject, nearbyInput, Random(0)), 1.0)
+        assertEquals(SkeletalEntityHostStateResolver.resolve(subject, typeInput, Random(0)), 1.0)
+        assertEquals(SkeletalEntityHostStateResolver.resolve(subject, nearbyInput, Random(0)), 1.0)
 
         player.additional.gamemode = Gamemodes.SPECTATOR
-        assertEquals(GeckoLibEntityHostStateResolver.resolve(subject, nearbyInput, Random(0)), 0.0)
+        assertEquals(SkeletalEntityHostStateResolver.resolve(subject, nearbyInput, Random(0)), 0.0)
         player.additional.gamemode = Gamemodes.SURVIVAL
         player.forceTeleport(Vec3d(4.5, 0.0, 0.0))
-        assertEquals(GeckoLibEntityHostStateResolver.resolve(subject, nearbyInput, Random(0)), 0.0)
+        assertEquals(SkeletalEntityHostStateResolver.resolve(subject, nearbyInput, Random(0)), 0.0)
     }
 }

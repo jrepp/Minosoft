@@ -27,7 +27,7 @@ import kotlin.time.Duration
 abstract class LivingEntityRenderer<E : LivingEntity>(renderer: EntitiesRenderer, entity: E) : EntityRenderer<E>(renderer, entity) {
     val shadow = EntityShadowFeature(this).register()
     val leash = EntityLeashFeature(this).register()
-    val geckoArmor = GeckoLibArmorFeature(this).register()
+    val skeletalArmor = GeckoLibArmorFeature(this).register()
     val vanillaArmor = VanillaArmorFeature(this).register()
     val vanillaArmorDecorations = vanillaArmor.decorations.register()
 

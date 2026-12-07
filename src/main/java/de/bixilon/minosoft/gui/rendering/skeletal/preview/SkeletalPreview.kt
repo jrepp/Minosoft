@@ -30,6 +30,9 @@ import de.bixilon.minosoft.gui.rendering.skeletal.instance.TransformInstance
 import de.bixilon.minosoft.gui.rendering.skeletal.instance.apply
 import de.bixilon.minosoft.gui.rendering.skeletal.instance.index
 import de.bixilon.minosoft.gui.rendering.skeletal.mesh.SkeletalQuadConsumer
+import de.bixilon.minosoft.gui.rendering.skeletal.mesh.GeckoFaceNormalSource
+import de.bixilon.minosoft.gui.rendering.skeletal.mesh.GeckoMeshFaceNormalSource
+import de.bixilon.minosoft.gui.rendering.skeletal.instance.geckoSequentialMeshPositionMatrices
 import de.bixilon.minosoft.gui.rendering.skeletal.model.textures.SkeletalInstanceTextureMap
 import de.bixilon.minosoft.gui.rendering.system.base.buffer.vertex.PrimitiveTypes
 import de.bixilon.minosoft.gui.rendering.system.base.texture.shader.ShaderTexture
@@ -47,6 +50,8 @@ data class SkeletalPreviewQuad(
     val texture: ShaderTexture,
     val material: ResourceLocation?,
     val transform: Int,
+    val localPositions: FaceVertexData? = null,
+    val geckoSource: GeckoFaceNormalSource? = null,
 )
 
 /**
@@ -62,11 +67,17 @@ class SkeletalPreview(
     private val format: SkeletalContentFormat? = null,
 ) {
     private val neutralTransforms = transform?.poseMatrices().orEmpty()
+    private val geckoSources = quads.mapIndexedNotNull { index, quad ->
+        quad.geckoSource?.let { index to GeckoMeshFaceNormalSource(index * 4, quad.transform, "preview", 0, it) }
+    }
+    private val neutralFaceMatrices = if (format?.usesSourceSpaceConvention == true && transform != null && geckoSources.isNotEmpty()) {
+        transform.instance().also { it.reset() }.previewFaceMatrices(geckoSources)
+    } else null
     val isEmpty: Boolean get() = quads.isEmpty()
 
     fun createPlayer(): SkeletalPreviewPlayer? {
         val transform = transform ?: return null
-        return SkeletalPreviewPlayer(transform, animations, format)
+        return SkeletalPreviewPlayer(transform, animations, format, geckoSources)
     }
 
     fun render(
@@ -78,6 +89,7 @@ class SkeletalPreview(
         yaw: Float = 0.0f,
         transforms: Map<Int, Mat4f> = neutralTransforms,
         excludedMaterials: Set<ResourceLocation> = emptySet(),
+        faceMatrices: Map<Int, Mat4f>? = if (transforms === neutralTransforms) neutralFaceMatrices else null,
     ) {
         if (quads.isEmpty() || size.x <= 0.0f || size.y <= 0.0f) return
         val projected = ArrayList<ProjectedQuad>(quads.size)
@@ -86,15 +98,18 @@ class SkeletalPreview(
         var maxX = Float.NEGATIVE_INFINITY
         var maxY = Float.NEGATIVE_INFINITY
 
-        for (quad in quads.take(MAX_QUADS)) {
+        for ((quadIndex, quad) in quads.take(MAX_QUADS).withIndex()) {
             if (quad.material in excludedMaterials) continue
-            val transform = transforms[quad.transform] ?: continue
+            val useLocal = faceMatrices != null && quad.localPositions != null
+            val transform = if (useLocal) faceMatrices[quadIndex] else transforms[quad.transform]
+            if (transform == null) continue
+            val positions = if (useLocal) requireNotNull(quad.localPositions) else quad.positions
             val points = Array(PrimitiveTypes.QUAD.vertices) { index ->
                 val source = index * Vec3f.LENGTH
                 val posed = transform * Vec3f(
-                    quad.positions[source],
-                    quad.positions[source + 1],
-                    quad.positions[source + 2],
+                    positions[source],
+                    positions[source + 1],
+                    positions[source + 2],
                 )
                 val value = VIEW_MATRIX * rotateY(posed, yaw)
                 minX = minOf(minX, value.x)
@@ -189,6 +204,25 @@ internal class SkeletalPreviewCollector(
         quads += SkeletalPreviewQuad(positions.copyOf(), uv.pack(), texture, materials[texture], transform)
     }
 
+    override fun addGeckoQuad(
+        positions: FaceVertexData, uv: UnpackedUVArray, transform: Int, normal: Vec3f, texture: ShaderTexture,
+        path: String, normalMask: Int, flipDiagonal: Boolean, source: GeckoFaceNormalSource,
+    ) {
+        if (quads.size >= SkeletalPreview.MAX_QUADS) return
+        // The GUI consumer has a fixed diagonal. Rotate both vertex and UV
+        // order by one corner to select the other diagonal without reversing winding.
+        fun corner(index: Int) = if (flipDiagonal) (index + 1) % 4 else index
+        val rotatedPositions = FloatArray(positions.size) { index -> positions[corner(index / 3) * 3 + index % 3] }
+        val rotatedUv = FloatArray(uv.raw.size) { index -> uv.raw[corner(index / 2) * 2 + index % 2] }
+        val localPositions = source.localPositions.takeIf { it.size == 4 }?.let { points ->
+            FloatArray(12) { index ->
+                val point = points[corner(index / 3)]
+                when (index % 3) { 0 -> point.x; 1 -> point.y; else -> point.z }
+            }
+        }
+        quads += SkeletalPreviewQuad(rotatedPositions, UnpackedUVArray(rotatedUv).pack(), texture, materials[texture], transform, localPositions, source)
+    }
+
     fun build(): SkeletalPreview = if (quads.isEmpty()) {
         SkeletalPreview.EMPTY
     } else {
@@ -200,12 +234,15 @@ class SkeletalPreviewPlayer internal constructor(
     transform: BakedSkeletalTransform,
     animations: Map<String, SkeletalAnimationClip>,
     private val format: SkeletalContentFormat?,
+    private val geckoSources: List<Pair<Int, GeckoMeshFaceNormalSource>> = emptyList(),
 ) {
     private val root = transform.instance()
     private val namedTransforms = root.index()
     private val controller = SkeletalAnimationController(animations)
     private val identity = MMat4f().apply { clearAssign() }
     var matrices: Map<Int, Mat4f> = root.poseMatrices(identity)
+        private set
+    var faceMatrices: Map<Int, Mat4f>? = if (format?.usesSourceSpaceConvention == true && geckoSources.isNotEmpty()) root.previewFaceMatrices(geckoSources) else null
         private set
     var animation: String? = null
         private set
@@ -235,27 +272,44 @@ class SkeletalPreviewPlayer internal constructor(
         if (animation != null) {
             val animationTime = controller.elapsedSeconds + deltaSeconds
             val expressionContext = SkeletalExpressionContext(
-                mapOf(
-                    "query.anim_time" to animationTime.toDouble(),
+                buildMap {
+                    if (format?.usesSourceSpaceConvention != true) {
+                        put("query.anim_time", animationTime.toDouble())
+                        put("q.anim_time", animationTime.toDouble())
+                    }
+                    putAll(mapOf(
                     "query.animation_time" to animationTime.toDouble(),
-                    "q.anim_time" to animationTime.toDouble(),
                     "q.animation_time" to animationTime.toDouble(),
                     "query.life_time" to animationTime.toDouble(),
                     "query.delta_time" to deltaSeconds.toDouble(),
                     "query.vertical_speed" to 0.0,
                     "q.modified_move_speed" to 1.0,
                     "q.target_y_rotation" to 0.0,
-                ),
+                    ))
+                },
+                variableResolver = { name -> if (format?.supportsExternalAnimationQueries == true) when (name) {
+                    "query.anim_time" -> controller.animationTimeSeconds
+                    "q.anim_time", "q.life_time" -> 0.0
+                    else -> null
+                } else null },
             )
             controller.update(deltaSeconds, expressionContext).apply(namedTransforms, format)
         }
         root.transform(identity.unsafe)
         matrices = root.collectPoseMatrices()
+        faceMatrices = if (format?.usesSourceSpaceConvention == true && geckoSources.isNotEmpty()) root.previewFaceMatrices(geckoSources) else null
     }
 
     private companion object {
         val PREVIEW_TICK_SECONDS = 50.milliseconds.inWholeNanoseconds / 1_000_000_000.0f
     }
+}
+
+private fun TransformInstance.previewFaceMatrices(sources: List<Pair<Int, GeckoMeshFaceNormalSource>>): Map<Int, Mat4f> {
+    val faces = sources.map { it.second }
+    val matrices = geckoSequentialMeshPositionMatrices(MMat4f().apply { clearAssign() }.unsafe, faces)
+    val visible = geckoMeshFaceVisibility(faces)
+    return buildMap { for (index in sources.indices) if (visible[index]) put(sources[index].first, matrices[index]) }
 }
 
 private fun BakedSkeletalTransform.poseMatrices(): Map<Int, Mat4f> {

@@ -14,10 +14,10 @@
 package de.bixilon.minosoft.gui.rendering.chunk.entities.renderer.skeletal
 
 import de.bixilon.kmath.vec.vec3.f.Vec3f
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRenderLayerBlend
+import de.bixilon.minosoft.assets.model.skeletal.runtime.SkeletalRenderLayerBlend
 import de.bixilon.minosoft.data.entities.block.container.storage.ChestBlockEntity
 import de.bixilon.minosoft.gui.rendering.RenderContext
-import de.bixilon.minosoft.gui.rendering.skeletal.baked.BakedGeckoLibRenderLayer
+import de.bixilon.minosoft.gui.rendering.skeletal.baked.BakedSkeletalRenderLayer
 import de.bixilon.minosoft.gui.rendering.skeletal.baked.BakedSkeletalModel
 import de.bixilon.minosoft.gui.rendering.skeletal.baked.BakedSkeletalTransform
 import de.bixilon.minosoft.gui.rendering.util.mesh.Mesh
@@ -29,9 +29,9 @@ import org.testng.annotations.Test
 @Test(groups = ["skeletal", "block_entity_rendering"])
 class GeckoLibBlockEntityRendererTest {
     fun `only non opaque Gecko layers opt into the single Iris block entity shadow submission`() {
-        val opaque = renderer(GeckoLibRenderLayerBlend.OPAQUE)
-        val translucent = renderer(GeckoLibRenderLayerBlend.TRANSLUCENT)
-        val additive = renderer(GeckoLibRenderLayerBlend.ADDITIVE)
+        val opaque = renderer(SkeletalRenderLayerBlend.OPAQUE)
+        val translucent = renderer(SkeletalRenderLayerBlend.TRANSLUCENT)
+        val additive = renderer(SkeletalRenderLayerBlend.ADDITIVE)
         try {
             assertFalse(opaque.hasTranslucentPass)
             assertFalse(opaque.castsTranslucentShadow)
@@ -46,15 +46,15 @@ class GeckoLibBlockEntityRendererTest {
         }
     }
 
-    private fun renderer(blend: GeckoLibRenderLayerBlend): GeckoLibBlockEntityRenderer {
+    private fun renderer(blend: SkeletalRenderLayerBlend): GeckoLibBlockEntityRenderer {
         val mesh = Mesh::class.java.allocate()
         val model = BakedSkeletalModel(
             mesh = mesh,
             transform = BakedSkeletalTransform(0, Vec3f.EMPTY, emptyMap()),
             transformCount = 1,
             animations = emptyMap(),
-            geckoRenderLayers = mapOf(
-                "acceptance" to BakedGeckoLibRenderLayer(
+            renderLayers = mapOf(
+                "acceptance" to BakedSkeletalRenderLayer(
                     registrationId = 1L,
                     blend = blend,
                     fullBright = false,

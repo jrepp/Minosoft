@@ -17,9 +17,10 @@ package de.bixilon.minosoft.gui.rendering.entities.feature.item
 import de.bixilon.kmath.mat.mat4.f.MMat4f
 import de.bixilon.kmath.mat.mat4.f.Mat4f
 import de.bixilon.kmath.vec.vec3.f.MVec3f
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibAnimationState
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibModelTarget
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRenderLayerBlend
+import de.bixilon.minosoft.assets.model.skeletal.runtime.SkeletalAnimationState
+import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRenderClock
+import de.bixilon.minosoft.assets.model.skeletal.SkeletalModelTarget
+import de.bixilon.minosoft.assets.model.skeletal.runtime.SkeletalRenderLayerBlend
 import de.bixilon.minosoft.data.container.stack.ItemStack
 import de.bixilon.minosoft.data.entities.entities.display.ItemDisplayEntity
 import de.bixilon.minosoft.data.text.formatting.color.ChatColors
@@ -30,7 +31,7 @@ import de.bixilon.minosoft.gui.rendering.entities.feature.block.BlockShader
 import de.bixilon.minosoft.gui.rendering.entities.feature.item.ItemFeature.ItemRenderDistance.Companion.getCount
 import de.bixilon.minosoft.gui.rendering.entities.feature.mesh.MeshedFeature
 import de.bixilon.minosoft.gui.rendering.entities.outline.EntityOutlineFeature
-import de.bixilon.minosoft.gui.rendering.entities.feature.skeletal.GeckoLibEntityEventConsumer
+import de.bixilon.minosoft.gui.rendering.entities.feature.skeletal.SkeletalEntityEventConsumer
 import de.bixilon.minosoft.gui.rendering.entities.renderer.EntityRenderer
 import de.bixilon.minosoft.gui.rendering.entities.renderer.living.ContentModelReloadable
 import de.bixilon.minosoft.gui.rendering.entities.visibility.EntityLayer
@@ -41,7 +42,7 @@ import de.bixilon.minosoft.gui.rendering.models.item.resolve
 import de.bixilon.minosoft.gui.rendering.models.raw.display.DisplayPositions
 import de.bixilon.minosoft.gui.rendering.shader.SceneProgramFamily
 import de.bixilon.minosoft.gui.rendering.skeletal.baked.SkeletalModelStates
-import de.bixilon.minosoft.gui.rendering.skeletal.instance.GeckoLibAnimationManagerSnapshot
+import de.bixilon.minosoft.assets.model.skeletal.runtime.SkeletalAnimationSnapshot
 import de.bixilon.minosoft.gui.rendering.skeletal.instance.SkeletalInstance
 import de.bixilon.minosoft.gui.rendering.system.base.BlendingFunctions
 import de.bixilon.minosoft.gui.rendering.system.base.DepthFunctions
@@ -57,6 +58,7 @@ open class ItemFeature(
     stack: ItemStack?,
     display: DisplayPositions,
     val many: Boolean = true,
+    private val geckoClockTicks: () -> Double = GeckoLibRenderClock::ticks,
 ) : MeshedFeature<Mesh>(renderer, EntityRenderStateKeys.ITEM_BLOCK), ContentModelReloadable, EntityOutlineFeature {
     override val renderStateKey: EntityRenderStateKey
         get() = if (skeletal == null) EntityRenderStateKeys.ITEM_BLOCK else EntityRenderStateKeys.ITEM_SKELETAL
@@ -73,7 +75,7 @@ open class ItemFeature(
     private var distance: ItemRenderDistance? = null
     private var resolvedModel: ItemRender? = null
     private var skeletal: SkeletalInstance? = null
-    private var pendingGeckoAnimation: GeckoLibAnimationManagerSnapshot? = null
+    private var pendingAnimation: SkeletalAnimationSnapshot? = null
     var stack: ItemStack? = stack
         set(value) {
             if (field == value) return
@@ -151,14 +153,14 @@ open class ItemFeature(
 
     private fun createSkeletal(stack: ItemStack, vanilla: ItemRender?): Boolean {
         val models = renderer.renderer.context.models.skeletal
-        val name = models.contentModel(GeckoLibModelTarget.ITEM, stack.item.identifier) ?: return false
+        val name = models.contentModel(SkeletalModelTarget.ITEM, stack.item.identifier) ?: return false
         val model = models[name] ?: return false
         val instance = model.createInstance(renderer.renderer.context)
-        val events = GeckoLibEntityEventConsumer(renderer, instance)
+        val events = SkeletalEntityEventConsumer(renderer, instance)
         instance.neutralAnimation.eventConsumer = events::dispatch
-        instance.geckoAnimation.eventConsumer = events::dispatch
-        pendingGeckoAnimation?.let(instance.geckoAnimation::restore)
-        pendingGeckoAnimation = null
+        instance.contentAnimation.eventConsumer = events::dispatch
+        pendingAnimation?.let(instance.contentAnimation::restore)
+        pendingAnimation = null
         skeletal = instance
         unload = false
 
@@ -184,7 +186,8 @@ open class ItemFeature(
         skeletal.animation.draw(delta)
         val entity = renderer.entity
         val velocity = entity.physics.velocity
-        val state = GeckoLibAnimationState(
+        val state = SkeletalAnimationState(
+            animationClockTicks = geckoClockTicks(),
             ageSeconds = entity.age.coerceAtLeast(0) / 20.0f,
             moving = velocity.x * velocity.x + velocity.z * velocity.z > MOVEMENT_EPSILON_SQUARED,
             data = mapOf(
@@ -192,16 +195,16 @@ open class ItemFeature(
                 "query.is_in_water" to if (entity.physics.inWater) 1.0 else 0.0,
             ),
         )
-        skeletal.geckoAnimation.updateState(state)
-        if (skeletal.geckoAnimation.active) {
-            skeletal.geckoAnimation.draw(delta, state)
+        skeletal.contentAnimation.updateState(state)
+        if (skeletal.contentAnimation.active) {
+            skeletal.contentAnimation.draw(delta, state)
         } else {
             skeletal.neutralAnimation.draw(delta)
         }
         skeletal.matrix.set(matrix.unsafe)
         skeletal.transform.transform(skeletal.matrix.unsafe)
-        if (skeletal.geckoAnimation.active) {
-            skeletal.geckoAnimation.dispatchEvents()
+        if (skeletal.contentAnimation.active) {
+            skeletal.contentAnimation.dispatchEvents()
         } else {
             skeletal.neutralAnimation.dispatchEvents()
         }
@@ -271,9 +274,9 @@ open class ItemFeature(
                 val shader = context.skeletal.shader
                 shader.outlineColor = color
                 skeletal.draw(shader)
-                for ((name, layer) in skeletal.model.geckoRenderLayers) {
-                    skeletal.geckoAnimation.renderLayer(name, layer.registrationId) ?: continue
-                    skeletal.drawMesh(shader, layer.mesh)
+                for ((name, layer) in skeletal.model.renderLayers) {
+                    val visibleLayer = skeletal.contentAnimation.renderLayer(name, layer.registrationId) ?: continue
+                    skeletal.drawMesh(shader, layer.mesh, visibleLayer.alphaCutoff)
                 }
             } else {
                 val mesh = this.mesh ?: return
@@ -301,7 +304,7 @@ open class ItemFeature(
     }
 
     override fun reloadContentModel() {
-        pendingGeckoAnimation = skeletal?.geckoAnimation?.snapshot()
+        pendingAnimation = skeletal?.contentAnimation?.snapshot()
         unload = true
     }
 
@@ -309,7 +312,7 @@ open class ItemFeature(
         val skeletal = this.skeletal ?: return
         this.skeletal = null
         skeletal.neutralAnimation.clearEvents()
-        skeletal.geckoAnimation.clearEvents()
+        skeletal.contentAnimation.clearEvents()
         val release = {
             when (skeletal.state) {
                 SkeletalModelStates.PREPARING -> skeletal.drop()
@@ -325,19 +328,19 @@ open class ItemFeature(
     }
 
     private fun drawGeckoRenderLayers(skeletal: SkeletalInstance) {
-        if (skeletal.model.geckoRenderLayers.isEmpty()) return
+        if (skeletal.model.renderLayers.isEmpty()) return
         val system = renderer.renderer.context.system
         val shader = renderer.renderer.context.skeletal.shader
         val tint = renderer.light.value
         try {
-            for ((name, layer) in skeletal.model.geckoRenderLayers) {
-                skeletal.geckoAnimation.renderLayer(name, layer.registrationId) ?: continue
+            for ((name, layer) in skeletal.model.renderLayers) {
+                val visibleLayer = skeletal.contentAnimation.renderLayer(name, layer.registrationId) ?: continue
                 when (layer.blend) {
-                    GeckoLibRenderLayerBlend.OPAQUE -> system.reset(
+                    SkeletalRenderLayerBlend.OPAQUE -> system.reset(
                         faceCulling = false,
                         depth = DepthFunctions.EQUAL,
                     )
-                    GeckoLibRenderLayerBlend.TRANSLUCENT -> system.reset(
+                    SkeletalRenderLayerBlend.TRANSLUCENT -> system.reset(
                         blending = true,
                         faceCulling = false,
                         depthMask = false,
@@ -347,7 +350,7 @@ open class ItemFeature(
                         destinationAlpha = BlendingFunctions.ONE_MINUS_SOURCE_ALPHA,
                         depth = DepthFunctions.EQUAL,
                     )
-                    GeckoLibRenderLayerBlend.ADDITIVE -> system.reset(
+                    SkeletalRenderLayerBlend.ADDITIVE -> system.reset(
                         blending = true,
                         faceCulling = false,
                         depthMask = false,
@@ -357,10 +360,24 @@ open class ItemFeature(
                         destinationAlpha = BlendingFunctions.ONE,
                         depth = DepthFunctions.EQUAL,
                     )
+                    SkeletalRenderLayerBlend.CUTOUT_NO_CULL -> system.reset(
+                        faceCulling = false,
+                        depth = DepthFunctions.LESS_OR_EQUAL,
+                    )
+                    SkeletalRenderLayerBlend.EYES -> system.reset(
+                        blending = true,
+                        faceCulling = true,
+                        depthMask = false,
+                        sourceRGB = BlendingFunctions.ONE,
+                        destinationRGB = BlendingFunctions.ONE,
+                        sourceAlpha = BlendingFunctions.ONE,
+                        destinationAlpha = BlendingFunctions.ONE,
+                        depth = DepthFunctions.LESS_OR_EQUAL,
+                    )
                 }
                 shader.use()
                 shader.tint = if (layer.fullBright) ChatColors.WHITE.rgb() else tint
-                skeletal.drawMesh(shader, layer.mesh)
+                skeletal.drawMesh(shader, layer.mesh, visibleLayer.alphaCutoff, preserveZeroAlpha = layer.blend == SkeletalRenderLayerBlend.EYES, unshaded = layer.blend == SkeletalRenderLayerBlend.EYES)
             }
         } finally {
             system.reset()

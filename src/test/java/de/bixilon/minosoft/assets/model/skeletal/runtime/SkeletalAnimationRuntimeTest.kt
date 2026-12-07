@@ -17,10 +17,52 @@ import de.bixilon.kmath.vec.vec3.f.Vec3f
 import de.bixilon.minosoft.assets.model.skeletal.*
 import de.bixilon.minosoft.assets.model.skeletal.expression.SkeletalExpressionContext
 import kotlin.test.Test
+import kotlin.test.assertTrue
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class SkeletalAnimationRuntimeTest {
+
+    @Test
+    fun `precise Gecko rotation survives blending when both endpoints are known`() {
+        val values = listOf(67.8, -23.4, 11.2)
+        val bone = SkeletalBonePose(rotation = Vec3f(67.8f, -23.4f, 11.2f), preciseRotationDegrees = values)
+        val empty = SkeletalPose(mapOf("root" to SkeletalBonePose()))
+        val target = SkeletalPose(mapOf("root" to bone))
+        assertEquals(values, empty.blend(target, 1f).bones.getValue("root").preciseRotationDegrees)
+        val halfway = empty.blend(target, .5f).bones.getValue("root")
+        assertTrue(halfway.preciseRotationRadians != null)
+        assertEquals(Vec3f(33.9f, -11.7f, 5.6f), halfway.rotation)
+        assertEquals(values, target.blend(empty, 0f).bones.getValue("root").preciseRotationDegrees)
+        val unknown = SkeletalPose(mapOf("root" to SkeletalBonePose(rotation = Vec3f(1f, 0f, 0f))))
+        assertEquals(null, unknown.blend(target, .5f).bones.getValue("root").preciseRotationDegrees)
+        assertFailsWith<IllegalArgumentException> { bone.copy(rotation = Vec3f.EMPTY) }
+    }
+
+    @Test
+    fun `leading decimal compatibility is scoped to Gecko animation expressions`() {
+        val source = clip(frames = listOf(SkeletalAnimationKeyframe(0f, SkeletalVectorValue.Expression(listOf("1 + .3", "-.3", "query.value + 0.3")))))
+        val context = SkeletalExpressionContext(mapOf("query.value" to 2.0))
+        val standard = SkeletalAnimationEvaluator.evaluate(source, 0f, context).bones.getValue("root").translation
+        val gecko = SkeletalAnimationEvaluator.evaluate(source.copy(geckoExpressionSemantics = true), 0f, context).bones.getValue("root").translation
+        assertEquals(1.3f, standard.x); assertEquals(1f, gecko.x)
+        assertEquals(-0.3f, gecko.y); assertEquals(2.3f, gecko.z)
+    }
+
+    @Test
+    fun `unbounded Gecko timeline advances without wrapping`() {
+        val clip = SkeletalAnimationClip("unbounded", Float.MAX_VALUE, SkeletalAnimationLoop.LOOP, emptyMap(), geckoUnboundedDuration = true)
+        assertEquals(0.73, SkeletalAnimationEvaluator.timeline(clip, 0.73))
+        assertEquals(0.0, SkeletalAnimationEvaluator.timeline(clip, -1.0))
+    }
+
+    @Test
+    fun `loop timeline preserves positive decimal time while wrapping negative values`() {
+        val animation = SkeletalAnimationClip("loop", 2f, SkeletalAnimationLoop.LOOP, emptyMap())
+        assertEquals(0.9, SkeletalAnimationEvaluator.timeline(animation, 0.9))
+        assertEquals(1.5, SkeletalAnimationEvaluator.timeline(animation, -0.5))
+        assertEquals(0.5, SkeletalAnimationEvaluator.timeline(animation, 2.5))
+    }
 
     @Test
     fun `looped channels interpolate constants and expressions deterministically`() {
@@ -76,6 +118,48 @@ class SkeletalAnimationRuntimeTest {
     }
 
     @Test
+    fun `Gecko keyframes ignore lerp mode while other skeletal formats retain it`() {
+        val frames = listOf(
+            SkeletalAnimationKeyframe(0f, SkeletalVectorValue.Constant(Vec3f.EMPTY), SkeletalInterpolation.STEP),
+            SkeletalAnimationKeyframe(1f, SkeletalVectorValue.Constant(Vec3f(4f, 0f, 0f))),
+        )
+        val generic = clip(frames = frames)
+        val gecko = generic.copy(easingUsesDestination = true)
+        assertEquals(0f, SkeletalAnimationEvaluator.evaluate(generic, 0.5f).bones.getValue("root").translation.x)
+        assertEquals(2f, SkeletalAnimationEvaluator.evaluate(gecko, 0.5f).bones.getValue("root").translation.x)
+        val curve = clip(frames = listOf(
+            frames[0].copy(interpolation = SkeletalInterpolation.CATMULL_ROM),
+            frames[1],
+            SkeletalAnimationKeyframe(2f, SkeletalVectorValue.Constant(Vec3f.EMPTY)),
+        ))
+        assertEquals(2.25f, SkeletalAnimationEvaluator.evaluate(curve, 0.5f).bones.getValue("root").translation.x)
+        assertEquals(2f, SkeletalAnimationEvaluator.evaluate(curve.copy(easingUsesDestination = true), 0.5f).bones.getValue("root").translation.x)
+    }
+
+    @Test
+    fun `controller clock and snapshot retain sub-float keyframe boundaries`() {
+        val frames = listOf(
+            SkeletalAnimationKeyframe(1000f, SkeletalVectorValue.Constant(Vec3f(0f, 2f, 0f)), preciseTimeSeconds = 1000.0),
+            SkeletalAnimationKeyframe(1000f, SkeletalVectorValue.Constant(Vec3f(0f, 6f, 0f)), preciseTimeSeconds = 1000.0000001),
+            SkeletalAnimationKeyframe(1001f, SkeletalVectorValue.Constant(Vec3f.EMPTY)),
+        )
+        val animation = clip(frames = frames).copy(easingUsesDestination = true)
+        val controller = SkeletalAnimationController(mapOf("test" to animation), "test")
+        controller.update(1000.0)
+        val halfway = controller.update(0.00000005)
+        assertEquals(4f, halfway.bones.getValue("root").translation.y, 0.00001f)
+        val restored = SkeletalAnimationController(mapOf("test" to animation))
+        assertTrue(restored.restore(controller.snapshot()))
+        assertEquals(controller.preciseElapsedSeconds, restored.preciseElapsedSeconds)
+        val end = restored.update(0.00000005)
+        assertEquals(6f, end.bones.getValue("root").translation.y, 0.00001f)
+        val floatInput = SkeletalAnimationController(mapOf("test" to animation), "test")
+        floatInput.update(1000f)
+        val floatHalfway = floatInput.update(0.00000005f)
+        assertEquals(4f, floatHalfway.bones.getValue("root").translation.y, 0.00001f)
+    }
+
+    @Test
     fun `built in GeckoLib 4_4_4 easing catalog matches pinned transformers`() {
         val expected = mapOf(
             "linear" to 0.25f,
@@ -120,6 +204,8 @@ class SkeletalAnimationRuntimeTest {
         assertEquals(-0.14389813f, SkeletalAnimationEvaluator.ease("easeinback", 0.25f, listOf(2.0f)), 0.00001f)
         assertEquals(1.0f, SkeletalAnimationEvaluator.ease("easeinelastic", 0.25f, listOf(2.0f)), 0.00001f)
         assertEquals(0.5f, SkeletalAnimationEvaluator.ease("step", 0.75f, listOf(4.0f)))
+        assertEquals(0.0f, SkeletalAnimationEvaluator.ease("step", 0.249f, listOf(4.0f)))
+        assertEquals(0.25f, SkeletalAnimationEvaluator.ease("step", 0.25f, listOf(4.0f)))
     }
 
     private fun clip(

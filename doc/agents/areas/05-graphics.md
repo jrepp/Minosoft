@@ -10,6 +10,8 @@ full-bright display metadata for emissive/additive parts. Focused material
 replacement tests live in `ItemFeaturePredicateTest`; real rendered fidelity is
 a separate gate documented in `modpacks/character-lab/README.md`.
 
+The isolated [Blockbench Gecko skeletal render fixture](../evidence/2026-12-04-gecko-skeletal-render.md) exercises generated geometry, retained animation, native skeletal shaders and textured OpenGL pixels without mutating a running game (FORGE-4 / FORGE-12). Full game, shader-pack and upstream pixel comparisons remain open.
+
 ## Boundary
 
 Graphics owns window/context integration, OpenGL resources, renderer lifecycle,
@@ -121,7 +123,7 @@ in-game GUI/HUD, and audio presentation.
 | Verified | A block item's dedicated generated/layered item model replaces its world-block fallback, while ordinary inherited block models remain 3D. Automated coverage distinguishes ladder from oak planks; live debug-pipe acceptance verified the Faithful ladder result centered in its crafting slot. | `ItemLoader`, `RenderTestLoader`, and [generated block-item evidence](../evidence/2026-07-23-generated-block-item-rendering.md). |
 | Verified | Creative player inventories render a 9×7 registry-backed catalog beside the normal container. Live capture and input acceptance covered page 1→2 scrolling and creative stack pickup while preserving the inventory and adapted-mod controls. | `CreativeItemCatalogElement`, `InventoryScreen`, `CreativeCatalogPagerTest`, and [creative catalog evidence](../evidence/2026-07-23-creative-catalog-gamemode-aliases.md). |
 | Verified | The fullscreen Creative workspace proportionally expands a bounded item/creature/recipe catalog while preserving fixed vanilla slot geometry. Creature previews retain raw production quads/bone IDs, evaluate real clips at 20 Hz, expose neutral/clip selection, support drag rotation plus a 20-second idle orbit, and refresh exact species textures after transactional replacement. | `CreativeInventoryLayout`, `CreativeInventoryCatalogElement`, `CreativeCreatureCatalogElement`, `SkeletalPreviewPlayer`, focused tests, and [creature catalog evidence](../evidence/2026-07-26-creative-creature-catalog.md). |
-| Verified | Skeletal static and animated transforms share column-vector joint order `T(pivot) R S T(-pivot)`; Gecko rotations are converted from their source convention. Gecko box UVs preserve Bedrock front/back and mirror semantics; hinged zero-thickness planes snap/overlap without changing UV size. Preview expression time advances at 20 Hz and unique normalized bone aliases bridge snake/camel case. Pinned Naturalist corrections align its remaining authored appendage/atlas defects. Sheep wool is separately inflated and state-gated, and the base body spans the leg pairs rather than projecting forward. | `TransformInstance`, `SkeletalPose.apply`, `SkeletalModelBinder`, `SkeletalPreviewPlayer`, `NaturalistCompatibilityAdapter`, `SheepRenderer`, focused transform/preview/adapter tests, and [creature catalog evidence](../evidence/2026-07-26-creative-creature-catalog.md). |
+| Verified | Skeletal static and animated transforms share column-vector joint order `T(pivot) R S T(-pivot)`; Gecko rotations are converted from their source convention. Gecko box UVs preserve Bedrock front/back and mirror semantics; zero-thickness planes retain authored bounds and inflation without changing UV size. Preview expression time advances at 20 Hz and unique normalized bone aliases bridge snake/camel case. Pinned Naturalist corrections align its remaining authored appendage/atlas defects. Sheep wool is separately inflated and state-gated, and the base body spans the leg pairs rather than projecting forward. | `TransformInstance`, `SkeletalPose.apply`, `SkeletalModelBinder`, `SkeletalPreviewPlayer`, `NaturalistCompatibilityAdapter`, `SheepRenderer`, focused transform/preview/adapter tests, and [creature catalog evidence](../evidence/2026-07-26-creative-creature-catalog.md). |
 | Verified | Pause → Debug options → Debug rendering exposes the active world framebuffer's fill/line mode and the existing F3 debug HUD state with live labels and a reset. The legacy polygon key binding toggles current framebuffer state, preserving one source of truth across keyboard and menu control. | `DebugRenderingMenu`, `DebugRenderingControls`, `DebugKeyBindings`, focused tests, and [debug-rendering menu evidence](../evidence/2026-07-23-debug-rendering-menu.md). |
 | Verified | Zombies use a dedicated six-part skeletal model whose left limbs mirror the populated classic-zombie UV regions. Zombie variants remain visible, and otherwise unmapped living entities fail visibly through a debug-textured humanoid renderer instead of a model-less dummy. The generic fallback is diagnostic geometry, not species-accurate modeling. | `ZombieRenderer`, `HumanoidMobRenderer`, `FallbackLivingEntityRenderer`, focused resource/integration tests, and [mob/title evidence](../evidence/2026-07-23-mob-rendering-title-menu.md). |
 | Verified | The credits screen builds its scroll from original Minosoft content plus same-key local pack/mod contributions; it advances at a stable 20 Hz cadence and rebuilds only lines intersecting the viewport. | `CreditsContent`, `CreditsScreen`, focused tests, and [credits parity evidence](../evidence/2026-07-23-credits-parity.md). |
@@ -301,6 +303,16 @@ choose only after measuring context recreation cost and native ownership.
    predicate is true.
 8. Continue content-fidelity material and renderer work through the canonical
    graph rather than adding new direct shader/pass ownership seams.
+
+Non-living entities with an owner-registered GeckoLib entity route now select
+`RoutedSkeletalEntityRenderer`; unrouted non-living entities retain the dummy renderer. Route changes are reconciled before frame collection: placeholders are replaced when a route appears, and the old renderer is retired when a route changes or closes. Specialized renderer factories retain priority.
+The routed renderer accepts only the registered content identity and follows
+the same deferred feature retirement and animation-snapshot reload pattern as
+living content renderers. The Gecko world acceptance lane replays an actual
+Minecraft spawn payload through a test session and checks the selected feature's
+bone matrices against the game trace. The production content loader discovers and bakes the fixture in a dummy render context; live
+Minosoft networking and framebuffer pixels remain unverified (FORGE-4,
+FORGE-12).
 
 ## Validation
 

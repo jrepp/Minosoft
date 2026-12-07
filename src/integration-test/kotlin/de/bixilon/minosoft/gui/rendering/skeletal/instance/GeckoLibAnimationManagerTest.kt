@@ -20,12 +20,16 @@ import de.bixilon.minosoft.assets.model.skeletal.SkeletalAnimationTarget
 import de.bixilon.minosoft.assets.model.skeletal.SkeletalContentFormat
 import de.bixilon.minosoft.assets.model.skeletal.SkeletalContentIdentity
 import de.bixilon.minosoft.assets.model.skeletal.SkeletalVectorValue
+import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibAnimationSpeedHandler
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibAnimationState
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibControllerBindingRegistry
+import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibControllerDecision
+import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibAnimationPredicate
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibControllerDefinition
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRenderLayerDefinition
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRenderLayerPredicate
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRenderLayerRegistry
+import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibTrackedDataInput
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.gui.rendering.RenderContext
 import de.bixilon.minosoft.gui.rendering.skeletal.baked.BakedSkeletalModel
@@ -40,6 +44,74 @@ import kotlin.time.Duration.Companion.milliseconds
 
 @Test(groups = ["skeletal"])
 class GeckoLibAnimationManagerTest {
+    fun `Gecko instance root rotations retain trigonometric precision`() {
+        val identity = SkeletalContentIdentity(ResourceLocation.of("test:geo/precise.geo.json"), SkeletalContentFormat.GECKOLIB, "geometry.precise")
+        val model = BakedSkeletalModel(
+            mesh = Mesh::class.java.allocate(),
+            transform = BakedSkeletalTransform(0, Vec3f.EMPTY, emptyMap()),
+            transformCount = 1, animations = emptyMap(), contentIdentity = identity,
+        )
+        val instance = SkeletalInstance(RenderContext::class.java.allocate(), model, model.transform.instance())
+        for (degrees in listOf(45.0, 225.0, 315.0)) {
+            val yaw = Math.toRadians(degrees).toFloat()
+            instance.update(Vec3f(0f, yaw, 0f))
+            // Quaternion half-angle composition can differ from direct trig by
+            // a few float ULPs; the pinned JOML comparison checks its rounding.
+            assertTrue(kotlin.math.abs(instance.matrix[0, 0] - kotlin.math.cos(yaw)) < 0.0000003f, "Cosine precision at $degrees degrees")
+            assertTrue(kotlin.math.abs(instance.matrix[0, 2] - kotlin.math.sin(yaw)) < 0.0000003f, "Sine precision at $degrees degrees")
+        }
+    }
+
+    fun `binding carries nondefault bone reset to headless and retained managers`() {
+        val identity = SkeletalContentIdentity(ResourceLocation.of("test:geo/reset.geo.json"), SkeletalContentFormat.GECKOLIB, "geometry.reset")
+        val clip = SkeletalAnimationClip(
+            name = "move", lengthSeconds = 1f, loop = SkeletalAnimationLoop.LOOP,
+            channels = mapOf("root" to listOf(SkeletalAnimationChannel(SkeletalAnimationTarget.TRANSLATION,
+                listOf(SkeletalAnimationKeyframe(0f, SkeletalVectorValue.Constant(Vec3f(8f, 0f, 0f))))))),
+        )
+        val model = BakedSkeletalModel(
+            mesh = Mesh::class.java.allocate(),
+            transform = BakedSkeletalTransform(0, Vec3f.EMPTY, mapOf("root" to BakedSkeletalTransform(1, Vec3f.EMPTY, emptyMap()))),
+            transformCount = 2, animations = emptyMap(), neutralAnimations = mapOf("move" to clip), contentIdentity = identity,
+        )
+        var speed = 1.0
+        var selectBase = true
+        val registration = GeckoLibControllerBindingRegistry.register("reset-test", identity, boneResetTicks = 4.0) {
+            listOf(GeckoLibControllerDefinition(name = "main", transitionSeconds = 0.25f,
+                predicate = GeckoLibAnimationPredicate { _, _ -> if (selectBase) GeckoLibControllerDecision.Play("move") else GeckoLibControllerDecision.Keep },
+                animationSpeedHandler = GeckoLibAnimationSpeedHandler { speed }))
+        }
+        val headless = requireNotNull(GeckoLibControllerBindingRegistry.createManager(identity, mapOf("move" to clip)))
+        try {
+            val instance = SkeletalInstance(RenderContext::class.java.allocate(), model, model.transform.instance())
+            fun sample(tick: Int): Pair<Float, Float> {
+                val delta = if (tick == 0) 0.milliseconds else 50.milliseconds
+                val state = GeckoLibAnimationState(tick / 20f, animationClockTicks = tick.toDouble())
+                val pose = headless.update(if (tick == 0) 0f else 0.05f, state)
+                instance.geckoAnimation.draw(delta, state)
+                val position = instance.transform.children.getValue("root").matrix.unsafe * Vec3f.EMPTY
+                return pose.bones.getValue("root").translation.x to position.x * 16f
+            }
+            sample(0); selectBase = false; sample(1)
+            val before = sample(2)
+            assertTrue(before.first > 0f)
+            speed = 0.0
+            val stopped = sample(3)
+            val oneTick = sample(4)
+            assertEquals(stopped.first, before.first, 0.0001f)
+            assertEquals(oneTick.first, before.first * 0.75f, 0.0001f)
+            assertEquals(oneTick.second, oneTick.first, 0.0001f)
+            val snapshot = requireNotNull(instance.geckoAnimation.snapshot())
+            val replacement = SkeletalInstance(RenderContext::class.java.allocate(), model, model.transform.instance())
+            assertTrue(replacement.geckoAnimation.restore(snapshot))
+            replacement.geckoAnimation.draw(50.milliseconds, GeckoLibAnimationState(0.25f, animationClockTicks = 5.0))
+            val replacementX = (replacement.transform.children.getValue("root").matrix.unsafe * Vec3f.EMPTY).x * 16f
+            assertEquals(replacementX, before.first * 0.5f, 0.0001f)
+        } finally {
+            headless.close(); registration.close()
+        }
+    }
+
     fun `identity binding drives retained transforms defers events and disables on owner close`() {
         val identity = SkeletalContentIdentity(
             ResourceLocation.of("test:geo/retained.geo.json"),
@@ -92,6 +164,8 @@ class GeckoLibAnimationManagerTest {
             instance.geckoAnimation.eventConsumer = { animation, value -> received += animation to value }
 
             assertTrue(instance.geckoAnimation.active)
+            instance.geckoAnimation.draw(0.milliseconds, GeckoLibAnimationState(0f))
+            instance.geckoAnimation.draw(0.milliseconds, GeckoLibAnimationState(0f))
             instance.geckoAnimation.draw(50.milliseconds, GeckoLibAnimationState(0.05f))
             val inspection = instance.geckoAnimation.inspection
             assertEquals(inspection.controllerCount, 1)
@@ -140,11 +214,24 @@ class GeckoLibAnimationManagerTest {
     }
 
     fun `retained render-layer predicate follows entity state and owner lifecycle`() {
+        for (invalid in listOf(-0.01f, 1.01f, Float.NaN, Float.POSITIVE_INFINITY)) {
+            val failure = runCatching {
+                GeckoLibRenderLayerDefinition("invalid", ResourceLocation.of("test:textures/invalid.png"), alphaCutoff = invalid)
+            }.exceptionOrNull()
+            assertTrue(failure is IllegalArgumentException, "Invalid cutoff was accepted: $invalid")
+        }
         val identity = SkeletalContentIdentity(
             ResourceLocation.of("test:geo/layered.geo.json"),
             SkeletalContentFormat.GECKOLIB,
             "geometry.layered_test",
         )
+        val conflicting = runCatching {
+            GeckoLibRenderLayerRegistry.register("conflicting-layer-test", identity, listOf(
+                GeckoLibRenderLayerDefinition("a", ResourceLocation.of("test:a.png"), trackedDataInputs = listOf(GeckoLibTrackedDataInput("value", 17))),
+                GeckoLibRenderLayerDefinition("b", ResourceLocation.of("test:b.png"), trackedDataInputs = listOf(GeckoLibTrackedDataInput("value", 18))),
+            ))
+        }.exceptionOrNull()
+        assertTrue(conflicting is IllegalArgumentException)
         val registration = GeckoLibRenderLayerRegistry.register(
             "retained-layer-test",
             identity,
@@ -152,7 +239,9 @@ class GeckoLibAnimationManagerTest {
                 GeckoLibRenderLayerDefinition(
                     name = "moving_glow",
                     texture = ResourceLocation.of("test:textures/entity/moving_glow.png"),
-                    predicate = GeckoLibRenderLayerPredicate { it.moving },
+                    alphaCutoff = 0.1f,
+                    trackedDataInputs = listOf(GeckoLibTrackedDataInput("test.glow_ticks", 17)),
+                    predicate = GeckoLibRenderLayerPredicate { (it.data["test.glow_ticks"] ?: 0.0) > 0.0 },
                 ),
             ),
         )
@@ -170,10 +259,14 @@ class GeckoLibAnimationManagerTest {
                 transform = model.transform.instance(),
             ).geckoAnimation
 
-            manager.updateState(GeckoLibAnimationState(0.0f, moving = false))
+            assertEquals(manager.trackedDataInputs.single().index, 17)
+            assertEquals(manager.resolveTrackedData { null }["test.glow_ticks"], 0.0)
+            assertEquals(manager.resolveTrackedData { Double.NaN }["test.glow_ticks"], 0.0)
+            manager.updateState(GeckoLibAnimationState(0.0f, data = manager.resolveTrackedData { 0 }))
             assertEquals(manager.renderLayer("moving_glow"), null)
-            manager.updateState(GeckoLibAnimationState(0.1f, moving = true))
+            manager.updateState(GeckoLibAnimationState(0.1f, data = manager.resolveTrackedData { index -> if (index == 17) 1 else null }))
             assertEquals(manager.renderLayer("moving_glow")?.name, "moving_glow")
+            assertEquals(manager.renderLayer("moving_glow")?.alphaCutoff, 0.1f)
 
             registration.close()
             assertEquals(manager.renderLayer("moving_glow"), null)

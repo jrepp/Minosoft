@@ -54,6 +54,9 @@ data class FabricRemoteRegistryState(
     val registries: Set<ResourceLocation>,
     val entityTypes: Map<ResourceLocation, Int>,
     val materializedEntityTypes: Set<ResourceLocation>,
+    /** Server block registry IDs only; these are not block-state wire IDs. */
+    val blocks: Map<ResourceLocation, Int>,
+    val blockStatesMapped: Boolean,
 )
 
 /**
@@ -163,6 +166,7 @@ object FabricRemoteRegistrySync {
     val DIRECT = ResourceLocation.of("fabric:registry/sync/direct")
     val COMPLETE = ResourceLocation.of("fabric:registry/sync/complete")
     val ENTITY_TYPE = ResourceLocation.of("minecraft:entity_type")
+    val BLOCK = ResourceLocation.of("minecraft:block")
 
     private val providers = FabricHookRegistry<Unit>("remote-registry-sync")
     private val definitions = linkedMapOf<ResourceLocation, OwnedDefinition>()
@@ -283,7 +287,7 @@ object FabricRemoteRegistrySync {
         states[session] = state
         session.connection.send(ChannelC2SP(COMPLETE, byteArrayOf(), rawData = true))
         Log.log(LogMessageType.MOD_LOADING, LogLevels.INFO) {
-            "FABRIC_REMOTE_REGISTRY_SYNCED registries=${state.registries.size} entityTypes=${state.entityTypes.size} materialized=${state.materializedEntityTypes.size}"
+            "FABRIC_REMOTE_REGISTRY_SYNCED registries=${state.registries.size} entityTypes=${state.entityTypes.size} materialized=${state.materializedEntityTypes.size} blocksObserved=${state.blocks.size} blockStatesMapped=${state.blockStatesMapped}"
         }
         return true
     }
@@ -293,6 +297,8 @@ object FabricRemoteRegistrySync {
         decoded: Map<ResourceLocation, Map<ResourceLocation, Int>>,
     ): FabricRemoteRegistryState {
         val remote = decoded[ENTITY_TYPE].orEmpty()
+        val remoteBlocks = decoded[BLOCK].orEmpty()
+        require(remoteBlocks.values.toSet().size == remoteBlocks.size) { "Fabric block registry contains duplicate raw IDs." }
         val numeric = linkedMapOf<Int, EntityType>()
         val additions = linkedMapOf<ResourceLocation, EntityType>()
         val missing = linkedSetOf<ResourceLocation>()
@@ -312,8 +318,12 @@ object FabricRemoteRegistrySync {
         require(missing.isEmpty()) {
             "Fabric server has unsupported entity types: ${missing.joinToString()}."
         }
+        val orders = FabricRemoteBlockStates.registeredOrders()
+        val blockStates = if (remoteBlocks.isNotEmpty() && orders.isNotEmpty())
+            FabricRemoteBlockStates.prepareFromBaseline(session, remoteBlocks, orders) else null
         session.registries.entityType.replaceIds(numeric, additions.values)
-        return FabricRemoteRegistryState(decoded.keys, remote, additions.keys)
+        if (blockStates != null) session.registries.blockState.installNetworkStates(blockStates)
+        return FabricRemoteRegistryState(decoded.keys.toSet(), remote.toMap(), additions.keys.toSet(), remoteBlocks.toMap(), blockStates != null)
     }
 
     private data class OwnedDefinition(

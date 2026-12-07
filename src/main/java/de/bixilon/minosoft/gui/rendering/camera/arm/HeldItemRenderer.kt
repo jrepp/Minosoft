@@ -17,9 +17,10 @@ import de.bixilon.kmath.mat.mat4.f.Mat4f
 import de.bixilon.kmath.vec.vec3.f.Vec3f
 import de.bixilon.kutil.time.TimeUtil
 import de.bixilon.kutil.time.TimeUtil.now
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibAnimationState
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibModelTarget
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRenderLayerBlend
+import de.bixilon.minosoft.assets.model.skeletal.runtime.SkeletalAnimationState
+import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRenderClock
+import de.bixilon.minosoft.assets.model.skeletal.SkeletalModelTarget
+import de.bixilon.minosoft.assets.model.skeletal.runtime.SkeletalRenderLayerBlend
 import de.bixilon.minosoft.data.container.equipment.EquipmentSlots
 import de.bixilon.minosoft.data.container.stack.ItemStack
 import de.bixilon.minosoft.data.entities.entities.player.Arms
@@ -28,7 +29,7 @@ import de.bixilon.minosoft.data.registries.identified.Namespaces.minosoft
 import de.bixilon.minosoft.data.text.formatting.color.ChatColors
 import de.bixilon.minosoft.gui.rendering.RenderContext
 import de.bixilon.minosoft.gui.rendering.entities.feature.block.BlockMeshBuilder
-import de.bixilon.minosoft.gui.rendering.entities.feature.skeletal.GeckoLibEntityEventConsumer
+import de.bixilon.minosoft.gui.rendering.entities.feature.skeletal.SkeletalEntityEventConsumer
 import de.bixilon.minosoft.gui.rendering.models.item.FlatItemRender
 import de.bixilon.minosoft.gui.rendering.models.item.ItemPredicateContext
 import de.bixilon.minosoft.gui.rendering.models.item.ItemRender
@@ -46,7 +47,7 @@ import de.bixilon.minosoft.gui.rendering.util.mesh.MeshStates
 import kotlin.time.Duration
 import kotlin.time.TimeSource.Monotonic.ValueTimeMark
 
-class HeldItemRenderer(private val context: RenderContext) {
+class HeldItemRenderer(private val context: RenderContext, private val geckoClockTicks: () -> Double = GeckoLibRenderClock::ticks) {
     private val shader = context.system.shader.create(minosoft("camera/held_item")) { HeldItemShader(it) }
     private var meshes: HeldItemMeshes? = null
     private var key: MeshKey? = null
@@ -72,7 +73,7 @@ class HeldItemRenderer(private val context: RenderContext) {
             stack,
             ItemPredicateContext.of(entity, stack, context.itemPredicates),
         )
-        val skeletalName = context.models.skeletal.contentModel(GeckoLibModelTarget.ITEM, stack.item.identifier)
+        val skeletalName = context.models.skeletal.contentModel(SkeletalModelTarget.ITEM, stack.item.identifier)
         val skeletalModel = skeletalName?.let(context.models.skeletal::get)
         if (skeletalModel != null) {
             drawSkeletal(entity, stack, arm, perspective, model, skeletalModel, translucent)
@@ -131,9 +132,9 @@ class HeldItemRenderer(private val context: RenderContext) {
             val instance = model.createInstance(context)
             val renderer = entity.renderer
             if (renderer != null) {
-                val events = GeckoLibEntityEventConsumer(renderer, instance)
+                val events = SkeletalEntityEventConsumer(renderer, instance)
                 instance.neutralAnimation.eventConsumer = events::dispatch
-                instance.geckoAnimation.eventConsumer = events::dispatch
+                instance.contentAnimation.eventConsumer = events::dispatch
             }
             instance.load()
             skeletal = instance
@@ -148,7 +149,8 @@ class HeldItemRenderer(private val context: RenderContext) {
         instance.transform.reset()
         instance.animation.draw(delta)
         val velocity = entity.physics.velocity
-        val state = GeckoLibAnimationState(
+        val state = SkeletalAnimationState(
+            animationClockTicks = geckoClockTicks(),
             ageSeconds = entity.age.coerceAtLeast(0) / 20.0f,
             moving = velocity.x * velocity.x + velocity.z * velocity.z > MOVEMENT_EPSILON_SQUARED,
             data = mapOf(
@@ -156,16 +158,16 @@ class HeldItemRenderer(private val context: RenderContext) {
                 "query.is_in_water" to if (entity.physics.inWater) 1.0 else 0.0,
             ),
         )
-        instance.geckoAnimation.updateState(state)
-        if (instance.geckoAnimation.active) {
-            instance.geckoAnimation.draw(delta, state)
+        instance.contentAnimation.updateState(state)
+        if (instance.contentAnimation.active) {
+            instance.contentAnimation.draw(delta, state)
         } else {
             instance.neutralAnimation.draw(delta)
         }
         instance.matrix.set(FirstPersonItemTransform.create(arm, display, flat, entity.armSwing.progress(arm)))
         instance.transform.transform(instance.matrix.unsafe)
-        if (instance.geckoAnimation.active) {
-            instance.geckoAnimation.dispatchEvents()
+        if (instance.contentAnimation.active) {
+            instance.contentAnimation.dispatchEvents()
         } else {
             instance.neutralAnimation.dispatchEvents()
         }
@@ -253,7 +255,7 @@ class HeldItemRenderer(private val context: RenderContext) {
         this.lastSkeletalDraw = TimeUtil.NULL
         if (skeletal != null) {
             skeletal.neutralAnimation.clearEvents()
-            skeletal.geckoAnimation.clearEvents()
+            skeletal.contentAnimation.clearEvents()
             when (skeletal.state) {
                 SkeletalModelStates.PREPARING -> skeletal.drop()
                 SkeletalModelStates.LOADED -> skeletal.unload()
@@ -267,17 +269,17 @@ class HeldItemRenderer(private val context: RenderContext) {
         shader: de.bixilon.minosoft.gui.rendering.skeletal.shader.SkeletalShader,
         translucent: Boolean,
     ) {
-        if (instance.model.geckoRenderLayers.isEmpty()) return
+        if (instance.model.renderLayers.isEmpty()) return
         try {
-            for ((name, layer) in instance.model.geckoRenderLayers) {
-                if ((layer.blend != GeckoLibRenderLayerBlend.OPAQUE) != translucent) continue
-                instance.geckoAnimation.renderLayer(name, layer.registrationId) ?: continue
+            for ((name, layer) in instance.model.renderLayers) {
+                if ((layer.blend != SkeletalRenderLayerBlend.OPAQUE && layer.blend != SkeletalRenderLayerBlend.CUTOUT_NO_CULL) != translucent) continue
+                val visibleLayer = instance.contentAnimation.renderLayer(name, layer.registrationId) ?: continue
                 when (layer.blend) {
-                    GeckoLibRenderLayerBlend.OPAQUE -> context.system.reset(
+                    SkeletalRenderLayerBlend.OPAQUE -> context.system.reset(
                         faceCulling = false,
                         depth = DepthFunctions.EQUAL,
                     )
-                    GeckoLibRenderLayerBlend.TRANSLUCENT -> context.system.reset(
+                    SkeletalRenderLayerBlend.TRANSLUCENT -> context.system.reset(
                         blending = true,
                         faceCulling = false,
                         depthMask = false,
@@ -287,7 +289,7 @@ class HeldItemRenderer(private val context: RenderContext) {
                         destinationAlpha = BlendingFunctions.ONE_MINUS_SOURCE_ALPHA,
                         depth = DepthFunctions.EQUAL,
                     )
-                    GeckoLibRenderLayerBlend.ADDITIVE -> context.system.reset(
+                    SkeletalRenderLayerBlend.ADDITIVE -> context.system.reset(
                         blending = true,
                         faceCulling = false,
                         depthMask = false,
@@ -297,12 +299,26 @@ class HeldItemRenderer(private val context: RenderContext) {
                         destinationAlpha = BlendingFunctions.ONE,
                         depth = DepthFunctions.EQUAL,
                     )
+                    SkeletalRenderLayerBlend.CUTOUT_NO_CULL -> context.system.reset(
+                        faceCulling = false,
+                        depth = DepthFunctions.LESS_OR_EQUAL,
+                    )
+                    SkeletalRenderLayerBlend.EYES -> context.system.reset(
+                        blending = true,
+                        faceCulling = true,
+                        depthMask = false,
+                        sourceRGB = BlendingFunctions.ONE,
+                        destinationRGB = BlendingFunctions.ONE,
+                        sourceAlpha = BlendingFunctions.ONE,
+                        destinationAlpha = BlendingFunctions.ONE,
+                        depth = DepthFunctions.LESS_OR_EQUAL,
+                    )
                 }
                 val drawLayer = {
                     shader.tint = ChatColors.WHITE.rgb()
-                    instance.drawMesh(shader, layer.mesh)
+                    instance.drawMesh(shader, layer.mesh, visibleLayer.alphaCutoff, preserveZeroAlpha = layer.blend == SkeletalRenderLayerBlend.EYES, unshaded = layer.blend == SkeletalRenderLayerBlend.EYES)
                 }
-                if (layer.blend == GeckoLibRenderLayerBlend.OPAQUE) {
+                if ((layer.blend == SkeletalRenderLayerBlend.OPAQUE || layer.blend == SkeletalRenderLayerBlend.CUTOUT_NO_CULL)) {
                     shader.use()
                     drawLayer()
                 } else {

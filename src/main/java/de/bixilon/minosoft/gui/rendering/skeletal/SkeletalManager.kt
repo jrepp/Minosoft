@@ -25,11 +25,18 @@ class SkeletalManager(
     val context: RenderContext,
 ) {
     val buffer = context.system.createFloatUniformBuffer(memAllocFloat(MAX_TRANSFORMS * Mat4f.LENGTH))
-    val shader = context.system.shader.create(minosoft("skeletal/normal")) { SkeletalShader(it, buffer) }
-    val lightmapShader = context.system.shader.create(minosoft("skeletal/lightmap")) { LightmapSkeletalShader(it, buffer) }
+    val geckoFaceNormals = context.system.createFloatUniformBuffer(memAllocFloat(MAX_GECKO_FACE_NORMALS * 4))
+    val shader = context.system.shader.create(minosoft("skeletal/normal")) { SkeletalShader(it, buffer, geckoFaceNormals) }
+    val lightmapShader = context.system.shader.create(minosoft("skeletal/lightmap")) { LightmapSkeletalShader(it, buffer, geckoFaceNormals) }
 
     fun init() {
         buffer.init()
+        try {
+            geckoFaceNormals.init()
+        } catch (error: Throwable) {
+            try { buffer.unload() } catch (cleanup: Throwable) { error.addSuppressed(cleanup) }
+            throw error
+        }
     }
 
     fun postInit() {
@@ -43,11 +50,13 @@ class SkeletalManager(
     }
 
     fun unload() {
+        geckoFaceNormals.unload()
         buffer.unload()
     }
 
     companion object {
         const val MAX_TRANSFORMS = 64
+        const val MAX_GECKO_FACE_NORMALS = 1024
 
         internal fun uploadEndIndex(transformCount: Int): Int {
             require(transformCount > 0) { "A skeletal model must contain at least one transform." }

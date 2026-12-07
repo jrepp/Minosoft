@@ -482,10 +482,7 @@ Skeletal matrices use column-vector joint order
 `T(pivot) · R · S · T(-pivot)`. Gecko/Bedrock static and animated rotations are
 converted from their clockwise model convention before applying that hierarchy.
 Gecko box UVs retain Bedrock's negative-Z front slot and mirrored U direction
-instead of using vanilla Java's reversed north/south assignment. Hinged
-zero-thickness planes snap to nearby pivots and overlap the joint by 0.05 source
-pixels without changing their authored UV density. These invariants are shared
-by production rendering and preview playback.
+instead of using vanilla Java's reversed north/south assignment. Zero-thickness planes retain their authored position and inflation, including near hinges, matching the pinned GeckoLib 4.4.4 factory. Joint seams still require visual review. These bounds are shared by production rendering and preview playback.
 
 At render initialization, the neutral geometry bridge creates retained
 `SkeletalModel` instances, keeps direct OptiFine texture paths, and maps CEM
@@ -663,6 +660,9 @@ Capabilities:
 **Missing behavior:** Broader non-skeletal and block-entity features, the rest of ETF configuration, independent variant/emissive/blink references, and wider driver coverage.
 
 ### GeckoLib
+
+For implementation provenance, reference-test boundaries, and the proposed
+clean-room-style workflow, see the [GeckoLib implementation README](../src/main/java/de/bixilon/minosoft/assets/model/skeletal/gecko/README.md).
 
 **Role:** Runtime library for mod-authored geo models and keyframe animations
 

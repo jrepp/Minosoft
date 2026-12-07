@@ -26,9 +26,9 @@ import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibHostEvent
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibHostStateInput
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibHostStateQuery
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRawAnimation
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRuntimeEffectRegistry
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRuntimeEffectResolution
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRuntimeEventContext
+import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.SkeletalAnimationEffectRegistry
+import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.SkeletalAnimationEffectResolution
+import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.SkeletalAnimationEventContext
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibTrackedDataInput
 import de.bixilon.minosoft.data.entities.EntityAnimations
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
@@ -77,8 +77,9 @@ object NaturalistCompatibilityAdapter : FabricCompatibilityAdapter {
                 ),
             )
         }
+        NaturalistRenderLayers.register(scope, id, model("alligator").identity, model("firefly").identity)
         scope.own(
-            GeckoLibRuntimeEffectRegistry.register(
+            SkeletalAnimationEffectRegistry.register(
                 id,
                 model("snake").identity,
                 ::snakeEffect,
@@ -230,17 +231,17 @@ object NaturalistCompatibilityAdapter : FabricCompatibilityAdapter {
      * timeline emits "idle", while rattling is played by entity sound packets,
      * so both animation aliases must remain silent.
      */
-    private fun snakeEffect(context: GeckoLibRuntimeEventContext): GeckoLibRuntimeEffectResolution {
+    private fun snakeEffect(context: SkeletalAnimationEventContext): SkeletalAnimationEffectResolution {
         if (context.event.type != SkeletalAnimationEventType.SOUND) {
-            return GeckoLibRuntimeEffectResolution.PassThrough
+            return SkeletalAnimationEffectResolution.PassThrough
         }
         return if (
             context.animation == SNAKE_TONGUE_CLIP &&
             context.event.payload.trim() == "hiss"
         ) {
-            GeckoLibRuntimeEffectResolution.Play(SNAKE_HISS)
+            SkeletalAnimationEffectResolution.Play(SNAKE_HISS)
         } else {
-            GeckoLibRuntimeEffectResolution.Ignore
+            SkeletalAnimationEffectResolution.Ignore
         }
     }
 
@@ -255,9 +256,6 @@ object NaturalistCompatibilityAdapter : FabricCompatibilityAdapter {
         }
         return model in SUPPORTED_MODELS
     }
-
-    private fun naturalist(path: String) = ResourceLocation("naturalist", path)
-    private fun entityTexture(path: String) = naturalist("textures/entity/$path.png")
 
     private class NaturalistModelOptions : AutoCloseable {
         private val defaults = MODELS.keys.associate { "removed.$it" to "false" }

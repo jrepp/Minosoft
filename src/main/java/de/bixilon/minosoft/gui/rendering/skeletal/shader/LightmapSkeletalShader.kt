@@ -23,12 +23,18 @@ import de.bixilon.minosoft.gui.rendering.shader.types.PlayerLightShader
 import de.bixilon.minosoft.gui.rendering.system.base.buffer.uniform.FloatUniformBuffer
 import de.bixilon.minosoft.gui.rendering.system.base.shader.NativeShader
 
-class LightmapSkeletalShader(native: NativeShader, buffer: FloatUniformBuffer) : BaseSkeletalShader(native, buffer), LightShader, PlayerLightShader {
+class LightmapSkeletalShader(native: NativeShader, buffer: FloatUniformBuffer, faceNormals: FloatUniformBuffer) : BaseSkeletalShader(native, buffer), LightShader, PlayerLightShader, GeckoFaceNormalShader {
     override val sceneContract = SceneShaderContract(
         SceneProgramFamily.ENTITY,
         SceneVertexAbi.SKELETAL,
         SceneStateAbi.SKELETAL_LIGHTMAP,
     )
+    var geckoFaceNormalBuffer by uniform("uGeckoFaceNormalBuffer", faceNormals)
+    override var geckoUseFaceNormals by uniform("uGeckoUseFaceNormals", false)
+    override var geckoFaceNormalBase by uniform("uGeckoFaceNormalBase", 0, NativeShader::setInt)
+
+    init { native.defines["MINOSOFT_GECKO_FACE_STREAM"] = 1 }
+
     var light by uniform("uLight", 0xFF, NativeShader::setUInt) // TODO: LightLevel
     override val lightmap: LightmapBuffer by lightmap()
     override var playerLightPosition by playerLightPosition()

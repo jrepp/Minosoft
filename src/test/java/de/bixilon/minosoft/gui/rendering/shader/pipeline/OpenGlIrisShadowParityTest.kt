@@ -56,6 +56,141 @@ class OpenGlIrisShadowParityTest {
         }
     }
 
+    @Test
+    fun `skeletal shadow bridge applies flat normal correction after transform`() {
+        assumeTrue(System.getenv("MINOSOFT_OPENGL_IRIS_TARGETS_TEST") == "true")
+        check(glfwInit())
+        var window = NULL
+        try {
+            glfwDefaultWindowHints()
+            glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE)
+            glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4)
+            glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1)
+            glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE)
+            glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE)
+            window = glfwCreateWindow(16, 16, "Flat normal shadow bridge", NULL, NULL)
+            check(window != NULL)
+            glfwMakeContextCurrent(window); GL.createCapabilities()
+            val source = """
+                #version 330 core
+                vec2 minosoftMaterialLogicalUv(vec2 uv, uint layer) { return uv; }
+                ${IrisShadowVertexInputs.SOURCE}
+                out vec3 capturedNormal;
+                void main() {
+                    minosoftPrepareShadowInputs();
+                    capturedNormal = vaNormal;
+                    gl_Position = vec4(0.0);
+                }
+            """.trimIndent()
+            val buffer = glGenBuffers()
+            val skeletalBuffer = glGenBuffers()
+            val vao = glGenVertexArrays()
+            try {
+                glBindVertexArray(vao)
+                glBindBuffer(GL_TRANSFORM_FEEDBACK_BUFFER, buffer)
+                glBufferData(GL_TRANSFORM_FEEDBACK_BUFFER, 12L, GL_STREAM_READ)
+                glBindBufferBase(GL_TRANSFORM_FEEDBACK_BUFFER, 0, buffer)
+                glBindBuffer(GL_UNIFORM_BUFFER, skeletalBuffer)
+                glBufferData(GL_UNIFORM_BUFFER, 128L * 64L, GL_DYNAMIC_DRAW)
+                glBufferSubData(GL_UNIFORM_BUFFER, 0L, floatArrayOf(1f, 0f, 0f, 0f, 0f, -1f, 0f, 0f, 0f, 0f, -1f, 0f, 0f, 0f, 0f, 1f))
+                glBindBufferBase(GL_UNIFORM_BUFFER, 0, skeletalBuffer)
+                glVertexAttrib4f(5, 1f, 0f, 0f, 1f)
+                glVertexAttrib3f(6, 0f, 1f, 0f)
+                glEnable(GL_RASTERIZER_DISCARD)
+                for (state in listOf("SKELETAL_TINTED", "SKELETAL_LIGHTMAP", "PLAYER")) {
+                    val shader = program(source, mapOf("MINOSOFT_STATE_ABI_$state" to ""), "capturedNormal")
+                    try {
+                        glUseProgram(shader)
+                        val index = glGetUniformBlockIndex(shader, "uSkeletalBuffer")
+                        check(index != GL_INVALID_INDEX)
+                        glUniformBlockBinding(shader, index, 0)
+                        fun sample(mask: Int): FloatArray {
+                            glVertexAttrib1f(2, Float.fromBits(0xF88 or (mask shl 27)))
+                            glBeginTransformFeedback(GL_POINTS); glDrawArrays(GL_POINTS, 0, 1); glEndTransformFeedback()
+                            return FloatArray(3).also { glGetBufferSubData(GL_TRANSFORM_FEEDBACK_BUFFER, 0L, it) }
+                        }
+                        val negative = sample(0)
+                        val corrected = sample(2)
+                        assertEquals(-1f, negative[1], 0.00001f, "$state negative control")
+                        assertEquals(1f, corrected[1], 0.00001f, "$state corrected")
+                        assertEquals(0f, corrected[0], 0.00001f)
+                        assertEquals(0f, corrected[2], 0.00001f)
+                        if (state != "PLAYER") {
+                            glBindBuffer(GL_UNIFORM_BUFFER, skeletalBuffer)
+                            glBufferSubData(GL_UNIFORM_BUFFER, 0L, floatArrayOf(2f, 0f, 0f, 0f, 0f, 0.5f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f))
+                            glVertexAttrib3f(6, 0.70710677f, 0.70710677f, 0f)
+                            val scaled = sample(0)
+                            val length = kotlin.math.sqrt(17f)
+                            assertEquals(1f / length, scaled[0], 0.00001f, "$state inverse-scale normal X")
+                            assertEquals(4f / length, scaled[1], 0.00001f, "$state inverse-scale normal Y")
+                            glBufferSubData(GL_UNIFORM_BUFFER, 0L, floatArrayOf(-2f, 0f, 0f, 0f, 0f, 0.5f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f))
+                            val reflected = sample(0)
+                            assertEquals(-1f / length, reflected[0], 0.00001f, "$state reflected normal X")
+                            assertEquals(4f / length, reflected[1], 0.00001f, "$state reflected normal Y")
+                            glBufferSubData(GL_UNIFORM_BUFFER, 0L, floatArrayOf(2f, 0f, 0f, 0f, 0f, 0.5f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f))
+                            for (factor in listOf(1e25f, 1e-25f)) {
+                                glVertexAttrib3f(6, 0.70710677f * factor, 0.70710677f * factor, 0f)
+                                val extreme = sample(0)
+                                assertEquals(1f / length, extreme[0], 0.00001f, "$state normal X at scale $factor")
+                                assertEquals(4f / length, extreme[1], 0.00001f, "$state normal Y at scale $factor")
+                            }
+                            glVertexAttrib3f(6, 0.70710677f, 0.70710677f, 0f)
+                            for (factor in listOf(1e20f, 1e-20f)) {
+                                glBufferSubData(GL_UNIFORM_BUFFER, 0L, floatArrayOf(2f * factor, 0f, 0f, 0f, 0f, 0.5f * factor, 0f, 0f, 0f, 0f, factor, 0f, 0f, 0f, 0f, 1f))
+                                for (normalScale in listOf(1f, 1e25f, 1e-25f)) {
+                                    glVertexAttrib3f(6, 0.70710677f * normalScale, 0.70710677f * normalScale, 0f)
+                                    val extremeMatrix = sample(0)
+                                    assertTrue(extremeMatrix.all(Float::isFinite), "$state non-finite normal for matrix scale $factor and normal scale $normalScale")
+                                    assertEquals(1f / length, extremeMatrix[0], 0.00001f, "$state normal X for matrix scale $factor")
+                                    assertEquals(4f / length, extremeMatrix[1], 0.00001f, "$state normal Y for matrix scale $factor")
+                                }
+                            }
+                            // Rescaling a highly anisotropic matrix can underflow
+                            // its determinant even when the original is invertible.
+                            glBufferSubData(GL_UNIFORM_BUFFER, 0L, floatArrayOf(1e20f, 0f, 0f, 0f, 0f, 1e-10f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f))
+                            glVertexAttrib3f(6, 0.70710677f, 0.70710677f, 0f)
+                            val anisotropic = sample(0)
+                            assertTrue(anisotropic.all(Float::isFinite), "$state non-finite anisotropic normal")
+                            assertEquals(0f, anisotropic[0], 0.00001f, "$state anisotropic normal X")
+                            assertEquals(1f, anisotropic[1], 0.00001f, "$state anisotropic normal Y")
+                            // Singular transforms take the production shade.glsl fallback.
+                            // Check both a surviving normal and one collapsed to zero.
+                            for (axis in 0..2) {
+                                val scale = FloatArray(3) { if (it == axis) 0f else 1f }
+                                glBindBuffer(GL_UNIFORM_BUFFER, skeletalBuffer)
+                                glBufferSubData(GL_UNIFORM_BUFFER, 0L, floatArrayOf(scale[0], 0f, 0f, 0f, 0f, scale[1], 0f, 0f, 0f, 0f, scale[2], 0f, 0f, 0f, 0f, 1f))
+                                val survivingAxis = (axis + 1) % 3
+                                val surviving = FloatArray(3) { if (it == survivingAxis) 1f else 0f }
+                                glVertexAttrib3f(6, surviving[0], surviving[1], surviving[2])
+                                val survived = sample(0)
+                                for (i in 0..2) assertEquals(surviving[i], survived[i], 0.00001f, "$state zero scale axis $axis surviving normal $i")
+                                val collapsed = FloatArray(3) { if (it == axis) 1f else 0f }
+                                glVertexAttrib3f(6, collapsed[0], collapsed[1], collapsed[2])
+                                val result = sample(0)
+                                for (i in 0..2) assertEquals(0f, result[i], 0.00001f, "$state zero scale axis $axis collapsed normal $i")
+                            }
+                            glBindBuffer(GL_UNIFORM_BUFFER, skeletalBuffer)
+                            glBufferSubData(GL_UNIFORM_BUFFER, 0L, floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 1f))
+                            glVertexAttrib3f(6, 0.57735026f, 0.57735026f, 0.57735026f)
+                            for (value in sample(0)) assertEquals(0f, value, 0.00001f, "$state fully collapsed normal")
+                            glBindBuffer(GL_UNIFORM_BUFFER, skeletalBuffer)
+                            glBufferSubData(GL_UNIFORM_BUFFER, 0L, floatArrayOf(1f, 0f, 0f, 0f, 0f, -1f, 0f, 0f, 0f, 0f, -1f, 0f, 0f, 0f, 0f, 1f))
+                            glVertexAttrib3f(6, 0f, 1f, 0f)
+                        }
+                    } finally { glDeleteProgram(shader) }
+                }
+                assertEquals(GL_NO_ERROR, glGetError())
+            } finally {
+                glDisable(GL_RASTERIZER_DISCARD); glUseProgram(0)
+                glDeleteBuffers(buffer); glDeleteBuffers(skeletalBuffer); glDeleteVertexArrays(vao)
+            }
+        } finally {
+            GL.setCapabilities(null)
+            if (window != NULL) glfwDestroyWindow(window)
+            glfwTerminate()
+        }
+    }
+
     private fun verifyMaskSampling() {
         val input = """
             #version 330 core

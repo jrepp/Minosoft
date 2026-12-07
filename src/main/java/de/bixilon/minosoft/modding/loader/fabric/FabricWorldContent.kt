@@ -21,7 +21,11 @@ data class FabricContentDefinition(
     val hasBlockState: Boolean,
     val hasItemModel: Boolean,
     val blockProperties: Map<String, List<String>> = emptyMap(),
-)
+    val nonOpaque: Boolean = false,
+    val luminance: Int = 0,
+) {
+    init { require(luminance in 0..15) { "Fabric block luminance must be in 0..15." } }
+}
 
 enum class FabricHeightAnchorType {
     ABSOLUTE,
@@ -105,6 +109,8 @@ object FabricWorldContentReader {
                     appendPart(definition.id)
                     appendPart(definition.hasBlockState)
                     appendPart(definition.hasItemModel)
+                    appendPart(definition.nonOpaque)
+                    appendPart(definition.luminance)
                     definition.blockProperties.forEach { (name, values) ->
                         appendPart(name)
                         values.forEach(::appendPart)

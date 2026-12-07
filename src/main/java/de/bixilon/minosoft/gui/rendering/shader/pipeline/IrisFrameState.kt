@@ -159,6 +159,7 @@ data class IrisFrameState(
     val fogStart: Float,
     val fogEnd: Float,
     val fogColor: Vec4f,
+    val fogShape: Int = 0,
     val visionState: IrisVisionFrameState = IrisVisionFrameState.EMPTY,
     val eyeBrightnessSmooth: Vec2i = eyeBrightness,
     val wetness: Float = rainStrength,
@@ -335,7 +336,7 @@ data class IrisFrameState(
                 "moonPhase" -> native.setInt(uniform, moonPhase)
                 "screenBrightness" -> native.setFloat(uniform, screenBrightness)
                 "fogMode" -> native.setInt(uniform, LINEAR_FOG_MODE)
-                "fogShape" -> native.setInt(uniform, SPHERICAL_FOG_SHAPE)
+                "fogShape" -> native.setInt(uniform, fogShape)
                 "fogDensity", "iris_FogDensity" -> native.setFloat(uniform, 0.0f)
                 "fogStart", "iris_FogStart" -> native.setFloat(uniform, fogStart)
                 "fogEnd", "iris_FogEnd" -> native.setFloat(uniform, fogEnd)
@@ -618,7 +619,6 @@ data class IrisFrameState(
         // OpenGL constants returned by Iris 1.7.2's FogUniforms for its
         // normalized linear/spherical fog path.
         private const val LINEAR_FOG_MODE = 0x0801
-        private const val SPHERICAL_FOG_SHAPE = 0
         private const val CELESTIAL_DISTANCE = 100.0f
         private const val SKY_ANGLE_OFFSET = 0.75f
         private const val HALF_CYCLE = 0.5f
@@ -737,121 +737,6 @@ private data class CelestialFrameState(
     val shadowLightPosition: Vec3f,
     val upPosition: Vec3f,
 )
-
-data class IrisPlayerFrameState(
-    val eyeMedium: Int,
-    val sneaking: Boolean,
-    val sprinting: Boolean,
-    val hurt: Boolean,
-    val invisible: Boolean,
-    val burning: Boolean,
-    val onGround: Boolean,
-    val rightHanded: Boolean,
-    val currentHealth: Float,
-    val maxHealth: Float,
-    val currentHunger: Float,
-    val currentArmor: Float,
-    val currentAir: Float,
-    val maxAir: Float,
-    val firstPersonCamera: Boolean,
-    val spectator: Boolean,
-) {
-    init {
-        require(eyeMedium in AIR_EYE_MEDIUM..POWDER_SNOW_EYE_MEDIUM) {
-            "Iris eye medium must use the pinned 0..3 ABI"
-        }
-    }
-
-    companion object {
-        const val AIR_EYE_MEDIUM = 0
-        const val WATER_EYE_MEDIUM = 1
-        const val LAVA_EYE_MEDIUM = 2
-        const val POWDER_SNOW_EYE_MEDIUM = 3
-        val EMPTY = IrisPlayerFrameState(
-            eyeMedium = AIR_EYE_MEDIUM,
-            sneaking = false,
-            sprinting = false,
-            hurt = false,
-            invisible = false,
-            burning = false,
-            onGround = false,
-            rightHanded = true,
-            currentHealth = -1.0f,
-            maxHealth = -1.0f,
-            currentHunger = -1.0f,
-            currentArmor = -1.0f,
-            currentAir = -1.0f,
-            maxAir = -1.0f,
-            firstPersonCamera = true,
-            spectator = false,
-        )
-    }
-}
-
-data class IrisWorldInfoFrameState(
-    val bedrockLevel: Int,
-    val cloudHeight: Float,
-    val heightLimit: Int,
-    val logicalHeightLimit: Int,
-    val hasCeiling: Boolean,
-    val hasSkylight: Boolean,
-    val ambientLight: Float,
-) {
-    init {
-        require(heightLimit > 0)
-        require(logicalHeightLimit in 1..heightLimit)
-        require(ambientLight in 0.0f..1.0f)
-    }
-
-    companion object {
-        val EMPTY = IrisWorldInfoFrameState(
-            bedrockLevel = 0,
-            cloudHeight = 192.0f,
-            heightLimit = 256,
-            logicalHeightLimit = 256,
-            hasCeiling = false,
-            hasSkylight = true,
-            ambientLight = 0.0f,
-        )
-    }
-}
-
-data class IrisSelectedBlockFrameState(
-    val state: BlockState?,
-    val id: Int,
-    val position: Vec3f,
-) {
-    companion object {
-        val EMPTY = IrisSelectedBlockFrameState(
-            state = null,
-            id = 0,
-            position = Vec3f(-256.0f),
-        )
-    }
-}
-
-data class IrisVisionFrameState(
-    val blindness: Float,
-    val darknessFactor: Float,
-    val darknessLightFactor: Float,
-    val nightVision: Float,
-) {
-    init {
-        require(blindness in 0.0f..1.0f)
-        require(darknessFactor in 0.0f..1.0f)
-        require(darknessLightFactor in 0.0f..1.0f)
-        require(nightVision in 0.0f..1.0f)
-    }
-
-    companion object {
-        val EMPTY = IrisVisionFrameState(
-            blindness = 0.0f,
-            darknessFactor = 0.0f,
-            darknessLightFactor = 0.0f,
-            nightVision = 0.0f,
-        )
-    }
-}
 
 /**
  * Iris 1.7.2's player-position biome ABI.
@@ -1321,6 +1206,7 @@ internal class IrisFrameStateClock {
             fogStart = fog.start,
             fogEnd = fog.end,
             fogColor = fogColor.toVec4f(),
+            fogShape = fog.shape.shaderId,
             visionState = visionState,
             biomeState = biomeState,
             heldItems = IrisHeldItemsFrameState(

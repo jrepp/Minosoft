@@ -74,10 +74,17 @@ data class SkeletalContentIdentity(
     val identifier: String,
 )
 
-enum class SkeletalContentFormat {
-    MINOSOFT,
-    OPTIFINE_CEM,
-    GECKOLIB,
+enum class SkeletalContentFormat(
+    val usesSourceSpaceConvention: Boolean,
+    val defaultAlphaCutoff: Float,
+    val usesAlternateLinearFog: Boolean,
+    val supportsLocalPositionLighting: Boolean,
+    val usesExactQuaternionRotation: Boolean,
+    val supportsExternalAnimationQueries: Boolean,
+) {
+    MINOSOFT(false, 0.0f, false, false, false, false),
+    OPTIFINE_CEM(false, 0.0f, false, false, false, false),
+    GECKOLIB(true, 0.1f, true, true, true, true);
 }
 
 data class SkeletalBone(
@@ -90,6 +97,8 @@ data class SkeletalBone(
     val invertAxes: Set<Axes> = emptySet(),
     val mirrorTextureU: Boolean = false,
     val mirrorTextureV: Boolean = false,
+    /** Initial cube visibility; child bones remain independently visible. */
+    val defaultHidden: Boolean = false,
     val cubes: List<SkeletalCube> = emptyList(),
     val children: List<SkeletalBone> = emptyList(),
 ) {
@@ -145,6 +154,12 @@ data class SkeletalAnimationClip(
     val channels: Map<String, List<SkeletalAnimationChannel>>,
     val events: List<SkeletalAnimationEvent> = emptyList(),
     val sourceLoopType: String? = null,
+    /** GeckoLib assigns a segment's easing to its destination keyframe. */
+    val easingUsesDestination: Boolean = false,
+    /** GeckoLib uses Double.MAX_VALUE ticks when an inferred duration has no timed keyframes. */
+    val geckoUnboundedDuration: Boolean = false,
+    /** Use the observed GeckoLib 4.4.4 expression compatibility rules. */
+    val geckoExpressionSemantics: Boolean = false,
 ) {
     init {
         require(name.isNotBlank()) { "Animation name must not be blank." }
@@ -220,13 +235,20 @@ data class SkeletalAnimationKeyframe(
     val interpolation: SkeletalInterpolation = SkeletalInterpolation.LINEAR,
     val easing: String? = null,
     val easingArguments: List<Float> = emptyList(),
+    /** Preserves source boundaries closer than a Float can represent. */
+    val preciseTimeSeconds: Double = timeSeconds.toDouble(),
+    val preciseEasingArguments: List<Double>? = null,
 ) {
     init {
+        require(preciseTimeSeconds.isFinite() && preciseTimeSeconds >= 0.0) { "Precise keyframe time must be finite and non-negative." }
         require(timeSeconds.isFinite() && timeSeconds >= 0.0f) {
             "Keyframe time must be finite and non-negative."
         }
         require(easingArguments.size <= MAX_EASING_ARGUMENTS && easingArguments.all(Float::isFinite)) {
             "A skeletal keyframe may contain at most $MAX_EASING_ARGUMENTS finite easing arguments."
+        }
+        require(preciseEasingArguments == null || (preciseEasingArguments.size == easingArguments.size && preciseEasingArguments.all(Double::isFinite))) {
+            "Precise easing arguments must match the finite easing arguments."
         }
     }
 
@@ -236,9 +258,10 @@ data class SkeletalAnimationKeyframe(
 }
 
 sealed interface SkeletalVectorValue {
-    data class Constant(val value: Vec3f) : SkeletalVectorValue {
+    data class Constant(val value: Vec3f, val precise: List<Double>? = null) : SkeletalVectorValue {
         init {
             require(value.finite()) { "A constant skeletal vector must be finite." }
+            require(precise == null || (precise.size == 3 && precise.all(Double::isFinite))) { "A precise skeletal vector must have three finite components." }
         }
     }
     data class Expression(val components: List<String>) : SkeletalVectorValue {

@@ -35,12 +35,14 @@ object IndexUtil {
         }
     }
 
-    fun addNativeQuad(list: IntList, offset: Int, front: Boolean, reverse: Boolean) {
+    fun addNativeQuad(list: IntList, offset: Int, front: Boolean, reverse: Boolean, flipDiagonal: Boolean = false) {
         if (front) {
-            list.add(offset + 0, offset + 3, offset + 2, offset + 1)
+            if (flipDiagonal) list.add(offset + 1, offset + 0, offset + 3, offset + 2)
+            else list.add(offset + 0, offset + 3, offset + 2, offset + 1)
         }
         if (reverse) {
-            list.add(offset + 0, offset + 1, offset + 2, offset + 3)
+            if (flipDiagonal) list.add(offset + 1, offset + 2, offset + 3, offset + 0)
+            else list.add(offset + 0, offset + 1, offset + 2, offset + 3)
         }
     }
 }

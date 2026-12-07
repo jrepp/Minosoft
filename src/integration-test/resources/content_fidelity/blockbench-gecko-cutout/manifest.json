@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "generator": "scripts/acceptance/gecko-fixture.mjs",
+  "sourceMode": "synthetic",
+  "fixtureKind": "cutout",
+  "editorBuild": "9203a6223985a217e834b11550a8a597f276214c827ecf381b1e67293036f4a3",
+  "editorVersion": "5.1.6",
+  "editorCommit": "92fe9bb5f94102efe8f1e477f1ed2ae44caf9094",
+  "textures": [
+    {
+      "path": "textures/texture-01.png",
+      "name": "fixture_cutout",
+      "width": 16,
+      "height": 16
+    }
+  ],
+  "files": {
+    "source.bbmodel": "f243ee340c129b5512e4487bcf5a008f3451a2a5d3966a1e1d2e014765fb442e",
+    "fixture.geo.json": "36d65bdd68e6d0de6d92d860668d418bf5f947e904306adb5fe903fceb83ad08",
+    "fixture.animation.json": "8f7cbbf1b117697431b07b60f0c02e92db9456a41e03a110d1e86d8b337e896c",
+    "textures/texture-01.png": "2a24c688d85218e54f3a67a361a5d266222b61ddacefd3c624537ff275cd856d"
+  }
+}

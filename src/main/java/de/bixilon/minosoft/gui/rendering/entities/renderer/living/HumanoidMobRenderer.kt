@@ -21,7 +21,7 @@ import de.bixilon.minosoft.gui.rendering.entities.feature.skeletal.SkeletalFeatu
 import de.bixilon.minosoft.gui.rendering.entities.feature.armor.VanillaArmorPoseSource
 import de.bixilon.minosoft.gui.rendering.entities.model.human.HumanoidMobModel
 import de.bixilon.minosoft.gui.rendering.skeletal.baked.BakedSkeletalModel
-import de.bixilon.minosoft.gui.rendering.skeletal.instance.GeckoLibAnimationManagerSnapshot
+import de.bixilon.minosoft.assets.model.skeletal.runtime.SkeletalAnimationSnapshot
 import kotlin.time.Duration
 import kotlin.time.TimeSource.Monotonic.ValueTimeMark
 
@@ -33,9 +33,9 @@ open class HumanoidMobRenderer<E : LivingEntity>(
     var model: SkeletalFeature? = null
         private set
     private var unloadModel = false
-    private var pendingGeckoAnimation: GeckoLibAnimationManagerSnapshot? = null
+    private var pendingAnimation: SkeletalAnimationSnapshot? = null
     override val retainedContentModel get() = model?.instance?.model
-    override val retainedContentControllers get() = model?.instance?.geckoAnimation?.inspection
+    override val retainedContentControllers get() = model?.instance?.contentAnimation?.inspection
     override val vanillaArmorPose get() = (model as? HumanoidMobModel)?.instance
 
     override fun enqueueUnload() {
@@ -51,7 +51,7 @@ open class HumanoidMobRenderer<E : LivingEntity>(
     }
 
     override fun reloadContentModel() {
-        pendingGeckoAnimation = model?.instance?.geckoAnimation?.snapshot()
+        pendingAnimation = model?.instance?.contentAnimation?.snapshot()
         unloadModel = true
     }
 
@@ -72,8 +72,8 @@ open class HumanoidMobRenderer<E : LivingEntity>(
         } else {
             HumanoidMobModel(this, baked)
         }).also { feature ->
-            pendingGeckoAnimation?.let(feature.instance.geckoAnimation::restore)
-            pendingGeckoAnimation = null
+            pendingAnimation?.let(feature.instance.contentAnimation::restore)
+            pendingAnimation = null
             feature.register()
         }
     }
@@ -81,7 +81,7 @@ open class HumanoidMobRenderer<E : LivingEntity>(
     override fun unload() {
         super.unload()
         model = null
-        pendingGeckoAnimation = null
+        pendingAnimation = null
     }
 
     private fun BakedSkeletalModel.hasHumanoidAnimationRig(): Boolean =

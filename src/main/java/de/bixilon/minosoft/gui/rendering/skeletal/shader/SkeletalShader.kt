@@ -19,7 +19,11 @@ import de.bixilon.minosoft.gui.rendering.shader.types.TintedShader
 import de.bixilon.minosoft.gui.rendering.system.base.buffer.uniform.FloatUniformBuffer
 import de.bixilon.minosoft.gui.rendering.system.base.shader.NativeShader
 
-class SkeletalShader(native: NativeShader, buffer: FloatUniformBuffer) : BaseSkeletalShader(native, buffer), TintedShader {
+class SkeletalShader(native: NativeShader, buffer: FloatUniformBuffer, faceNormals: FloatUniformBuffer? = null) : BaseSkeletalShader(native, buffer), TintedShader, GeckoFaceNormalShader {
+    var geckoFaceNormalBuffer by uniform("uGeckoFaceNormalBuffer", faceNormals ?: buffer)
+    override var geckoUseFaceNormals by uniform("uGeckoUseFaceNormals", false)
+    override var geckoFaceNormalBase by uniform("uGeckoFaceNormalBase", 0, NativeShader::setInt)
+    init { if (faceNormals != null) native.defines["MINOSOFT_GECKO_FACE_STREAM"] = 1 }
     override var tint by uniform("uTintColor", ChatColors.WHITE.rgb())
     var outlineColor by uniform("uOutlineColor", Colors.TRANSPARENT)
 }

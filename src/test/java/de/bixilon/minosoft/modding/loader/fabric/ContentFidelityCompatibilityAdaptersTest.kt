@@ -18,9 +18,25 @@ import de.bixilon.minosoft.assets.model.skeletal.binding.SkeletalPartAliases
 import de.bixilon.minosoft.assets.model.texture.entity.EntityTextureRuleParsers
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import java.nio.file.Files
 
 class ContentFidelityCompatibilityAdaptersTest {
+
+    @Test
+    fun `example block orders reject an artifact with matching metadata but different bytes`() {
+        val file = Files.createTempFile("gecko-state-order", ".jar")
+        try {
+            Files.writeString(file, "different artifact")
+            val gecko = metadata(id = "geckolib", version = "4.4.4", environment = "*",
+                entrypoints = setOf("main", "client"), accessWidener = "geckolib.aw", nestedJars = 1).copy(source = file.toString())
+            assertFailsWith<IllegalArgumentException> {
+                GeckoLibCompatibilityAdapter.registerPinnedExampleBlockOrders(FabricModProbe(gecko, emptySet(), GeckoLibCompatibilityAdapter))
+            }
+            assertTrue(FabricRemoteBlockStates.registeredOrders().isEmpty())
+        } finally { Files.deleteIfExists(file) }
+    }
 
     @Test
     fun `exact EMF and GeckoLib adapters own and remove parser registrations`() {

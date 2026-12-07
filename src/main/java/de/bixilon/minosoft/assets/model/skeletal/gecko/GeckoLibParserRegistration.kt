@@ -14,6 +14,8 @@
 package de.bixilon.minosoft.assets.model.skeletal.gecko
 
 import de.bixilon.minosoft.assets.model.skeletal.*
+import de.bixilon.minosoft.assets.model.skeletal.runtime.SkeletalAnimationRuntimeFactory
+import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibAnimationBackend
 import java.io.InputStream
 
 object GeckoGeometryParser : SkeletalGeometryParser {
@@ -34,4 +36,5 @@ val GECKO_PARSER_REGISTRATION = SkeletalParserRegistration(
     id = "minosoft:geckolib-json",
     geometry = GeckoGeometryParser,
     animation = GeckoAnimationParser,
+    animationRuntimeFactory = SkeletalAnimationRuntimeFactory(::GeckoLibAnimationBackend),
 )

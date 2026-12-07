@@ -16,6 +16,23 @@ package de.bixilon.minosoft.gui.rendering.chunk.entities
 import de.bixilon.minosoft.data.entities.block.BlockEntity
 import de.bixilon.minosoft.data.world.chunk.light.types.LightLevel
 import de.bixilon.minosoft.gui.rendering.renderer.drawable.Drawable
+import de.bixilon.minosoft.gui.rendering.skeletal.instance.TransformInstance
+
+data class BlockEntityRendererInspection(
+    val modelSource: String?,
+    val drawCalls: Long,
+    val localPositionDrawCalls: Long,
+    val localPositionFallbackCalls: Long,
+    val controllers: List<ControllerInspection>,
+    val controllerCount: Int,
+    val pose: TransformInstance,
+) {
+    data class ControllerInspection(val name: String, val currentClip: String?, val elapsedSeconds: Float)
+}
+
+interface BlockEntityRendererInspectable : BlockEntityRenderer {
+    fun inspect(): BlockEntityRendererInspection
+}
 
 interface BlockEntityRenderer : Drawable {
     val entity: BlockEntity

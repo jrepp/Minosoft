@@ -25,5 +25,11 @@ class IndexUtilTest {
 
         assertContentEquals(intArrayOf(10, 13, 12, 12, 11, 10), normal.toArray())
         assertContentEquals(intArrayOf(10, 13, 11, 13, 12, 11), flipped.toArray())
+        val native = HeapIntList()
+        val nativeFlipped = HeapIntList()
+        IndexUtil.addNativeQuad(native, 10, front = true, reverse = true)
+        IndexUtil.addNativeQuad(nativeFlipped, 10, front = true, reverse = true, flipDiagonal = true)
+        assertContentEquals(intArrayOf(10, 13, 12, 11, 10, 11, 12, 13), native.toArray())
+        assertContentEquals(intArrayOf(11, 10, 13, 12, 11, 12, 13, 10), nativeFlipped.toArray())
     }
 }

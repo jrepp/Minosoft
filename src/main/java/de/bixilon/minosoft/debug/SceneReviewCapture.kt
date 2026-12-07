@@ -13,6 +13,7 @@ package de.bixilon.minosoft.debug
 import com.fasterxml.jackson.databind.node.ArrayNode
 import com.fasterxml.jackson.databind.node.ObjectNode
 import de.bixilon.kutil.concurrent.lock.LockUtil.acquired
+import de.bixilon.kutil.concurrent.lock.LockUtil.locked
 import de.bixilon.minosoft.data.container.equipment.EquipmentSlots
 import de.bixilon.minosoft.data.container.stack.ItemStack
 import de.bixilon.minosoft.data.entities.entities.display.ItemDisplayEntity
@@ -21,7 +22,10 @@ import de.bixilon.minosoft.data.registries.blocks.state.BlockState
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.data.world.positions.BlockPosition
 import de.bixilon.minosoft.gui.rendering.RenderContext
+import de.bixilon.minosoft.gui.rendering.chunk.ChunkRenderer
+import de.bixilon.minosoft.gui.rendering.chunk.entities.BlockEntityRendererInspectable
 import de.bixilon.minosoft.gui.rendering.entities.renderer.living.ContentModelInspectable
+import de.bixilon.minosoft.gui.rendering.entities.renderer.RoutedSkeletalEntityRenderer
 import de.bixilon.minosoft.gui.rendering.entities.renderer.living.player.PlayerRenderer
 import de.bixilon.minosoft.gui.rendering.entities.visibility.EntityVisibilityLevels
 import de.bixilon.minosoft.gui.rendering.models.block.state.baked.BakedModel
@@ -34,6 +38,7 @@ import de.bixilon.minosoft.gui.rendering.models.item.ItemRender
 import de.bixilon.minosoft.gui.rendering.models.item.resolve
 import de.bixilon.minosoft.gui.rendering.system.base.texture.loader.file.FileTextureLoader
 import de.bixilon.minosoft.gui.rendering.system.base.texture.texture.Texture
+import de.bixilon.minosoft.gui.rendering.skeletal.instance.TransformInstance
 import de.bixilon.minosoft.modding.loader.ModOptions
 import kotlin.math.floor
 
@@ -90,6 +95,7 @@ internal object SceneReviewCapture {
             }
             set<ObjectNode>("blocks", captureBlocks(context, origin, textures))
             set<ArrayNode>("entities", captureEntities(context, textures))
+            set<ArrayNode>("blockEntities", captureBlockEntities(context))
             set<ArrayNode>("items", captureItems(context, player.equipment[EquipmentSlots.MAIN_HAND], player.equipment[EquipmentSlots.OFF_HAND], textures))
             val textureArray = putArray("textures")
             textures.values.sortedBy { it.target ?: it.resource }.forEach { use ->
@@ -101,6 +107,35 @@ internal object SceneReviewCapture {
                 }
             }
         }
+    }
+
+    private fun captureBlockEntities(context: RenderContext): ArrayNode {
+        val result = DebugJson.MAPPER.createArrayNode()
+        val visible = context.renderer[ChunkRenderer]?.visibility?.meshes ?: return result
+        visible.lock.locked {
+            visible.entities.asSequence().filterIsInstance<BlockEntityRendererInspectable>().take(MAX_ENTITY_RESULTS).forEach { renderer ->
+                val inspection = renderer.inspect()
+                result.addObject().apply {
+                    set<ObjectNode>("position", positionJson(renderer.entity.position))
+                    put("model", inspection.modelSource)
+                    put("drawCalls", inspection.drawCalls)
+                    put("localPositionDrawCalls", inspection.localPositionDrawCalls)
+                    put("localPositionFallbackCalls", inspection.localPositionFallbackCalls)
+                    renderer.entity.state.properties.entries.firstOrNull { it.key.name == "facing" }?.value?.toString()?.lowercase()?.let { put("facing", it) }
+                    put("controllerCount", inspection.controllerCount)
+                    put("controllersTruncated", inspection.controllers.size < inspection.controllerCount)
+                    putArray("controllers").also { list -> inspection.controllers.forEach { controller ->
+                        list.addObject().apply {
+                            put("name", controller.name)
+                            controller.currentClip?.let { put("currentClip", it) }
+                            put("elapsedSeconds", controller.elapsedSeconds)
+                        }
+                    } }
+                    set<ObjectNode>("pose", capturePose(inspection.pose))
+                }
+            }
+        }
+        return result
     }
 
     private fun captureBlocks(
@@ -196,6 +231,27 @@ internal object SceneReviewCapture {
                         }
                         (renderer as? PlayerRenderer<*>)?.skin?.let { put("texture", it.toString()) }
                         val inspectable = renderer as? ContentModelInspectable
+                        (renderer as? RoutedSkeletalEntityRenderer)?.model?.instance?.transform?.let {
+                            set<ObjectNode>("contentPose", capturePose(it))
+                        }
+                        (renderer as? RoutedSkeletalEntityRenderer)?.model?.instance?.let {
+                            put("contentLocalPositionDrawCalls", it.geckoLocalPositionDraws)
+                            put("contentLocalPositionFallbackCalls", it.geckoLocalPositionFallbacks)
+                            put("contentBodyYaw", renderer.info.bodyYaw)
+                        }
+                        inspectable?.retainedContentControllers?.let { inspection ->
+                            put("contentControllerCount", inspection.controllerCount)
+                            put("contentControllersTruncated", inspection.truncated)
+                            putArray("contentControllers").also { controllers ->
+                                inspection.controllers.forEach { controller ->
+                                    controllers.addObject().apply {
+                                        put("name", controller.name)
+                                        controller.currentClip?.let { put("currentClip", it) }
+                                        put("elapsedSeconds", controller.elapsedSeconds)
+                                    }
+                                }
+                            }
+                        }
                         inspectable?.retainedContentModel?.let { model ->
                             model.contentIdentity?.let { identity ->
                                 put("contentGeometry", identity.identifier)
@@ -209,6 +265,38 @@ internal object SceneReviewCapture {
                 }
         }
         return result
+    }
+
+    /** Render-thread snapshot of at most 128 retained transforms and their draw matrices. */
+    internal fun capturePose(root: TransformInstance): ObjectNode {
+        val pending = ArrayDeque<Pair<String, TransformInstance>>()
+        var truncated = false
+        var count = 0
+        fun addChildren(prefix: String, parent: TransformInstance) {
+            for ((name, child) in parent.children) {
+                if (count + pending.size >= 128) { truncated = true; break }
+                pending.addLast((if (prefix.isEmpty()) name else "$prefix/$name") to child)
+            }
+        }
+        return DebugJson.MAPPER.createObjectNode().apply {
+            val bones = putArray("bones")
+            addChildren("", root)
+            while (pending.isNotEmpty()) {
+                val (name, bone) = pending.removeFirst()
+                count++
+                bones.addObject().apply {
+                    put("path", name)
+                    put("transformId", bone.id)
+                    putObject("pivot").apply { put("x", bone.pivot.x); put("y", bone.pivot.y); put("z", bone.pivot.z) }
+                    putObject("part").also { part -> bone.partProperties().forEach { (property, value) -> part.put(property.key, value) } }
+                    // This is the exact matrix packed for the skeletal draw;
+                    // hidden bones can have a different logical pose matrix.
+                    putArray("renderMatrixColumnMajor").also { values -> bone.renderMatrix._0.array.forEach(values::add) }
+                }
+                addChildren(name, bone)
+            }
+            put("truncated", truncated)
+        }
     }
 
     private fun captureItems(

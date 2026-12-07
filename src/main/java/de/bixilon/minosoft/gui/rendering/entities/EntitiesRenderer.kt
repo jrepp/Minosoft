@@ -58,6 +58,7 @@ class EntitiesRenderer(
 
     override fun prePrepareDraw() {
         queue.work()
+        renderers.reconcileSkeletalRoutes()
     }
 
     override fun prepareDrawAsync() {

@@ -28,6 +28,8 @@ import de.bixilon.minosoft.data.entities.entities.monster.Zombie
 import de.bixilon.minosoft.gui.rendering.entities.factory.EntityModelFactory
 import de.bixilon.minosoft.gui.rendering.entities.factory.RegisteredEntityModelFactory
 import de.bixilon.minosoft.gui.rendering.entities.renderer.DummyEntityRenderer
+import de.bixilon.minosoft.gui.rendering.entities.renderer.RoutedSkeletalEntityRenderer
+import de.bixilon.minosoft.assets.model.skeletal.SkeletalEntityRoutes
 import de.bixilon.minosoft.gui.rendering.entities.renderer.EntityRenderer
 import de.bixilon.minosoft.gui.rendering.entities.renderer.living.FallbackLivingEntityRenderer
 import de.bixilon.minosoft.gui.rendering.entities.renderer.living.ContentModelReloadable
@@ -64,7 +66,8 @@ class EntityRendererManager(val renderer: EntitiesRenderer) : Iterable<EntityRen
         type.modelFactory != null -> type.modelFactory?.nullCast<RegisteredEntityModelFactory<Entity>>()?.create(this@EntityRendererManager.renderer, this)
         this is Zombie -> ZombieRenderer(this@EntityRendererManager.renderer, this)
         this is LivingEntity -> FallbackLivingEntityRenderer(this@EntityRendererManager.renderer, this)
-        else -> DummyEntityRenderer(this@EntityRendererManager.renderer, this)
+        else -> SkeletalEntityRoutes.identity(type.identifier)?.let { RoutedSkeletalEntityRenderer(this@EntityRendererManager.renderer, this, it) }
+            ?: DummyEntityRenderer(this@EntityRendererManager.renderer, this)
     }
 
     operator fun plusAssign(entity: Entity) = add(entity)
@@ -92,6 +95,29 @@ class EntityRendererManager(val renderer: EntitiesRenderer) : Iterable<EntityRen
 
     fun unload(renderer: EntityRenderer<*>) {
         this.renderer.retirementQueue += { renderer.unload() }
+    }
+
+    private var routeRevision = -1L
+
+    /** Reconcile dynamic routes at the render boundary, before collecting a frame. */
+    fun reconcileSkeletalRoutes() {
+        if (routeRevision == SkeletalEntityRoutes.revision) return
+        val snapshot = SkeletalEntityRoutes.snapshot()
+        lock.locked {
+            for ((entity, previous) in renderers.unsafe) {
+                val identity = snapshot.identities[entity.type.identifier]
+                val replacement = when {
+                    previous is DummyEntityRenderer && identity != null && entity !is EntityModelFactory<*> && entity.type.modelFactory == null && entity !is LivingEntity -> RoutedSkeletalEntityRenderer(renderer, entity, identity)
+                    previous is RoutedSkeletalEntityRenderer && identity == null -> DummyEntityRenderer(renderer, entity)
+                    previous is RoutedSkeletalEntityRenderer && identity != previous.routeIdentity -> RoutedSkeletalEntityRenderer(renderer, entity, identity!!)
+                    else -> null
+                } ?: continue
+                entity.renderer = replacement
+                renderers.unsafe[entity] = replacement
+                unload(previous)
+            }
+        }
+        routeRevision = snapshot.revision
     }
 
     fun reloadContentModels() {

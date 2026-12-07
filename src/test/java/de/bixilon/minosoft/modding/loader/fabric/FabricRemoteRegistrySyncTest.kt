@@ -18,6 +18,22 @@ import kotlin.test.assertTrue
 
 class FabricRemoteRegistrySyncTest {
     @Test
+    fun `declared state orders are copied collision checked and owner scoped`() {
+        val block = ResourceLocation.of("test:ordered")
+        val values = mutableMapOf("facing" to "north")
+        val order = mutableListOf<Map<String, String>>(values)
+        val registration = FabricRemoteBlockStates.register("test:first", mapOf(block to order))
+        try {
+            values["facing"] = "south"
+            order.clear()
+            assertEquals(listOf(mapOf("facing" to "north")), FabricRemoteBlockStates.registeredOrders()[block])
+            assertFailsWith<IllegalArgumentException> { FabricRemoteBlockStates.register("test:second", mapOf(block to listOf(emptyMap()))) }
+            assertFailsWith<IllegalArgumentException> { FabricRemoteBlockStates.register("test:vanilla", mapOf(ResourceLocation.of("minecraft:stone") to listOf(emptyMap()))) }
+        } finally { registration.close(); registration.close() }
+        assertTrue(block !in FabricRemoteBlockStates.registeredOrders())
+    }
+
+    @Test
     fun `direct codec decodes grouped namespaces and delta encoded ids`() {
         val payload = OutByteBuffer().apply {
             writeVarInt(1)

@@ -10,14 +10,14 @@
 package de.bixilon.minosoft.gui.rendering.entities.renderer.living
 
 import de.bixilon.minosoft.assets.model.texture.entity.EntityTextureMaterialFrame
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibControllerSetInspection
+import de.bixilon.minosoft.assets.model.skeletal.runtime.SkeletalAnimationInspection
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.gui.rendering.skeletal.baked.BakedSkeletalModel
 
 /** Read-only acceptance view of the retained content model currently composed by a renderer. */
 interface ContentModelInspectable {
     val retainedContentModel: BakedSkeletalModel?
-    val retainedContentControllers: GeckoLibControllerSetInspection?
+    val retainedContentControllers: SkeletalAnimationInspection?
 }
 
 /**
@@ -70,7 +70,7 @@ fun BakedSkeletalModel.inspectDrawPasses(
             }
         }
     }
-    val geckoLayerVertices = geckoRenderLayers.values
+    val geckoLayerVertices = renderLayers.values
         .map { it.mesh.buffer.vertices.coerceAtLeast(0) }
         .filter { it > 0 }
     return ContentModelDrawPasses(

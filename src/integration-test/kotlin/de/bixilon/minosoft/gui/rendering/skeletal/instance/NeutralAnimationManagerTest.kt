@@ -30,6 +30,29 @@ import kotlin.time.Duration.Companion.milliseconds
 
 @Test(groups = ["skeletal"])
 class NeutralAnimationManagerTest {
+    fun `restarting expression driven clip retains its evaluation context`() {
+        val clip = SkeletalAnimationClip(
+            name = "expression", lengthSeconds = 1f, loop = SkeletalAnimationLoop.LOOP,
+            channels = mapOf("root" to listOf(SkeletalAnimationChannel(
+                target = SkeletalAnimationTarget.TRANSLATION,
+                keyframes = listOf(SkeletalAnimationKeyframe(0f, SkeletalVectorValue.Expression(listOf("query.test * 16", "0", "0")))),
+            ))),
+        )
+        val model = BakedSkeletalModel(
+            mesh = Mesh::class.java.allocate(),
+            transform = BakedSkeletalTransform(0, Vec3f.EMPTY, mapOf("root" to BakedSkeletalTransform(1, Vec3f.EMPTY, emptyMap()))),
+            transformCount = 2, animations = emptyMap(), neutralAnimations = mapOf(clip.name to clip),
+        )
+        val instance = SkeletalInstance(RenderContext::class.java.allocate(), model, model.transform.instance())
+        instance.neutralAnimation.expressionContext = de.bixilon.minosoft.assets.model.skeletal.expression.SkeletalExpressionContext(variables = mapOf("query.test" to 1.0))
+        instance.neutralAnimation.draw(50.milliseconds)
+        instance.neutralAnimation.play(clip.name, transitionSeconds = 0.2f, restart = true)
+        instance.transform.reset()
+        instance.neutralAnimation.draw(50.milliseconds)
+        val position = instance.transform.children.getValue("root").matrix.unsafe * Vec3f.EMPTY
+        assertEquals(position.x, 1f, 0.0001f)
+    }
+
     fun `single neutral clip starts automatically and defers events until transforms finish`() {
         val event = SkeletalAnimationEvent(0.0f, SkeletalAnimationEventType.SOUND, "test:step")
         val clip = SkeletalAnimationClip(

@@ -2,6 +2,8 @@
 
 # Minosoft rendering system
 
+See [Shader and material contract map](ShaderContracts.md) for contract owners, shader profile references and authoring coverage gaps.
+
 ## General
 
 Minosoft keeps OpenGL 3.3 as its compatibility floor. Non-Apple GLFW launches

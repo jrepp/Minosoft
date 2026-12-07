@@ -15,9 +15,9 @@ import de.bixilon.minosoft.assets.model.skeletal.SkeletalAnimationEvent
 import de.bixilon.minosoft.assets.model.skeletal.SkeletalAnimationEventType
 import de.bixilon.minosoft.assets.model.skeletal.SkeletalContentFormat
 import de.bixilon.minosoft.assets.model.skeletal.SkeletalContentIdentity
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRuntimeEffectRegistry
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRuntimeEffectResolution
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRuntimeEvents
+import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.SkeletalAnimationEffectRegistry
+import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.SkeletalAnimationEffectResolution
+import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.SkeletalAnimationEvents
 import de.bixilon.minosoft.data.entities.entities.animal.Pig
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.data.world.audio.AbstractAudioPlayer
@@ -37,7 +37,7 @@ import org.testng.annotations.Test
 import java.util.Random
 
 @Test(groups = ["entities", "skeletal"])
-class GeckoLibEntityEventConsumerTest {
+class SkeletalEntityEventConsumerTest {
     fun `entity consumer reaches native audio particles and owned instruction listeners`() {
         val entities = EntityRendererTestUtil.create()
         val entity = entities.createEntity(Pig)
@@ -60,19 +60,19 @@ class GeckoLibEntityEventConsumerTest {
         )
         val instance = SkeletalInstance(entities.context, model, model.transform.instance())
         val instructions = mutableListOf<String>()
-        val registration = GeckoLibRuntimeEvents.register("test") {
+        val registration = SkeletalAnimationEvents.register("test") {
             if (it.event.type == SkeletalAnimationEventType.CUSTOM_INSTRUCTION) {
                 instructions += it.event.payload
             }
         }
-        val effects = GeckoLibRuntimeEffectRegistry.register("test", identity) {
+        val effects = SkeletalAnimationEffectRegistry.register("test", identity) {
             if (it.event.type == SkeletalAnimationEventType.SOUND && it.event.payload == "step") {
-                GeckoLibRuntimeEffectResolution.Play(ResourceLocation.of("test:step"))
+                SkeletalAnimationEffectResolution.Play(ResourceLocation.of("test:step"))
             } else {
-                GeckoLibRuntimeEffectResolution.PassThrough
+                SkeletalAnimationEffectResolution.PassThrough
             }
         }
-        val consumer = GeckoLibEntityEventConsumer(renderer, instance)
+        val consumer = SkeletalEntityEventConsumer(renderer, instance)
         try {
             consumer.dispatch("idle", SkeletalAnimationEvent(0.0f, SkeletalAnimationEventType.SOUND, "step"))
             consumer.dispatch("idle", SkeletalAnimationEvent(0.0f, SkeletalAnimationEventType.PARTICLE, "minecraft:flame"))
@@ -87,8 +87,8 @@ class GeckoLibEntityEventConsumerTest {
         assertEquals(particles.values.size, 1)
         assertTrue((particles.values.single().position - entity.physics.position).length() < 0.1)
         assertEquals(instructions, listOf("attack"))
-        assertEquals(GeckoLibRuntimeEvents.owners(), emptyList<String>())
-        assertEquals(GeckoLibRuntimeEffectRegistry.owners(), emptyMap<SkeletalContentIdentity, String>())
+        assertEquals(SkeletalAnimationEvents.owners(), emptyList<String>())
+        assertEquals(SkeletalAnimationEffectRegistry.owners(), emptyMap<SkeletalContentIdentity, String>())
     }
 
     private class RecordingAudio : AbstractAudioPlayer {

@@ -413,6 +413,1198 @@ testing {
 val standardUnitTest = tasks.named<Test>("test")
 val standardIntegrationTest = tasks.named<Test>("integrationTest")
 
+tasks.register<Test>("geckoReferenceTest") {
+    group = "verification"
+    description = "Compares animation easing with an exact GeckoLib 4.4.4 artifact."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardUnitTest.get().testClassesDirs
+    classpath = standardUnitTest.get().classpath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.runtime.GeckoUpstreamEasingTest")
+        isFailOnNoMatchingTests = true
+    }
+    val reference = providers.gradleProperty("geckoReferenceJar")
+    outputs.upToDateWhen { false }
+    doFirst {
+        require(reference.isPresent) { "Supply -PgeckoReferenceJar=<GeckoLib 4.4.4 jar>." }
+        systemProperty("gecko.referenceJar", reference.get())
+    }
+}
+
+tasks.register<Test>("geckoGeometryReferenceTest") {
+    group = "verification"
+    description = "Compares a Blockbench geometry export with pinned GeckoLib and Minecraft."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardUnitTest.get().testClassesDirs
+    classpath = standardUnitTest.get().classpath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamGeometryTest")
+        isFailOnNoMatchingTests = true
+    }
+    val reference = providers.gradleProperty("geckoReferenceJar")
+    val minecraft = providers.gradleProperty("geckoMinecraftJar")
+    outputs.upToDateWhen { false }
+    doFirst {
+        require(reference.isPresent && minecraft.isPresent) {
+            "Supply -PgeckoReferenceJar=<GeckoLib jar> and -PgeckoMinecraftJar=<pinned intermediary jar>."
+        }
+        systemProperty("gecko.referenceJar", reference.get())
+        systemProperty("gecko.minecraftJar", minecraft.get())
+        systemProperty("gecko.fixtureGeometry", projectDir.resolve("src/integration-test/resources/content_fidelity/blockbench-gecko/assets/acceptance/geo/fixture.geo.json").absolutePath)
+    }
+}
+
+tasks.register<Test>("geckoBakedGeometryReferenceTest") {
+    group = "verification"
+    description = "Compares Minosoft cube bakes with GeckoLib 4.4.4 baked geometry."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardUnitTest.get().testClassesDirs
+    classpath = standardUnitTest.get().classpath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoBakedGeometryReferenceTest")
+        excludeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoBakedGeometryReferenceTest.candidate*")
+        excludeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoBakedGeometryReferenceTest.captureReferenceVertices")
+        excludeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoBakedGeometryReferenceTest.placedWorldVertexPairing")
+        isFailOnNoMatchingTests = true
+    }
+    val required = listOf("geckoReferenceJar", "geckoMinecraftJar", "geckoDfuJar", "geckoCommonsJar", "geckoAuthlibJar", "geckoJomlJar", "geckoGuavaJar", "geckoFastutilJar", "geckoLoggingJar")
+    outputs.upToDateWhen { false }
+    doFirst {
+        for (name in required) {
+            val value = providers.gradleProperty(name)
+            require(value.isPresent) { "Supply -P$name=<pinned reference jar>." }
+            systemProperty("gecko.$name", value.get())
+        }
+        systemProperty("gecko.fixtureGeometry", projectDir.resolve("src/integration-test/resources/content_fidelity/blockbench-gecko/assets/acceptance/geo/fixture.geo.json").absolutePath)
+        systemProperty("gecko.ladderGeometry", projectDir.resolve("src/integration-test/resources/content_fidelity/blockbench-gecko-face-ladder/assets/acceptance/geo/fixture.geo.json").absolutePath)
+    }
+}
+
+tasks.register<Test>("geckoCandidateReferenceTest") {
+    group = "verification"
+    description = "Compares a candidate geometry export with GeckoLib 4.4.4 baked geometry."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardUnitTest.get().testClassesDirs
+    classpath = standardUnitTest.get().classpath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoBakedGeometryReferenceTest.candidateBakedPositions")
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoBakedGeometryReferenceTest.candidateRenderedCubePositions")
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoBakedGeometryReferenceTest.candidateHierarchyNeutralPositions")
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoBakedGeometryReferenceTest.candidateAnimatedHierarchyPositions")
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamControllerTest.candidateUpstreamProcessorPoses")
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoBakedGeometryReferenceTest.candidateAnimatedHierarchyRejectsUnsupportedSyntax")
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoBakedGeometryReferenceTest.candidateHierarchyNeutralUvs")
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoBakedGeometryReferenceTest.candidateHierarchyNeutralNormals")
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoBakedGeometryReferenceTest.candidateHierarchyNeutralOrder")
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoBakedGeometryReferenceTest.candidateRenderedCubeUvs")
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoBakedGeometryReferenceTest.candidateRenderedCubeNormals")
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoBakedGeometryReferenceTest.candidateRenderedCubeWinding")
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoBakedGeometryReferenceTest.candidateFacingPositions")
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoBakedGeometryReferenceTest.candidateFacingUvs")
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoBakedGeometryReferenceTest.candidateRejectsChangedGeometry")
+        isFailOnNoMatchingTests = true
+    }
+    val required = listOf("geckoReferenceJar", "geckoMinecraftJar", "geckoDfuJar", "geckoCommonsJar", "geckoAuthlibJar", "geckoJomlJar", "geckoGuavaJar", "geckoFastutilJar", "geckoLoggingJar")
+    outputs.upToDateWhen { false }
+    doFirst {
+        for (name in required) {
+            val value = providers.gradleProperty(name)
+            require(value.isPresent) { "Supply -P$name=<pinned reference jar>." }
+            systemProperty("gecko.$name", value.get())
+        }
+        systemProperty("gecko.fixtureGeometry", projectDir.resolve("src/integration-test/resources/content_fidelity/blockbench-gecko/assets/acceptance/geo/fixture.geo.json").absolutePath)
+        systemProperty("gecko.ladderGeometry", projectDir.resolve("src/integration-test/resources/content_fidelity/blockbench-gecko-face-ladder/assets/acceptance/geo/fixture.geo.json").absolutePath)
+        val candidate = providers.gradleProperty("geckoCandidate")
+        require(candidate.isPresent) { "Supply -PgeckoCandidate=<export directory>." }
+        systemProperty("gecko.candidateGeometry", candidate.get())
+    }
+}
+
+tasks.register<Test>("geckoNaturalistGeometryReferenceTest") {
+    group = "verification"
+    description = "Compares a pinned Naturalist geometry snapshot with GeckoLib."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardUnitTest.get().testClassesDirs
+    classpath = standardUnitTest.get().classpath
+    useJUnitPlatform()
+    filter {
+        for (method in listOf("candidateRenderedCubePositions", "candidateRenderedCubeUvs", "candidateRenderedCubeNormals", "candidateRenderedCubeWinding", "candidateHierarchyNeutralPositions", "candidateHierarchyNeutralUvs", "candidateHierarchyNeutralNormals", "candidateHierarchyNeutralOrder", "candidateBakedPositions", "candidateFacingPositions", "candidateFacingUvs")) {
+            includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoBakedGeometryReferenceTest.$method")
+        }
+        isFailOnNoMatchingTests = true
+    }
+    outputs.upToDateWhen { false }
+    doFirst {
+        for (name in listOf("geckoReferenceJar", "geckoMinecraftJar", "geckoDfuJar", "geckoCommonsJar", "geckoAuthlibJar", "geckoJomlJar", "geckoGuavaJar", "geckoFastutilJar", "geckoLoggingJar")) {
+            systemProperty("gecko.$name", providers.gradleProperty(name).orNull ?: error("Supply -P$name=<pinned jar>."))
+        }
+        systemProperty("gecko.candidateGeometry", providers.gradleProperty("geckoNaturalistGeometry").orNull ?: error("Supply -PgeckoNaturalistGeometry=<verified snapshot>."))
+    }
+}
+
+tasks.register<Test>("geckoNaturalistAlligatorGeometryReferenceTest") {
+    group = "verification"
+    description = "Compares the pinned Naturalist alligator geometry snapshot with GeckoLib."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardUnitTest.get().testClassesDirs
+    classpath = standardUnitTest.get().classpath
+    useJUnitPlatform()
+    filter {
+        for (method in listOf("candidateRenderedCubePositions", "candidateRenderedCubeUvs", "candidateRenderedCubeNormals", "candidateRenderedCubeWinding", "candidateHierarchyNeutralPositions", "candidateHierarchyNeutralUvs", "candidateHierarchyNeutralNormals", "candidateHierarchyNeutralOrder", "candidateBakedPositions", "candidateFacingPositions", "candidateFacingUvs")) {
+            includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoBakedGeometryReferenceTest.$method")
+        }
+        isFailOnNoMatchingTests = true
+    }
+    outputs.upToDateWhen { false }
+    doFirst {
+        for (name in listOf("geckoReferenceJar", "geckoMinecraftJar", "geckoDfuJar", "geckoCommonsJar", "geckoAuthlibJar", "geckoJomlJar", "geckoGuavaJar", "geckoFastutilJar", "geckoLoggingJar")) {
+            systemProperty("gecko.$name", providers.gradleProperty(name).orNull ?: error("Supply -P$name=<pinned jar>."))
+        }
+        systemProperty("gecko.candidateGeometry", providers.gradleProperty("geckoNaturalistAlligatorGeometry").orNull ?: error("Supply -PgeckoNaturalistAlligatorGeometry=<verified snapshot>."))
+    }
+}
+
+tasks.register<Test>("geckoNaturalistExpressionsReferenceTest") {
+    group = "verification"
+    description = "Compares pinned Naturalist animation-time expressions through the GeckoLib animation processor."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardUnitTest.get().testClassesDirs
+    classpath = standardUnitTest.get().classpath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamControllerTest.naturalistFlyingExpressions")
+        isFailOnNoMatchingTests = true
+    }
+    outputs.upToDateWhen { false }
+    doFirst {
+        for (name in listOf("geckoReferenceJar", "geckoMinecraftJar", "geckoDfuJar", "geckoCommonsJar", "geckoAuthlibJar", "geckoJomlJar", "geckoGuavaJar", "geckoFastutilJar", "geckoLoggingJar")) {
+            systemProperty("gecko.$name", providers.gradleProperty(name).orNull ?: error("Supply -P$name=<pinned jar>."))
+        }
+        systemProperty("gecko.naturalistJar", providers.gradleProperty("geckoNaturalistJar").orNull ?: error("Supply -PgeckoNaturalistJar=<pinned jar>."))
+        systemProperty("gecko.fixtureAnimation", projectDir.resolve("src/integration-test/resources/content_fidelity/blockbench-gecko/assets/acceptance/animations/fixture.animation.json").absolutePath)
+        systemProperty("gecko.fixtureGeometry", projectDir.resolve("src/integration-test/resources/content_fidelity/blockbench-gecko/assets/acceptance/geo/fixture.geo.json").absolutePath)
+    }
+}
+
+tasks.register<Test>("geckoNaturalistAnimationCorpusTest") {
+    group = "verification"
+    description = "Compares pinned Naturalist animation structure and numeric keyframe components with GeckoLib."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardUnitTest.get().testClassesDirs
+    classpath = standardUnitTest.get().classpath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamAnimationTest.naturalistAnimationCorpus")
+        isFailOnNoMatchingTests = true
+    }
+    outputs.upToDateWhen { false }
+    doFirst {
+        for (name in listOf("geckoReferenceJar", "geckoMinecraftJar", "geckoDfuJar", "geckoCommonsJar")) {
+            systemProperty("gecko.$name", providers.gradleProperty(name).orNull ?: error("Supply -P$name=<pinned jar>."))
+        }
+        systemProperty("gecko.naturalistJar", providers.gradleProperty("geckoNaturalistJar").orNull ?: error("Supply -PgeckoNaturalistJar=<pinned jar>."))
+    }
+}
+
+tasks.register<Test>("geckoNaturalistAnimationReferenceTest") {
+    group = "verification"
+    description = "Compares pinned Naturalist animation structure with GeckoLib."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardUnitTest.get().testClassesDirs
+    classpath = standardUnitTest.get().classpath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamAnimationTest.candidateAnimationStructure")
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamControllerTest.naturalistFireflyProcessorPoses")
+        isFailOnNoMatchingTests = true
+    }
+    outputs.upToDateWhen { false }
+    doFirst {
+        for (name in listOf("geckoReferenceJar", "geckoMinecraftJar", "geckoDfuJar", "geckoCommonsJar", "geckoAuthlibJar", "geckoJomlJar", "geckoGuavaJar", "geckoFastutilJar", "geckoLoggingJar")) {
+            systemProperty("gecko.$name", providers.gradleProperty(name).orNull ?: error("Supply -P$name=<pinned jar>."))
+        }
+        systemProperty("gecko.candidateAnimation", providers.gradleProperty("geckoNaturalistGeometry").orNull ?: error("Supply -PgeckoNaturalistGeometry=<verified snapshot>."))
+        systemProperty("gecko.candidateGeometry", providers.gradleProperty("geckoNaturalistGeometry").get())
+    }
+}
+
+tasks.register<Test>("geckoNaturalistAlligatorAnimationReferenceTest") {
+    group = "verification"
+    description = "Compares pinned Naturalist alligator animations with GeckoLib."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardUnitTest.get().testClassesDirs
+    classpath = standardUnitTest.get().classpath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamAnimationTest.candidateAnimationStructure")
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamControllerTest.naturalistAlligatorProcessorPoses")
+        isFailOnNoMatchingTests = true
+    }
+    outputs.upToDateWhen { false }
+    doFirst {
+        for (name in listOf("geckoReferenceJar", "geckoMinecraftJar", "geckoDfuJar", "geckoCommonsJar", "geckoAuthlibJar", "geckoJomlJar", "geckoGuavaJar", "geckoFastutilJar", "geckoLoggingJar")) {
+            systemProperty("gecko.$name", providers.gradleProperty(name).orNull ?: error("Supply -P$name=<pinned jar>."))
+        }
+        val snapshot = providers.gradleProperty("geckoNaturalistAlligatorGeometry").get()
+        systemProperty("gecko.candidateAnimation", snapshot)
+        systemProperty("gecko.candidateGeometry", snapshot)
+    }
+}
+
+tasks.register<Test>("geckoNaturalistAlligatorGlowReferenceTest") {
+    group = "verification"
+    description = "Executes the pinned GeckoLib glow-mask processor on Naturalist's alligator textures."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardUnitTest.get().testClassesDirs
+    classpath = standardUnitTest.get().classpath
+    useJUnitPlatform()
+    filter { includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamControllerTest.naturalistAlligatorGlowMaskReference"); isFailOnNoMatchingTests = true }
+    outputs.upToDateWhen { false }
+    doFirst {
+        for (name in listOf("geckoReferenceJar", "geckoMinecraftJar", "geckoDfuJar", "geckoCommonsJar", "geckoAuthlibJar", "geckoJomlJar", "geckoGuavaJar", "geckoFastutilJar", "geckoLoggingJar")) systemProperty("gecko.$name", providers.gradleProperty(name).get())
+        systemProperty("gecko.candidateGeometry", providers.gradleProperty("geckoNaturalistAlligatorGeometry").get())
+        systemProperty("gecko.glowReferenceOutput", providers.gradleProperty("geckoNaturalistAlligatorGlowOutput").get())
+    }
+}
+
+tasks.register<Test>("geckoNaturalistAlligatorGlowRouteTest") {
+    group = "verification"
+    description = "Checks the retained alligator glow route against upstream derived textures."
+    dependsOn(tasks.named("integrationTestClasses"), "geckoNaturalistAlligatorGlowReferenceTest")
+    testClassesDirs = standardIntegrationTest.get().testClassesDirs
+    classpath = standardIntegrationTest.get().classpath
+    useTestNG()
+    filter { includeTestsMatching("de.bixilon.minosoft.gui.rendering.models.loader.SkeletalLoaderTest.Naturalist alligator automatic glow route*"); isFailOnNoMatchingTests = true }
+    outputs.upToDateWhen { false }
+    doFirst {
+        systemProperty("gecko.naturalistAlligatorGeometry", providers.gradleProperty("geckoNaturalistAlligatorGeometry").get())
+        systemProperty("gecko.naturalistAlligatorGlowOutput", providers.gradleProperty("geckoNaturalistAlligatorGlowOutput").get())
+    }
+}
+
+tasks.register<Test>("geckoNaturalistFireflyRouteTest") {
+    group = "verification"
+    description = "Checks the pinned firefly's retained texture layers and tracked glow selection."
+    dependsOn(tasks.named("integrationTestClasses"))
+    testClassesDirs = standardIntegrationTest.get().testClassesDirs
+    classpath = standardIntegrationTest.get().classpath
+    useTestNG()
+    filter { includeTestsMatching("de.bixilon.minosoft.gui.rendering.models.loader.SkeletalLoaderTest.Naturalist firefly route*"); isFailOnNoMatchingTests = true }
+    outputs.upToDateWhen { false }
+    doFirst {
+        systemProperty("gecko.naturalistGeometry", providers.gradleProperty("geckoNaturalistGeometry").get())
+    }
+}
+
+tasks.register<Test>("geckoNaturalistAlligatorCaptureTest") {
+    group = "verification"
+    description = "Captures pinned Naturalist alligator vertices from GeckoLib."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardUnitTest.get().testClassesDirs
+    classpath = standardUnitTest.get().classpath
+    useJUnitPlatform()
+    filter { includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamControllerTest.naturalistAlligatorReferenceVertices"); isFailOnNoMatchingTests = true }
+    outputs.upToDateWhen { false }
+    doFirst {
+        for (name in listOf("geckoReferenceJar", "geckoMinecraftJar", "geckoDfuJar", "geckoCommonsJar", "geckoAuthlibJar", "geckoJomlJar", "geckoGuavaJar", "geckoFastutilJar", "geckoLoggingJar")) systemProperty("gecko.$name", providers.gradleProperty(name).get())
+        systemProperty("gecko.candidateGeometry", providers.gradleProperty("geckoNaturalistAlligatorGeometry").get())
+        systemProperty("gecko.candidateVerticesOutput", providers.gradleProperty("geckoNaturalistAlligatorVertices").get())
+    }
+}
+
+tasks.register<Test>("geckoNaturalistAlligatorRenderTest") {
+    group = "verification"
+    description = "Renders pinned Naturalist alligator and upstream vertices."
+    dependsOn(tasks.named("integrationTestClasses"), "geckoNaturalistAlligatorCaptureTest", "geckoNaturalistAlligatorGlowReferenceTest")
+    testClassesDirs = standardIntegrationTest.get().testClassesDirs
+    classpath = standardIntegrationTest.get().classpath
+    useTestNG()
+    if (System.getProperty("os.name").contains("mac", ignoreCase = true)) jvmArgs("-XstartOnFirstThread")
+    filter { includeTestsMatching("de.bixilon.minosoft.gui.rendering.skeletal.gecko.GeckoCandidateRenderTest"); isFailOnNoMatchingTests = true }
+    outputs.upToDateWhen { false }
+    doFirst {
+        systemProperty("gecko.naturalistFixture", "alligator")
+        systemProperty("gecko.candidate", providers.gradleProperty("geckoNaturalistAlligatorGeometry").get())
+        systemProperty("gecko.candidateRenderOutput", providers.gradleProperty("geckoNaturalistAlligatorRenderOutput").get())
+        systemProperty("gecko.candidateVertices", providers.gradleProperty("geckoNaturalistAlligatorVertices").get())
+        systemProperty("gecko.naturalistAlligatorGlowOutput", providers.gradleProperty("geckoNaturalistAlligatorGlowOutput").get())
+    }
+}
+
+tasks.register<Test>("geckoNaturalistAlligatorVisualParityTest") {
+    group = "verification"
+    description = "Compares pinned Naturalist alligator diagnostic pixels."
+    dependsOn("geckoNaturalistAlligatorRenderTest")
+    testClassesDirs = standardIntegrationTest.get().testClassesDirs
+    classpath = standardIntegrationTest.get().classpath
+    useTestNG()
+    filter { includeTestsMatching("de.bixilon.minosoft.gui.rendering.skeletal.gecko.GeckoCandidateVisualParityTest"); isFailOnNoMatchingTests = true }
+    outputs.upToDateWhen { false }
+    doFirst {
+        systemProperty("gecko.naturalistFixture", "alligator")
+        systemProperty("gecko.candidate", providers.gradleProperty("geckoNaturalistAlligatorGeometry").get())
+        systemProperty("gecko.candidateRenderOutput", providers.gradleProperty("geckoNaturalistAlligatorRenderOutput").get())
+        systemProperty("gecko.naturalistAlligatorGlowOutput", providers.gradleProperty("geckoNaturalistAlligatorGlowOutput").get())
+    }
+}
+
+tasks.register<Test>("geckoNaturalistCaptureTest") {
+    group = "verification"
+    description = "Captures pinned Naturalist firefly vertices from GeckoLib."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardUnitTest.get().testClassesDirs
+    classpath = standardUnitTest.get().classpath
+    useJUnitPlatform()
+    filter { includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamControllerTest.naturalistFireflyReferenceVertices"); isFailOnNoMatchingTests = true }
+    outputs.upToDateWhen { false }
+    doFirst {
+        for (name in listOf("geckoReferenceJar", "geckoMinecraftJar", "geckoDfuJar", "geckoCommonsJar", "geckoAuthlibJar", "geckoJomlJar", "geckoGuavaJar", "geckoFastutilJar", "geckoLoggingJar")) systemProperty("gecko.$name", providers.gradleProperty(name).get())
+        systemProperty("gecko.candidateGeometry", providers.gradleProperty("geckoNaturalistGeometry").get())
+        systemProperty("gecko.candidateVerticesOutput", providers.gradleProperty("geckoNaturalistVertices").get())
+    }
+}
+
+tasks.register<Test>("geckoNaturalistRenderTest") {
+    group = "verification"
+    description = "Renders pinned Naturalist firefly and upstream vertices."
+    dependsOn(tasks.named("integrationTestClasses"), "geckoNaturalistCaptureTest")
+    testClassesDirs = standardIntegrationTest.get().testClassesDirs
+    classpath = standardIntegrationTest.get().classpath
+    useTestNG()
+    if (System.getProperty("os.name").contains("mac", ignoreCase = true)) jvmArgs("-XstartOnFirstThread")
+    filter { includeTestsMatching("de.bixilon.minosoft.gui.rendering.skeletal.gecko.GeckoCandidateRenderTest"); isFailOnNoMatchingTests = true }
+    outputs.upToDateWhen { false }
+    doFirst {
+        systemProperty("gecko.naturalistFixture", "true")
+        systemProperty("gecko.minecraftJar", providers.gradleProperty("geckoMinecraftJar").get())
+        systemProperty("gecko.candidate", providers.gradleProperty("geckoNaturalistGeometry").get())
+        systemProperty("gecko.candidateRenderOutput", providers.gradleProperty("geckoNaturalistRenderOutput").get())
+        systemProperty("gecko.candidateVertices", providers.gradleProperty("geckoNaturalistVertices").get())
+    }
+}
+
+tasks.register<Test>("geckoNaturalistVisualParityTest") {
+    group = "verification"
+    description = "Compares paired pinned Naturalist diagnostic pixels."
+    dependsOn("geckoNaturalistRenderTest")
+    testClassesDirs = standardIntegrationTest.get().testClassesDirs
+    classpath = standardIntegrationTest.get().classpath
+    useTestNG()
+    filter { includeTestsMatching("de.bixilon.minosoft.gui.rendering.skeletal.gecko.GeckoCandidateVisualParityTest"); isFailOnNoMatchingTests = true }
+    outputs.upToDateWhen { false }
+    doFirst {
+        systemProperty("gecko.naturalistFixture", "true")
+        systemProperty("gecko.candidate", providers.gradleProperty("geckoNaturalistGeometry").get())
+        systemProperty("gecko.candidateRenderOutput", providers.gradleProperty("geckoNaturalistRenderOutput").get())
+    }
+}
+
+tasks.register<Test>("geckoReferenceCaptureTest") {
+    group = "verification"
+    description = "Captures GeckoLib renderer vertices for the face-ladder fixture."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardUnitTest.get().testClassesDirs
+    classpath = standardUnitTest.get().classpath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoBakedGeometryReferenceTest.captureReferenceVertices")
+        isFailOnNoMatchingTests = true
+    }
+    val required = listOf("geckoReferenceJar", "geckoMinecraftJar", "geckoDfuJar", "geckoCommonsJar", "geckoAuthlibJar", "geckoJomlJar", "geckoGuavaJar", "geckoFastutilJar", "geckoLoggingJar")
+    outputs.upToDateWhen { false }
+    doFirst {
+        for (name in required) {
+            val value = providers.gradleProperty(name)
+            require(value.isPresent) { "Supply -P$name=<pinned reference jar>." }
+            systemProperty("gecko.$name", value.get())
+        }
+        systemProperty("gecko.fixtureGeometry", projectDir.resolve("src/integration-test/resources/content_fidelity/blockbench-gecko/assets/acceptance/geo/fixture.geo.json").absolutePath)
+        systemProperty("gecko.ladderGeometry", projectDir.resolve("src/integration-test/resources/content_fidelity/blockbench-gecko-face-ladder/assets/acceptance/geo/fixture.geo.json").absolutePath)
+        val output = providers.gradleProperty("geckoReferenceOutput")
+        require(output.isPresent) { "Supply -PgeckoReferenceOutput=<new JSON file>." }
+        systemProperty("gecko.captureOutput", output.get())
+        systemProperty("gecko.repository", projectDir.absolutePath)
+    }
+}
+
+tasks.register<Test>("geckoAnimationReferenceTest") {
+    group = "verification"
+    description = "Compares Blockbench animation exports with pinned GeckoLib and Minecraft."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardUnitTest.get().testClassesDirs
+    classpath = standardUnitTest.get().classpath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamAnimationTest.Blockbench*")
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamAnimationTest.easingKeyframeComparisons")
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamAnimationTest.easingArgumentComparisons")
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamAnimationTest.easingBoundaryComparisons")
+        isFailOnNoMatchingTests = true
+    }
+    val required = listOf("geckoReferenceJar", "geckoMinecraftJar", "geckoDfuJar", "geckoCommonsJar")
+    outputs.upToDateWhen { false }
+    doFirst {
+        for (name in required) {
+            val value = providers.gradleProperty(name)
+            require(value.isPresent) { "Supply -P$name=<pinned reference jar>." }
+            systemProperty("gecko.$name", value.get())
+        }
+        systemProperty("gecko.fixtureAnimation", projectDir.resolve("src/integration-test/resources/content_fidelity/blockbench-gecko/assets/acceptance/animations/fixture.animation.json").absolutePath)
+    }
+}
+
+tasks.register<Test>("geckoItemFeatureParityTest") {
+    group = "verification"
+    description = "Replay a Minecraft GeoItem trace through the routed Minosoft item feature."
+    dependsOn(tasks.named("integrationTestClasses"))
+    testClassesDirs = standardIntegrationTest.get().testClassesDirs
+    classpath = standardIntegrationTest.get().classpath
+    useTestNG()
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.skeletal.gecko.GeckoItemFeatureParityTest.itemFeatureMatchesCapturedClock")
+        isFailOnNoMatchingTests = true
+    }
+    outputs.upToDateWhen { false }
+    doFirst { systemProperty("gecko.repository", projectDir.absolutePath) }
+}
+
+tasks.register<Test>("geckoBlockFacingParityTest") {
+    group = "verification"
+    description = "Compare routed Gecko block facing transforms with the captured Minecraft renderer."
+    dependsOn(tasks.named("integrationTestClasses"))
+    testClassesDirs = standardIntegrationTest.get().testClassesDirs
+    classpath = standardIntegrationTest.get().classpath
+    useTestNG()
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.skeletal.gecko.GeckoItemFeatureParityTest.itemFeatureMatchesCapturedClock")
+        isFailOnNoMatchingTests = true
+    }
+    outputs.upToDateWhen { false }
+    doFirst {
+        systemProperty("gecko.repository", projectDir.absolutePath)
+        systemProperty("gecko.blockFacingTrace", providers.gradleProperty("geckoWorldTrace").get())
+        systemProperty("gecko.blockFacingOutput", providers.gradleProperty("geckoBlockFacingOutput").get())
+    }
+}
+
+tasks.register<Test>("geckoBlockLightReferenceTest") {
+    mustRunAfter("geckoPlacedWorldVertexTest")
+    group = "verification"
+    description = "Execute captured Minecraft world lighting and Minosoft shade on shared GPU normals."
+    dependsOn(tasks.named("integrationTestClasses"))
+    testClassesDirs = standardIntegrationTest.get().testClassesDirs
+    classpath = standardIntegrationTest.get().classpath
+    useTestNG()
+    if (System.getProperty("os.name").contains("mac", ignoreCase = true)) jvmArgs("-XstartOnFirstThread")
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.skeletal.gecko.GeckoBlockLightReferenceTest.compareCapturedWorldLights")
+        isFailOnNoMatchingTests = true
+    }
+    outputs.upToDateWhen { false }
+    doFirst {
+        systemProperty("gecko.repository", projectDir.absolutePath)
+        systemProperty("gecko.worldTrace", providers.gradleProperty("geckoWorldTrace").get())
+        systemProperty("gecko.blockLightOutput", providers.gradleProperty("geckoBlockLightOutput").get())
+        providers.gradleProperty("geckoPlacedVertexOutput").orNull?.let { systemProperty("gecko.placedVertexOutput", it) }
+    }
+}
+
+tasks.register<Test>("geckoScaleNormalHistoryGpuTest") {
+    mustRunAfter("geckoScaleLadderReferenceCaptureTest", "geckoNormalScaleRangeReferenceTest")
+    group = "verification"
+    description = "Replay positive-scale ladder normals through the experimental GPU candidate."
+    dependsOn(tasks.named("integrationTestClasses"))
+    testClassesDirs = standardIntegrationTest.get().testClassesDirs
+    classpath = standardIntegrationTest.get().classpath
+    useTestNG()
+    if (System.getProperty("os.name").contains("mac", ignoreCase = true)) jvmArgs("-XstartOnFirstThread")
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.skeletal.gecko.GeckoScaleNormalHistoryGpuTest.replayLayeredScaleNormals")
+        isFailOnNoMatchingTests = true
+    }
+    outputs.upToDateWhen { false }
+    doFirst {
+        systemProperty("gecko.repository", projectDir.absolutePath)
+        for (name in listOf("geckoScaleNormalReference", "geckoScaleNormalStages", "geckoScaleNormalLight", "geckoScaleNormalOutput"))
+            systemProperty("gecko." + name.removePrefix("gecko").replaceFirstChar { it.lowercase() }, providers.gradleProperty(name).get())
+        providers.gradleProperty("geckoNormalScaleRange").orNull?.let { systemProperty("gecko.normalScaleRange", it) }
+    }
+}
+
+tasks.register<Test>("geckoBlockPaletteAuditTest") {
+    group = "verification"
+    description = "Compare Minecraft block palette states with the loaded Minosoft registry."
+    dependsOn(tasks.named("integrationTestClasses"))
+    testClassesDirs = standardIntegrationTest.get().testClassesDirs
+    classpath = standardIntegrationTest.get().classpath
+    useTestNG()
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.skeletal.gecko.GeckoBlockPaletteAuditTest.compareMinecraftPalette")
+        isFailOnNoMatchingTests = true
+    }
+    outputs.upToDateWhen { false }
+    doFirst {
+        systemProperty("gecko.worldTrace", providers.gradleProperty("geckoWorldTrace").get())
+        systemProperty("gecko.paletteAuditOutput", providers.gradleProperty("geckoPaletteAuditOutput").get())
+        systemProperty("gecko.referenceJar", providers.gradleProperty("geckoReferenceJar").get())
+    }
+}
+
+tasks.register<Test>("geckoWorldFeatureParityTest") {
+    group = "verification"
+    description = "Compare live Minecraft entity poses with Minosoft's entity skeletal feature."
+    dependsOn(tasks.named("integrationTestClasses"))
+    testClassesDirs = standardIntegrationTest.get().testClassesDirs
+    classpath = standardIntegrationTest.get().classpath
+    useTestNG()
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.skeletal.gecko.GeckoWorldFeatureParityTest.featureUpdatesMatchWorldTrace")
+        isFailOnNoMatchingTests = true
+    }
+    outputs.upToDateWhen { false }
+    doFirst {
+        systemProperty("gecko.worldTrace", providers.gradleProperty("geckoWorldTrace").get())
+        systemProperty("gecko.worldFeatureOutput", providers.gradleProperty("geckoWorldFeatureOutput").get())
+        systemProperty("gecko.worldFixture", projectDir.resolve("src/integration-test/resources/content_fidelity/blockbench-gecko-explicit-mirror").absolutePath)
+        systemProperty("gecko.repository", projectDir.absolutePath)
+    }
+}
+
+tasks.register<Test>("geckoPlacedWorldVertexTest") {
+    group = "verification"
+    description = "Pair captured Minecraft block vertices with the Minosoft baked fixture."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardUnitTest.get().testClassesDirs
+    classpath = standardUnitTest.get().classpath
+    useJUnitPlatform()
+    filter { includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoBakedGeometryReferenceTest.placedWorldVertexPairing"); isFailOnNoMatchingTests = true }
+    outputs.upToDateWhen { false }
+    doFirst {
+        systemProperty("gecko.worldTrace", providers.gradleProperty("geckoWorldTrace").get())
+        providers.gradleProperty("geckoPlacedVertexOutput").orNull?.let { systemProperty("gecko.placedVertexOutput", it) }
+        systemProperty("gecko.worldFixture", projectDir.resolve("src/integration-test/resources/content_fidelity/blockbench-gecko-explicit-mirror").absolutePath)
+        systemProperty("gecko.repository", projectDir.absolutePath)
+    }
+}
+
+tasks.register<Test>("geckoWorldPoseParityTest") {
+    group = "verification"
+    description = "Compare live Minecraft entity poses against the Minosoft animation evaluator."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardUnitTest.get().testClassesDirs
+    classpath = standardUnitTest.get().classpath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoWorldPoseParityTest.worldWavePoseMatches")
+        isFailOnNoMatchingTests = true
+    }
+    outputs.upToDateWhen { false }
+    doFirst {
+        val trace = providers.gradleProperty("geckoWorldTrace").get()
+        val output = providers.gradleProperty("geckoWorldPoseOutput").get()
+        systemProperty("gecko.worldTrace", trace)
+        systemProperty("gecko.worldPoseOutput", output)
+        systemProperty("gecko.worldFixture", projectDir.resolve("src/integration-test/resources/content_fidelity/blockbench-gecko-explicit-mirror").absolutePath)
+        systemProperty("gecko.repository", projectDir.absolutePath)
+    }
+}
+
+tasks.register<Test>("geckoClipReplayTest") {
+    group = "verification"
+    description = "Replays captured diagnostic clip-space quads in isolated framebuffers."
+    dependsOn(tasks.named("integrationTestClasses"))
+    testClassesDirs = standardIntegrationTest.get().testClassesDirs
+    classpath = standardIntegrationTest.get().classpath
+    useTestNG()
+    if (System.getProperty("os.name").contains("mac", ignoreCase = true)) jvmArgs("-XstartOnFirstThread")
+    filter { includeTestsMatching("de.bixilon.minosoft.gui.rendering.skeletal.gecko.GeckoClipReplayTest"); isFailOnNoMatchingTests = true }
+    outputs.upToDateWhen { false }
+    doFirst {
+        systemProperty("gecko.clipGame", providers.gradleProperty("geckoClipGame").get())
+        systemProperty("gecko.clipNative", providers.gradleProperty("geckoClipNative").get())
+        systemProperty("gecko.clipOutput", providers.gradleProperty("geckoClipOutput").get())
+        systemProperty("gecko.clipRepository", projectDir.absolutePath)
+    }
+}
+
+tasks.register<Test>("geckoWaveCoverageReplayTest") {
+    group = "verification"
+    description = "Replays the captured wave-face clip coordinates in a controlled framebuffer."
+    dependsOn(tasks.named("integrationTestClasses"))
+    testClassesDirs = standardIntegrationTest.get().testClassesDirs
+    classpath = standardIntegrationTest.get().classpath
+    useTestNG()
+    if (System.getProperty("os.name").contains("mac", ignoreCase = true)) jvmArgs("-XstartOnFirstThread")
+    filter { includeTestsMatching("de.bixilon.minosoft.gui.rendering.skeletal.gecko.GeckoWaveCoverageReplayTest"); isFailOnNoMatchingTests = true }
+    outputs.upToDateWhen { false }
+    doFirst {
+        systemProperty("gecko.waveGame", providers.gradleProperty("geckoWaveGame").get())
+        systemProperty("gecko.waveNative", providers.gradleProperty("geckoWaveNative").get())
+        systemProperty("gecko.waveOutput", providers.gradleProperty("geckoWaveOutput").get())
+        systemProperty("gecko.waveRepository", projectDir.absolutePath)
+    }
+}
+
+tasks.register<Test>("geckoCandidateAnimationReferenceTest") {
+    group = "verification"
+    description = "Compares a candidate animation export with pinned GeckoLib and Minecraft."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardUnitTest.get().testClassesDirs
+    classpath = standardUnitTest.get().classpath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamAnimationTest.candidateAnimationStructure")
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamAnimationTest.candidateConstantEasedAnimation")
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamAnimationTest.candidateAnimationRejectsChangedBytes")
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamAnimationTest.candidateUnsupportedAnimationIsNotClaimed")
+        isFailOnNoMatchingTests = true
+    }
+    val required = listOf("geckoReferenceJar", "geckoMinecraftJar", "geckoDfuJar", "geckoCommonsJar")
+    outputs.upToDateWhen { false }
+    doFirst {
+        for (name in required) {
+            val value = providers.gradleProperty(name)
+            require(value.isPresent) { "Supply -P$name=<pinned reference jar>." }
+            systemProperty("gecko.$name", value.get())
+        }
+        systemProperty("gecko.fixtureAnimation", projectDir.resolve("src/integration-test/resources/content_fidelity/blockbench-gecko/assets/acceptance/animations/fixture.animation.json").absolutePath)
+        val candidate = providers.gradleProperty("geckoCandidate")
+        require(candidate.isPresent) { "Supply -PgeckoCandidate=<export directory>." }
+        systemProperty("gecko.candidateAnimation", candidate.get())
+    }
+}
+
+tasks.register<Test>("geckoWorldDeltaClockControlTest") {
+    group = "verification"
+    description = "Confirms the previous delta clock reproduces the retained Minecraft timing mismatch."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardUnitTest.get().testClassesDirs
+    classpath = standardUnitTest.get().classpath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamControllerTest.worldTimingDeltaClockControls")
+        isFailOnNoMatchingTests = true
+    }
+    outputs.upToDateWhen { false }
+    doFirst {
+        for (name in listOf("geckoReferenceJar", "geckoMinecraftJar", "geckoDfuJar", "geckoCommonsJar", "geckoAuthlibJar", "geckoJomlJar", "geckoGuavaJar", "geckoFastutilJar", "geckoLoggingJar")) {
+            systemProperty("gecko.$name", providers.gradleProperty(name).orNull ?: error("Supply -P$name=<pinned jar>."))
+        }
+        systemProperty("gecko.fixtureAnimation", projectDir.resolve("src/integration-test/resources/content_fidelity/blockbench-gecko/assets/acceptance/animations/fixture.animation.json").absolutePath)
+        systemProperty("gecko.fixtureGeometry", projectDir.resolve("src/integration-test/resources/content_fidelity/blockbench-gecko/assets/acceptance/geo/fixture.geo.json").absolutePath)
+    }
+}
+
+tasks.register<Test>("geckoWorldClockReferenceTest") {
+    group = "verification"
+    description = "Replays retained Minecraft world timing against GeckoLib and the Minosoft controller."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardUnitTest.get().testClassesDirs
+    classpath = standardUnitTest.get().classpath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamControllerTest.worldTimingTraces")
+        isFailOnNoMatchingTests = true
+    }
+    outputs.upToDateWhen { false }
+    doFirst {
+        for (name in listOf("geckoReferenceJar", "geckoMinecraftJar", "geckoDfuJar", "geckoCommonsJar", "geckoAuthlibJar", "geckoJomlJar", "geckoGuavaJar", "geckoFastutilJar", "geckoLoggingJar")) {
+            systemProperty("gecko.$name", providers.gradleProperty(name).orNull ?: error("Supply -P$name=<pinned jar>."))
+        }
+        systemProperty("gecko.fixtureAnimation", projectDir.resolve("src/integration-test/resources/content_fidelity/blockbench-gecko/assets/acceptance/animations/fixture.animation.json").absolutePath)
+        systemProperty("gecko.fixtureGeometry", projectDir.resolve("src/integration-test/resources/content_fidelity/blockbench-gecko/assets/acceptance/geo/fixture.geo.json").absolutePath)
+    }
+}
+
+tasks.register<Test>("geckoItemClockReferenceTest") {
+    group = "verification"
+    description = "Replays a captured GeckoLib item clock against the Minosoft controller."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardUnitTest.get().testClassesDirs
+    classpath = standardUnitTest.get().classpath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamControllerTest.itemClockTrace")
+        isFailOnNoMatchingTests = true
+    }
+    outputs.upToDateWhen { false }
+    doFirst {
+        for (name in listOf("geckoReferenceJar", "geckoMinecraftJar", "geckoDfuJar", "geckoCommonsJar", "geckoAuthlibJar", "geckoJomlJar", "geckoGuavaJar", "geckoFastutilJar", "geckoLoggingJar")) {
+            systemProperty("gecko.$name", providers.gradleProperty(name).orNull ?: error("Supply -P$name=<pinned jar>."))
+        }
+        systemProperty("gecko.fixtureAnimation", projectDir.resolve("src/integration-test/resources/content_fidelity/blockbench-gecko/assets/acceptance/animations/fixture.animation.json").absolutePath)
+        systemProperty("gecko.fixtureGeometry", projectDir.resolve("src/integration-test/resources/content_fidelity/blockbench-gecko/assets/acceptance/geo/fixture.geo.json").absolutePath)
+    }
+}
+
+tasks.register<Test>("geckoControllerReferenceTest") {
+    group = "verification"
+    description = "Compares controller transitions with pinned GeckoLib and Minecraft."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardUnitTest.get().testClassesDirs
+    classpath = standardUnitTest.get().classpath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamController*Test")
+        excludeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamControllerTest.candidate*")
+        excludeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamControllerTest.scaleLadderReferenceVertices")
+        excludeTestsMatching("*positive determinant normal scale factors agree across broad finite inputs*")
+        excludeTestsMatching("*reflected and zero normal scale factors match reference bits*")
+        excludeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamControllerTest.naturalistFireflyProcessorPoses")
+        excludeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamControllerTest.naturalistAlligatorProcessorPoses")
+        excludeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamControllerTest.naturalistAlligatorReferenceVertices")
+        excludeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamControllerTest.naturalistAlligatorGlowMaskReference")
+        excludeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamControllerTest.naturalistFireflyReferenceVertices")
+        excludeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamControllerTest.naturalistFlyingExpressions")
+        excludeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamControllerTest.worldTimingTraces")
+        excludeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamControllerTest.worldTimingDeltaClockControls")
+        isFailOnNoMatchingTests = true
+    }
+    val required = listOf("geckoReferenceJar", "geckoMinecraftJar", "geckoDfuJar", "geckoCommonsJar", "geckoAuthlibJar", "geckoJomlJar", "geckoGuavaJar", "geckoFastutilJar", "geckoLoggingJar")
+    outputs.upToDateWhen { false }
+    doFirst {
+        for (name in required) {
+            val value = providers.gradleProperty(name)
+            require(value.isPresent) { "Supply -P$name=<pinned reference jar>." }
+            systemProperty("gecko.$name", value.get())
+        }
+        systemProperty("gecko.fixtureAnimation", projectDir.resolve("src/integration-test/resources/content_fidelity/blockbench-gecko/assets/acceptance/animations/fixture.animation.json").absolutePath)
+        systemProperty("gecko.fixtureGeometry", projectDir.resolve("src/integration-test/resources/content_fidelity/blockbench-gecko/assets/acceptance/geo/fixture.geo.json").absolutePath)
+    }
+}
+
+tasks.register<Test>("geckoOddZeroScaleReferenceTest") {
+    group = "verification"
+    description = "Checks native reflected and zero normal-scale factors against the pinned reference."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardUnitTest.get().testClassesDirs
+    classpath = standardUnitTest.get().classpath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching("*reflected and zero normal scale factors match reference bits*")
+        isFailOnNoMatchingTests = true
+    }
+    outputs.upToDateWhen { false }
+    doFirst {
+        for (name in listOf("geckoReferenceJar", "geckoMinecraftJar", "geckoDfuJar", "geckoCommonsJar", "geckoAuthlibJar", "geckoJomlJar", "geckoGuavaJar", "geckoFastutilJar", "geckoLoggingJar")) {
+            systemProperty("gecko.$name", providers.gradleProperty(name).get())
+        }
+    }
+}
+
+tasks.register<Test>("geckoNormalScaleRangeReferenceTest") {
+    group = "verification"
+    description = "Checks native normal-scale factor packing across pinned reference inputs."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardUnitTest.get().testClassesDirs
+    classpath = standardUnitTest.get().classpath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching("*positive determinant normal scale factors agree across broad finite inputs*")
+        isFailOnNoMatchingTests = true
+    }
+    outputs.upToDateWhen { false }
+    doFirst {
+        for (name in listOf("geckoReferenceJar", "geckoMinecraftJar", "geckoDfuJar", "geckoCommonsJar", "geckoAuthlibJar", "geckoJomlJar", "geckoGuavaJar", "geckoFastutilJar", "geckoLoggingJar")) {
+            systemProperty("gecko.$name", providers.gradleProperty(name).get())
+        }
+        providers.gradleProperty("geckoNormalScaleRangeOutput").orNull?.let {
+            systemProperty("gecko.repository", projectDir.absolutePath)
+            systemProperty("gecko.normalScaleRangeOutput", it)
+        }
+    }
+}
+
+tasks.register<Test>("geckoRenderTest") {
+    group = "verification"
+    description = "Runs the isolated real-OpenGL Blockbench Gecko fixture."
+    dependsOn(tasks.named("integrationTestClasses"))
+    testClassesDirs = standardIntegrationTest.get().testClassesDirs
+    classpath = standardIntegrationTest.get().classpath
+    useTestNG()
+    if (System.getProperty("os.name").contains("mac", ignoreCase = true)) jvmArgs("-XstartOnFirstThread")
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.skeletal.gecko.GeckoFixtureOpenGlTest")
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.skeletal.gecko.GeckoEyesShaderReferenceTest")
+        isFailOnNoMatchingTests = true
+    }
+    outputs.upToDateWhen { false }
+    systemProperty("gecko.renderEnabled", "true")
+    systemProperty("gecko.repository", projectDir.absolutePath)
+    providers.gradleProperty("geckoRenderOutput").orNull?.let { systemProperty("gecko.renderOutput", it) }
+    providers.gradleProperty("geckoReferenceVertices").orNull?.let { systemProperty("gecko.referenceVertices", it) }
+    providers.gradleProperty("geckoMinecraftJar").orNull?.let { systemProperty("gecko.minecraftJar", it) }
+}
+
+tasks.register<Test>("geckoEyesFogParityTest") {
+    group = "verification"
+    description = "Compare fogged eyes-layer GPU color against the pinned Minecraft fragment."
+    dependsOn(tasks.named("integrationTestClasses"))
+    testClassesDirs = standardIntegrationTest.get().testClassesDirs
+    classpath = standardIntegrationTest.get().classpath
+    useTestNG()
+    if (System.getProperty("os.name").contains("mac", ignoreCase = true)) jvmArgs("-XstartOnFirstThread")
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.skeletal.gecko.GeckoFixtureOpenGlTest")
+        isFailOnNoMatchingTests = true
+    }
+    outputs.upToDateWhen { false }
+    systemProperty("gecko.renderEnabled", "true")
+    systemProperty("gecko.requireEyesFogParity", "true")
+    systemProperty("gecko.repository", projectDir.absolutePath)
+    doFirst { systemProperty("gecko.minecraftJar", providers.gradleProperty("geckoMinecraftJar").get()) }
+}
+
+tasks.register<Test>("geckoCutoutFogParityTest") {
+    group = "verification"
+    description = "Compare skeletal cutout fog RGB against the pinned Minecraft fragment."
+    dependsOn(tasks.named("integrationTestClasses"))
+    testClassesDirs = standardIntegrationTest.get().testClassesDirs
+    classpath = standardIntegrationTest.get().classpath
+    useTestNG()
+    if (System.getProperty("os.name").contains("mac", ignoreCase = true)) jvmArgs("-XstartOnFirstThread")
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.skeletal.gecko.GeckoFixtureOpenGlTest")
+        isFailOnNoMatchingTests = true
+    }
+    outputs.upToDateWhen { false }
+    systemProperty("gecko.renderEnabled", "true")
+    systemProperty("gecko.requireCutoutFogParity", "true")
+    doFirst { systemProperty("gecko.minecraftJar", providers.gradleProperty("geckoMinecraftJar").get()) }
+}
+
+tasks.register<Test>("geckoFogFrameStateTest") {
+    group = "verification"
+    description = "Checks retained fog-shape upload into Iris frame uniforms."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardUnitTest.get().testClassesDirs
+    classpath = standardUnitTest.get().classpath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.shader.pipeline.IrisFrameStateTest.only declared standard frame uniforms upload")
+        isFailOnNoMatchingTests = true
+    }
+    outputs.upToDateWhen { false }
+}
+
+tasks.register<Test>("geckoFogShapeSelectionTest") {
+    group = "verification"
+    description = "Checks bounded automatic fog-shape selection and state invalidation."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardUnitTest.get().testClassesDirs
+    classpath = standardUnitTest.get().classpath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.camera.fog.FogShapeSelectionTest")
+        isFailOnNoMatchingTests = true
+    }
+    outputs.upToDateWhen { false }
+}
+
+tasks.register<Test>("geckoFogColorReferenceTest") {
+    group = "verification"
+    description = "Compare the fog-color model to a retained rainy Minecraft reference."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardUnitTest.get().testClassesDirs
+    classpath = standardUnitTest.get().classpath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.camera.fog.FogColorReferenceTest")
+        isFailOnNoMatchingTests = true
+    }
+    outputs.upToDateWhen { false }
+    doFirst { systemProperty("gecko.fogReferenceManifest", providers.gradleProperty("geckoFogReferenceManifest").get()) }
+}
+
+tasks.register<Test>("geckoFogUploadTest") {
+    group = "verification"
+    description = "Checks retained fog-shape routing to the selected native program."
+    dependsOn(tasks.named("integrationTestClasses"))
+    testClassesDirs = standardIntegrationTest.get().testClassesDirs
+    classpath = standardIntegrationTest.get().classpath
+    useTestNG()
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.renderer.renderer.pipeline.RendererPipelineTest.retained fog synchronization*")
+        isFailOnNoMatchingTests = true
+    }
+    outputs.upToDateWhen { false }
+}
+
+tasks.register<Test>("geckoIrisNormalTest") {
+    group = "verification"
+    description = "Checks skeletal shader-pack bridges and flat-normal correction in OpenGL."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardUnitTest.get().testClassesDirs
+    classpath = standardUnitTest.get().classpath
+    useJUnitPlatform()
+    if (System.getProperty("os.name").contains("mac", ignoreCase = true)) jvmArgs("-XstartOnFirstThread")
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.shader.pipeline.IrisLegacyShaderTransformerTest")
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.shader.pipeline.IrisBlockAtlasShaderTest")
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.shader.pipeline.OpenGlIrisShadowParityTest.skeletal*")
+        isFailOnNoMatchingTests = true
+    }
+    environment("MINOSOFT_OPENGL_IRIS_TARGETS_TEST", "true")
+    outputs.upToDateWhen { false }
+}
+
+tasks.register<Test>("geckoScaleLadderReferenceCaptureTest") {
+    group = "verification"
+    description = "Captures the scale ladder with explicit non-finite normal diagnostics."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardUnitTest.get().testClassesDirs
+    classpath = standardUnitTest.get().classpath
+    useJUnitPlatform()
+    filter { includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamControllerTest.scaleLadderReferenceVertices"); isFailOnNoMatchingTests = true }
+    outputs.upToDateWhen { false }
+    doFirst {
+        for (name in listOf("geckoReferenceJar", "geckoMinecraftJar", "geckoDfuJar", "geckoCommonsJar", "geckoAuthlibJar", "geckoJomlJar", "geckoGuavaJar", "geckoFastutilJar", "geckoLoggingJar"))
+            systemProperty("gecko.$name", providers.gradleProperty(name).get())
+        systemProperty("gecko.candidateGeometry", projectDir.resolve("src/integration-test/resources/content_fidelity/blockbench-gecko-scale-ladder").absolutePath)
+        systemProperty("gecko.candidateVerticesOutput", providers.gradleProperty("geckoScaleReferenceOutput").get())
+        providers.gradleProperty("geckoScaleCubeAuditOutput").orNull?.let {
+            systemProperty("gecko.repository", projectDir.absolutePath)
+            systemProperty("gecko.scaleCubeAuditOutput", it)
+        }
+        providers.gradleProperty("geckoScaleIntermediateOutput").orNull?.let {
+            systemProperty("gecko.repository", projectDir.absolutePath)
+            systemProperty("gecko.scaleIntermediateOutput", it)
+        }
+    }
+}
+
+tasks.register<Test>("geckoCandidateCaptureTest") {
+    group = "verification"
+    description = "Captures upstream renderer vertices for an exact Gecko candidate."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardUnitTest.get().testClassesDirs
+    classpath = standardUnitTest.get().classpath
+    useJUnitPlatform()
+    filter { includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamControllerTest.candidateReferenceVertices"); isFailOnNoMatchingTests = true }
+    val required = listOf("geckoReferenceJar", "geckoMinecraftJar", "geckoDfuJar", "geckoCommonsJar", "geckoAuthlibJar", "geckoJomlJar", "geckoGuavaJar", "geckoFastutilJar", "geckoLoggingJar")
+    outputs.upToDateWhen { false }
+    doFirst {
+        for (name in required) systemProperty("gecko.$name", providers.gradleProperty(name).get())
+        systemProperty("gecko.candidateGeometry", providers.gradleProperty("geckoCandidate").get())
+        systemProperty("gecko.candidateVerticesOutput", providers.gradleProperty("geckoCandidateVertices").get())
+    }
+}
+
+tasks.register<Test>("geckoScaleLadderPairedDiagnosticTest") {
+    group = "verification"
+    description = "Render safe scale-ladder reference frames beside native views; excludes unsafe normals."
+    dependsOn(tasks.named("integrationTestClasses"), "geckoScaleLadderReferenceCaptureTest")
+    testClassesDirs = standardIntegrationTest.get().testClassesDirs
+    classpath = standardIntegrationTest.get().classpath
+    useTestNG()
+    if (System.getProperty("os.name").contains("mac", ignoreCase = true)) jvmArgs("-XstartOnFirstThread")
+    filter { includeTestsMatching("de.bixilon.minosoft.gui.rendering.skeletal.gecko.GeckoCandidateRenderTest"); isFailOnNoMatchingTests = true }
+    outputs.upToDateWhen { false }
+    doFirst {
+        systemProperty("gecko.repository", projectDir.absolutePath)
+        systemProperty("gecko.candidate", projectDir.resolve("src/integration-test/resources/content_fidelity/blockbench-gecko-scale-ladder").absolutePath)
+        systemProperty("gecko.candidateVertices", providers.gradleProperty("geckoScaleReferenceOutput").get())
+        systemProperty("gecko.candidateRenderOutput", providers.gradleProperty("geckoScalePairedOutput").get())
+        systemProperty("gecko.scaleSafeReference", "true")
+    }
+}
+
+tasks.register<Test>("geckoScaleLadderGeometryDiagnosticTest") {
+    group = "verification"
+    description = "Render all scale-ladder poses in an unshaded geometry-only diagnostic."
+    dependsOn(tasks.named("integrationTestClasses"), "geckoScaleLadderReferenceCaptureTest")
+    testClassesDirs = standardIntegrationTest.get().testClassesDirs
+    classpath = standardIntegrationTest.get().classpath
+    useTestNG()
+    if (System.getProperty("os.name").contains("mac", ignoreCase = true)) jvmArgs("-XstartOnFirstThread")
+    filter { includeTestsMatching("de.bixilon.minosoft.gui.rendering.skeletal.gecko.GeckoCandidateRenderTest"); isFailOnNoMatchingTests = true }
+    outputs.upToDateWhen { false }
+    doFirst {
+        systemProperty("gecko.repository", projectDir.absolutePath)
+        systemProperty("gecko.candidate", projectDir.resolve("src/integration-test/resources/content_fidelity/blockbench-gecko-scale-ladder").absolutePath)
+        systemProperty("gecko.candidateVertices", providers.gradleProperty("geckoScaleReferenceOutput").get())
+        systemProperty("gecko.candidateRenderOutput", providers.gradleProperty("geckoScaleGeometryOutput").get())
+        systemProperty("gecko.scaleSafeReference", "true")
+        systemProperty("gecko.scaleGeometryOnly", "true")
+        systemProperty("gecko.scaleMinecraftJar", providers.gradleProperty("geckoMinecraftJar").get())
+        providers.gradleProperty("geckoScaleQuadInputs").orNull?.let { systemProperty("gecko.scaleQuadInputs", it) }
+        providers.gradleProperty("geckoScaleViewportWidth").orNull?.let { systemProperty("gecko.scaleViewportWidth", it) }
+        providers.gradleProperty("geckoScaleViewportHeight").orNull?.let { systemProperty("gecko.scaleViewportHeight", it) }
+        if (providers.gradleProperty("geckoScaleExperimentalGameDepth").orNull == "true") {
+            systemProperty("gecko.experimentalGameDepth", "true")
+            systemProperty("gecko.experimentalViewportWidth", providers.gradleProperty("geckoScaleExperimentWidth").get())
+            systemProperty("gecko.experimentalViewportHeight", providers.gradleProperty("geckoScaleExperimentHeight").get())
+            systemProperty("gecko.experimentalGuiScale", providers.gradleProperty("geckoScaleExperimentGuiScale").get())
+        }
+    }
+}
+
+tasks.register<Test>("geckoScaleLadderRenderTest") {
+    group = "verification"
+    description = "Renders the retained scale ladder as native diagnostic views."
+    dependsOn(tasks.named("integrationTestClasses"))
+    testClassesDirs = standardIntegrationTest.get().testClassesDirs
+    classpath = standardIntegrationTest.get().classpath
+    useTestNG()
+    if (System.getProperty("os.name").contains("mac", ignoreCase = true)) jvmArgs("-XstartOnFirstThread")
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.skeletal.gecko.GeckoCandidateRenderTest")
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.skeletal.gecko.GeckoCandidateSparseFrameTest")
+        isFailOnNoMatchingTests = true
+    }
+    outputs.upToDateWhen { false }
+    doFirst {
+        systemProperty("gecko.repository", projectDir.absolutePath)
+        systemProperty("gecko.candidate", projectDir.resolve("src/integration-test/resources/content_fidelity/blockbench-gecko-scale-ladder").absolutePath)
+        systemProperty("gecko.candidateRenderOutput", providers.gradleProperty("geckoScaleRenderOutput").get())
+    }
+}
+
+tasks.register<Test>("geckoCandidateRenderTest") {
+    group = "verification"
+    description = "Captures neutral candidate views with the native skeletal shader."
+    dependsOn(tasks.named("integrationTestClasses"))
+    testClassesDirs = standardIntegrationTest.get().testClassesDirs
+    classpath = standardIntegrationTest.get().classpath
+    useTestNG()
+    if (System.getProperty("os.name").contains("mac", ignoreCase = true)) jvmArgs("-XstartOnFirstThread")
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.skeletal.gecko.GeckoCandidateRenderTest")
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.skeletal.gecko.GeckoCandidateSparseFrameTest")
+        isFailOnNoMatchingTests = true
+    }
+    outputs.upToDateWhen { false }
+    mustRunAfter("geckoCandidateCaptureTest")
+    providers.gradleProperty("geckoCandidateVertices").orNull?.let { systemProperty("gecko.candidateVertices", it) }
+    providers.gradleProperty("geckoUnshadedControl").orNull?.let { systemProperty("gecko.unshadedControl", it) }
+    providers.gradleProperty("geckoTriggerApiControl").orNull?.let { systemProperty("gecko.triggerApiControl", it) }
+    providers.gradleProperty("geckoQuadIsolation").orNull?.let { systemProperty("gecko.quadIsolation", it) }
+    providers.gradleProperty("geckoLadderCameraManifest").orNull?.let { systemProperty("gecko.ladderCameraManifest", it) }
+    providers.gradleProperty("geckoExperimentalGameDepth").orNull?.let { systemProperty("gecko.experimentalGameDepth", it) }
+    providers.gradleProperty("geckoExperimentalLocalPositions").orNull?.let { systemProperty("gecko.experimentalLocalPositions", it) }
+    providers.gradleProperty("geckoPreviewReferenceCheck").orNull?.let { systemProperty("gecko.previewReferenceCheck", it) }
+    providers.gradleProperty("geckoExperimentalViewportWidth").orNull?.let { systemProperty("gecko.experimentalViewportWidth", it) }
+    providers.gradleProperty("geckoExperimentalViewportHeight").orNull?.let { systemProperty("gecko.experimentalViewportHeight", it) }
+    providers.gradleProperty("geckoExperimentalWaveUvProbe").orNull?.let { systemProperty("gecko.experimentalWaveUvProbe", it) }
+    providers.gradleProperty("geckoExperimentalGuiScale").orNull?.let { systemProperty("gecko.experimentalGuiScale", it) }
+    providers.gradleProperty("geckoExperimentalGuiModelScale").orNull?.let { systemProperty("gecko.experimentalGuiModelScale", it) }
+    providers.gradleProperty("geckoExperimentalGuiUlpBias").orNull?.let { systemProperty("gecko.experimentalGuiUlpBias", it) }
+    systemProperty("gecko.repository", projectDir.absolutePath)
+    doFirst {
+        systemProperty("gecko.candidate", providers.gradleProperty("geckoCandidate").get())
+        systemProperty("gecko.candidateRenderOutput", providers.gradleProperty("geckoCandidateRenderOutput").get())
+    }
+}
+
+tasks.register<Test>("geckoCandidateVisualParityTest") {
+    group = "verification"
+    description = "Strictly compares paired candidate diagnostic images."
+    dependsOn(tasks.named("integrationTestClasses"))
+    testClassesDirs = standardIntegrationTest.get().testClassesDirs
+    classpath = standardIntegrationTest.get().classpath
+    useTestNG()
+    filter { includeTestsMatching("de.bixilon.minosoft.gui.rendering.skeletal.gecko.GeckoCandidateVisualParityTest"); isFailOnNoMatchingTests = true }
+    outputs.upToDateWhen { false }
+    mustRunAfter("geckoCandidateRenderTest")
+    doFirst {
+        systemProperty("gecko.candidate", providers.gradleProperty("geckoCandidate").get())
+        systemProperty("gecko.candidateRenderOutput", providers.gradleProperty("geckoCandidateRenderOutput").get())
+    }
+}
+
+// Candidate preflight uses the same real content loader as integration tests.
+tasks.register<Test>("geckoCandidateTest") {
+    group = "verification"
+    description = "Preflights a Content Forge Gecko export and writes a scoped evidence report."
+    dependsOn(tasks.named("integrationTestClasses"))
+    testClassesDirs = standardIntegrationTest.get().testClassesDirs
+    classpath = standardIntegrationTest.get().classpath
+    useTestNG()
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.assets.model.generation.GeckoCandidatePreflightTest")
+        includeTestsMatching("de.bixilon.minosoft.assets.model.generation.GeckoCandidateFeatureAuditTest")
+        isFailOnNoMatchingTests = true
+    }
+    val candidate = providers.gradleProperty("geckoCandidate")
+    val report = providers.gradleProperty("geckoReport")
+    // Inputs and destination are supplied at invocation time; always execute.
+    outputs.upToDateWhen { false }
+    doFirst {
+        require(candidate.isPresent && report.isPresent) {
+            "Supply -PgeckoCandidate=<export directory> and -PgeckoReport=<new report path>."
+        }
+        systemProperty("gecko.candidate", candidate.get())
+        systemProperty("gecko.report", report.get())
+        systemProperty("gecko.consumerRoot", projectDir.absolutePath)
+    }
+}
+
+tasks.register<Test>("geckoCoreTest") {
+    group = "verification"
+    description = "Runs the existing Gecko parser, runtime and skeletal binding regression tests."
+    dependsOn(tasks.named("testClasses"))
+    testClassesDirs = standardUnitTest.get().testClassesDirs
+    classpath = standardUnitTest.get().classpath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.*")
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.SkeletalEntityRoutesTest")
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.runtime.SkeletalAnimationRuntimeTest")
+        includeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.expression.SkeletalExpressionTest")
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.skeletal.binding.SkeletalModelBinderTest")
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.skeletal.mesh.SkeletalMeshUtilTest")
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.util.mesh.builder.quad.IndexUtilTest")
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.skeletal.instance.TransformInstancePivotTest")
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.skeletal.preview.SkeletalPreviewPlayerTest")
+        includeTestsMatching("de.bixilon.minosoft.modding.loader.fabric.NaturalistCompatibilityAdapterTest")
+        // These need pinned external jars and run in dedicated reference lanes.
+        excludeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoBakedGeometryReferenceTest")
+        excludeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamController*Test")
+        excludeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamGeometryTest")
+        excludeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoUpstreamAnimationTest")
+        // This consumes a freshly captured world manifest in its own lane.
+        excludeTestsMatching("de.bixilon.minosoft.assets.model.skeletal.gecko.GeckoWorldPoseParityTest")
+        isFailOnNoMatchingTests = true
+    }
+}
+
+tasks.register<Test>("geckoFixtureTest") {
+    group = "verification"
+    description = "Runs the generated Gecko fixture and candidate-audit integration checks."
+    dependsOn(tasks.named("integrationTestClasses"))
+    testClassesDirs = standardIntegrationTest.get().testClassesDirs
+    classpath = standardIntegrationTest.get().classpath
+    useTestNG()
+    filter {
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.skeletal.gecko.GeckoLiveClientBootstrapTest")
+        includeTestsMatching("de.bixilon.minosoft.assets.model.generation.BlockbenchGeckoAcceptanceTest")
+        includeTestsMatching("de.bixilon.minosoft.assets.model.generation.GeckoCandidateFeatureAuditTest")
+        includeTestsMatching("de.bixilon.minosoft.assets.model.generation.ContentFidelityMultiVersionTest")
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.models.loader.SkeletalLoaderTest.Gecko automatic glow textures*")
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.models.loader.SkeletalLoaderTest.adapted Gecko route and render layer bake*")
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.skeletal.instance.GeckoLibAnimationManagerTest")
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.skeletal.instance.NeutralAnimationManagerTest")
+        includeTestsMatching("de.bixilon.minosoft.gui.rendering.entities.EntityRendererManagerTest")
+        isFailOnNoMatchingTests = true
+    }
+}
+
+tasks.register("geckoEvidence") {
+    group = "verification"
+    description = "Runs available Gecko evidence lanes; this does not claim full compatibility."
+    dependsOn("geckoCoreTest", "geckoFixtureTest", "geckoReferenceTest", "geckoGeometryReferenceTest", "geckoAnimationReferenceTest", "geckoRenderTest", "geckoIrisNormalTest")
+    val candidate = providers.gradleProperty("geckoCandidate")
+    val report = providers.gradleProperty("geckoReport")
+    if (candidate.isPresent || report.isPresent) dependsOn("geckoCandidateTest")
+    doFirst {
+        require(candidate.isPresent == report.isPresent) { "Supply both geckoCandidate and geckoReport, or neither." }
+    }
+}
+
 val localTerrainUnitTest = tasks.register<Test>("localTerrainUnitTest") {
     group = "verification"
     description = "Runs deterministic unit tests for water, lighting, and distant terrain."
@@ -511,6 +1703,8 @@ fun DependencyHandler.lwjgl(name: String? = null, classpath: Boolean = true) {
 }
 
 dependencies {
+    // The optional upstream Gecko reference is loaded reflectively in tests.
+    testRuntimeOnly("com.google.code.gson:gson:2.10.1")
     implementation(project(":render-contracts"))
     implementation(project(":debug-core"))
     implementation("org.slf4j:slf4j-api:2.0.18")
@@ -902,4 +2096,33 @@ tasks.register<Exec>("nsight") {
         "--args",
         "-classpath " + sourceSets.main.get().runtimeClasspath.asPath + " " + application.mainClass.get() + " --no-cursor-catch --connect --address 127.0.0.1 --no-eros",
     )
+}
+
+// An acceptance run owns a fresh output directory, so its reports cannot be
+// confused with XML left by a previous Gradle invocation.
+providers.gradleProperty("geckoResultsDir").orNull?.let { destination ->
+    val root = file(destination)
+    tasks.withType<Test>().configureEach {
+        reports.junitXml.outputLocation.set(root.resolve(name))
+        outputs.upToDateWhen { false }
+    }
+}
+
+tasks.named("geckoRenderTest") {
+    mustRunAfter("geckoReferenceCaptureTest")
+}
+
+tasks.register<JavaExec>("geckoLiveAcceptanceClient") {
+    group = "verification"
+    description = "Launches the acceptance-only client bootstrap against a disposable fixture server."
+    dependsOn(tasks.named("integrationTestClasses"))
+    classpath = standardIntegrationTest.get().classpath
+    mainClass.set("de.bixilon.minosoft.gui.rendering.skeletal.gecko.GeckoLiveClientBootstrap")
+    jvmArgs("--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow")
+    doFirst {
+        systemProperty("gecko.live.definitions", providers.gradleProperty("geckoLiveDefinitions").get())
+        systemProperty("gecko.live.args", providers.gradleProperty("geckoLiveArgs").get())
+        systemProperty("gecko.live.geckoJar", providers.gradleProperty("geckoLiveGeckoJar").get())
+        systemProperty("gecko.live.commandArguments", providers.gradleProperty("geckoLiveCommandArguments").get())
+    }
 }

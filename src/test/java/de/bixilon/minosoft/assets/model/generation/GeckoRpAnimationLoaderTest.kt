@@ -28,7 +28,7 @@ class GeckoRpAnimationLoaderTest {
         val geometry = assets.resolve("geo/entity").createDirectories()
         val animations = assets.resolve("animations").createDirectories()
         geometry.resolve("bird.geo.json").writeText(
-            """{"format_version":"1.12.0","minecraft:geometry":[{"description":{"identifier":"geometry.bird"},"bones":[{"name":"root"}]}]}""",
+            """{"format_version":"1.12.0","minecraft:geometry":[{"description":{"identifier":"geometry.bird","texture_width":64,"texture_height":32},"bones":[{"name":"root"}]}]}""",
         )
         animations.resolve("bird.rp_anim.json").writeText(
             """{"format_version":"1.8.0","animations":{"animation.bird.idle":{"loop":true,"bones":{"root":{"rotation":[0,0,0],"scale":1.5}}}}}""",

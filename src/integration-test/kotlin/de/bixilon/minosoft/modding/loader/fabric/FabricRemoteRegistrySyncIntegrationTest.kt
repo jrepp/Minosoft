@@ -14,6 +14,7 @@ import de.bixilon.minosoft.data.entities.EntityRotation
 import de.bixilon.minosoft.data.entities.entities.LivingEntity
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.protocol.network.session.play.PacketTestUtil.assertPacket
+import de.bixilon.minosoft.protocol.network.session.play.PacketTestUtil.assertNoPacket
 import de.bixilon.minosoft.protocol.network.session.play.SessionTestUtil.createSession
 import de.bixilon.minosoft.protocol.packets.c2s.common.ChannelC2SP
 import de.bixilon.minosoft.protocol.protocol.buffers.OutByteBuffer
@@ -29,6 +30,27 @@ import java.util.UUID
 
 @Test(groups = ["fabric", "entities"])
 class FabricRemoteRegistrySyncIntegrationTest {
+    fun `duplicate remote block ids fail before registry state or completion`() {
+        IT.VERSION
+        val session = createSession(version = "1.20.4")
+        val provider = FabricRemoteRegistrySync.install("test:duplicate-blocks")
+        try {
+            val payload = OutByteBuffer().apply {
+                writeVarInt(1); writeString(""); writeVarInt(1); writeString("block")
+                writeVarInt(1); writeString("test"); writeVarInt(2)
+                writeVarInt(7); writeVarInt(1); writeString("first")
+                writeVarInt(0); writeVarInt(1); writeString("second")
+            }.toArray()
+            assertTrue(FabricRemoteRegistrySync.handleConfiguration(session, FabricRemoteRegistrySync.DIRECT, payload))
+            val failure = runCatching { FabricRemoteRegistrySync.handleConfiguration(session, FabricRemoteRegistrySync.DIRECT, byteArrayOf()) }.exceptionOrNull()
+            assertTrue(failure is IllegalArgumentException && failure.message.orEmpty().contains("duplicate raw IDs"))
+            assertNull(FabricRemoteRegistrySync.state(session))
+            session.assertNoPacket()
+        } finally {
+            provider.close()
+        }
+    }
+
     fun `configuration handshake materializes a routed remote living entity at its server id`() {
         IT.VERSION // initialize the integration-test version catalog
         val session = createSession(version = "1.20.4")

@@ -27,6 +27,7 @@ import de.bixilon.minosoft.assets.model.skeletal.SkeletalContentParsers
 import de.bixilon.minosoft.assets.model.skeletal.cem.CEM_PARSER_REGISTRATION
 import de.bixilon.minosoft.assets.model.skeletal.SkeletalContentFormat
 import de.bixilon.minosoft.assets.model.skeletal.SkeletalContentIdentity
+import de.bixilon.minosoft.assets.model.skeletal.runtime.SkeletalRenderLayerBlend
 import de.bixilon.minosoft.assets.model.skeletal.gecko.GECKO_PARSER_REGISTRATION
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibArmorModelRegistry
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibBlockEntityModelRegistry
@@ -35,7 +36,7 @@ import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibEntityTex
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibEntityTextureRegistry
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibEntityTextureSelector
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibItemModelRegistry
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibModelTarget
+import de.bixilon.minosoft.assets.model.skeletal.SkeletalModelTarget
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRenderLayerBlend
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRenderLayerDefinition
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRenderLayerRegistry
@@ -59,11 +60,23 @@ import de.bixilon.minosoft.gui.rendering.system.dummy.DummyRenderSystem
 import de.bixilon.minosoft.gui.rendering.system.dummy.texture.DummyTexture
 import de.bixilon.minosoft.gui.rendering.system.dummy.texture.DummyTextureManager
 import de.bixilon.minosoft.gui.rendering.system.dummy.texture.DummyTextureLoader
+import de.bixilon.minosoft.gui.rendering.system.dummy.buffer.DummyVertexBuffer
 import de.bixilon.minosoft.gui.rendering.renderer.renderer.RendererManager
+import de.bixilon.minosoft.gui.rendering.entities.EntityRendererTestUtil
+import de.bixilon.minosoft.gui.rendering.entities.renderer.EntityRenderer
+import de.bixilon.minosoft.gui.rendering.entities.feature.skeletal.SkeletalFeature
+import de.bixilon.minosoft.gui.rendering.entities.visibility.EntityLayer
+import de.bixilon.minosoft.gui.rendering.skeletal.SkeletalManager
+import de.bixilon.minosoft.modding.loader.fabric.FabricMetadata
+import de.bixilon.minosoft.modding.loader.fabric.FabricModProbe
+import de.bixilon.minosoft.modding.loader.fabric.FabricRegistrationScope
+import de.bixilon.minosoft.modding.loader.fabric.NaturalistCompatibilityAdapter
+import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibAnimationState
 import de.bixilon.minosoft.protocol.network.session.play.SessionTestUtil
 import de.bixilon.minosoft.test.ITUtil.allocate
 import de.bixilon.minosoft.util.KUtil.startInit
 import org.testng.Assert.assertEquals
+import org.testng.Assert.assertFalse
 import org.testng.Assert.assertNotSame
 import org.testng.Assert.assertNotNull
 import org.testng.Assert.assertSame
@@ -75,6 +88,38 @@ import kotlin.math.cos
 @Test(groups = ["skeletal"])
 class SkeletalLoaderTest {
     private val dummyModel = minosoft("model/dummy").sModel()
+
+    fun `Gecko base mesh retains and disposes paired local geometry`() {
+        val parser = SkeletalContentParsers.register(GECKO_PARSER_REGISTRATION)
+        val context = createContext(); val session = context.session
+        val packs = SessionDataPackManager(); session::dataPacks.forceSet(packs)
+        val assets = MemoryAssetsManager()
+        val source = ResourceLocation.of("test:geo/zombie.geo.json")
+        assets.push(source, requireNotNull(javaClass.getResourceAsStream("/content_fidelity/multi-version/assets/test/geo/zombie.geo.json")).readAll())
+        assets.push(ResourceLocation.of("test:textures/__content/geometry.zombie.png"),
+            requireNotNull(javaClass.getResourceAsStream("/skins/7af7c07d1ded61b1d3312685b32e4568ffdda762ec8d808895cc329a93d606e0.png")).readAll())
+        session.assets.add(assets)
+        try {
+            session.contentFidelity.reload { ContentFidelityLoader(session.assets, packs).prepare() }
+            val loader = ModelLoader(context)
+            loader.skeletal.registerContentFidelity()
+            loader.skeletal.load(SimpleLatch(0))
+            context.textures.static.load(SimpleLatch(0)); context.textures.static.upload(SimpleLatch(0))
+            loader.skeletal.bake(SimpleLatch(0))
+            val baked = requireNotNull(loader.skeletal[ResourceLocation.of("minosoft:content/test/geo/zombie.geo.json/geometry.zombie.smodel")])
+            val local = requireNotNull(baked.geckoLocalPositionMesh)
+            assertSame(baked.geckoLocalPositionMeshFor(baked.mesh), local)
+            assertTrue(baked.geckoFaceNormalSources.isNotEmpty())
+            assertEquals(local.buffer.vertices, baked.mesh.buffer.vertices)
+            assertEquals(local.state, de.bixilon.minosoft.gui.rendering.util.mesh.MeshStates.PREPARING)
+            baked.load()
+            val retained = baked.createInstance(context); retained.load()
+            loader.skeletal.unload()
+            assertEquals(local.state, de.bixilon.minosoft.gui.rendering.util.mesh.MeshStates.LOADED)
+            retained.unload()
+            assertEquals(local.state, de.bixilon.minosoft.gui.rendering.util.mesh.MeshStates.UNLOADED)
+        } finally { session.contentFidelity.close(); parser.close() }
+    }
 
 
     private fun createContext(): RenderContext {
@@ -208,15 +253,15 @@ class SkeletalLoaderTest {
                 ResourceLocation.of("minosoft:content/test/geo/zombie.geo.json/geometry.zombie.smodel"),
             )
             assertEquals(
-                loader.skeletal.contentModel(GeckoLibModelTarget.BLOCK_ENTITY, entity),
+                loader.skeletal.contentModel(SkeletalModelTarget.BLOCK_ENTITY, entity),
                 ResourceLocation.of("minosoft:content/test/geo/zombie.geo.json/geometry.zombie.smodel"),
             )
             assertEquals(
-                loader.skeletal.contentModel(GeckoLibModelTarget.ITEM, entity),
+                loader.skeletal.contentModel(SkeletalModelTarget.ITEM, entity),
                 ResourceLocation.of("minosoft:content/test/geo/zombie.geo.json/geometry.zombie.smodel"),
             )
             assertEquals(
-                loader.skeletal.contentModel(GeckoLibModelTarget.ARMOR, entity),
+                loader.skeletal.contentModel(SkeletalModelTarget.ARMOR, entity),
                 ResourceLocation.of("minosoft:content/test/geo/zombie.geo.json/geometry.zombie.smodel"),
             )
             loader.skeletal.load(SimpleLatch(0))
@@ -235,6 +280,29 @@ class SkeletalLoaderTest {
                 baked.entityTextureLayers.getValue(baseTexture).meshes.keys,
                 setOf(baseTexture, variantTexture),
             )
+            val textureLayer = baked.entityTextureLayers.getValue(baseTexture)
+            assertEquals(textureLayer.geckoFaceNormalSources.keys, textureLayer.meshes.keys)
+            assertEquals(textureLayer.geckoLocalPositionMeshes.keys, textureLayer.meshes.keys)
+            assertTrue(baked.geckoFaceNormalSources.isEmpty(), "The base mesh excludes the independently selectable material")
+            assertSame(baked.geckoNormalSourcesFor(baked.mesh), baked.geckoFaceNormalSources)
+            for ((textureName, mesh) in textureLayer.meshes) {
+                val sources = requireNotNull(baked.geckoNormalSourcesFor(mesh))
+                assertSame(sources, textureLayer.geckoFaceNormalSources.getValue(textureName))
+                assertTrue(sources.isNotEmpty())
+                assertEquals(sources.size * 4, (mesh.buffer as DummyVertexBuffer).vertices)
+                assertEquals(sources.map { it.firstVertex }, sources.indices.map { it * 4 })
+                assertEquals(textureLayer.geckoLocalPositionMeshes.getValue(textureName).buffer.vertices, mesh.buffer.vertices)
+                assertSame(baked.geckoLocalPositionMeshFor(mesh), textureLayer.geckoLocalPositionMeshes.getValue(textureName))
+            }
+            assertEquals(textureLayer.geckoFaceNormalSources.getValue(baseTexture), textureLayer.geckoFaceNormalSources.getValue(variantTexture))
+            val retainedGlow = baked.renderLayers.getValue("glow")
+            assertSame(baked.geckoNormalSourcesFor(retainedGlow.mesh), retainedGlow.geckoFaceNormalSources)
+            assertTrue(retainedGlow.geckoFaceNormalSources.isNotEmpty())
+            val localGlow = requireNotNull(retainedGlow.geckoLocalPositionMesh)
+            assertSame(baked.geckoLocalPositionMeshFor(retainedGlow.mesh), localGlow)
+            assertEquals(localGlow.buffer.vertices, retainedGlow.mesh.buffer.vertices)
+            assertEquals(retainedGlow.geckoFaceNormalSources.size * 4, (retainedGlow.mesh.buffer as DummyVertexBuffer).vertices)
+            assertEquals(retainedGlow.geckoFaceNormalSources, textureLayer.geckoFaceNormalSources.getValue(baseTexture))
             val selectedEntity = requireNotNull(createEntity(session, Pig))
             selectedEntity.data[19] = 2
             assertEquals(
@@ -248,14 +316,16 @@ class SkeletalLoaderTest {
             assertEquals(passes.geometryPasses, 1)
             assertEquals(passes.emissivePasses, 0)
             assertEquals(passes.geckoLayerCandidates, 1)
-            assertEquals(baked.geckoRenderLayers.getValue("glow").blend, GeckoLibRenderLayerBlend.ADDITIVE)
-            assertEquals(baked.geckoRenderLayers.getValue("glow").fullBright, true)
+            assertEquals(baked.renderLayers.getValue("glow").blend, SkeletalRenderLayerBlend.ADDITIVE)
+            assertEquals(baked.renderLayers.getValue("glow").fullBright, true)
 
             route.close()
             assertEquals(loader.skeletal.contentModel(entity), null)
             blockRoute.close()
-            assertEquals(loader.skeletal.contentModel(GeckoLibModelTarget.BLOCK_ENTITY, entity), null)
+            assertEquals(loader.skeletal.contentModel(SkeletalModelTarget.BLOCK_ENTITY, entity), null)
             loader.skeletal.unload()
+            assertEquals(localGlow.state, de.bixilon.minosoft.gui.rendering.util.mesh.MeshStates.UNLOADED)
+            assertTrue(textureLayer.geckoLocalPositionMeshes.values.all { it.state == de.bixilon.minosoft.gui.rendering.util.mesh.MeshStates.UNLOADED })
         } finally {
             renderLayer.close()
             textureResolver.close()
@@ -266,6 +336,253 @@ class SkeletalLoaderTest {
             session.contentFidelity.close()
             parser.close()
         }
+    }
+
+    fun `Gecko automatic glow textures are baked and reloaded transactionally`() {
+        fun png(markedX: Int?): ByteArray {
+            val image = java.awt.image.BufferedImage(2, 2, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            for (y in 0..1) for (x in 0..1) image.setRGB(x, y, if (markedX == null) 0xff336699.toInt() else if (x == markedX && y == 0) 0xffffffff.toInt() else 0)
+            return java.io.ByteArrayOutputStream().also { check(javax.imageio.ImageIO.write(image, "png", it)) }.toByteArray()
+        }
+        val parser = SkeletalContentParsers.register(GECKO_PARSER_REGISTRATION)
+        val context = createContext()
+        val session = context.session
+        val dataPacks = SessionDataPackManager()
+        session::dataPacks.forceSet(dataPacks)
+        context::thread.forceSet(Thread.currentThread())
+        val framebuffer = FramebufferManager::class.java.allocate()
+        framebuffer::main.forceSet(MainWorldTarget::class.java.allocate())
+        context::framebuffer.forceSet(framebuffer)
+        context::renderer.forceSet(RendererManager(context))
+        val modelLoader = ModelLoader(context)
+        context::models.forceSet(modelLoader)
+        val source = ResourceLocation.of("test:geo/zombie.geo.json")
+        val base = ResourceLocation.of("test:textures/entity/glow_test.png")
+        val mask = ResourceLocation.of("test:textures/entity/glow_test_glowmask.png")
+        val baseDerived = ResourceLocation.of("test:__minosoft_gecko_glow/textures/entity/glow_test_base.png")
+        val glowDerived = ResourceLocation.of("test:__minosoft_gecko_glow/textures/entity/glow_test_glow.png")
+        val assets = MemoryAssetsManager()
+        assets.push(source, requireNotNull(javaClass.getResourceAsStream("/content_fidelity/multi-version/assets/test/geo/zombie.geo.json")).readAll())
+        assets.push(ResourceLocation.of("test:textures/__content/geometry.zombie.png"), png(null))
+        assets.push(base, png(null)); assets.push(mask, png(0))
+        session.assets.add(assets)
+        val identity = SkeletalContentIdentity(source, SkeletalContentFormat.GECKOLIB, "geometry.zombie")
+        val entity = ResourceLocation.of("test:glow_zombie")
+        val route = GeckoLibEntityModelRegistry.register("glow-loader-test", entity, identity)
+        val texture = GeckoLibEntityTextureRegistry.register("glow-loader-test", identity, GeckoLibEntityTextureDefinition(base, setOf(base)))
+        val layer = GeckoLibRenderLayerRegistry.register("glow-loader-test", identity, listOf(
+            GeckoLibRenderLayerDefinition("auto", base, GeckoLibRenderLayerBlend.TRANSLUCENT, fullBright = true, autoGlowMask = true),
+        ))
+        try {
+            session.contentFidelity.reload { ContentFidelityLoader(session.assets, dataPacks).prepare() }
+            modelLoader.skeletal.registerContentFidelity()
+            modelLoader.skeletal.load(SimpleLatch(0))
+            context.textures.static.load(SimpleLatch(0)); context.textures.static.upload(SimpleLatch(0))
+            modelLoader.skeletal.bake(SimpleLatch(0)); modelLoader.skeletal.upload()
+            val name = requireNotNull(modelLoader.skeletal.contentModel(entity))
+            val first = requireNotNull(modelLoader.skeletal[name])
+            assertTrue(first.renderLayers.getValue("auto").autoGlowMask)
+            val initialBase = requireNotNull(context.textures.static[baseDerived])
+            val initialGlow = requireNotNull(context.textures.static[glowDerived])
+            assertEquals(initialBase.data.buffer.getA(0, 0), 0)
+            assertEquals(initialGlow.data.buffer.getA(0, 0), 255)
+            assertEquals(initialGlow.data.buffer.getA(1, 0), 0)
+            assertSame(first.entityTextureLayers.getValue(base).previewTextures.getValue(base), initialBase)
+            val baseLayer = first.entityTextureLayers.getValue(base)
+            val unsplitKey = requireNotNull(baseLayer.autoGlowFallbacks[base])
+            assertEquals(baseLayer.textureForDraw(base, true), base)
+            assertEquals(baseLayer.textureForDraw(base, false), unsplitKey)
+            assertSame(baseLayer.previewTextures[unsplitKey], context.textures.static[base])
+            assertTrue(modelLoader.skeletal.previewTextures(entity, first).values.any { it === context.textures.static[base] })
+            assets.push(mask, png(1))
+            assertThrows(ContentReloadRejectedException::class.java) { modelLoader.skeletal.reloadContentFidelityForAcceptance(ContentReloadRejectionPoint.AFTER_PUBLICATION) }
+            assertSame(context.textures.static[baseDerived], initialBase)
+            assertSame(context.textures.static[glowDerived], initialGlow)
+            modelLoader.skeletal.reloadContentFidelity()
+            val refreshedBase = requireNotNull(context.textures.static[baseDerived])
+            val refreshedGlow = requireNotNull(context.textures.static[glowDerived])
+            assertNotSame(refreshedBase, initialBase); assertNotSame(refreshedGlow, initialGlow)
+            assertEquals(refreshedBase.data.buffer.getA(0, 0), 255)
+            assertEquals(refreshedBase.data.buffer.getA(1, 0), 0)
+            assertEquals(refreshedGlow.data.buffer.getA(0, 0), 0)
+            assertEquals(refreshedGlow.data.buffer.getA(1, 0), 255)
+            val second = requireNotNull(modelLoader.skeletal[name])
+            assets.push(mask, png(-1))
+            assertThrows(IllegalArgumentException::class.java) { modelLoader.skeletal.reloadContentFidelity() }
+            assertSame(modelLoader.skeletal[name], second)
+            assertSame(context.textures.static[baseDerived], refreshedBase)
+            assertSame(context.textures.static[glowDerived], refreshedGlow)
+            val retained = second.createInstance(context)
+            try {
+                assertNotNull(retained.geckoAnimation.renderLayer("auto"))
+                val secondLayer = second.entityTextureLayers.getValue(base)
+                assertEquals(secondLayer.textureForDraw(base, retained.geckoAnimation.renderLayer("auto") != null), base)
+                layer.close()
+                assertEquals(retained.geckoAnimation.renderLayer("auto"), null)
+                assertEquals(secondLayer.textureForDraw(base, retained.geckoAnimation.renderLayer("auto") != null), secondLayer.autoGlowFallbacks[base])
+            } finally { retained.drop() }
+            modelLoader.skeletal.unload()
+        } finally {
+            layer.close(); texture.close(); route.close(); session.contentFidelity.close(); parser.close()
+        }
+    }
+
+    fun `Naturalist alligator automatic glow route bakes upstream texture outputs`() {
+        val root = java.nio.file.Path.of(requireNotNull(System.getProperty("gecko.naturalistAlligatorGeometry")))
+        val reference = java.nio.file.Path.of(requireNotNull(System.getProperty("gecko.naturalistAlligatorGlowOutput")))
+        val manifest = de.bixilon.minosoft.util.json.Jackson.MAPPER.readTree(root.resolve("manifest.json").toFile())
+        fun input(name: String): ByteArray {
+            val bytes = java.nio.file.Files.readAllBytes(root.resolve(name))
+            val hash = java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+            check(manifest["files"][name].asText() == hash) { "Snapshot hash mismatch: $name" }
+            return bytes
+        }
+        val parser = SkeletalContentParsers.register(GECKO_PARSER_REGISTRATION)
+        val context = createContext()
+        val session = context.session
+        val dataPacks = SessionDataPackManager(); session::dataPacks.forceSet(dataPacks)
+        val source = ResourceLocation.of("naturalist:geo/entity/alligator.geo.json")
+        val base = ResourceLocation.of("naturalist:textures/entity/alligator/alligator.png")
+        val mask = ResourceLocation.of("naturalist:textures/entity/alligator/alligator_glowmask.png")
+        val baseDerived = ResourceLocation.of("naturalist:__minosoft_gecko_glow/textures/entity/alligator/alligator_base.png")
+        val glowDerived = ResourceLocation.of("naturalist:__minosoft_gecko_glow/textures/entity/alligator/alligator_glow.png")
+        val assets = MemoryAssetsManager()
+        assets.push(source, input("fixture.geo.json")); assets.push(base, input("textures/texture-01.png")); assets.push(mask, input("glowmask.png"))
+        assets.push(ResourceLocation.of("naturalist:animations/alligator.rp_anim.json"), input("fixture.animation.json"))
+        session.assets.add(assets)
+        val identity = SkeletalContentIdentity(source, SkeletalContentFormat.GECKOLIB, "geometry.sf_nba.alligator")
+        val entity = ResourceLocation.of("naturalist:alligator")
+        val route = GeckoLibEntityModelRegistry.register("alligator-glow-acceptance", entity, identity)
+        val texture = GeckoLibEntityTextureRegistry.register("alligator-glow-acceptance", identity, GeckoLibEntityTextureDefinition(base, setOf(base)))
+        val layer = GeckoLibRenderLayerRegistry.register("alligator-glow-acceptance", identity, listOf(
+            GeckoLibRenderLayerDefinition("auto", base, GeckoLibRenderLayerBlend.TRANSLUCENT, fullBright = true, autoGlowMask = true),
+        ))
+        try {
+            session.contentFidelity.reload { ContentFidelityLoader(session.assets, dataPacks).prepare() }
+            val loader = ModelLoader(context)
+            loader.skeletal.registerContentFidelity(); loader.skeletal.load(SimpleLatch(0))
+            context.textures.static.load(SimpleLatch(0)); context.textures.static.upload(SimpleLatch(0))
+            loader.skeletal.bake(SimpleLatch(0))
+            val model = requireNotNull(loader.skeletal[requireNotNull(loader.skeletal.contentModel(entity))])
+            assertTrue(model.renderLayers.getValue("auto").autoGlowMask)
+            for ((resource, expectedName) in listOf(baseDerived to "upstream-base.png", glowDerived to "upstream-glow.png")) {
+                val actual = requireNotNull(context.textures.static[resource]).data.buffer
+                val expected = requireNotNull(javax.imageio.ImageIO.read(reference.resolve(expectedName).toFile()))
+                assertEquals(actual.size.x, expected.width); assertEquals(actual.size.y, expected.height)
+                for (y in 0 until expected.height) for (x in 0 until expected.width) {
+                    val value = (actual.getA(x, y) shl 24) or (actual.getR(x, y) shl 16) or (actual.getG(x, y) shl 8) or actual.getB(x, y)
+                    assertEquals(value, expected.getRGB(x, y), "$resource pixel $x,$y")
+                }
+            }
+            assertSame(model.entityTextureLayers.getValue(base).previewTextures.getValue(base), context.textures.static[baseDerived])
+            assertTrue(loader.skeletal.previewTextures(entity, model).values.any { it === context.textures.static[base] }, "Preview must retain the unsplit base when it does not draw the glow layer")
+            loader.skeletal.unload()
+        } finally {
+            layer.close(); texture.close(); route.close(); session.contentFidelity.close(); parser.close()
+        }
+    }
+
+    fun `Naturalist firefly route bakes and switches retained layers`() {
+        val root = java.nio.file.Path.of(requireNotNull(System.getProperty("gecko.naturalistGeometry")))
+        val manifest = de.bixilon.minosoft.util.json.Jackson.MAPPER.readTree(root.resolve("manifest.json").toFile())
+        fun input(name: String): ByteArray {
+            val bytes = java.nio.file.Files.readAllBytes(root.resolve(name))
+            val hash = java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+            check(manifest["files"][name].asText() == hash) { "Snapshot hash mismatch: $name" }
+            return bytes
+        }
+        val parser = SkeletalContentParsers.register(GECKO_PARSER_REGISTRATION)
+        val context = createContext()
+        val session = context.session
+        val dataPacks = SessionDataPackManager(); session::dataPacks.forceSet(dataPacks)
+        val assets = MemoryAssetsManager()
+        assets.push(ResourceLocation.of("naturalist:geo/entity/firefly.geo.json"), input("fixture.geo.json"))
+        assets.push(ResourceLocation.of("naturalist:animations/firefly.rp_anim.json"), input("fixture.animation.json"))
+        assets.push(ResourceLocation.of("naturalist:textures/entity/firefly/firefly.png"), input("textures/texture-01.png"))
+        val glow = ResourceLocation.of("naturalist:textures/entity/firefly/glow.png")
+        val glowBytes = input("glow.png"); assets.push(glow, glowBytes)
+        session.assets.add(assets)
+        val metadata = FabricMetadata(
+            id = "naturalist", version = "5.0.0-pre.4", name = "Naturalist", environment = "*",
+            entrypoints = setOf("main", "client"), dependencies = emptyMap(), provides = emptySet(), mixins = 2,
+            accessWidener = null, nestedJarPaths = listOf("META-INF/jars/midnightlib-1.5.3-fabric.jar", "META-INF/jars/cloth-config-fabric-13.0.138-fabric.jar"),
+            source = root.toString(),
+        )
+        val scope = FabricRegistrationScope()
+        try {
+            NaturalistCompatibilityAdapter.activate(FabricModProbe(metadata, emptySet(), NaturalistCompatibilityAdapter), scope)
+            session.contentFidelity.reload { ContentFidelityLoader(session.assets, dataPacks).prepare() }
+            val loader = ModelLoader(context)
+            loader.skeletal.registerContentFidelity(); loader.skeletal.load(SimpleLatch(0))
+            context.textures.static.load(SimpleLatch(0)); context.textures.static.upload(SimpleLatch(0))
+            loader.skeletal.bake(SimpleLatch(0))
+            val entity = ResourceLocation.of("naturalist:firefly")
+            val model = requireNotNull(loader.skeletal[requireNotNull(loader.skeletal.contentModel(entity))])
+            assertEquals(model.renderLayers.keys, setOf("glow_unlit", "glow_lit"))
+            assertEquals(model.renderLayers.getValue("glow_unlit").blend, SkeletalRenderLayerBlend.CUTOUT_NO_CULL)
+            assertEquals(model.renderLayers.getValue("glow_lit").blend, SkeletalRenderLayerBlend.EYES)
+            val expected = requireNotNull(javax.imageio.ImageIO.read(glowBytes.inputStream()))
+            val actual = requireNotNull(context.textures.static[glow]).data.buffer
+            assertEquals(actual.size.x, expected.width); assertEquals(actual.size.y, expected.height)
+            for (y in 0 until expected.height) for (x in 0 until expected.width) {
+                val pixel = (actual.getA(x, y) shl 24) or (actual.getR(x, y) shl 16) or (actual.getG(x, y) shl 8) or actual.getB(x, y)
+                assertEquals(pixel, expected.getRGB(x, y), "Firefly glow pixel $x,$y")
+            }
+            val retained = model.createInstance(context)
+            var testSkeletalManager: SkeletalManager? = null
+            try {
+                for (ticks in listOf(-1, 0, 1, 40)) {
+                    val state = GeckoLibAnimationState(0f, data = retained.geckoAnimation.resolveTrackedData { index -> if (index == 17) ticks else null })
+                    retained.geckoAnimation.updateState(state)
+                    assertEquals(retained.geckoAnimation.renderLayer("glow_unlit") != null, ticks <= 0)
+                    assertEquals(retained.geckoAnimation.renderLayer("glow_lit") != null, ticks > 0)
+                }
+                context::models.forceSet(loader)
+                val entities = EntityRendererTestUtil.create()
+                context::camera.forceSet(entities.context.camera)
+                context::light.forceSet(entities.context.light)
+                val skeletalManager = SkeletalManager(context)
+                testSkeletalManager = skeletalManager
+                context::skeletal.forceSet(skeletalManager)
+                context::thread.forceSet(Thread.currentThread())
+                entities::context.forceSet(context)
+                val proxy = with(EntityRendererTestUtil) { entities.createEntity(Pig) }
+                val renderer = object : EntityRenderer<Pig>(entities, proxy) {}
+                val feature = SkeletalFeature(renderer, retained)
+                assertTrue(EntityLayer.Translucent in feature.additionalLayers)
+                model.load()
+                feature.prepare()
+                val unlitBuffer = model.renderLayers.getValue("glow_unlit").mesh.buffer as DummyVertexBuffer
+                val litBuffer = model.renderLayers.getValue("glow_lit").mesh.buffer as DummyVertexBuffer
+                val baseBuffer = model.entityTextureLayers.values.single().meshes.values.single().buffer as DummyVertexBuffer
+                for (ticks in listOf(0, 1, 0)) {
+                    proxy.data[17] = ticks
+                    feature.update(kotlin.time.Duration.ZERO)
+                    assertEquals(retained.geckoAnimation.renderLayer("glow_unlit") != null, ticks <= 0)
+                    assertEquals(retained.geckoAnimation.renderLayer("glow_lit") != null, ticks > 0)
+                    val unlitBefore = unlitBuffer.drawCount
+                    val litBefore = litBuffer.drawCount
+                    val baseBefore = baseBuffer.drawCount
+                    feature.drawLayer(EntityLayer.Opaque)
+                    assertFalse(skeletalManager.shader.eyesFog, "Opaque and cutout draws must reset eyes fog")
+                    assertEquals(baseBuffer.drawCount - baseBefore, 1)
+                    assertEquals(unlitBuffer.drawCount - unlitBefore, if (ticks <= 0) 1 else 0)
+                    assertEquals(litBuffer.drawCount - litBefore, 0)
+                    feature.drawLayer(EntityLayer.Translucent)
+                    assertEquals(skeletalManager.shader.eyesFog, ticks > 0, "Eyes fog follows the selected firefly layer")
+                    assertEquals(baseBuffer.drawCount - baseBefore, 1)
+                    assertEquals(unlitBuffer.drawCount - unlitBefore, if (ticks <= 0) 1 else 0)
+                    assertEquals(litBuffer.drawCount - litBefore, if (ticks > 0) 1 else 0)
+                }
+                scope.close()
+                assertEquals(retained.geckoAnimation.renderLayer("glow_unlit"), null)
+                assertEquals(retained.geckoAnimation.renderLayer("glow_lit"), null)
+            } finally {
+                if (retained.state == de.bixilon.minosoft.gui.rendering.skeletal.baked.SkeletalModelStates.LOADED) retained.unload() else retained.drop()
+                testSkeletalManager?.let { org.lwjgl.system.MemoryUtil.memFree(it.buffer.data) }
+            }
+            loader.skeletal.unload()
+        } finally { scope.close(); session.contentFidelity.close(); parser.close() }
     }
 
     fun `bake dummy model`() {

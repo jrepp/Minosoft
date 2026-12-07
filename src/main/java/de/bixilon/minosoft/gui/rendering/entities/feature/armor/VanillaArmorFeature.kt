@@ -13,7 +13,7 @@
 
 package de.bixilon.minosoft.gui.rendering.entities.feature.armor
 
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibModelTarget
+import de.bixilon.minosoft.assets.model.skeletal.SkeletalModelTarget
 import de.bixilon.minosoft.data.container.equipment.EquipmentSlots
 import de.bixilon.minosoft.data.container.stack.ItemStack
 import de.bixilon.minosoft.data.registries.item.items.armor.ArmorItem
@@ -71,7 +71,7 @@ class VanillaArmorFeature(
         return EquipmentSlots.ARMOR_SLOTS.any { slot ->
             val item = livingRenderer.entity.equipment[slot]?.item
             item is ArmorItem &&
-                loader.contentModel(GeckoLibModelTarget.ARMOR, item.identifier) == null
+                loader.contentModel(SkeletalModelTarget.ARMOR, item.identifier) == null
         }
     }
 
@@ -82,7 +82,7 @@ class VanillaArmorFeature(
         for (slot in EquipmentSlots.ARMOR_SLOTS) {
             val stack = livingRenderer.entity.equipment[slot] ?: continue
             if (stack.item !is ArmorItem) continue
-            if (loader.contentModel(GeckoLibModelTarget.ARMOR, stack.item.identifier) != null) continue
+            if (loader.contentModel(SkeletalModelTarget.ARMOR, stack.item.identifier) != null) continue
             val material = textures.resolve(stack, slot) ?: continue
             entries[slot] = Entry(stack, slot, material)
         }

@@ -16,6 +16,8 @@ package de.bixilon.minosoft.gui.rendering.camera.fog
 import de.bixilon.kutil.observer.DataObserver.Companion.observed
 import de.bixilon.minosoft.data.text.formatting.color.RGBAColor
 
+enum class FogShape(val shaderId: Int) { SPHERICAL(0), CYLINDRICAL(1) }
+
 data class FogState(
     var enabled: Boolean = true,
     var start: Float = 0.0f,
@@ -23,6 +25,12 @@ data class FogState(
     var color: RGBAColor? = null,
 ) {
     var revision by observed(-1)
+    var shape: FogShape = FogShape.SPHERICAL
+        set(value) {
+            if (field == value) return
+            field = value
+            revision++
+        }
 
 
     fun flags(): Int {

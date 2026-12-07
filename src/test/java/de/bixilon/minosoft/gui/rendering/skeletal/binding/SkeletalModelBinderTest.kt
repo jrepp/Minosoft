@@ -60,13 +60,13 @@ class SkeletalModelBinderTest {
             SkeletalModelBinder.bind(content).model.elements["root"]?.children?.get("cube_0"),
         )
 
-        assertEquals(Vec3f(-0.01f), cube.from)
-        assertEquals(Vec3f(4.75f, 3.5f, 6.9f) + Vec3f(0.01f), cube.to)
+        assertEquals(Vec3f(-0.01f, -0.01f, -(6.9f + 0.01f)), cube.from)
+        assertEquals(Vec3f(4.75f, 3.5f, 0f) + Vec3f(0.01f), cube.to)
         assertEquals(Vec3f(4.0f, 3.0f, 6.0f), cube.boxUvSize)
     }
 
     @Test
-    fun `Gecko hinged planes overlap their parent boundary without changing UV size`() {
+    fun `Gecko hinged planes retain authored bounds and inflation`() {
         val tail = SkeletalCube(
             origin = Vec3f(0.0f, 2.0f, 4.5f),
             size = Vec3f(0.0f, 6.0f, 7.0f),
@@ -75,31 +75,45 @@ class SkeletalModelBinderTest {
             uv = SkeletalUv.Box(Vec2f(0.0f, 16.0f)),
         )
 
-        val (from, to) = SkeletalModelBinder.cubeBounds(SkeletalContentFormat.GECKOLIB, tail)
+        val (from, to) = SkeletalModelBinder.cubeBounds(tail)
 
         assertEquals(-0.01f, from.x, 0.0001f)
         assertEquals(0.01f, to.x, 0.0001f)
-        assertEquals(4.44f, from.z, 0.0001f)
+        assertEquals(4.49f, from.z, 0.0001f)
         assertEquals(11.51f, to.z, 0.0001f)
     }
 
     @Test
-    fun `Gecko box UV maps authored front to north and honors mirror`() {
-        val offset = Vec2i(0, 0)
+    fun `Gecko box UV follows baked directions and honors mirror`() {
+        val offset = Vec2f(0, 0)
         val size = Vec3f(4.0f, 4.0f, 5.0f)
 
         assertEquals(
-            FaceUV(Vec2f(5.0f, 5.0f), Vec2f(9.0f, 9.0f)),
+            FaceUV(Vec2f(14.0f, 5.0f), Vec2f(18.0f, 9.0f)),
             SkeletalModelBinder.geckoBoxUv(offset, size, Directions.NORTH, mirror = false),
         )
         assertEquals(
-            FaceUV(Vec2f(18.0f, 5.0f), Vec2f(14.0f, 9.0f)),
+            FaceUV(Vec2f(9.0f, 5.0f), Vec2f(5.0f, 9.0f)),
             SkeletalModelBinder.geckoBoxUv(offset, size, Directions.SOUTH, mirror = true),
+        )
+        assertEquals(
+            FaceUV(Vec2f(5.0f, 5.0f), Vec2f(0.0f, 9.0f)),
+            SkeletalModelBinder.geckoBoxUv(offset, size, Directions.EAST, mirror = true),
+        )
+        assertEquals(
+            FaceUV(Vec2f(14.0f, 5.0f), Vec2f(9.0f, 9.0f)),
+            SkeletalModelBinder.geckoBoxUv(offset, size, Directions.WEST, mirror = true),
         )
     }
 
     @Test
-    fun `Gecko plane within a quarter pixel snaps onto its hinge`() {
+    fun `Gecko box UV preserves fractional atlas origin`() {
+        val face = SkeletalModelBinder.geckoBoxUv(Vec2f(0.25f, 1.75f), Vec3f(4, 4, 5), Directions.NORTH, mirror = false)
+        assertEquals(FaceUV(Vec2f(14.25f, 6.75f), Vec2f(18.25f, 10.75f)), face)
+    }
+
+    @Test
+    fun `Gecko plane retains authored offset from hinge`() {
         val wing = SkeletalCube(
             origin = Vec3f(1.5f, 6.25f, -1.0f),
             size = Vec3f(9.0f, 0.0f, 6.0f),
@@ -107,11 +121,11 @@ class SkeletalModelBinderTest {
             uv = SkeletalUv.Box(Vec2f.EMPTY),
         )
 
-        val (from, to) = SkeletalModelBinder.cubeBounds(SkeletalContentFormat.GECKOLIB, wing)
+        val (from, to) = SkeletalModelBinder.cubeBounds(wing)
 
-        assertEquals(6.0f, from.y, 0.0001f)
-        assertEquals(6.0f, to.y, 0.0001f)
-        assertEquals(1.45f, from.x, 0.0001f)
+        assertEquals(6.25f, from.y, 0.0001f)
+        assertEquals(6.25f, to.y, 0.0001f)
+        assertEquals(1.5f, from.x, 0.0001f)
     }
 
     @Test
@@ -157,7 +171,7 @@ class SkeletalModelBinderTest {
         assertEquals("test:entity/bird", binding.defaultMaterial.toString())
         assertEquals("test:textures/entity/bird.png", binding.model.textures.getValue(binding.defaultMaterial).source.toString())
         assertTrue(root.children.containsKey("cube_0"))
-        assertEquals(90, wingCube.faces.getValue(Directions.NORTH).rotation)
+        assertEquals(90, wingCube.faces.getValue(Directions.SOUTH).rotation)
         assertEquals((-PI / 2.0).toFloat(), binding.model.transforms.getValue("root").rotation.y, 0.0001f)
         assertEquals(binding.expressions, binding.model.expressions)
         assertEquals("query.turn", binding.model.expressions.single().expression)

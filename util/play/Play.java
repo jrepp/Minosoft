@@ -472,8 +472,9 @@ public final class Play {
     private void runContentPreview(List<String> rawArguments) throws Exception {
         List<String> arguments = new ArrayList<>(rawArguments);
         require(!arguments.isEmpty(),
-            "Usage: ./play.sh content preview <asset> [--manifest NAME] [--stage SOURCE] [--output FILE] [--distance N] [--scene flat|underwater] [--state-page all|N] [--states-per-page N] [--settle MS] [--settle-frames N] [--strict] [--json]");
+            "Usage: ./play.sh content preview <asset> [--also ITEM]... [--manifest NAME] [--stage SOURCE] [--output FILE] [--distance N] [--scene flat|underwater] [--state-page all|N] [--states-per-page N] [--settle MS] [--settle-frames N] [--strict] [--json]");
         String asset = arguments.remove(0);
+        List<String> additionalAssets = new ArrayList<>();
         String manifestReference = "standalone";
         String stage = "";
         Path output = null;
@@ -487,7 +488,11 @@ public final class Play {
         boolean json = false;
         while (!arguments.isEmpty()) {
             String option = arguments.remove(0);
-            if (option.equals("--manifest")) {
+            if (option.equals("--also")) {
+                require(!arguments.isEmpty(), "--also requires an item target.");
+                require(additionalAssets.size() < 63, "A preview batch may contain at most 64 items.");
+                additionalAssets.add(arguments.remove(0));
+            } else if (option.equals("--manifest")) {
                 require(!arguments.isEmpty(), "--manifest requires a content stack name or path.");
                 manifestReference = arguments.remove(0);
             } else if (option.startsWith("--manifest=")) {
@@ -548,6 +553,10 @@ public final class Play {
         require(Files.isRegularFile(queueFile), "Content queue not found: " + queueFile
             + " — run './play.sh content queue --manifest " + definition.name() + " --json' first.");
         PreviewAsset resolved = resolvePreviewAsset(asset, queueFile);
+        List<PreviewAsset> previewAssets = new ArrayList<>();
+        previewAssets.add(resolved);
+        for (String additional : additionalAssets) previewAssets.add(resolvePreviewAsset(additional, queueFile));
+        ContentPreviewCapture.validateItemPreviewBatch(previewAssets);
         itemPreviewDataPack = resolved.kind().equals("item");
         if (output == null) {
             output = runDirectory.resolve("previews").resolve(safeFileName(resolved.id().replace(':', '_')) + ".png");
@@ -608,7 +617,7 @@ public final class Play {
                             settleFrames,
                             strict
                         );
-                        Path pageOutput = previewPageOutput(output, pageIndex, totalPages, statePage.equals("all"));
+                        Path pageOutput = ContentPreviewCapture.previewPageOutput(output, pageIndex, totalPages, statePage.equals("all"));
                         writePreviewCapture(pageOutput, capture.response());
                         ObjectNode manifest = previewCaptureManifest(
                             resolved,
@@ -621,22 +630,28 @@ public final class Play {
                             capture.placement(),
                             capture.response()
                         );
-                        writeJsonAtomic(previewManifestPath(pageOutput), manifest);
+                        writeJsonAtomic(ContentPreviewCapture.previewManifestPath(pageOutput), manifest);
                         captures.add(manifest);
                     }
                 } else {
-                    String placementOperation = resolved.kind().equals("block") ? "content.place-blocks" : "content.execute-local";
-                    ObjectNode placement = resolved.kind().equals("block")
-                        ? blockPlacementBody(resolved, distance, scene)
-                        : previewPlacementBody(resolved, distance);
-                    PreviewPageCapture capture = capturePreviewPage(
-                        client, reference, placementOperation, placement, settleMillis, settleFrames, strict
-                    );
-                    writePreviewCapture(output, capture.response());
-                    ObjectNode result = capture.response().result().deepCopy();
-                    result.put("output", output.toString());
-                    result.set("placement", capture.placement().deepCopy());
-                    captures.add(result);
+                    for (int i = 0; i < previewAssets.size(); i++) {
+                        PreviewAsset current = previewAssets.get(i);
+                        String placementOperation = current.kind().equals("block") ? "content.place-blocks" : "content.execute-local";
+                        ObjectNode placement = current.kind().equals("block")
+                            ? blockPlacementBody(current, distance, scene)
+                            : previewPlacementBody(current, distance);
+                        PreviewPageCapture capture = capturePreviewPage(
+                            client, reference, placementOperation, placement, settleMillis, settleFrames, strict
+                        );
+                        if (previewAssets.size() > 1) ContentPreviewCapture.validateBatchItemScene(current, capture.response().result());
+                        Path captureOutput = previewAssets.size() == 1 ? output : ContentPreviewCapture.previewBatchOutput(output, i);
+                        writePreviewCapture(captureOutput, capture.response());
+                        ObjectNode result = capture.response().result().deepCopy();
+                        result.put("asset", current.id()).put("target", current.target());
+                        result.put("output", captureOutput.toString());
+                        result.set("placement", capture.placement().deepCopy());
+                        captures.add(result);
+                    }
                 }
             }
         } finally {
@@ -651,8 +666,8 @@ public final class Play {
             .put("settleMillis", settleMillis).put("settleFrames", settleFrames).put("strict", strict)
             .set("captures", captures);
         if (resolved.kind().equals("block") && scene.equals("flat")) {
-            summary.put("schema", 1).put("captureSet", previewCaptureSetPath(output).toString());
-            writeJsonAtomic(previewCaptureSetPath(output), summary);
+            summary.put("schema", 1).put("captureSet", ContentPreviewCapture.previewCaptureSetPath(output).toString());
+            writeJsonAtomic(ContentPreviewCapture.previewCaptureSetPath(output), summary);
         }
         printDebugJson(summary, json);
     }
@@ -798,32 +813,6 @@ public final class Play {
         manifest.set("sculpture", placement.deepCopy());
         manifest.set("capture", response.result().deepCopy());
         return manifest;
-    }
-
-    private static Path previewPageOutput(Path output, int pageIndex, int totalPages, boolean allPages) {
-        if (!allPages || totalPages == 1) return output;
-        String fileName = output.getFileName().toString();
-        int suffix = fileName.lastIndexOf('.');
-        String stem = suffix > 0 ? fileName.substring(0, suffix) : fileName;
-        String extension = suffix > 0 ? fileName.substring(suffix) : ".png";
-        String pageName = String.format(
-            Locale.ROOT, "%s-states-%03d-of-%03d%s", stem, pageIndex + 1, totalPages, extension
-        );
-        return output.resolveSibling(pageName);
-    }
-
-    private static Path previewManifestPath(Path output) {
-        String fileName = output.getFileName().toString();
-        int suffix = fileName.lastIndexOf('.');
-        String stem = suffix > 0 ? fileName.substring(0, suffix) : fileName;
-        return output.resolveSibling(stem + ".json");
-    }
-
-    private static Path previewCaptureSetPath(Path output) {
-        String fileName = output.getFileName().toString();
-        int suffix = fileName.lastIndexOf('.');
-        String stem = suffix > 0 ? fileName.substring(0, suffix) : fileName;
-        return output.resolveSibling(stem + ".capture-set.json");
     }
 
     private static void writeJsonAtomic(Path output, JsonNode value) throws IOException {
@@ -1878,13 +1867,13 @@ public final class Play {
         }
         return endpoints.get(0);
     }
-
     private void debugVisual(DebugClient client, List<String> arguments, String endpointTrajectory, boolean json) throws Exception {
         require(!arguments.isEmpty(), "Usage: ./play.sh debug visual capture [OUTPUT] | sample [--point X,Y] [--region X,Y,W,H] | motion-noise [OPTIONS]");
         String action = arguments.remove(0);
         if (action.equals("capture")) {
-            require(arguments.size() <= 1, "Usage: ./play.sh debug visual capture [OUTPUT]");
-            DebugResponse response = client.requestWithAttachment("visual.capture", DebugJson.MAPPER.createObjectNode(), 10_000);
+            boolean includeScene = arguments.remove("--scene");
+            require(arguments.size() <= 1, "Usage: ./play.sh debug visual capture [OUTPUT] [--scene]");
+            DebugResponse response = client.requestWithAttachment("visual.capture", DebugJson.MAPPER.createObjectNode().put("includeScene", includeScene), 10_000);
             require(response.hasAttachment(), "visual.capture returned no image attachment.");
             require(response.attachment().length <= MAX_SCREENSHOT_FILE_BYTES, "visual.capture exceeded the screenshot byte limit.");
             String actualHash = HexFormat.of().formatHex(digest("sha256").digest(response.attachment()));
@@ -5549,7 +5538,7 @@ public final class Play {
         return System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win");
     }
 
-    private static void require(boolean condition, String message) {
+    static void require(boolean condition, String message) {
         if (!condition) throw failure(message);
     }
 

@@ -14,13 +14,14 @@
 package de.bixilon.minosoft.data.registries.blocks.types.properties
 
 import de.bixilon.minosoft.data.registries.blocks.light.OpaqueProperty
+import de.bixilon.minosoft.data.registries.blocks.light.LightProperties
 import de.bixilon.minosoft.data.registries.blocks.types.properties.shape.collision.CollidableBlock
 import de.bixilon.minosoft.data.registries.blocks.types.properties.shape.outline.OutlinedBlock
 import de.bixilon.minosoft.data.registries.shapes.aabb.AABB
 
 interface FullBlock : OutlinedBlock, LightedBlock, CollidableBlock {
 
-    override val lightProperties get() = OpaqueProperty
+    override val lightProperties: LightProperties get() = OpaqueProperty
     override val collisionShape get() = AABB.BLOCK
     override val outlineShape get() = AABB.BLOCK
 }

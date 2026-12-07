@@ -18,6 +18,8 @@ data class WorldWeather(
     val thunder: Float = 0.0f,
 ) {
     val raining: Boolean get() = rain > 0.0f
+    /** Minecraft's rendered thunder gradient is weighted by the rain gradient. */
+    val effectiveThunder: Float get() = thunder * rain
 
     companion object {
         val SUNNY = WorldWeather(0.0f, 0.0f)

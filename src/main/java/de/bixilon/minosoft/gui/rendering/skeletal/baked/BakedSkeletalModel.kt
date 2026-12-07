@@ -16,13 +16,15 @@ package de.bixilon.minosoft.gui.rendering.skeletal.baked
 
 import de.bixilon.minosoft.gui.rendering.RenderContext
 import de.bixilon.minosoft.gui.rendering.skeletal.instance.SkeletalInstance
+import de.bixilon.minosoft.assets.model.skeletal.runtime.SkeletalAnimationRuntimeFactory
+import de.bixilon.minosoft.gui.rendering.skeletal.mesh.GeckoMeshFaceNormalSource
 import de.bixilon.minosoft.gui.rendering.skeletal.model.animations.SkeletalAnimation
 import de.bixilon.minosoft.gui.rendering.util.mesh.Mesh
 import de.bixilon.minosoft.gui.rendering.util.mesh.MeshStates
 import de.bixilon.minosoft.assets.model.skeletal.SkeletalAnimationClip
 import de.bixilon.minosoft.assets.model.skeletal.SkeletalContentIdentity
 import de.bixilon.minosoft.assets.model.skeletal.SkeletalExpressionBinding
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRenderLayerBlend
+import de.bixilon.minosoft.assets.model.skeletal.runtime.SkeletalRenderLayerBlend
 import de.bixilon.minosoft.assets.model.generation.ContentFidelitySnapshot
 import de.bixilon.minosoft.assets.model.generation.ContentGenerationLease
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
@@ -42,10 +44,22 @@ data class BakedSkeletalModel(
     val expressions: List<SkeletalExpressionBinding> = emptyList(),
     val expressionAliases: Map<String, String> = emptyMap(),
     val contentIdentity: SkeletalContentIdentity? = null,
-    val geckoRenderLayers: Map<String, BakedGeckoLibRenderLayer> = emptyMap(),
+    val renderLayers: Map<String, BakedSkeletalRenderLayer> = emptyMap(),
     val preview: SkeletalPreview = SkeletalPreview.EMPTY,
     var contentLease: ContentGenerationLease<ContentFidelitySnapshot>? = null,
+    /** Source operations for the base mesh; separately baked layers retain their own sources. */
+    val geckoFaceNormalSources: List<GeckoMeshFaceNormalSource> = emptyList(),
+    /** Optional paired base mesh with cube-local positions and face-batch transform slots. */
+    val geckoLocalPositionMesh: Mesh? = null,
+    /** Generation-owned creator for the format runtime bound to this model. */
+    val animationRuntimeFactory: SkeletalAnimationRuntimeFactory? = null,
 ) {
+    val geckoRenderLayers: Map<String, BakedGeckoLibRenderLayer> by lazy {
+        renderLayers.mapValues { (_, layer) -> legacyRenderLayer(layer) }
+    }
+
+    private fun legacyRenderLayer(layer: BakedSkeletalRenderLayer): BakedGeckoLibRenderLayer = BakedGeckoLibRenderLayer(layer.registrationId, de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRenderLayerBlend.fromNeutral(layer.blend), layer.fullBright, layer.mesh, layer.autoGlowMask, layer.autoGlowSource, layer.geckoFaceNormalSources, layer.geckoLocalPositionMesh)
+
     private var state = SkeletalModelStates.PREPARING
     private var instances = 0
     private var retired = false
@@ -124,6 +138,24 @@ data class BakedSkeletalModel(
     fun entityTextureMesh(base: ResourceLocation, texture: ResourceLocation): Mesh? =
         entityTextureLayers[base]?.meshes?.get(texture)
 
+    /** Null means that this mesh does not have associated retained source data. */
+    fun geckoNormalSourcesFor(mesh: Mesh): List<GeckoMeshFaceNormalSource>? {
+        if (mesh === this.mesh) return geckoFaceNormalSources
+        for (layer in entityTextureLayers.values) {
+            for ((texture, candidate) in layer.meshes) if (mesh === candidate) return layer.geckoFaceNormalSources[texture]
+        }
+        return renderLayers.values.firstOrNull { it.mesh === mesh }?.geckoFaceNormalSources
+    }
+
+    /** Finds the local-position partner for a specific base or layer mesh. */
+    fun geckoLocalPositionMeshFor(mesh: Mesh): Mesh? {
+        if (mesh === this.mesh) return geckoLocalPositionMesh
+        for (layer in entityTextureLayers.values) {
+            for ((texture, candidate) in layer.meshes) if (mesh === candidate) return layer.geckoLocalPositionMeshes[texture]
+        }
+        return renderLayers.values.firstOrNull { it.mesh === mesh }?.geckoLocalPositionMesh
+    }
+
     @Synchronized
     private fun releaseInstance() {
         check(instances > 0) { "Skeletal model instance was released too many times." }
@@ -163,9 +195,10 @@ data class BakedSkeletalModel(
 
     private fun meshes(): List<Mesh> = buildList {
         add(mesh)
+        geckoLocalPositionMesh?.let(::add)
         addAll(materialMeshes.values)
-        entityTextureLayers.values.forEach { addAll(it.meshes.values) }
-        geckoRenderLayers.values.forEach { add(it.mesh) }
+        entityTextureLayers.values.forEach { addAll(it.meshes.values); addAll(it.geckoLocalPositionMeshes.values) }
+        renderLayers.values.forEach { add(it.mesh); it.geckoLocalPositionMesh?.let(::add) }
     }.distinct()
 }
 
@@ -173,11 +206,32 @@ data class BakedEntityTextureLayer(
     val materials: Set<ResourceLocation>,
     val meshes: Map<ResourceLocation, Mesh>,
     val previewTextures: Map<ResourceLocation, ShaderTexture> = emptyMap(),
+    val autoGlowFallbacks: Map<ResourceLocation, ResourceLocation> = emptyMap(),
+    val geckoFaceNormalSources: Map<ResourceLocation, List<GeckoMeshFaceNormalSource>> = emptyMap(),
+    val geckoLocalPositionMeshes: Map<ResourceLocation, Mesh> = emptyMap(),
+) {
+    fun textureForDraw(selected: ResourceLocation, autoGlowActive: Boolean): ResourceLocation =
+        if (autoGlowActive) selected else autoGlowFallbacks[selected] ?: selected
+}
+
+data class BakedSkeletalRenderLayer(
+    val registrationId: Long,
+    val blend: SkeletalRenderLayerBlend,
+    val fullBright: Boolean,
+    val mesh: Mesh,
+    val autoGlowMask: Boolean = false,
+    val autoGlowSource: ResourceLocation? = null,
+    val geckoFaceNormalSources: List<GeckoMeshFaceNormalSource> = emptyList(),
+    val geckoLocalPositionMesh: Mesh? = null,
 )
 
 data class BakedGeckoLibRenderLayer(
     val registrationId: Long,
-    val blend: GeckoLibRenderLayerBlend,
+    val blend: de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRenderLayerBlend,
     val fullBright: Boolean,
     val mesh: Mesh,
+    val autoGlowMask: Boolean = false,
+    val autoGlowSource: ResourceLocation? = null,
+    val geckoFaceNormalSources: List<GeckoMeshFaceNormalSource> = emptyList(),
+    val geckoLocalPositionMesh: Mesh? = null,
 )

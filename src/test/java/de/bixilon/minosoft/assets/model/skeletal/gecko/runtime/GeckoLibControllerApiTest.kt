@@ -23,6 +23,31 @@ import kotlin.test.assertTrue
 class GeckoLibControllerApiTest {
 
     @Test
+    fun `rotation precision is retained by full weight layers and cleared by partial layers`() {
+        val degrees = listOf(67.8, -23.4, 11.2)
+        val value = SkeletalVectorValue.Constant(Vec3f(67.8f, -23.4f, 11.2f), degrees)
+        val animation = SkeletalAnimationClip("rotate", 1f, SkeletalAnimationLoop.LOOP,
+            mapOf("root" to listOf(SkeletalAnimationChannel(SkeletalAnimationTarget.ROTATION, listOf(SkeletalAnimationKeyframe(0f, value))))),
+            geckoExpressionSemantics = true, easingUsesDestination = true)
+        fun pose(weight: Float, blend: GeckoLibLayerBlend): de.bixilon.minosoft.assets.model.skeletal.runtime.SkeletalBonePose {
+            val set = GeckoLibControllerSet(mapOf("rotate" to animation), listOf(GeckoLibControllerDefinition("main", "rotate", weight = weight, blend = blend)))
+            startAtZero(set)
+            return set.update(0.1f, GeckoLibAnimationState(0.1f)).bones.getValue("root")
+        }
+        assertEquals(degrees, pose(1f, GeckoLibLayerBlend.REPLACE).preciseRotationDegrees)
+        assertNull(pose(.5f, GeckoLibLayerBlend.REPLACE).preciseRotationDegrees)
+        assertNull(pose(1f, GeckoLibLayerBlend.ADD).preciseRotationDegrees)
+    }
+
+    @Test
+    fun `entity lifetime includes the rendered partial tick`() {
+        assertEquals(5.025f, GeckoLibAnimationState.entityLifetimeSeconds(100, 0.5f))
+        assertEquals(5.0f, GeckoLibAnimationState.entityLifetimeSeconds(100, -1f))
+        assertEquals(5.05f, GeckoLibAnimationState.entityLifetimeSeconds(100, 2f))
+        assertFailsWith<IllegalArgumentException> { GeckoLibAnimationState.entityLifetimeSeconds(100, Float.NaN) }
+    }
+
+    @Test
     fun `host events trigger only explicitly mapped controller animations`() {
         val attack = clip("attack", SkeletalAnimationTarget.ROTATION, Vec3f(4.0f, 0.0f, 0.0f))
         val event = GeckoLibHostEvents.entityAnimation(de.bixilon.minosoft.data.entities.EntityAnimations.SWING_MAIN_ARM)
@@ -238,6 +263,7 @@ class GeckoLibControllerApiTest {
             before.controllers[1],
         )
 
+        startAtZero(controllers)
         controllers.update(0.25f, GeckoLibAnimationState(0.25f))
         val after = controllers.inspect()
         assertEquals(0.0f, before.controllers[1].elapsedSeconds)
@@ -247,7 +273,7 @@ class GeckoLibControllerApiTest {
     }
 
     @Test
-    fun `Molang expressions retain their state context across controller transitions`() {
+    fun `Molang animation time follows the new controller clip across transitions`() {
         fun expressionClip(name: String, expression: String) = SkeletalAnimationClip(
             name = name,
             lengthSeconds = 1.0f,
@@ -269,7 +295,7 @@ class GeckoLibControllerApiTest {
         val controllers = GeckoLibControllerSet(
             clips = mapOf(
                 "idle" to expressionClip("idle", "Math.cos(query.anim_time * 360)"),
-                "move" to expressionClip("move", "Math.sin(q.anim_time * 360)"),
+                "move" to expressionClip("move", "Math.sin(query.anim_time * 360)"),
             ),
             definitions = listOf(
                 GeckoLibControllerDefinition(
@@ -283,9 +309,94 @@ class GeckoLibControllerApiTest {
             ),
         )
 
+        startAtZero(controllers, GeckoLibAnimationState(ageSeconds = 0.25f))
         val pose = controllers.update(0.05f, GeckoLibAnimationState(ageSeconds = 0.25f))
 
-        assertEquals(1.0f, pose.bones.getValue("root").translation.x)
+        assertEquals(kotlin.math.sin(Math.toRadians(18.0)).toFloat(), pose.bones.getValue("root").translation.x, 0.00001f)
+    }
+
+    @Test
+    fun `animation time is per controller and follows playback speed`() {
+        fun timed(name: String, bone: String) = SkeletalAnimationClip(
+            name = name, lengthSeconds = 2f, loop = SkeletalAnimationLoop.LOOP,
+            channels = mapOf(bone to listOf(SkeletalAnimationChannel(
+                SkeletalAnimationTarget.TRANSLATION,
+                listOf(SkeletalAnimationKeyframe(0f, SkeletalVectorValue.Expression(listOf("query.anim_time", "0", "0")))),
+            ))),
+        )
+        val controllers = GeckoLibControllerSet(
+            mapOf("fast" to timed("fast", "first"), "slow" to timed("slow", "second")),
+            listOf(
+                GeckoLibControllerDefinition("fast", initialClip = "fast"),
+                GeckoLibControllerDefinition("slow", initialClip = "slow", animationSpeedHandler = GeckoLibAnimationSpeedHandler { 0.5 }),
+            ),
+        )
+        startAtZero(controllers, GeckoLibAnimationState(ageSeconds = 50f))
+        val pose = controllers.update(1f, GeckoLibAnimationState(ageSeconds = 50f, data = mapOf("query.anim_time" to 999.0)))
+        assertEquals(1f, pose.bones.getValue("first").translation.x, 0.00001f)
+        assertEquals(0.5f, pose.bones.getValue("second").translation.x, 0.00001f)
+    }
+
+    @Test
+    fun `q animation time is not implicitly populated by Gecko controller`() {
+        val state = GeckoLibAnimationState(ageSeconds = 50f)
+        assertEquals(0.0, state.expressionContext(animationTime = { 0.5 }).variable("q.anim_time"))
+        assertEquals(0.0, state.expressionContext(animationTime = { 0.5 }).variable("q.life_time"))
+        assertEquals(50.0, state.expressionContext(animationTime = { 0.5 }).variable("query.life_time"))
+        val explicit = state.copy(data = mapOf("q.anim_time" to 3.0, "q.life_time" to 4.0, "query.life_time" to 999.0))
+        assertEquals(3.0, explicit.expressionContext(animationTime = { 0.5 }).variable("q.anim_time"))
+        assertEquals(4.0, explicit.expressionContext(animationTime = { 0.5 }).variable("q.life_time"))
+        assertEquals(50.0, explicit.expressionContext(animationTime = { 0.5 }).variable("query.life_time"))
+        assertEquals(0.5, explicit.expressionContext(animationTime = { 0.5 }).variable("query.anim_time"))
+    }
+
+    @Test
+    fun `unset verified Naturalist queries default to zero while supplied values win`() {
+        val names = listOf("this", "query.vertical_speed", "q.target_y_rotation", "query.unknown_acceptance_value", "q.other_missing_value")
+        val empty = GeckoLibAnimationState(ageSeconds = 0f).expressionContext()
+        names.forEach { assertEquals(0.0, empty.variable(it), it) }
+        val supplied = GeckoLibAnimationState(ageSeconds = 0f, data = names.associateWith { 2.5 }).expressionContext()
+        names.forEach { assertEquals(2.5, supplied.variable(it), it) }
+        assertFailsWith<IllegalArgumentException> { empty.variable("variable.unknown_acceptance_value") }
+    }
+
+    @Test
+    fun `absolute clock survives snapshot restore and holds on a stale time sample`() {
+        val idle = clip("idle", SkeletalAnimationTarget.TRANSLATION, Vec3f(1f, 0f, 0f))
+        val controllers = GeckoLibControllerSet(mapOf("idle" to idle), listOf(GeckoLibControllerDefinition("main", "idle")))
+        fun state(tick: Double) = GeckoLibAnimationState((tick / 20.0).toFloat(), animationClockTicks = tick)
+        controllers.update(0f, state(100.0)); controllers.update(0.05f, state(101.0))
+        val snapshot = controllers.snapshot()
+        val first = controllers.update(0.05f, state(102.0))
+        assertEquals(1, controllers.restore(snapshot))
+        assertEquals(first, controllers.update(0.05f, state(102.0)))
+        val beforeStale = controllers.snapshot().layers.getValue("main").controller.preciseElapsedSeconds
+        controllers.update(0f, state(101.0))
+        assertEquals(beforeStale, controllers.snapshot().layers.getValue("main").controller.preciseElapsedSeconds, 0.00000001)
+        assertFailsWith<IllegalArgumentException> { GeckoLibAnimationState(0f, animationClockTicks = Double.NaN) }
+    }
+
+    @Test
+    fun `animated absolute clock ignores stale samples without changing later precise rotation`() {
+        val first = SkeletalVectorValue.Constant(Vec3f.EMPTY, listOf(0.0, 0.0, 0.0))
+        val last = SkeletalVectorValue.Constant(Vec3f(67.8f, -23.4f, 11.2f), listOf(67.8, -23.4, 11.2))
+        val animation = SkeletalAnimationClip("rotate", 2f, SkeletalAnimationLoop.LOOP,
+            mapOf("root" to listOf(SkeletalAnimationChannel(SkeletalAnimationTarget.ROTATION,
+                listOf(SkeletalAnimationKeyframe(0f, first), SkeletalAnimationKeyframe(1f, last))))),
+            geckoExpressionSemantics = true, easingUsesDestination = true)
+        fun newSet() = GeckoLibControllerSet(mapOf("rotate" to animation), listOf(GeckoLibControllerDefinition("main", "rotate")))
+        fun state(tick: Double) = GeckoLibAnimationState((tick / 20.0).toFloat(), animationClockTicks = tick)
+        val controllers = newSet()
+        controllers.update(0f, state(100.0)); controllers.update(.05f, state(101.0))
+        val before = controllers.update(.05f, state(102.0)); val snapshot = controllers.snapshot()
+        val stale = controllers.update(0f, state(101.5))
+        assertEquals(before, stale)
+        assertEquals(snapshot.layers.getValue("main").controller.preciseElapsedSeconds,
+            controllers.snapshot().layers.getValue("main").controller.preciseElapsedSeconds)
+        val after = controllers.update(.03f, state(102.6))
+        val replay = newSet(); assertEquals(1, replay.restore(snapshot))
+        assertEquals(after, replay.update(.03f, state(102.6)))
+        assertTrue(after.bones.getValue("root").preciseRotationDegrees != null)
     }
 
     @Test
@@ -443,6 +554,7 @@ class GeckoLibControllerApiTest {
             ),
         )
 
+        startAtZero(controllers)
         controllers.update(0.25f, GeckoLibAnimationState(0.25f))
         controllers.update(0.5f, GeckoLibAnimationState(0.75f))
         controllers.update(0.25f, GeckoLibAnimationState(1.0f))
@@ -487,13 +599,14 @@ class GeckoLibControllerApiTest {
         )
         val state = GeckoLibAnimationState(ageSeconds = 4.0f, data = mapOf("power" to 2.0))
 
+        startAtZero(controllers, state)
         controllers.update(0.75f, state)
 
-        assertEquals(listOf(particle, sound, custom), typed.map(GeckoLibControllerKeyframeEvent::keyframe))
+        assertEquals(listOf(sound, particle, custom), typed.map(GeckoLibControllerKeyframeEvent::keyframe))
         assertEquals(setOf("main"), typed.map(GeckoLibControllerKeyframeEvent::controller).toSet())
         assertEquals(setOf("events"), typed.map(GeckoLibControllerKeyframeEvent::animation).toSet())
         assertEquals(setOf(state), typed.map(GeckoLibControllerKeyframeEvent::state).toSet())
-        assertEquals("variable.power = 2;", typed.first().keyframe.preEffectScript)
+        assertEquals("variable.power = 2;", typed[1].keyframe.preEffectScript)
         assertEquals(0.75f, typed.first().animationTimeSeconds)
     }
 
@@ -536,6 +649,7 @@ class GeckoLibControllerApiTest {
             ),
         )
 
+        startAtZero(controllers, GeckoLibAnimationState(0f, data = mapOf("speed" to 2.0)))
         val pose = controllers.update(
             deltaSeconds = 0.25f,
             state = GeckoLibAnimationState(0.25f, data = mapOf("speed" to 2.0)),
@@ -572,6 +686,7 @@ class GeckoLibControllerApiTest {
                 GeckoLibControllerDefinition(
                     name = "main",
                     initialClip = "idle",
+                    predicate = GeckoLibAnimationPredicate { _, _ -> GeckoLibControllerDecision.Play("idle") },
                     triggerableAnimations = mapOf("attack" to "attack"),
                 ),
             ),
@@ -581,12 +696,13 @@ class GeckoLibControllerApiTest {
         assertTrue(controllers.trigger("attack"))
         assertTrue(controllers.isPlayingTriggeredAnimation("main"))
         assertEquals("attack", controllers.current("main"))
+        startAtZero(controllers)
         assertEquals(9.0f, controllers.update(0.25f, GeckoLibAnimationState(0.25f)).bones.getValue("root").translation.x)
         assertTrue(controllers.isPlayingTriggeredAnimation("main"))
 
         assertEquals(9.0f, controllers.update(0.25f, GeckoLibAnimationState(0.5f)).bones.getValue("root").translation.x)
         assertFalse(controllers.isPlayingTriggeredAnimation("main"))
-        assertEquals("idle", controllers.current("main"))
+        assertEquals(null, controllers.current("main"))
         assertEquals(1.0f, controllers.update(0.1f, GeckoLibAnimationState(0.6f)).bones.getValue("root").translation.x)
     }
 
@@ -618,7 +734,7 @@ class GeckoLibControllerApiTest {
     }
 
     @Test
-    fun `queued raw trigger carries time across clips and waits then resumes`() {
+    fun `queued raw trigger advances clips and waits on separate updates`() {
         fun once(name: String, value: Float) = SkeletalAnimationClip(
             name = name,
             lengthSeconds = 0.2f,
@@ -645,6 +761,7 @@ class GeckoLibControllerApiTest {
                 GeckoLibControllerDefinition(
                     name = "main",
                     initialClip = "idle",
+                    predicate = GeckoLibAnimationPredicate { _, _ -> GeckoLibControllerDecision.Play("idle") },
                     triggerableRawAnimations = mapOf("combo" to raw),
                     customInstructionKeyframeHandler = GeckoLibCustomInstructionKeyframeHandler {
                         events += it.keyframe.payload
@@ -655,14 +772,21 @@ class GeckoLibControllerApiTest {
 
         assertTrue(controllers.trigger("combo"))
         assertTrue(controllers.isPlayingQueuedAnimation("main"))
-        val finalTriggeredPose = controllers.update(0.5f, GeckoLibAnimationState(0.5f))
-
-        assertEquals(5.0f, finalTriggeredPose.bones.getValue("root").translation.x)
+        startAtZero(controllers)
+        val firstPose = controllers.update(0.5f, GeckoLibAnimationState(0.5f))
+        assertEquals(9.0f, firstPose.bones.getValue("root").translation.x)
+        assertEquals(listOf("attack"), events)
+        assertTrue(controllers.isPlayingQueuedAnimation("main"))
+        controllers.update(0.1f, GeckoLibAnimationState(0.6f))
+        controllers.update(0.1f, GeckoLibAnimationState(0.7f))
+        val recovered = controllers.update(0f, GeckoLibAnimationState(0.7f))
+        assertEquals(5.0f, recovered.bones.getValue("root").translation.x)
         assertEquals(listOf("attack", "recover"), events)
+        controllers.update(0.2f, GeckoLibAnimationState(0.9f))
         assertFalse(controllers.isPlayingQueuedAnimation("main"))
         assertFalse(controllers.isPlayingTriggeredAnimation("main"))
-        assertEquals("idle", controllers.current("main"))
-        assertEquals(1.0f, controllers.update(0.1f, GeckoLibAnimationState(0.6f)).bones.getValue("root").translation.x)
+        assertEquals(null, controllers.current("main"))
+        assertEquals(1.0f, controllers.update(0f, GeckoLibAnimationState(0.9f)).bones.getValue("root").translation.x)
     }
 
     @Test
@@ -680,6 +804,7 @@ class GeckoLibControllerApiTest {
             ),
         )
 
+        startAtZero(controllers)
         assertEquals(3.0f, controllers.update(0.1f, GeckoLibAnimationState(0.1f)).bones.getValue("root").translation.x)
         assertTrue(controllers.hasAnimationFinished("main"))
         assertFalse(controllers.isPlayingQueuedAnimation("main"))
@@ -717,16 +842,19 @@ class GeckoLibControllerApiTest {
             ),
         )
 
+        startAtZero(controllers)
         controllers.update(0.1f, GeckoLibAnimationState(0.1f))
         assertTrue(controllers.trigger("trigger"))
+        startAtZero(controllers, GeckoLibAnimationState(0.1f))
         assertEquals(9.0f, controllers.update(0.1f, GeckoLibAnimationState(0.2f)).bones.getValue("root").translation.x)
 
         assertFalse(controllers.isPlayingTriggeredAnimation("main"))
-        assertTrue(controllers.isPlayingQueuedAnimation("main"))
-        assertTrue(controllers.isCurrentAnimation("main", base))
-        assertTrue(controllers.isCurrentAnimationStage("main", "base"))
+        assertFalse(controllers.isPlayingQueuedAnimation("main"))
+        assertEquals(null, controllers.current("main"))
 
         controllers.update(0.1f, GeckoLibAnimationState(0.3f))
+        assertTrue(controllers.isCurrentAnimation("main", base))
+        assertTrue(controllers.isCurrentAnimationStage("main", "base"))
         assertTrue(controllers.isPlayingQueuedAnimation("main"))
         assertFalse(controllers.hasAnimationFinished("main"))
     }
@@ -759,7 +887,9 @@ class GeckoLibControllerApiTest {
                 .then("done", GeckoLibRawLoopType.PLAY_ONCE)
 
             assertTrue(controllers.play("main", raw))
-            val pose = controllers.update(0.25f, GeckoLibAnimationState(0.25f))
+            startAtZero(controllers)
+            controllers.update(0.1f, GeckoLibAnimationState(0.1f))
+            val pose = controllers.update(0.1f, GeckoLibAnimationState(0.2f))
 
             assertEquals(listOf(1, 2), cycles)
             assertEquals(listOf("pulse", "pulse", "done"), events)
@@ -787,6 +917,7 @@ class GeckoLibControllerApiTest {
         val source = GeckoLibControllerSet(mapOf("moving" to moving), definitions)
         val raw = GeckoLibRawAnimation.begin().thenLoop("moving")
         assertTrue(source.play("main", raw))
+        startAtZero(source)
         source.update(0.4f, GeckoLibAnimationState(0.4f))
 
         val snapshot = source.snapshot()
@@ -807,6 +938,33 @@ class GeckoLibControllerApiTest {
         )
         assertEquals(0, incompatible.restore(snapshot))
         assertEquals(null, incompatible.current("main"))
+    }
+
+    @Test
+    fun `active trigger snapshot does not require its preempted clip`() {
+        val idle = clip("idle", SkeletalAnimationTarget.TRANSLATION, Vec3f(1f, 0f, 0f))
+        val attack = onceClip("attack", 1f, 9f)
+        val source = GeckoLibControllerSet(
+            mapOf("idle" to idle, "attack" to attack),
+            listOf(GeckoLibControllerDefinition("main", initialClip = "idle", triggerableAnimations = mapOf("attack" to "attack"))),
+        )
+        assertTrue(source.trigger("attack"))
+        startAtZero(source)
+        source.update(0.25f, GeckoLibAnimationState(0.25f))
+        val replacement = GeckoLibControllerSet(
+            mapOf("attack" to attack),
+            listOf(GeckoLibControllerDefinition("main", triggerableAnimations = mapOf("attack" to "attack"))),
+        )
+        assertEquals(1, replacement.restore(source.snapshot()))
+        assertTrue(replacement.isPlayingTriggeredAnimation("main"))
+        replacement.update(0.75f, GeckoLibAnimationState(1f))
+        assertFalse(replacement.isPlayingTriggeredAnimation("main"))
+        assertEquals(null, replacement.current("main"))
+    }
+
+    private fun startAtZero(controllers: GeckoLibControllerSet, state: GeckoLibAnimationState = GeckoLibAnimationState(0f)) {
+        controllers.update(0f, state)
+        controllers.update(0f, state)
     }
 
     private fun clip(

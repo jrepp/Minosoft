@@ -99,6 +99,7 @@ bounded correlated observations; scheduled input/capture hooks remain render-own
 | Verified | The immutable client player sample includes model-owned sprint state, allowing normal-path input acceptance to distinguish sprint activation from ordinary displacement. | `ClientDebugChannel`, `input.inject`, and [double-tap sprint evidence](../evidence/2026-07-23-double-tap-sprint.md). |
 | Verified | Both roles expose `metrics.snapshot` from shared core instrumentation: at most 256 named operation series, fixed latency buckets, outcome counters, total/max latency, and role-owned runtime gauges. | `DebugMetrics`, both status/metrics suppliers, core tests, live capabilities, and [automation evidence](../evidence/2026-07-23-automation-observability.md). |
 | Verified | The CLI consumes semantic lifecycle predicates and checked JSON scenarios through `DebugClient`, including assertions, typed expected-error steps, visual baselines, matrix/repeat/soak execution, JSON/JUnit artifacts, and optional JFR around a run. Managed content previews bind their control requests to the exact launched client PID, preventing another same-trajectory generation from receiving scene mutation or capture requests. | `Play`, [scenario protocol](../acceptance/scenarios.md), the content-placement rejection suite, and live smoke/matrix/failure runs. |
+| Verified | `content preview ITEM --also ITEM` captures up to 64 distinct items in one client and composition. The fixture replaces its tagged display and each batch frame must report exactly the requested item display. An isolated gold/iron run verified separate same-frame item identities and clean client shutdown; blocks and changed compositions are outside this batch boundary. | `Play.runContentPreview`, `ContentPreviewTest`, `acceptance/datapacks/content-preview`, FORGE-11/12. |
 | Verified | Flat content previews expose a version-aware art-review sculpture rather than a hand-picked family sample. `content.place-block-state-sculpture` deterministically pages every legal registry state into isolated cells, replaces final cell values and clears unused slots for a fixed block/page size, exports canonical Java property values, and reports the exact ordered states plus a catalog hash. `content preview --state-page all\|N` captures those pages with per-PNG manifests and a capture-set index carrying content/capture provenance. | `BlockStateSculptureCatalog`, `ClientDebugChannel.placeBlockStateSculpture`, `Play.runContentPreview`, `BlockStateSculptureCatalogIT`, `ContentPreviewTest`, and [content-forge preview evidence](../evidence/2026-08-10-content-forge-block-load-gate.md). |
 | Verified | macOS discovery directories are `0700`; descriptors, credentials, and sockets are `0600`; wrong credentials and stale descriptors are rejected in tests. | Live `stat` evidence plus `DebugDiscoveryTest` and `DebugChannelServerTest`. |
 | Observed | Windows named-pipe code compiles and applies an owner/SYSTEM DACL, but this pass did not execute it on a Windows host. | `DebugWindowsPipes` and cross-platform build configuration. |
@@ -527,6 +528,18 @@ weaken loader/API ownership and compatibility evidence.
    snapshot boundary.
 
 ## Stable contracts
+
+`visual.capture` also reports the render-thread camera eye position and
+row-major projection matrix sampled during the screenshot callback, together
+with its frame number and viewport dimensions. This describes the sampled
+camera state; it does not by itself establish that another client used the same
+camera, lighting, or animation time.
+With `--scene`, the CLI requests the bounded scene inventory, including each
+visible content entity's retained controller clip and elapsed time sampled in
+the capture callback. The observation does not prove exact framebuffer pose.
+For routed skeletal entities it also includes up to 128 named transform paths,
+their pivots and local part properties, with explicit truncation. The snapshot
+is sampled in the callback and is not a per-pixel ownership or draw-time proof.
 
 - Windows listeners create their first pipe before publication and keep a successor
   ready before returning an accepted connection. Shutdown wakes a synchronous

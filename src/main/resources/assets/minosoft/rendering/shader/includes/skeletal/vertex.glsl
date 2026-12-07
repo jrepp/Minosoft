@@ -12,17 +12,57 @@
  */
 
 uniform mat4 uViewProjectionMatrix;
+uniform bool uSkeletalUnshaded;
+uniform bool uGeckoBlockLighting;
+uniform uint uGeckoReconstructableScaleLow;
+uniform uint uGeckoReconstructableScaleHigh;
+uniform mat4 uGeckoViewMatrix;
+#ifdef MINOSOFT_GECKO_FACE_STREAM
+uniform bool uGeckoUseFaceNormals;
+uniform int uGeckoFaceNormalBase;
+layout (std140) uniform uGeckoFaceNormalBuffer {
+    vec4 uGeckoFaceNormals[1024];
+};
+#endif
+#ifdef MINOSOFT_SKELETAL_FULL_NORMAL
+layout (location = 6) in vec3 vinSkeletalNormal;
+uniform vec3 uCameraPosition;
+uniform int uFogShape;
+out float finEyesFogDistance;
+#endif
 
 #include "minosoft:skeletal/buffer"
 #include "minosoft:skeletal/shade"
 
 
 void run_skeletal(uint inTransformNormal, vec3 inPosition) {
-    mat4 transform = uSkeletalTransforms[(inTransformNormal >> 12u) & 0x7Fu];
+    uint transformIndex = (inTransformNormal >> 12u) & 0x7Fu;
+    mat4 transform = uSkeletalTransforms[transformIndex];
     vec4 position = transform * vec4(inPosition, 1.0f);
     gl_Position = uViewProjectionMatrix * position;
-    vec3 normal = transformNormal(decodeNormal(inTransformNormal & 0xFFFu), transform);
+    #ifdef MINOSOFT_SKELETAL_FULL_NORMAL
+    vec3 localNormal = vinSkeletalNormal;
+    #else
+    vec3 localNormal = decodeNormal(inTransformNormal & 0xFFFu);
+    #endif
+    vec3 normal = applyFlatNormalCorrection(transformNormal(localNormal, transform), inTransformNormal);
 
-    finTintColor = vec4(vec3(getShade(normal)), 1.0f);
+    uint scaleMask = transformIndex < 32u ? uGeckoReconstructableScaleLow : uGeckoReconstructableScaleHigh;
+    bool reconstructableScale = transformIndex < 64u && ((scaleMask >> (transformIndex & 31u)) & 1u) != 0u;
+    float shade;
+    #ifdef MINOSOFT_GECKO_FACE_STREAM
+    if (uGeckoBlockLighting && uGeckoUseFaceNormals) {
+        vec3 packedNormal = uGeckoFaceNormals[gl_VertexID / 4 - uGeckoFaceNormalBase].xyz;
+        shade = getGeckoPackedEntityShade(packedNormal, mat3(uGeckoViewMatrix));
+    } else
+    #endif
+    {
+        shade = uGeckoBlockLighting && reconstructableScale ? getGeckoEntityShade(localNormal, transform, mat3(uGeckoViewMatrix), inTransformNormal) : getShade(normal);
+    }
+    finTintColor = vec4(vec3(uSkeletalUnshaded ? 1.0f : shade), 1.0f);
     finFragmentPosition = position.xyz;
+    #ifdef MINOSOFT_SKELETAL_FULL_NORMAL
+    vec3 fogDelta = position.xyz - uCameraPosition;
+    finEyesFogDistance = uFogShape == 1 ? max(length(fogDelta.xz), abs(fogDelta.y)) : length(fogDelta);
+    #endif
 }

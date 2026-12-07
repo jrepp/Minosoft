@@ -26,6 +26,17 @@ import kotlin.test.assertEquals
 
 class OpenGlVertexBufferTest {
     @Test
+    fun `ranges preserve primitive boundaries and reject overflow`() {
+        OpenGlVertexBuffer.validateRange(0, 6, 12, PrimitiveTypes.TRIANGLE)
+        OpenGlVertexBuffer.validateRange(6, 6, 12, PrimitiveTypes.TRIANGLE)
+        OpenGlVertexBuffer.validateRange(4, 4, 8, PrimitiveTypes.QUAD)
+        assertThrows<IllegalArgumentException> { OpenGlVertexBuffer.validateRange(1, 3, 12, PrimitiveTypes.TRIANGLE) }
+        assertThrows<IllegalArgumentException> { OpenGlVertexBuffer.validateRange(0, 4, 12, PrimitiveTypes.TRIANGLE) }
+        assertThrows<IllegalArgumentException> { OpenGlVertexBuffer.validateRange(6, Int.MAX_VALUE, 12, PrimitiveTypes.TRIANGLE) }
+        assertThrows<IllegalArgumentException> { OpenGlVertexBuffer.validateRange(-1, 3, 12, PrimitiveTypes.TRIANGLE) }
+    }
+
+    @Test
     fun `tessellation draw mode requires complete matching patches`() {
         assertEquals(
             GL_TRIANGLES,

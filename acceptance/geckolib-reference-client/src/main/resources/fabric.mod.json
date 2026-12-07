@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "gecko_reference",
+  "version": "0.1.0",
+  "name": "GeckoLib isolated reference capture",
+  "environment": "client",
+  "entrypoints": { "main": ["de.bixilon.geckoreference.WorldFixture"], "client": ["de.bixilon.geckoreference.ReferenceClient"] },
+  "mixins": ["gecko_reference.mixins.json"],
+  "depends": { "fabricloader": ">=0.15.11", "fabric-api": "*", "minecraft": "1.20.4", "geckolib": "4.4.4" }
+}

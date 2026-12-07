@@ -31,7 +31,7 @@ import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibEntityTex
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibEntityTextureState
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibEntityModelRegistry
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibModelRouteRegistry
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibModelTarget
+import de.bixilon.minosoft.assets.model.skeletal.SkeletalModelTarget
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRenderLayerDefinition
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRenderLayerRegistry
 import de.bixilon.minosoft.assets.model.texture.entity.EntityTextureContextFactory
@@ -43,7 +43,7 @@ import de.bixilon.minosoft.data.entities.entities.Mob
 import de.bixilon.minosoft.data.registries.identified.ResourceLocationUtil.extend
 import de.bixilon.minosoft.gui.rendering.skeletal.baked.BakedSkeletalModel
 import de.bixilon.minosoft.gui.rendering.skeletal.baked.BakedEntityTextureLayer
-import de.bixilon.minosoft.gui.rendering.skeletal.baked.BakedGeckoLibRenderLayer
+import de.bixilon.minosoft.gui.rendering.skeletal.baked.BakedSkeletalRenderLayer
 import de.bixilon.minosoft.gui.rendering.util.mesh.MeshStates
 import de.bixilon.minosoft.gui.rendering.skeletal.mesh.SkeletalMesh
 import de.bixilon.minosoft.gui.rendering.skeletal.mesh.SkeletalMeshBuilder
@@ -79,6 +79,10 @@ class SkeletalLoader(private val loader: ModelLoader) {
     private val reloadableEntityModels: MutableMap<ResourceLocation, RegisteredModel> = linkedMapOf()
     private val initialGenerationTextures: MutableSet<Texture> = linkedSetOf()
     private val initialReclaimableTextures: MutableSet<Texture> = linkedSetOf()
+    private val assetResources = SkeletalAssetResources(loader.context) { texture, reclaimable ->
+        initialGenerationTextures += texture
+        if (reclaimable) initialReclaimableTextures += texture
+    }
     private var contentLease: ContentGenerationLease<ContentFidelitySnapshot>? = null
     private var loaded = false
 
@@ -99,7 +103,7 @@ class SkeletalLoader(private val loader: ModelLoader) {
 
             val loadedTemplate = template ?: continue
             if (registered.contentFidelity) {
-                loadedTemplate.bindLoadedTextures(registered.override.keys, ::initialContentTexture)
+                loadedTemplate.bindLoadedTextures(registered.override.keys, assetResources::initialContentTexture)
             } else {
                 loadedTemplate.load(loader.context, registered.override.keys)
             }
@@ -202,21 +206,19 @@ class SkeletalLoader(private val loader: ModelLoader) {
                         entity = entity,
                     )
                     val model = if (content.format == SkeletalContentFormat.OPTIFINE_CEM) {
-                        findNativeEntityModel(entity)?.let { SkeletalModelComposer.compose(it, binding) } ?: binding.model
+                        assetResources.findNativeEntityModel(entity)?.let { SkeletalModelComposer.compose(it, binding) } ?: binding.model
                     } else {
                         binding.model
                     }
                     val name = ContentSkeletalModelNames.model(source, content.identifier)
                     val override = model.textures[binding.defaultMaterial]
                         ?.takeIf { it.source == null }
-                        ?.let { findEntityTexture(ContentSkeletalModelNames.entity(content)) }
-                        ?.let { mapOf(binding.defaultMaterial to initialContentTexture(it)) }
+                        ?.let { assetResources.findEntityTexture(ContentSkeletalModelNames.entity(content)) }
+                        ?.let { mapOf(binding.defaultMaterial to assetResources.initialContentTexture(it)) }
                         ?: emptyMap()
                     register(name, model, override, contentFidelity = true)
-                    discoverGeckoEntityTextures(registered.getValue(name), model, ::initialContentTexture)
-                    discoverGeckoRenderLayers(registered.getValue(name), model) {
-                        initialContentTexture(it)
-                    }
+                    discoverGeckoEntityTextures(registered.getValue(name), model, assetResources::initialContentTexture, derivedTexture = assetResources::initialGlowTexture)
+                    discoverGeckoRenderLayers(registered.getValue(name), model, assetResources::initialContentTexture, assetResources::initialGlowTexture)
                     model.contentIdentity?.let { identity ->
                         require(contentByIdentity.putIfAbsent(identity, name) == null) {
                             "Duplicate content-fidelity identity $identity."
@@ -243,24 +245,12 @@ class SkeletalLoader(private val loader: ModelLoader) {
         return gecko ?: contentByEntity[entity]
     }
 
-    fun contentModel(target: GeckoLibModelTarget, identifier: ResourceLocation): ResourceLocation? =
+    fun contentModel(target: SkeletalModelTarget, identifier: ResourceLocation): ResourceLocation? =
         GeckoLibModelRouteRegistry.identity(target, identifier)?.let(contentByIdentity::get)
 
-    /**
-     * Resolves only an entity's actually baked model route. The creative
-     * creature catalog uses this to avoid advertising projectiles, abstract
-     * registry entries, or entities that would render as an unrelated
-     * diagnostic fallback.
-     */
-    fun previewModel(entity: ResourceLocation): BakedSkeletalModel? {
-        contentModel(entity)?.let(baked::get)?.let { return it }
-        val path = entity.path.substringAfterLast('/')
-        val candidates = listOf(
-            ResourceLocation(entity.namespace, "models/entities/${entity.path}/$path.smodel"),
-            ResourceLocation(entity.namespace, "models/entities/${entity.path}.smodel"),
-        )
-        return candidates.firstNotNullOfOrNull(baked::get)
-    }
+    fun contentModel(target: de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibModelTarget, identifier: ResourceLocation): ResourceLocation? = GeckoLibModelRouteRegistry.identity(target, identifier)?.let(contentByIdentity::get)
+
+    fun previewModel(entity: ResourceLocation): BakedSkeletalModel? = assetResources.previewModel(entity, contentModel(entity), baked)
 
     /**
      * Selects the bounded dependent-mod base texture without constructing a
@@ -287,16 +277,7 @@ class SkeletalLoader(private val loader: ModelLoader) {
                 selectedByBase[fallback] = selected
             }
         }
-        return buildMap {
-            for ((base, layer) in model.entityTextureLayers) {
-                val selected = selectedByBase[base] ?: base
-                val texture = layer.previewTextures[selected]
-                    ?: layer.previewTextures[base]
-                    ?: layer.previewTextures.values.firstOrNull()
-                    ?: continue
-                for (material in layer.materials) put(material, texture)
-            }
-        }
+        return SkeletalPreviewTextureMap.build(model, selectedByBase)
     }
 
     /**
@@ -443,7 +424,7 @@ class SkeletalLoader(private val loader: ModelLoader) {
     private fun discoverEntityTextureVariants(registered: RegisteredModel, model: SkeletalModel) {
         val snapshot = contentLease?.value ?: return
         discoverEntityTextureVariants(registered, model, snapshot) {
-            initialContentTexture(it)
+            assetResources.initialContentTexture(it)
         }
     }
 
@@ -451,14 +432,16 @@ class SkeletalLoader(private val loader: ModelLoader) {
         registered: RegisteredModel,
         model: SkeletalModel,
         texture: (ResourceLocation) -> Texture,
+        derivedTexture: (ResourceLocation, de.bixilon.minosoft.gui.rendering.system.base.texture.loader.file.GeckoGlowTextureLoader.Component) -> Texture,
     ) {
         val identity = model.contentIdentity ?: return
         val snapshot = GeckoLibRenderLayerRegistry.snapshot(identity) ?: return
         for (definition in snapshot.definitions) {
-            registered.geckoRenderLayers[definition.name] = RegisteredGeckoLibRenderLayer(
+            if (definition.autoGlowMask && !assetResources.hasGlowMask(definition.texture)) continue
+            registered.renderLayers[definition.name] = RegisteredGeckoLibRenderLayer(
                 snapshot.registrationId,
                 definition,
-                texture(definition.texture),
+                if (definition.autoGlowMask) derivedTexture(definition.texture, de.bixilon.minosoft.gui.rendering.system.base.texture.loader.file.GeckoGlowTextureLoader.Component.GLOW) else texture(definition.texture),
             )
         }
     }
@@ -468,9 +451,12 @@ class SkeletalLoader(private val loader: ModelLoader) {
         model: SkeletalModel,
         texture: (ResourceLocation) -> Texture,
         snapshot: ContentFidelitySnapshot? = contentLease?.value,
+        derivedTexture: (ResourceLocation, de.bixilon.minosoft.gui.rendering.system.base.texture.loader.file.GeckoGlowTextureLoader.Component) -> Texture,
     ) {
         val identity = model.contentIdentity ?: return
         val registration = GeckoLibEntityTextureRegistry.snapshot(identity) ?: return
+        val glowSources = GeckoLibRenderLayerRegistry.snapshot(identity)?.definitions.orEmpty()
+            .filter { it.autoGlowMask && assetResources.hasGlowMask(it.texture) }.mapTo(hashSetOf()) { it.texture }
         val layer = registered.entityTextureLayers.getOrPut(registration.fallback) {
             RegisteredEntityTextureLayer()
         }
@@ -478,7 +464,14 @@ class SkeletalLoader(private val loader: ModelLoader) {
         for (base in registration.textures) {
             val variants = snapshot?.entityTextureCatalog?.get(base)?.textures.orEmpty()
             for (variant in variants.ifEmpty { setOf(base) }) {
-                layer.textures.putIfAbsent(variant, texture(variant))
+                if (variant in glowSources) {
+                    val fallback = assetResources.glowUnsplitName(variant)
+                    layer.textures.putIfAbsent(variant, derivedTexture(variant, de.bixilon.minosoft.gui.rendering.system.base.texture.loader.file.GeckoGlowTextureLoader.Component.BASE))
+                    layer.textures.putIfAbsent(fallback, texture(variant))
+                    layer.autoGlowFallbacks[variant] = fallback
+                } else {
+                    layer.textures.putIfAbsent(variant, texture(variant))
+                }
             }
         }
         registered.entityTextureBase = registration.fallback
@@ -517,42 +510,73 @@ class SkeletalLoader(private val loader: ModelLoader) {
             excludedMaterials = layerMaterials,
         )
         val layers = linkedMapOf<ResourceLocation, BakedEntityTextureLayer>()
-        val geckoLayers = linkedMapOf<String, BakedGeckoLibRenderLayer>()
+        val geckoLayers = linkedMapOf<String, BakedSkeletalRenderLayer>()
         val created = mutableListOf<de.bixilon.minosoft.gui.rendering.util.mesh.Mesh>()
+        var localPositionMesh: de.bixilon.minosoft.gui.rendering.util.mesh.Mesh? = null
         try {
+            val gecko = model.contentIdentity?.format == SkeletalContentFormat.GECKOLIB
+            if (gecko && baked.geckoFaceNormalSources.isNotEmpty()) {
+                val local = model.bake(registered.override, SkeletalMesh(loader.context, geckoLocalPositions = true), excludedMaterials = layerMaterials, buildPreview = false)
+                created += local.mesh
+                require(local.geckoFaceNormalSources == baked.geckoFaceNormalSources) { "Gecko local-position mesh sources differ from base mesh" }
+                localPositionMesh = local.mesh
+            }
             for ((base, registration) in registered.entityTextureLayers) {
                 val meshes = linkedMapOf<ResourceLocation, de.bixilon.minosoft.gui.rendering.util.mesh.Mesh>()
+                val normalSources = linkedMapOf<ResourceLocation, List<de.bixilon.minosoft.gui.rendering.skeletal.mesh.GeckoMeshFaceNormalSource>>()
+                val localMeshes = linkedMapOf<ResourceLocation, de.bixilon.minosoft.gui.rendering.util.mesh.Mesh>()
                 for ((textureName, texture) in registration.textures) {
                     val override = registration.materials.associateWith { texture }
-                    val mesh = model.bake(
+                    val variant = model.bake(
                         registered.override + override,
                         registered.mesh.buildMesh(loader.context),
                         includedMaterials = registration.materials,
                         buildPreview = false,
-                    ).mesh
-                    meshes[textureName] = mesh
-                    created += mesh
+                    )
+                    meshes[textureName] = variant.mesh
+                    normalSources[textureName] = variant.geckoFaceNormalSources
+                    created += variant.mesh
+                    if (gecko && variant.geckoFaceNormalSources.isNotEmpty()) {
+                        val local = model.bake(registered.override + override, SkeletalMesh(loader.context, geckoLocalPositions = true),
+                            includedMaterials = registration.materials, buildPreview = false)
+                        created += local.mesh
+                        require(local.geckoFaceNormalSources == variant.geckoFaceNormalSources) { "Gecko texture mesh sources differ" }
+                        localMeshes[textureName] = local.mesh
+                    }
                 }
                 layers[base] = BakedEntityTextureLayer(
                     registration.materials.toSet(),
                     meshes,
                     registration.textures.toMap(),
+                    registration.autoGlowFallbacks.toMap(),
+                    normalSources,
+                    localMeshes,
                 )
             }
-            for ((name, registration) in registered.geckoRenderLayers) {
+            for ((name, registration) in registered.renderLayers) {
                 val override = model.textures.keys.associateWith { registration.texture }
-                val mesh = model.bake(
+                val layer = model.bake(
                     registered.override + override,
                     registered.mesh.buildMesh(loader.context),
                     buildPreview = false,
-                ).mesh
-                geckoLayers[name] = BakedGeckoLibRenderLayer(
-                    registrationId = registration.registrationId,
-                    blend = registration.definition.blend,
-                    fullBright = registration.definition.fullBright,
-                    mesh = mesh,
                 )
-                created += mesh
+                created += layer.mesh
+                val local = if (gecko && layer.geckoFaceNormalSources.isNotEmpty()) {
+                    model.bake(registered.override + override, SkeletalMesh(loader.context, geckoLocalPositions = true), buildPreview = false).also {
+                        created += it.mesh
+                        require(it.geckoFaceNormalSources == layer.geckoFaceNormalSources) { "Gecko render layer mesh sources differ" }
+                    }.mesh
+                } else null
+                geckoLayers[name] = BakedSkeletalRenderLayer(
+                    registrationId = registration.registrationId,
+                    blend = registration.definition.blend.toNeutral(),
+                    fullBright = registration.definition.fullBright,
+                    mesh = layer.mesh,
+                    geckoFaceNormalSources = layer.geckoFaceNormalSources,
+                    autoGlowMask = registration.definition.autoGlowMask,
+                    autoGlowSource = registration.definition.texture.takeIf { registration.definition.autoGlowMask },
+                    geckoLocalPositionMesh = local,
+                )
             }
         } catch (error: Throwable) {
             baked.retireSuppressing(error)
@@ -567,10 +591,9 @@ class SkeletalLoader(private val loader: ModelLoader) {
             throw error
         }
         return baked.copy(
-            entityTextureBase = registered.entityTextureBase,
-            entityTextureLayers = layers,
-            geckoEntityTextureRegistrationId = registered.geckoEntityTextureRegistrationId,
-            geckoRenderLayers = geckoLayers,
+            geckoLocalPositionMesh = localPositionMesh, entityTextureBase = registered.entityTextureBase,
+            entityTextureLayers = layers, geckoEntityTextureRegistrationId = registered.geckoEntityTextureRegistrationId,
+            renderLayers = geckoLayers, animationRuntimeFactory = assetResources.animationRuntimeFactory(model.contentIdentity),
         )
     }
 
@@ -592,6 +615,12 @@ class SkeletalLoader(private val loader: ModelLoader) {
             }
             return textureUpdate.resolve(resource)
         }
+        fun candidateGlowTexture(resource: ResourceLocation, component: de.bixilon.minosoft.gui.rendering.system.base.texture.loader.file.GeckoGlowTextureLoader.Component): Texture {
+            require(resource in loader.context.session.assets && assetResources.hasGlowMask(resource)) { "Missing Gecko glow textures for $resource" }
+            val source = de.bixilon.minosoft.gui.rendering.system.base.texture.loader.file.GeckoGlowTextureLoader(resource, component)
+            source.load(loader.context.session.assets) // Reject invalid mask data before Texture's generic debug fallback.
+            return textureUpdate.resolve(assetResources.glowTextureName(resource, component), loader = source)
+        }
 
         try {
             for ((source, contents) in snapshot.skeletal) {
@@ -603,13 +632,13 @@ class SkeletalLoader(private val loader: ModelLoader) {
                         entity = entity,
                     )
                     val model = if (content.format == SkeletalContentFormat.OPTIFINE_CEM) {
-                        findNativeEntityModel(entity)?.let { SkeletalModelComposer.compose(it, binding) } ?: binding.model
+                        assetResources.findNativeEntityModel(entity)?.let { SkeletalModelComposer.compose(it, binding) } ?: binding.model
                     } else {
                         binding.model
                     }
                     val override = model.textures[binding.defaultMaterial]
                         ?.takeIf { it.source == null }
-                        ?.let { findEntityTexture(entity) }
+                        ?.let { assetResources.findEntityTexture(entity) }
                         ?.let { mapOf(binding.defaultMaterial to candidateTexture(it)) }
                         ?: emptyMap()
                     val registered = RegisteredModel(
@@ -621,8 +650,8 @@ class SkeletalLoader(private val loader: ModelLoader) {
                     )
                     model.bindLoadedTextures(override.keys, ::candidateTexture)
                     discoverEntityTextureVariants(registered, model, snapshot, ::candidateTexture)
-                    discoverGeckoEntityTextures(registered, model, ::candidateTexture, snapshot)
-                    discoverGeckoRenderLayers(registered, model, ::candidateTexture)
+                    discoverGeckoEntityTextures(registered, model, ::candidateTexture, snapshot, ::candidateGlowTexture)
+                    discoverGeckoRenderLayers(registered, model, ::candidateTexture, ::candidateGlowTexture)
 
                     val name = ContentSkeletalModelNames.model(source, content.identifier)
                     require(name !in candidate) { "Duplicate content-fidelity model $name." }
@@ -730,36 +759,6 @@ class SkeletalLoader(private val loader: ModelLoader) {
         if (requested == checkpoint) throw ContentReloadRejectedException(checkpoint)
     }
 
-    private fun initialContentTexture(resource: ResourceLocation): Texture {
-        val existing = loader.context.textures.static[resource]
-        val texture = loader.context.textures.static.create(resource)
-        initialGenerationTextures += texture
-        if (existing == null) initialReclaimableTextures += texture
-        return texture
-    }
-
-    private fun findEntityTexture(entity: ResourceLocation): ResourceLocation? {
-        val candidates = listOf(
-            ResourceLocation(entity.namespace, "textures/entity/${entity.path}/${entity.path}.png"),
-            ResourceLocation(entity.namespace, "textures/entity/${entity.path}.png"),
-        )
-        return candidates.firstOrNull { it in loader.context.session.assets }
-            ?: loader.context.session.assets.list("textures/entity/${entity.path}/")
-                .asSequence()
-                .filter { it.namespace == entity.namespace && it.path.endsWith(".png", ignoreCase = true) }
-                .sortedWith(compareBy(ResourceLocation::path))
-                .firstOrNull()
-    }
-
-    private fun findNativeEntityModel(entity: ResourceLocation): SkeletalModel? {
-        val path = entity.path.substringAfterLast('/')
-        val candidates = listOf(
-            ResourceLocation(entity.namespace, "models/entities/${entity.path}/$path.smodel"),
-            ResourceLocation(entity.namespace, "models/entities/${entity.path}.smodel"),
-        )
-        return candidates.firstNotNullOfOrNull { loader.context.session.assets.getOrNull(it)?.readJson() }
-    }
-
     fun unload() {
         var failure: Throwable? = null
         for ((_, baked) in this.baked) {
@@ -787,12 +786,13 @@ class SkeletalLoader(private val loader: ModelLoader) {
         var entityTextureBase: ResourceLocation? = null,
         var geckoEntityTextureRegistrationId: Long? = null,
         val entityTextureLayers: MutableMap<ResourceLocation, RegisteredEntityTextureLayer> = linkedMapOf(),
-        val geckoRenderLayers: MutableMap<String, RegisteredGeckoLibRenderLayer> = linkedMapOf(),
+        val renderLayers: MutableMap<String, RegisteredGeckoLibRenderLayer> = linkedMapOf(),
     )
 
     private data class RegisteredEntityTextureLayer(
         val materials: MutableSet<ResourceLocation> = linkedSetOf(),
         val textures: MutableMap<ResourceLocation, Texture> = linkedMapOf(),
+        val autoGlowFallbacks: MutableMap<ResourceLocation, ResourceLocation> = linkedMapOf(),
     )
 
     private data class RegisteredGeckoLibRenderLayer(

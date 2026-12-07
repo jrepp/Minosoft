@@ -520,6 +520,7 @@ class RendererPipelineTest {
         val manager = manager()
         val fallbackWrites = mutableListOf<String>()
         val selectedWrites = mutableListOf<String>()
+        val selectedInts = mutableMapOf<String, Int>()
         fun recordingNative(writes: MutableList<String>) = object : DummyNativeShader(manager.context) {
             override fun setFloat(uniform: String, value: Float) {
                 writes += uniform
@@ -527,6 +528,10 @@ class RendererPipelineTest {
 
             override fun setUInt(uniform: String, value: Int) {
                 writes += uniform
+            }
+            override fun setInt(uniform: String, value: Int) {
+                writes += uniform
+                if (writes === selectedWrites) selectedInts[uniform] = value
             }
         }
         val fogManager = FogManager::class.java.allocate().apply {
@@ -538,9 +543,15 @@ class RendererPipelineTest {
             override var fog: FogManager by retainedFog
         }
 
+        val originalRevision = fogManager.state.revision
+        fogManager.state.shape = de.bixilon.minosoft.gui.rendering.camera.fog.FogShape.CYLINDRICAL
+        assertEquals(fogManager.state.revision, originalRevision + 1)
+        fogManager.state.shape = de.bixilon.minosoft.gui.rendering.camera.fog.FogShape.CYLINDRICAL
+        assertEquals(fogManager.state.revision, originalRevision + 1, "Unchanged fog shape must not invalidate state")
         fallback.retainedFog.uploadTo(recordingNative(selectedWrites))
 
-        assertEquals(selectedWrites, listOf("uFogStart", "uFogDistance", "uFogFlags"))
+        assertEquals(selectedWrites, listOf("uFogStart", "uFogDistance", "uFogFlags", "uFogShape"))
+        assertEquals(selectedInts["uFogShape"], 1)
         assertTrue(fallbackWrites.isEmpty())
     }
 

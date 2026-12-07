@@ -40,7 +40,7 @@ interface AbstractRegistry<T> : Iterable<T>, Clearable, Parentable<AbstractRegis
 
     fun noParentIterator(): Iterator<T>
 
-    override fun iterator() = RegistryIterator(this)
+    override fun iterator(): Iterator<T> = RegistryIterator(this)
 
     fun optimize() = Unit
 }

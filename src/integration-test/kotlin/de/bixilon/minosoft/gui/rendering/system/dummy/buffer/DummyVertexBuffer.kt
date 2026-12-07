@@ -24,6 +24,8 @@ class DummyVertexBuffer(
     vertices: Int = 0,
     override val primitive: PrimitiveTypes = PrimitiveTypes.QUAD,
 ) : VertexBuffer {
+    var drawCount: Int = 0
+        private set
     override var vertices: Int = vertices
         private set
     override val state: GpuBufferStates = GpuBufferStates.PREPARING
@@ -35,7 +37,7 @@ class DummyVertexBuffer(
     override fun unload() {
     }
 
-    override fun draw() = Unit
+    override fun draw() { drawCount++ }
 
     override fun updateVertices(data: FloatBuffer) = Unit
 

@@ -11,7 +11,10 @@ package de.bixilon.minosoft.assets.model.skeletal.gecko.runtime
 
 import de.bixilon.minosoft.assets.model.skeletal.SkeletalAnimationClip
 import de.bixilon.minosoft.assets.model.skeletal.SkeletalContentFormat
+import de.bixilon.minosoft.assets.model.skeletal.SkeletalEntityRoutes
 import de.bixilon.minosoft.assets.model.skeletal.SkeletalContentIdentity
+import de.bixilon.minosoft.assets.model.skeletal.SkeletalModelTarget
+import de.bixilon.minosoft.assets.model.skeletal.runtime.SkeletalRenderLayerBlend
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import java.util.concurrent.atomic.AtomicLong
 
@@ -32,6 +35,26 @@ enum class GeckoLibRenderLayerBlend {
     OPAQUE,
     TRANSLUCENT,
     ADDITIVE,
+    CUTOUT_NO_CULL,
+    EYES;
+
+    fun toNeutral() = when (this) {
+        OPAQUE -> SkeletalRenderLayerBlend.OPAQUE
+        TRANSLUCENT -> SkeletalRenderLayerBlend.TRANSLUCENT
+        ADDITIVE -> SkeletalRenderLayerBlend.ADDITIVE
+        CUTOUT_NO_CULL -> SkeletalRenderLayerBlend.CUTOUT_NO_CULL
+        EYES -> SkeletalRenderLayerBlend.EYES
+    }
+
+    companion object {
+        fun fromNeutral(blend: SkeletalRenderLayerBlend) = when (blend) {
+            SkeletalRenderLayerBlend.OPAQUE -> OPAQUE
+            SkeletalRenderLayerBlend.TRANSLUCENT -> TRANSLUCENT
+            SkeletalRenderLayerBlend.ADDITIVE -> ADDITIVE
+            SkeletalRenderLayerBlend.CUTOUT_NO_CULL -> CUTOUT_NO_CULL
+            SkeletalRenderLayerBlend.EYES -> EYES
+        }
+    }
 }
 
 data class GeckoLibRenderLayerDefinition(
@@ -39,11 +62,22 @@ data class GeckoLibRenderLayerDefinition(
     val texture: ResourceLocation,
     val blend: GeckoLibRenderLayerBlend = GeckoLibRenderLayerBlend.TRANSLUCENT,
     val fullBright: Boolean = false,
+    val alphaCutoff: Float = 0f,
     val predicate: GeckoLibRenderLayerPredicate = GeckoLibRenderLayerPredicate { true },
+    /** When set, derive this layer and its base from GeckoLib's companion glow mask. */
+    val autoGlowMask: Boolean = false,
+    val trackedDataInputs: List<GeckoLibTrackedDataInput> = emptyList(),
 ) {
     init {
         require(name.isNotBlank() && name.length <= MAX_NAME_LENGTH) {
             "GeckoLib render-layer name must contain 1..$MAX_NAME_LENGTH characters."
+        }
+        require(alphaCutoff.isFinite() && alphaCutoff in 0f..1f) { "Invalid GeckoLib render-layer alpha cutoff" }
+        require(trackedDataInputs.size <= 255 && trackedDataInputs.map { it.name }.distinct().size == trackedDataInputs.size) {
+            "GeckoLib render-layer tracked-data inputs must have at most 255 distinct names."
+        }
+        require(!autoGlowMask || blend == GeckoLibRenderLayerBlend.TRANSLUCENT && fullBright && texture.path.endsWith(".png")) {
+            "Automatic glow masks require a PNG base texture and a full-bright translucent layer."
         }
     }
 
@@ -61,6 +95,7 @@ object GeckoLibControllerBindingRegistry {
     internal class Binding internal constructor(
         private val registration: QuiescentCallback<GeckoLibControllerBindingFactory>,
         val definitions: List<GeckoLibControllerDefinition>,
+        val boneResetTicks: Double,
     ) {
         val active get() = registration.isActive
 
@@ -72,17 +107,29 @@ object GeckoLibControllerBindingRegistry {
         val owner: String,
         val identity: SkeletalContentIdentity,
         val factory: QuiescentCallback<GeckoLibControllerBindingFactory>,
+        val boneResetTicks: Double,
     )
 
     private val nextId = AtomicLong()
     private val registrations = linkedMapOf<SkeletalContentIdentity, Registration>()
 
-    @Synchronized
     fun register(
         owner: String,
         identity: SkeletalContentIdentity,
         factory: GeckoLibControllerBindingFactory,
+    ): AutoCloseable = register(owner, identity, 1.0, factory)
+
+    /** The reset duration belongs to the animatable, shared by its controllers. */
+    @Synchronized
+    fun register(
+        owner: String,
+        identity: SkeletalContentIdentity,
+        boneResetTicks: Double,
+        factory: GeckoLibControllerBindingFactory,
     ): AutoCloseable {
+        require(boneResetTicks.isFinite() && boneResetTicks > 0.0) {
+            "GeckoLib bone reset duration must be finite and positive."
+        }
         require(owner.isNotBlank() && owner.length <= MAX_OWNER_LENGTH) {
             "GeckoLib controller-binding owner must contain 1..$MAX_OWNER_LENGTH characters."
         }
@@ -96,7 +143,7 @@ object GeckoLibControllerBindingRegistry {
             "GeckoLib controller binding for $identity is already registered."
         }
 
-        val registration = Registration(nextId.incrementAndGet(), owner, identity, QuiescentCallback(factory))
+        val registration = Registration(nextId.incrementAndGet(), owner, identity, QuiescentCallback(factory), boneResetTicks)
         registrations[identity] = registration
         return AutoCloseable {
             val removed = synchronized(this) { registrations.remove(identity, registration) }
@@ -115,7 +162,7 @@ object GeckoLibControllerBindingRegistry {
         require(definitions.isNotEmpty()) {
             "GeckoLib controller binding for $identity did not create any controllers."
         }
-        return Binding(registration.factory, definitions.toList())
+        return Binding(registration.factory, definitions.toList(), registration.boneResetTicks)
     }
 
     /**
@@ -128,7 +175,7 @@ object GeckoLibControllerBindingRegistry {
     ): GeckoLibAnimatableManager? {
         val binding = bind(identity, animations) ?: return null
         return GeckoLibAnimatableManager(
-            GeckoLibControllerSet(animations, binding.definitions),
+            GeckoLibControllerSet(animations, binding.definitions, binding.boneResetTicks),
             binding,
         )
     }
@@ -147,6 +194,13 @@ enum class GeckoLibModelTarget {
     ARMOR,
 }
 
+private fun SkeletalModelTarget.toGeckoTarget() = when (this) {
+    SkeletalModelTarget.ENTITY -> GeckoLibModelTarget.ENTITY
+    SkeletalModelTarget.BLOCK_ENTITY -> GeckoLibModelTarget.BLOCK_ENTITY
+    SkeletalModelTarget.ITEM -> GeckoLibModelTarget.ITEM
+    SkeletalModelTarget.ARMOR -> GeckoLibModelTarget.ARMOR
+}
+
 data class GeckoLibModelRoute(
     val target: GeckoLibModelTarget,
     val identifier: ResourceLocation,
@@ -162,9 +216,18 @@ object GeckoLibModelRouteRegistry {
     private data class Registration(
         val owner: String,
         val identity: SkeletalContentIdentity,
+        val fullBright: Boolean,
     )
 
     private val registrations = linkedMapOf<GeckoLibModelRoute, Registration>()
+
+    fun register(
+        owner: String,
+        target: SkeletalModelTarget,
+        identifier: ResourceLocation,
+        identity: SkeletalContentIdentity,
+        fullBright: Boolean = false,
+    ): AutoCloseable = register(owner, target.toGeckoTarget(), identifier, identity, fullBright)
 
     @Synchronized
     fun register(
@@ -172,6 +235,7 @@ object GeckoLibModelRouteRegistry {
         target: GeckoLibModelTarget,
         identifier: ResourceLocation,
         identity: SkeletalContentIdentity,
+        fullBright: Boolean = false,
     ): AutoCloseable {
         require(owner.isNotBlank() && owner.length <= MAX_OWNER_LENGTH) {
             "GeckoLib model-route owner must contain 1..$MAX_OWNER_LENGTH characters."
@@ -179,6 +243,7 @@ object GeckoLibModelRouteRegistry {
         require(identity.format == SkeletalContentFormat.GECKOLIB) {
             "GeckoLib model routes require a GeckoLib content identity."
         }
+        require(!fullBright || target == GeckoLibModelTarget.BLOCK_ENTITY) { "Full brightness is only defined for block-entity routes." }
         require(registrations.size < MAX_REGISTRATIONS) {
             "GeckoLib model routes exceed the $MAX_REGISTRATIONS registration limit."
         }
@@ -186,18 +251,28 @@ object GeckoLibModelRouteRegistry {
         require(route !in registrations) {
             "GeckoLib $target model route for $identifier is already registered."
         }
-        val registration = Registration(owner, identity)
+        val entityRoute = if (target == GeckoLibModelTarget.ENTITY) SkeletalEntityRoutes.register(identifier, identity) else null
+        val registration = Registration(owner, identity, fullBright)
         registrations[route] = registration
         return AutoCloseable {
             synchronized(this) {
-                registrations.remove(route, registration)
+                if (registrations.remove(route, registration)) entityRoute?.close()
             }
         }
     }
 
     @Synchronized
+    fun identity(target: SkeletalModelTarget, identifier: ResourceLocation): SkeletalContentIdentity? = identity(target.toGeckoTarget(), identifier)
+
+    @Synchronized
     fun identity(target: GeckoLibModelTarget, identifier: ResourceLocation): SkeletalContentIdentity? =
         registrations[GeckoLibModelRoute(target, identifier)]?.identity
+
+    fun fullBright(target: SkeletalModelTarget, identifier: ResourceLocation): Boolean = fullBright(target.toGeckoTarget(), identifier)
+
+    @Synchronized
+    fun fullBright(target: GeckoLibModelTarget, identifier: ResourceLocation): Boolean =
+        registrations[GeckoLibModelRoute(target, identifier)]?.fullBright ?: false
 
     @Synchronized
     fun owners(): Map<GeckoLibModelRoute, String> = registrations.mapValues { it.value.owner }
@@ -219,11 +294,13 @@ object GeckoLibEntityModelRegistry {
 }
 
 object GeckoLibBlockEntityModelRegistry {
-    fun register(owner: String, block: ResourceLocation, identity: SkeletalContentIdentity) =
-        GeckoLibModelRouteRegistry.register(owner, GeckoLibModelTarget.BLOCK_ENTITY, block, identity)
+    fun register(owner: String, block: ResourceLocation, identity: SkeletalContentIdentity, fullBright: Boolean = false) =
+        GeckoLibModelRouteRegistry.register(owner, GeckoLibModelTarget.BLOCK_ENTITY, block, identity, fullBright)
 
     fun identity(block: ResourceLocation) =
         GeckoLibModelRouteRegistry.identity(GeckoLibModelTarget.BLOCK_ENTITY, block)
+
+    fun fullBright(block: ResourceLocation) = GeckoLibModelRouteRegistry.fullBright(GeckoLibModelTarget.BLOCK_ENTITY, block)
 
     fun owners(): Map<ResourceLocation, String> = GeckoLibModelRouteRegistry.owners()
         .filterKeys { it.target == GeckoLibModelTarget.BLOCK_ENTITY }
@@ -305,6 +382,12 @@ object GeckoLibRenderLayerRegistry {
         require(definitions.map { it.name }.distinct().size == definitions.size) {
             "GeckoLib render-layer names must be unique for $identity."
         }
+        val inputs = linkedMapOf<String, GeckoLibTrackedDataInput>()
+        definitions.flatMap { it.trackedDataInputs }.forEach { input ->
+            val previous = inputs.putIfAbsent(input.name, input)
+            require(previous == null || previous == input) { "Conflicting GeckoLib render-layer tracked-data input '${input.name}'." }
+        }
+        require(inputs.size <= 255) { "GeckoLib render layers exceed the 255 tracked-data input limit." }
         require(registrations.size < MAX_REGISTRATIONS) {
             "GeckoLib render layers exceed the $MAX_REGISTRATIONS registration limit."
         }

@@ -33,14 +33,19 @@ class BlockStateRegistry(
 ) : AbstractRegistry<BlockState?> {
     override var parent: AbstractRegistry<BlockState?>? = null
     private val idMap: Int2ObjectOpenHashMap<BlockState> = Int2ObjectOpenHashMap()
+    @Volatile private var networkStates: List<BlockState>? = null
+    internal val hasNetworkStates get() = networkStates != null
 
-    override val size get() = idMap.size + (parent?.size ?: 0)
+    override val size get() = networkStates?.size ?: (idMap.size + (parent?.size ?: 0))
 
     override fun noParentIterator(): Iterator<BlockState?> {
-        return idMap.values.iterator()
+        return networkStates?.iterator() ?: idMap.values.iterator()
     }
 
+    override fun iterator(): Iterator<BlockState?> = networkStates?.iterator() ?: super<AbstractRegistry>.iterator()
+
     override fun clear() {
+        networkStates = null
         idMap.clear()
     }
 
@@ -51,10 +56,12 @@ class BlockStateRegistry(
 
 
     private fun _get(id: Int): BlockState? {
+        networkStates?.let { return it.getOrNull(id) }
         return idMap[id] ?: parent.unsafeCast<BlockStateRegistry?>()?._get(id)
     }
 
     fun forceGet(id: Int): BlockState? {
+        networkStates?.let { return it.getOrNull(id) }
         val state = _get(id)
         if (state != null) return state
         if (flattened) return null
@@ -93,10 +100,17 @@ class BlockStateRegistry(
     }
 
     operator fun set(id: Int, state: BlockState) {
+        check(networkStates == null) { "Cannot modify a synchronized block-state palette individually." }
         val previous = idMap.put(id, state)
         if (previous != null) {
             Log.log(LogMessageType.LOADING, LogLevels.WARN) { "Block state $state just replaced $previous (id=$id)" }
         }
+    }
+
+    /** Install a complete, validated dense network palette atomically. */
+    internal fun installNetworkStates(states: List<BlockState>) {
+        require(flattened && states.isNotEmpty()) { "A network block-state palette requires flattened nonempty states." }
+        networkStates = states.toList()
     }
 
     operator fun set(id: Int, meta: Int?, state: BlockState) {

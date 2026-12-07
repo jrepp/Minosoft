@@ -16,6 +16,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.io.TempDir;
 import de.bixilon.minosoft.debug.DebugJson;
 import org.junit.jupiter.api.Test;
@@ -42,6 +43,42 @@ class ContentPreviewTest {
         Play.validatePreviewPlacement("content.execute-local", DebugJson.MAPPER.createObjectNode().put("executed", 1));
         Play.validatePreviewPlacement("content.place-blocks", DebugJson.MAPPER.createObjectNode());
     }
+    @Test
+    void itemFixtureReplacesOnlyItsOwnTaggedDisplay() throws Exception {
+        Path fixture = Path.of(System.getProperty("minosoft.project", "."))
+            .resolve("acceptance/datapacks/content-preview/data/content_preview/functions/show_item.mcfunction");
+        if (!Files.exists(fixture)) fixture = Path.of("../../acceptance/datapacks/content-preview/data/content_preview/functions/show_item.mcfunction");
+        String source = Files.readString(fixture);
+        assertTrue(source.contains("kill @e[type=minecraft:item_display,tag=content_preview.item]"));
+        assertTrue(source.contains("Tags:[\"content_preview.item\"]"));
+        assertTrue(source.indexOf("kill @e[") < source.indexOf("$summon "));
+    }
+
+    @Test
+    void batchesRejectDuplicatesAndBlocksAndChooseDistinctOutputs() {
+        Play.PreviewAsset gold = new Play.PreviewAsset("minecraft:gold_ingot", "item", "gold");
+        Play.PreviewAsset iron = new Play.PreviewAsset("minecraft:iron_ingot", "item", "iron");
+        ContentPreviewCapture.validateItemPreviewBatch(List.of(gold, iron));
+        assertThrows(RuntimeException.class, () -> ContentPreviewCapture.validateItemPreviewBatch(List.of(gold, gold)));
+        assertThrows(RuntimeException.class, () -> ContentPreviewCapture.validateItemPreviewBatch(List.of(gold, new Play.PreviewAsset("minecraft:stone", "block", "stone"))));
+        assertEquals(Path.of("/tmp/preview-1.png"), ContentPreviewCapture.previewBatchOutput(Path.of("/tmp/preview.png"), 0));
+        assertEquals(Path.of("/tmp/preview-2.png"), ContentPreviewCapture.previewBatchOutput(Path.of("/tmp/preview.png"), 1));
+    }
+
+    @Test
+    void batchSceneMustContainExactlyTheRequestedItemDisplay() throws Exception {
+        Play.PreviewAsset gold = new Play.PreviewAsset("minecraft:gold_ingot", "item", "gold");
+        JsonNode good = DebugJson.MAPPER.readTree("""
+            {"scene":{"entities":[{"type":"minecraft:item_display","item":"minecraft:gold_ingot"}]}}
+            """);
+        ContentPreviewCapture.validateBatchItemScene(gold, good);
+        assertThrows(RuntimeException.class, () -> ContentPreviewCapture.validateBatchItemScene(gold, DebugJson.MAPPER.createObjectNode()));
+        JsonNode stale = DebugJson.MAPPER.readTree("""
+            {"scene":{"entities":[{"type":"minecraft:item_display","item":"minecraft:gold_ingot"},{"type":"minecraft:item_display","item":"minecraft:iron_ingot"}]}}
+            """);
+        assertThrows(RuntimeException.class, () -> ContentPreviewCapture.validateBatchItemScene(gold, stale));
+    }
+
     @Test
     void resourceIdsPreferBlockstatesOverEarlierItemQueueEntries() throws Exception {
         JsonNode queue = DebugJson.MAPPER.readTree("""

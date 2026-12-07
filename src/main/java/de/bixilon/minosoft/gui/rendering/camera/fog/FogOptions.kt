@@ -19,4 +19,5 @@ data class FogOptions(
     val start: Float = 0.0f,
     val end: Float = 0.0f,
     val color: RGBColor? = null,
+    val shape: FogShape = FogShape.SPHERICAL,
 )

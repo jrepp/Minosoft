@@ -50,6 +50,12 @@ in mediump vec2 finTextureUV;
 #include "minosoft:texture"
 #include "minosoft:alpha"
 
+#ifdef SKELETAL_ALPHA_CUTOFF
+uniform float uAlphaCutoff;
+uniform bool uPreserveZeroAlpha;
+uniform bool uSkeletalEyesFog;
+uniform bool uSkeletalLinearFog;
+#endif
 
 void applyTexel() {
 vec2 textureUV = finTextureUV;
@@ -61,12 +67,29 @@ vec4 texel = getShadowMaskTexture(finTextureArray, vec3(textureUV, finTextureLay
 #else
 vec4 texel = getTexture(finTextureArray, vec3(textureUV, finTextureLayer));
 #endif
+#ifdef SKELETAL_ALPHA_CUTOFF
+if (!uPreserveZeroAlpha) discard_if_0(texel.a);
+#else
 discard_if_0(texel.a);
+#endif
+#if defined(SKELETAL_ALPHA_CUTOFF) && !defined(DISABLE_ALPHA_DISCARD)
+if (texel.a < uAlphaCutoff) discard;
+#endif
 
 foutColor *= texel;
 
     #ifdef FOG
+    #ifdef SKELETAL_ALPHA_CUTOFF
+    if (uSkeletalEyesFog) {
+        if ((uFogFlags & FOG_ENABLE) != 0u) foutColor *= fog_calculate_eyes_alpha();
+    } else if (uSkeletalLinearFog) {
+        fog_set_skeletal_linear();
+    } else {
+        fog_set();
+    }
+    #else
     fog_set();
+    #endif
     #endif
 }
 

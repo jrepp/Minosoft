@@ -48,6 +48,25 @@ float fog_calculate_alpha() {
     return fog_alpha_from_distance(distance * DISTANCE_MULTIPLIER);
 }
 
+#ifdef SKELETAL_ALPHA_CUTOFF
+in float finEyesFogDistance;
+// The Minecraft eyes pass fades RGBA with a smoothstep in linear spherical
+// distance. The host uploads squared start and end distances.
+float fog_calculate_eyes_alpha() {
+    float start = sqrt(max(uFogStart, 0.0f));
+    float end = sqrt(max(uFogStart + uFogDistance, 0.0f));
+    float distance = finEyesFogDistance;
+    if (end <= start) return distance <= start ? 1.0f : 0.0f;
+    return 1.0f - smoothstep(start, end, distance);
+}
+
+void fog_set_skeletal_linear() {
+    if ((uFogFlags & FOG_ENABLE) == 0u || (uFogFlags & FOG_USE_COLOR) == 0u) return;
+    float fade = 1.0f - fog_calculate_eyes_alpha();
+    foutColor.rgb = mix(foutColor.rgb, uFogColor.rgb, fade * uFogColor.a);
+}
+#endif
+
 void fog_mix_alpha(float alpha) {
     if (alpha <= 0.0f) discard;
     foutColor.a = foutColor.a * alpha;

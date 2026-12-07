@@ -10,6 +10,10 @@ package de.bixilon.minosoft.modding.loader.fabric
 import de.bixilon.kutil.reflection.ReflectionUtil.forceSet
 import de.bixilon.minosoft.camera.target.targets.BlockTarget
 import de.bixilon.minosoft.data.container.stack.ItemStack
+import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibBlockEntityModelRegistry
+import de.bixilon.minosoft.data.entities.block.BlockEntity
+import de.bixilon.minosoft.data.registries.blocks.types.entity.BlockWithEntity
+import de.bixilon.minosoft.data.world.positions.BlockPosition
 import de.bixilon.minosoft.data.registries.blocks.settings.BlockSettings
 import de.bixilon.minosoft.data.registries.blocks.properties.BlockProperty
 import de.bixilon.minosoft.data.registries.blocks.properties.list.BlockPropertyList
@@ -117,22 +121,24 @@ private class FabricPropertyList(definition: FabricContentDefinition) : BlockPro
     }
 }
 
-class FabricContentBlock(
+open class FabricContentBlock(
     identifier: ResourceLocation,
     session: PlaySession,
     val definition: FabricContentDefinition,
 ) : Block(identifier, BlockSettings(session.version)), FullBlock {
     override val hardness = 3.0f
+    override val lightProperties get() = if (definition.nonOpaque)
+        de.bixilon.minosoft.data.registries.blocks.light.TransparentProperty else de.bixilon.minosoft.data.registries.blocks.light.OpaqueProperty
     private val fabricProperties = FabricPropertyList(definition)
     override val properties: BlockPropertyList = fabricProperties
 
     init {
         val stateProperties = properties.unpack()
         if (stateProperties.size == 1 && stateProperties.single().isEmpty()) {
-            val state = BlockState(this, emptyMap(), flags)
+            val state = BlockState(this, emptyMap(), flags, luminance = definition.luminance)
             this::states.forceSet(SingleStateManager(state))
         } else {
-            val states = stateProperties.mapTo(linkedSetOf()) { BlockState(this, it, flags) }
+            val states = stateProperties.mapTo(linkedSetOf()) { BlockState(this, it, flags, luminance = definition.luminance) }
             val values: Map<BlockProperty<*>, Array<Any>> = fabricProperties.entries.values.associate { property ->
                 (property as BlockProperty<*>) to property.map { it as Any }.toTypedArray()
             }
@@ -148,6 +154,20 @@ class FabricContentBlock(
         return states.first { it.properties == parsed }
     }
 }
+
+/** A source-native block-entity host only for an explicitly registered Gecko route. */
+class FabricGeckoContentBlock(
+    identifier: ResourceLocation,
+    session: PlaySession,
+    definition: FabricContentDefinition,
+) : FabricContentBlock(identifier, session, definition), BlockWithEntity<BlockEntity> {
+    override fun createBlockEntity(session: PlaySession, position: BlockPosition, state: BlockState): BlockEntity? {
+        if (GeckoLibBlockEntityModelRegistry.identity(identifier) == null) return null
+        return FabricGeckoBlockEntity(session, position, state)
+    }
+}
+
+class FabricGeckoBlockEntity(session: PlaySession, position: BlockPosition, state: BlockState) : BlockEntity(session, position, state)
 
 open class FabricContentItem(identifier: ResourceLocation) : Item(identifier), StackableItem
 
@@ -207,7 +227,8 @@ object FabricSessionContentBridge {
         for (entry in snapshot.entries) {
             val identifier = ResourceLocation.of(entry.identifier)
             val definition = content.content.single { it.id == entry.identifier }
-            val block = if (definition.hasBlockState) FabricContentBlock(identifier, session, definition).also {
+            val block = if (definition.hasBlockState) (if (GeckoLibBlockEntityModelRegistry.identity(identifier) != null)
+                FabricGeckoContentBlock(identifier, session, definition) else FabricContentBlock(identifier, session, definition)).also {
                 session.registries.block.add(entry.paletteId, it)
                 blocks[entry.identifier] = it
             } else null

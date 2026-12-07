@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "generator": "scripts/acceptance/gecko-fixture.mjs",
+  "sourceMode": "project",
+  "fixtureKind": "standard",
+  "editorBuild": "9203a6223985a217e834b11550a8a597f276214c827ecf381b1e67293036f4a3",
+  "editorVersion": "5.1.6",
+  "editorCommit": "92fe9bb5f94102efe8f1e477f1ed2ae44caf9094",
+  "textures": [
+    {
+      "path": "textures/texture-01.png",
+      "name": "fixture_faces",
+      "width": 16,
+      "height": 16
+    }
+  ],
+  "files": {
+    "source.bbmodel": "94afe5efb2fd15d73706b0cd9fc36deab4fbc9d5fc5d7b5d35c260ddff1f98b4",
+    "fixture.geo.json": "20f142d6b2093efc144d24664007838e50758dc000b23d28645c7eaf72855278",
+    "fixture.animation.json": "8f7cbbf1b117697431b07b60f0c02e92db9456a41e03a110d1e86d8b337e896c",
+    "textures/texture-01.png": "e406288a624a6802be72f6d580aedb04e36e0000a6ef5368ec3e2578d7e22dbd"
+  }
+}

@@ -21,6 +21,10 @@ import de.bixilon.minosoft.assets.model.skeletal.gecko.GECKO_PARSER_REGISTRATION
 import de.bixilon.minosoft.assets.model.texture.entity.EntityTextureRuleParsers
 import de.bixilon.minosoft.assets.model.texture.entity.EntityTextureSelectionCache
 import de.bixilon.minosoft.assets.model.texture.entity.OptifineEntityTexturePropertiesParser
+import de.bixilon.minosoft.data.registries.identified.ResourceLocation
+import java.nio.file.Files
+import java.nio.file.Path
+import java.security.MessageDigest
 
 object EntityModelFeaturesCompatibilityAdapter : FabricCompatibilityAdapter {
     override val id = "minosoft:entity-model-features-3.0.17-mc1.20.4"
@@ -67,6 +71,29 @@ object GeckoLibCompatibilityAdapter : FabricCompatibilityAdapter {
         require(supports(probe.metadata)) { "Unsupported GeckoLib artifact: ${probe.metadata.version}" }
         scope.own(SkeletalContentParsers.register(GECKO_PARSER_REGISTRATION))
     }
+
+    /** Opt-in state ordering for the two example blocks of the hash-pinned 1.20.4 artifact. */
+    fun registerPinnedExampleBlockOrders(probe: FabricModProbe): AutoCloseable {
+        require(supports(probe.metadata)) { "Unsupported GeckoLib artifact: ${probe.metadata.version}" }
+        val digest = MessageDigest.getInstance("SHA-512")
+        Files.newInputStream(Path.of(probe.metadata.source)).use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        val actual = digest.digest().joinToString("") { "%02x".format(it) }
+        require(actual == PINNED_JAR_SHA512) { "GeckoLib artifact differs from the state-order reference." }
+        val states = listOf("north", "east", "south", "west", "up", "down").map { mapOf("facing" to it) }
+        return FabricRemoteBlockStates.register(id, mapOf(
+            ResourceLocation.of("geckolib:gecko_habitat") to states,
+            ResourceLocation.of("geckolib:fertilizer") to states,
+        ))
+    }
+
+    private const val PINNED_JAR_SHA512 = "6b4a56e58019fd59e2b63cfd703525d837e21f82657a5c81e27f2900db5ef624f1938a33032ec4157e3e87083847f62c0f37e0dd21aec676953b577db0ac2568"
 }
 
 object EntityTextureFeaturesCompatibilityAdapter : FabricCompatibilityAdapter {

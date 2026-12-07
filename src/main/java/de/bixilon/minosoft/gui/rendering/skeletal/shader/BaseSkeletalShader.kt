@@ -42,6 +42,15 @@ abstract class BaseSkeletalShader(
 
     var skeletalBuffer by uniform("uSkeletalBuffer", buffer)
     var entityColor by uniform("entityColor", Vec4f.EMPTY)
+    var alphaCutoff by uniform("uAlphaCutoff", 0.0f)
+    var preserveZeroAlpha by uniform("uPreserveZeroAlpha", false)
+    var eyesFog by uniform("uSkeletalEyesFog", false)
+    var linearFog by uniform("uSkeletalLinearFog", false)
+    var unshaded by uniform("uSkeletalUnshaded", false)
+    var geckoBlockLighting by uniform("uGeckoBlockLighting", false)
+    var geckoReconstructableScaleLow by uniform("uGeckoReconstructableScaleLow", 0, NativeShader::setUInt)
+    var geckoReconstructableScaleHigh by uniform("uGeckoReconstructableScaleHigh", 0, NativeShader::setUInt)
+    var geckoViewMatrix by uniform("uGeckoViewMatrix", Mat4f(), NativeShader::setMat4f)
 
 
     init {

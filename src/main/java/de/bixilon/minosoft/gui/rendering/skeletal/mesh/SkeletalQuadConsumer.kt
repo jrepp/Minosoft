@@ -14,6 +14,14 @@ import de.bixilon.minosoft.gui.rendering.models.block.element.FaceVertexData
 import de.bixilon.minosoft.gui.rendering.system.base.texture.shader.ShaderTexture
 import de.bixilon.minosoft.gui.rendering.util.mesh.uv.array.UnpackedUVArray
 
+/** Source operations and local vertices before cube rotation is baked into a Gecko face. */
+data class GeckoFaceNormalSource(
+    val nativeCubeRotation: Vec3f,
+    val referenceFaceNormal: Vec3f,
+    val localPositions: List<Vec3f> = emptyList(),
+    val cubePivot: Vec3f? = null,
+)
+
 /**
  * Neutral consumer boundary shared by GPU skeletal meshes and CPU GUI
  * previews. Preview collection therefore observes the exact geometry and UVs
@@ -28,4 +36,22 @@ fun interface SkeletalQuadConsumer {
         texture: ShaderTexture,
         path: String,
     )
+
+    /** Per-axis post-transform absolute-value correction for GeckoLib flat cubes. */
+    fun addQuadWithNormalMask(
+        positions: FaceVertexData, uv: UnpackedUVArray, transform: Int, normal: Vec3f,
+        texture: ShaderTexture, path: String, normalMask: Int,
+    ) = addQuad(positions, uv, transform, normal, texture, path)
+
+    /** Selects the diagonal while retaining the source face's winding. */
+    fun addQuadWithNormalMaskAndDiagonal(
+        positions: FaceVertexData, uv: UnpackedUVArray, transform: Int, normal: Vec3f,
+        texture: ShaderTexture, path: String, normalMask: Int, flipDiagonal: Boolean,
+    ) = addQuadWithNormalMask(positions, uv, transform, normal, texture, path, normalMask)
+
+    /** Source information is retained separately from the rotated mesh normal. */
+    fun addGeckoQuad(
+        positions: FaceVertexData, uv: UnpackedUVArray, transform: Int, normal: Vec3f,
+        texture: ShaderTexture, path: String, normalMask: Int, flipDiagonal: Boolean, source: GeckoFaceNormalSource,
+    ) = addQuadWithNormalMaskAndDiagonal(positions, uv, transform, normal, texture, path, normalMask, flipDiagonal)
 }

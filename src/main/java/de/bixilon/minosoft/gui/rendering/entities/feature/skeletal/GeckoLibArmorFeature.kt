@@ -11,9 +11,10 @@ package de.bixilon.minosoft.gui.rendering.entities.feature.skeletal
 
 import de.bixilon.kmath.vec.vec3.f.MVec3f
 import de.bixilon.kutil.primitive.FloatUtil.rad
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibAnimationState
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibModelTarget
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRenderLayerBlend
+import de.bixilon.minosoft.assets.model.skeletal.runtime.SkeletalAnimationState
+import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRenderClock
+import de.bixilon.minosoft.assets.model.skeletal.SkeletalModelTarget
+import de.bixilon.minosoft.assets.model.skeletal.runtime.SkeletalRenderLayerBlend
 import de.bixilon.minosoft.data.container.equipment.EquipmentSlots
 import de.bixilon.minosoft.data.container.stack.ItemStack
 import de.bixilon.minosoft.data.text.formatting.color.ChatColors
@@ -27,7 +28,7 @@ import de.bixilon.minosoft.gui.rendering.entities.renderer.living.LivingEntityRe
 import de.bixilon.minosoft.gui.rendering.entities.visibility.EntityLayer
 import de.bixilon.minosoft.gui.rendering.skeletal.baked.BakedSkeletalModel
 import de.bixilon.minosoft.gui.rendering.skeletal.baked.SkeletalModelStates
-import de.bixilon.minosoft.gui.rendering.skeletal.instance.GeckoLibAnimationManagerSnapshot
+import de.bixilon.minosoft.assets.model.skeletal.runtime.SkeletalAnimationSnapshot
 import de.bixilon.minosoft.gui.rendering.skeletal.instance.SkeletalInstance
 import de.bixilon.minosoft.gui.rendering.shader.pipeline.IrisDrawState
 import de.bixilon.minosoft.gui.rendering.shader.pipeline.IrisEntityOverlay
@@ -46,7 +47,7 @@ class GeckoLibArmorFeature(
 ) : DrawableEntityRenderFeature(livingRenderer, EntityRenderStateKeys.GECKO_ARMOR), ContentModelReloadable, EntityOutlineFeature {
     override val castsShadow get() = true
     private val entries = EnumMap<EquipmentSlots, Entry>(EquipmentSlots::class.java)
-    private val pending = EnumMap<EquipmentSlots, GeckoLibAnimationManagerSnapshot>(EquipmentSlots::class.java)
+    private val pending = EnumMap<EquipmentSlots, SkeletalAnimationSnapshot>(EquipmentSlots::class.java)
     private val rotation = MVec3f()
     private var reload = false
 
@@ -60,7 +61,8 @@ class GeckoLibArmorFeature(
             val instance = entry.instance
             instance.transform.reset()
             instance.animation.draw(delta)
-            val state = GeckoLibAnimationState(
+            val state = SkeletalAnimationState(
+                animationClockTicks = GeckoLibRenderClock.ticks(),
                 ageSeconds = entity.age.coerceAtLeast(0) / 20.0f,
                 moving = velocity.x * velocity.x + velocity.z * velocity.z > MOVEMENT_EPSILON_SQUARED,
                 data = mapOf(
@@ -69,17 +71,17 @@ class GeckoLibArmorFeature(
                     "query.armor_slot" to slot.ordinal.toDouble(),
                 ),
             )
-            instance.geckoAnimation.updateState(state)
-            if (instance.geckoAnimation.active) {
-                instance.geckoAnimation.draw(delta, state)
+            instance.contentAnimation.updateState(state)
+            if (instance.contentAnimation.active) {
+                instance.contentAnimation.draw(delta, state)
             } else {
                 instance.neutralAnimation.draw(delta)
             }
             rotation.y = -livingRenderer.info.bodyYaw.rad
             instance.update(rotation.unsafe, livingRenderer.matrix.unsafe)
             instance.transform.transform(instance.matrix.unsafe)
-            if (instance.geckoAnimation.active) {
-                instance.geckoAnimation.dispatchEvents()
+            if (instance.contentAnimation.active) {
+                instance.contentAnimation.dispatchEvents()
             } else {
                 instance.neutralAnimation.dispatchEvents()
             }
@@ -98,17 +100,17 @@ class GeckoLibArmorFeature(
             }
             if (stack == null || model == null) continue
             val instance = model.createInstance(livingRenderer.renderer.context)
-            val events = GeckoLibEntityEventConsumer(livingRenderer, instance)
+            val events = SkeletalEntityEventConsumer(livingRenderer, instance)
             instance.neutralAnimation.eventConsumer = events::dispatch
-            instance.geckoAnimation.eventConsumer = events::dispatch
-            pending.remove(slot)?.let(instance.geckoAnimation::restore)
+            instance.contentAnimation.eventConsumer = events::dispatch
+            pending.remove(slot)?.let(instance.contentAnimation::restore)
             entries[slot] = Entry(stack, model, instance)
         }
     }
 
     private fun model(stack: ItemStack): BakedSkeletalModel? {
         val loader = livingRenderer.renderer.context.models.skeletal
-        val name = loader.contentModel(GeckoLibModelTarget.ARMOR, stack.item.identifier) ?: return null
+        val name = loader.contentModel(SkeletalModelTarget.ARMOR, stack.item.identifier) ?: return null
         return loader[name]
     }
 
@@ -140,9 +142,9 @@ class GeckoLibArmorFeature(
             for (entry in entries.values) {
                 val instance = entry.instance
                 instance.draw(shader)
-                for ((name, layer) in instance.model.geckoRenderLayers) {
-                    instance.geckoAnimation.renderLayer(name, layer.registrationId) ?: continue
-                    instance.drawMesh(shader, layer.mesh)
+                for ((name, layer) in instance.model.renderLayers) {
+                    val visibleLayer = instance.contentAnimation.renderLayer(name, layer.registrationId) ?: continue
+                    instance.drawMesh(shader, layer.mesh, visibleLayer.alphaCutoff)
                 }
             }
         } finally {
@@ -155,19 +157,19 @@ class GeckoLibArmorFeature(
         instance: SkeletalInstance,
         tint: de.bixilon.minosoft.data.text.formatting.color.RGBColor,
     ) {
-        if (instance.model.geckoRenderLayers.isEmpty()) return
+        if (instance.model.renderLayers.isEmpty()) return
         val context = livingRenderer.renderer.context
         val system = context.system
         val shader = context.skeletal.shader
         try {
-            for ((name, layer) in instance.model.geckoRenderLayers) {
-                instance.geckoAnimation.renderLayer(name, layer.registrationId) ?: continue
+            for ((name, layer) in instance.model.renderLayers) {
+                val visibleLayer = instance.contentAnimation.renderLayer(name, layer.registrationId) ?: continue
                 when (layer.blend) {
-                    GeckoLibRenderLayerBlend.OPAQUE -> system.reset(
+                    SkeletalRenderLayerBlend.OPAQUE -> system.reset(
                         faceCulling = false,
                         depth = DepthFunctions.EQUAL,
                     )
-                    GeckoLibRenderLayerBlend.TRANSLUCENT -> system.reset(
+                    SkeletalRenderLayerBlend.TRANSLUCENT -> system.reset(
                         blending = true,
                         faceCulling = false,
                         depthMask = false,
@@ -177,7 +179,7 @@ class GeckoLibArmorFeature(
                         destinationAlpha = BlendingFunctions.ONE_MINUS_SOURCE_ALPHA,
                         depth = DepthFunctions.EQUAL,
                     )
-                    GeckoLibRenderLayerBlend.ADDITIVE -> system.reset(
+                    SkeletalRenderLayerBlend.ADDITIVE -> system.reset(
                         blending = true,
                         faceCulling = false,
                         depthMask = false,
@@ -187,10 +189,24 @@ class GeckoLibArmorFeature(
                         destinationAlpha = BlendingFunctions.ONE,
                         depth = DepthFunctions.EQUAL,
                     )
+                    SkeletalRenderLayerBlend.CUTOUT_NO_CULL -> system.reset(
+                        faceCulling = false,
+                        depth = DepthFunctions.LESS_OR_EQUAL,
+                    )
+                    SkeletalRenderLayerBlend.EYES -> system.reset(
+                        blending = true,
+                        faceCulling = true,
+                        depthMask = false,
+                        sourceRGB = BlendingFunctions.ONE,
+                        destinationRGB = BlendingFunctions.ONE,
+                        sourceAlpha = BlendingFunctions.ONE,
+                        destinationAlpha = BlendingFunctions.ONE,
+                        depth = DepthFunctions.LESS_OR_EQUAL,
+                    )
                 }
                 shader.use()
                 shader.tint = if (layer.fullBright) ChatColors.WHITE.rgb() else tint
-                instance.drawMesh(shader, layer.mesh)
+                instance.drawMesh(shader, layer.mesh, visibleLayer.alphaCutoff, preserveZeroAlpha = layer.blend == SkeletalRenderLayerBlend.EYES, unshaded = layer.blend == SkeletalRenderLayerBlend.EYES)
             }
         } finally {
             system.reset()
@@ -199,7 +215,7 @@ class GeckoLibArmorFeature(
 
     override fun reloadContentModel() {
         for ((slot, entry) in entries) {
-            entry.instance.geckoAnimation.snapshot()?.let { pending[slot] = it }
+            entry.instance.contentAnimation.snapshot()?.let { pending[slot] = it }
         }
         reload = true
     }
@@ -224,7 +240,7 @@ class GeckoLibArmorFeature(
 
     private fun release(instance: SkeletalInstance, enqueue: Boolean) {
         instance.neutralAnimation.clearEvents()
-        instance.geckoAnimation.clearEvents()
+        instance.contentAnimation.clearEvents()
         val close = {
             when (instance.state) {
                 SkeletalModelStates.PREPARING -> instance.drop()

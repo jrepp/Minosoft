@@ -15,7 +15,7 @@
 
 layout (location = 0) in vec3 vinPosition;
 layout (location = 1) in vec2 vinUV;
-layout (location = 2) in float vinTransformNormal; // transform (0x7F000), normal (0xFFF)
+layout (location = 2) in float vinTransformNormal; // flat axes (bits 27..29), transform (0x7F000), normal (0xFFF)
 layout (location = 3) in float vinTexture;
 
 out vec3 finFragmentPosition;
@@ -23,6 +23,7 @@ out vec3 finFragmentPosition;
 #include "minosoft:tint"
 #include "minosoft:animation"
 #include "minosoft:light"
+#define MINOSOFT_SKELETAL_FULL_NORMAL
 #include "minosoft:skeletal/vertex"
 
 uniform uint uLight;

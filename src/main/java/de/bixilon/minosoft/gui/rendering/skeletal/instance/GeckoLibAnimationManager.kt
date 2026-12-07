@@ -23,7 +23,7 @@ import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRenderLay
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import kotlin.time.Duration
 
-data class GeckoLibAnimationManagerSnapshot(
+data class SkeletalAnimationSnapshot(
     val identity: SkeletalContentIdentity,
     val controllers: GeckoLibControllerSetSnapshot,
 )
@@ -35,7 +35,7 @@ class GeckoLibAnimationManager(private val instance: SkeletalInstance) {
     private val renderLayerBinding = instance.model.contentIdentity
         ?.takeIf { it.format == SkeletalContentFormat.GECKOLIB }
         ?.let(GeckoLibRenderLayerRegistry::bind)
-    val controllers = binding?.let { GeckoLibControllerSet(instance.model.neutralAnimations, it.definitions) }
+    val controllers = binding?.let { GeckoLibControllerSet(instance.model.neutralAnimations, it.definitions, it.boneResetTicks) }
     private val transforms = instance.transform.index()
     private val pendingEvents = mutableListOf<PendingEvent>()
     private var state = GeckoLibAnimationState(0.0f)
@@ -44,12 +44,30 @@ class GeckoLibAnimationManager(private val instance: SkeletalInstance) {
     var eventConsumer: ((String, SkeletalAnimationEvent) -> Unit)? = null
 
     val active get() = binding?.active == true && controllers != null
-    val trackedDataInputs get() = controllers?.trackedDataInputs.orEmpty()
+    val trackedDataInputs = run {
+        val inputs = linkedMapOf<String, de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibTrackedDataInput>()
+        val declared = controllers?.trackedDataInputs.orEmpty() + renderLayerBinding?.definitions.orEmpty().values.flatMap { it.trackedDataInputs }
+        for (input in declared) {
+            val previous = inputs.putIfAbsent(input.name, input)
+            require(previous == null || previous == input) { "Conflicting GeckoLib tracked-data input '${input.name}' between controllers and render layers." }
+        }
+        require(inputs.size <= 255) { "GeckoLib instance exceeds the 255 tracked-data input limit." }
+        require(controllers?.hostStateInputs.orEmpty().none { it.name in inputs }) {
+            "GeckoLib tracked-data and host-state input names must be distinct."
+        }
+        inputs.values.toList()
+    }
     val hostStateInputs get() = controllers?.hostStateInputs.orEmpty()
     val inspection get() = if (active) controllerInspection else GeckoLibControllerSetInspection.EMPTY
 
-    fun resolveTrackedData(reader: (Int) -> Any?): Map<String, Double> =
-        controllers?.resolveTrackedData(reader).orEmpty()
+    fun resolveTrackedData(reader: (Int) -> Any?): Map<String, Double> = trackedDataInputs.associate { input ->
+        val value = when (val raw = reader(input.index)) {
+            is Boolean -> if (raw) 1.0 else 0.0
+            is Number -> raw.toDouble().takeIf(Double::isFinite)
+            else -> null
+        } ?: input.defaultValue
+        input.name to value
+    }
 
     fun resolveHostState(reader: (GeckoLibHostStateInput) -> Double?): Map<String, Double> =
         controllers?.resolveHostState(reader).orEmpty()
@@ -94,14 +112,14 @@ class GeckoLibAnimationManager(private val instance: SkeletalInstance) {
         this.state = state
     }
 
-    fun snapshot(): GeckoLibAnimationManagerSnapshot? {
+    fun snapshot(): SkeletalAnimationSnapshot? {
         val identity = instance.model.contentIdentity ?: return null
         val controllers = controllers ?: return null
         if (!active) return null
-        return GeckoLibAnimationManagerSnapshot(identity, controllers.snapshot())
+        return SkeletalAnimationSnapshot(identity, controllers.snapshot())
     }
 
-    fun restore(snapshot: GeckoLibAnimationManagerSnapshot): Boolean {
+    fun restore(snapshot: SkeletalAnimationSnapshot): Boolean {
         if (!active || instance.model.contentIdentity != snapshot.identity) return false
         val controllers = controllers ?: return false
         val restored = controllers.restore(snapshot.controllers) > 0

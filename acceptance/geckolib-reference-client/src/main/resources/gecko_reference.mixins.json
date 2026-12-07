@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "de.bixilon.geckoreference.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": ["ReferenceEntityDispatcherMixin", "ReferenceRenderLayerMixin", "ReferenceShaderProgramMixin", "ReferenceBlockPacketMixin", "ReferenceGameRendererMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

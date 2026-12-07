@@ -529,6 +529,7 @@ class CreativeCreatureCatalogElement(
                 skeletal.previewTextures(entity, model),
                 rotation.yaw,
                 transforms = player?.matrices ?: emptyMap(),
+                faceMatrices = player?.faceMatrices,
             )
         }
 

@@ -37,6 +37,7 @@ class OpenGlVertexBuffer(
     val data: FloatOpenGlBuffer,
     val index: OpenGlIndexBuffer?,
 ) : VertexBuffer {
+    override val supportsDrawRanges: Boolean get() = true
     override var state = GpuBufferStates.PREPARING
         private set
     private val vao = OpenGlVao(system, struct)
@@ -86,24 +87,29 @@ class OpenGlVertexBuffer(
     }
 
 
-    override fun draw() {
+    override fun draw() = drawRangeImpl(0, vertices)
+
+    override fun drawRange(first: Int, count: Int) {
+        validateRange(first, count, vertices, primitive)
+        drawRangeImpl(first, count)
+    }
+
+    private fun drawRangeImpl(first: Int, count: Int) {
         check(state == GpuBufferStates.INITIALIZED) { "Vertex buffer is not uploaded: $state" }
-        val drawMode = drawMode(primitive, vertices, system.shader.activePatchVertices)
+        val drawMode = drawMode(primitive, count, system.shader.activePatchVertices)
         val pipeline: ShaderPipelineRegistry? = system.context.shaderPipeline
-        pipeline?.recordDraw(vertices)
+        pipeline?.recordDraw(count)
 
         vao.bind()
-
         if (index == null) {
-            system.work.drawArrays(vertices)
-            gl { glDrawArrays(drawMode, 0, vertices) }
+            system.work.drawArrays(count)
+            gl { glDrawArrays(drawMode, first, count) }
         } else {
             index.bind()
-            system.work.drawElements(vertices)
-            gl { glDrawElements(drawMode, vertices, GL_UNSIGNED_INT, 0) }
+            system.work.drawElements(count)
+            gl { glDrawElements(drawMode, count, GL_UNSIGNED_INT, first.toLong() * Int.SIZE_BYTES) }
             index.unbind()
         }
-
         vao.unbind()
     }
 
@@ -150,6 +156,11 @@ class OpenGlVertexBuffer(
     override fun toString() = "OpenGlVertexBuffer(vertices=$vertices, state=$state)"
 
     internal companion object {
+        fun validateRange(first: Int, count: Int, available: Int, primitive: PrimitiveTypes) {
+            require(first >= 0 && count >= 0 && first <= available && count <= available - first) { "Draw range exceeds buffer" }
+            require(first % primitive.vertices == 0 && count % primitive.vertices == 0) { "Draw range splits a primitive" }
+        }
+
         fun drawMode(primitive: PrimitiveTypes, vertices: Int, patchVertices: Int?): Int {
             if (patchVertices == null) return primitive.gl
             require(primitive.vertices == patchVertices) {

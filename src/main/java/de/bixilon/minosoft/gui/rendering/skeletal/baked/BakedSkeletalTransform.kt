@@ -22,6 +22,8 @@ data class BakedSkeletalTransform(
     val children: Map<String, BakedSkeletalTransform>,
     val rotation: Vec3f = Vec3f.EMPTY,
     val scale: Vec3f = Vec3f(1.0f),
+    val defaultHidden: Boolean = false,
+    val geckoRotationOrder: Boolean = false,
 ) {
 
     fun instance(): TransformInstance {
@@ -31,6 +33,6 @@ data class BakedSkeletalTransform(
             children[name] = child.instance()
         }
 
-        return TransformInstance(id, pivot, children, rotation, scale)
+        return TransformInstance(id, pivot, children, rotation, scale, defaultHidden, geckoRotationOrder)
     }
 }

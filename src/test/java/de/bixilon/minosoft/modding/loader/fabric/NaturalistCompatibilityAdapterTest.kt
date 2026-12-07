@@ -21,11 +21,13 @@ import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibAnimation
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibControllerBindingRegistry
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibEntityModelRegistry
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibEntityTextureRegistry
+import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRenderLayerRegistry
+import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRenderLayerBlend
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibEntityTextureState
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibHostEvents
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRuntimeEffectRegistry
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRuntimeEffectResolution
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRuntimeEventContext
+import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.SkeletalAnimationEffectRegistry
+import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.SkeletalAnimationEffectResolution
+import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.SkeletalAnimationEventContext
 import de.bixilon.minosoft.data.entities.EntityAnimations
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.util.json.Jackson
@@ -212,7 +214,30 @@ class NaturalistCompatibilityAdapterTest {
             assertEquals(32, GeckoLibEntityModelRegistry.owners().count { it.value == adapter.id })
             assertEquals(25, GeckoLibControllerBindingRegistry.owners().count { it.value == adapter.id })
             assertEquals(25, GeckoLibEntityTextureRegistry.owners().count { it.value == adapter.id })
-            assertEquals(1, GeckoLibRuntimeEffectRegistry.owners().count { it.value == adapter.id })
+            val alligator = requireNotNull(GeckoLibEntityModelRegistry.identity(ResourceLocation.of("naturalist:alligator")))
+            val glow = requireNotNull(GeckoLibRenderLayerRegistry.snapshot(alligator)).definitions.single()
+            assertTrue(glow.autoGlowMask && glow.fullBright)
+            assertEquals(GeckoLibRenderLayerBlend.TRANSLUCENT, glow.blend)
+            assertEquals(ResourceLocation.of("naturalist:textures/entity/alligator/alligator.png"), glow.texture)
+            val firefly = requireNotNull(GeckoLibEntityModelRegistry.identity(ResourceLocation.of("naturalist:firefly")))
+            val fireflyLayers = requireNotNull(GeckoLibRenderLayerRegistry.snapshot(firefly)).definitions.associateBy { it.name }
+            val dark = fireflyLayers.getValue("glow_unlit")
+            val lit = fireflyLayers.getValue("glow_lit")
+            assertEquals(GeckoLibRenderLayerBlend.CUTOUT_NO_CULL, dark.blend)
+            assertEquals(GeckoLibRenderLayerBlend.EYES, lit.blend)
+            assertEquals(0.1f, dark.alphaCutoff)
+            assertFalse(dark.fullBright)
+            assertTrue(lit.fullBright)
+            assertEquals(ResourceLocation.of("naturalist:textures/entity/firefly/glow.png"), dark.texture)
+            assertEquals(dark.texture, lit.texture)
+            assertEquals(dark.trackedDataInputs.single().index, 17)
+            assertEquals(dark.trackedDataInputs, lit.trackedDataInputs)
+            for (ticks in listOf(-1.0, 0.0, 1.0, 40.0)) {
+                val state = de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibAnimationState(0f, data = mapOf(dark.trackedDataInputs.single().name to ticks))
+                assertEquals(ticks <= 0, dark.predicate.visible(state))
+                assertEquals(ticks > 0, lit.predicate.visible(state))
+            }
+            assertEquals(1, SkeletalAnimationEffectRegistry.owners().count { it.value == adapter.id })
             assertEquals(33, FabricRemoteRegistrySync.definitions().count { it.value == adapter.id })
             assertNotNull(GeckoLibEntityModelRegistry.identity(ResourceLocation.of("naturalist:bluejay")))
             assertEquals(
@@ -271,23 +296,23 @@ class NaturalistCompatibilityAdapterTest {
                 )
             }
             val snake = assertNotNull(GeckoLibEntityModelRegistry.identity(ResourceLocation.of("naturalist:snake")))
-            val snakeEffects = assertNotNull(GeckoLibRuntimeEffectRegistry.bind(snake))
-            fun snakeSound(animation: String, effect: String) = GeckoLibRuntimeEventContext(
+            val snakeEffects = assertNotNull(SkeletalAnimationEffectRegistry.bind(snake))
+            fun snakeSound(animation: String, effect: String) = SkeletalAnimationEventContext(
                 animation = animation,
                 event = SkeletalAnimationEvent(0.0f, SkeletalAnimationEventType.SOUND, effect),
                 position = Vec3d.EMPTY,
                 contentIdentity = snake,
             )
             assertEquals(
-                GeckoLibRuntimeEffectResolution.Play(ResourceLocation.of("naturalist:entity.snake.hiss")),
+                SkeletalAnimationEffectResolution.Play(ResourceLocation.of("naturalist:entity.snake.hiss")),
                 snakeEffects.resolve(snakeSound("animation.sf_nba.snake.tongue", "hiss")),
             )
             assertEquals(
-                GeckoLibRuntimeEffectResolution.Ignore,
+                SkeletalAnimationEffectResolution.Ignore,
                 snakeEffects.resolve(snakeSound("animation.sf_nba.snake.tongue", "idle")),
             )
             assertEquals(
-                GeckoLibRuntimeEffectResolution.Ignore,
+                SkeletalAnimationEffectResolution.Ignore,
                 snakeEffects.resolve(snakeSound("animation.sf_nba.snake.rattle", "rattle")),
             )
             val snakeClips = listOf("move", "climb", "sleep", "idle", "attack", "tongue", "rattle").associate { suffix ->
@@ -371,6 +396,7 @@ class NaturalistCompatibilityAdapterTest {
                     ),
                 )
                 assertEquals("animation.sf_nba.snake.tongue", snakeManager.current("tongueController"))
+                snakeManager.update(0f, state(10.0f))
                 snakeManager.update(0.75f, state(10.75f))
                 assertNull(snakeManager.current("tongueController"))
                 snakeManager.update(
@@ -445,7 +471,8 @@ class NaturalistCompatibilityAdapterTest {
         assertFalse(GeckoLibEntityModelRegistry.owners().any { it.value == NaturalistCompatibilityAdapter.id })
         assertFalse(GeckoLibControllerBindingRegistry.owners().any { it.value == NaturalistCompatibilityAdapter.id })
         assertFalse(GeckoLibEntityTextureRegistry.owners().any { it.value == NaturalistCompatibilityAdapter.id })
-        assertFalse(GeckoLibRuntimeEffectRegistry.owners().any { it.value == NaturalistCompatibilityAdapter.id })
+        assertFalse(GeckoLibRenderLayerRegistry.owners().any { it.value == NaturalistCompatibilityAdapter.id })
+        assertFalse(SkeletalAnimationEffectRegistry.owners().any { it.value == NaturalistCompatibilityAdapter.id })
         assertFalse(FabricRemoteRegistrySync.definitions().any { it.value == NaturalistCompatibilityAdapter.id })
     }
 }

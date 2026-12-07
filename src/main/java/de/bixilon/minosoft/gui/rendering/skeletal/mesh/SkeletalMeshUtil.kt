@@ -20,26 +20,33 @@ import de.bixilon.minosoft.gui.rendering.models.block.element.FaceVertexData
 import de.bixilon.minosoft.gui.rendering.util.mesh.uv.array.PackedUVArray
 import de.bixilon.minosoft.gui.rendering.util.mesh.uv.array.UnpackedUVArray
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 object SkeletalMeshUtil {
-    private const val ADD = +1.001f
     private const val TANGENT_EPSILON = 1.0e-8f
 
     private fun encode(part: Float): Int {
         if (part <= -1.0f) return 0
         if (part >= 1.0f) return 0x0F
-        val value = part * ADD
-        if (value < 0.0f) return ((value + 1.0f) * 8.0f).toInt()
-        return 8 + (value * 7.0f).toInt()
+        // The shader has eight negative and seven positive intervals around zero.
+        // Round to the nearest representable value so tiny negative transform
+        // errors do not turn an axis-aligned normal into a visible -1/8 tilt.
+        return 8 + (part * if (part < 0.0f) 8.0f else 7.0f).roundToInt()
     }
 
     fun encodeNormal(normal: Vec3f): Int {
         val x = encode(normal.x) and 0x0F
-        val y = encode(normal.y * ADD) and 0x0F
+        val y = encode(normal.y) and 0x0F
         val z = encode(normal.z) and 0x0F
 
         return (y shl 8) or (z shl 4) or (x)
+    }
+
+    /** Skin parts occupy bits 19..26; Gecko flat-normal axes occupy bits 27..29. */
+    fun packTransformNormal(transform: Int, normal: Vec3f, flatNormalMask: Int = 0): Int {
+        require(transform in 0..127 && flatNormalMask in 0..7)
+        return (flatNormalMask shl 27) or (transform shl 12) or encodeNormal(normal)
     }
 
     fun faceUvMidpoint(uv: UnpackedUVArray): Vec2f {

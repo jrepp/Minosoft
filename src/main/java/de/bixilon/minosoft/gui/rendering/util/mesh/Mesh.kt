@@ -39,6 +39,11 @@ open class Mesh(
         return buffer.draw()
     }
 
+    fun drawRange(first: Int, count: Int) {
+        check(state == MeshStates.LOADED) { "Invalid mesh state: $state" }
+        buffer.drawRange(first, count)
+    }
+
     fun drop() {
         assert(state == MeshStates.PREPARING) { "Invalid mesh state: $state" }
         buffer.drop()

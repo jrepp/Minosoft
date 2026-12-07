@@ -23,12 +23,14 @@ import de.bixilon.minosoft.gui.rendering.models.block.element.face.FaceUV
 import de.bixilon.minosoft.gui.rendering.models.util.CuboidUtil
 import de.bixilon.minosoft.gui.rendering.skeletal.baked.SkeletalBakeContext
 import de.bixilon.minosoft.gui.rendering.util.vec.vec3.Vec3fUtil.rad
-import de.bixilon.minosoft.gui.rendering.util.vec.vec3.Vec3fUtil.rotateAssign
+import de.bixilon.minosoft.gui.rendering.skeletal.instance.rotateSkeletalExact
+import de.bixilon.minosoft.gui.rendering.skeletal.mesh.GeckoFaceNormalSource
 
 data class SkeletalFace(
     val uv: FaceUV? = null,
     val texture: ResourceLocation? = null,
     val rotation: Int = 0,
+    val normal: Vec3f? = null,
 ) {
 
 
@@ -38,6 +40,9 @@ data class SkeletalFace(
         val from = context.offset + (element.from - context.inflate) / BLOCK_SIZE
         val to = context.offset + (element.to + context.inflate) / BLOCK_SIZE
         val positions = CuboidUtil.positions(direction, from, to)
+        val localPositions = if (context.geckoNormalSources) (0 until 4).map { i ->
+            Vec3f(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2])
+        } else emptyList()
 
         val texture = context.textures[material] ?: throw IllegalStateException("Texture not found!")
 
@@ -51,27 +56,42 @@ data class SkeletalFace(
         ).toArray(direction, rotation)
 
 
-        val normal = MVec3f(direction.vectorf)
+        val normal = MVec3f(this.normal ?: direction.vectorf)
 
         if (context.rotation != null) {
             val origin = context.rotation.origin?.div(BLOCK_SIZE) ?: ((to + from) / 2.0f)
 
             val rad = -context.rotation.value.rad
 
-            normal.rotateAssign(rad)
+            normal.rotateSkeletalExact(rad)
             normal.normalizeAssign()
 
             val vec = MVec3f()
 
             for (i in 0 until 4) {
                 vec.read(positions, i * Vec3f.LENGTH)
-                vec.rotateAssign(rad, origin, false)
+                vec -= origin
+                vec.rotateSkeletalExact(rad)
+                vec += origin
                 vec.write(positions, i * Vec3f.LENGTH)
             }
         }
 
 
-        context.consumer.addQuad(positions, uvData, transform, normal.unsafe, texture.texture, path)
+        // Gecko's emitted vertex order selects the other diagonal on these faces.
+        val flipDiagonal = element.geckoFaceDiagonals && when (direction) {
+            Directions.UP, Directions.NORTH, Directions.EAST -> true
+            else -> false
+        }
+        if (context.geckoNormalSources) {
+            val angles = context.rotation?.value?.rad?.let { -it } ?: Vec3f.EMPTY
+            val original = this.normal ?: direction.vectorf
+            val pivot = context.rotation?.let { it.origin?.div(BLOCK_SIZE) ?: ((to + from) / 2.0f) }
+            val source = GeckoFaceNormalSource(Vec3f(angles.x, -angles.y, angles.z), Vec3f(-original.x, original.y, -original.z), localPositions, pivot)
+            context.consumer.addGeckoQuad(positions, uvData, transform, normal.unsafe, texture.texture, path, element.flatNormalMask, flipDiagonal, source)
+        } else {
+            context.consumer.addQuadWithNormalMaskAndDiagonal(positions, uvData, transform, normal.unsafe, texture.texture, path, element.flatNormalMask, flipDiagonal)
+        }
     }
 
     companion object {

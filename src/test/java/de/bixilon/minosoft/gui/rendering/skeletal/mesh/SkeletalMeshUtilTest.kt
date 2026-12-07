@@ -104,6 +104,35 @@ class SkeletalMeshUtilTest {
     }
 
     @Test
+    fun `roundoff around zero and axis endpoints does not tilt normals`() {
+        val tiny = 0.000001f
+        assertEquals(0x888, SkeletalMeshUtil.encodeNormal(Vec3f(-tiny, tiny, -tiny)))
+        assertEquals(0xF88, SkeletalMeshUtil.encodeNormal(Vec3f(-tiny, 1f - tiny, tiny)))
+        assertEquals(0x088, SkeletalMeshUtil.encodeNormal(Vec3f(tiny, -1f + tiny, -tiny)))
+    }
+
+    @Test
+    fun `normal components choose the nearest representable value`() {
+        for (i in -1000..1000) {
+            val value = i / 1000f
+            val actual = decodeNormal(SkeletalMeshUtil.encodeNormal(Vec3f(value, 0f, 0f))).x
+            val nearest = (0..15).minOf { kotlin.math.abs(value - decodeNormalPart(it)) }
+            org.junit.jupiter.api.Assertions.assertTrue(kotlin.math.abs(value - actual) <= nearest + 0.000001f, "input $value decoded as $actual")
+        }
+    }
+
+    @Test
+    fun `flat normal bits preserve transform and player part fields`() {
+        for (mask in 0..7) for (transform in listOf(0, 1, 63, 127)) {
+            val bits = SkeletalMeshUtil.packTransformNormal(transform, Vec3f(0f, -1f, 0f), mask)
+            assertEquals(transform, bits ushr 12 and 127)
+            assertEquals(0, bits ushr 19 and 255)
+            assertEquals(mask, bits ushr 27 and 7)
+            org.junit.jupiter.api.Assertions.assertTrue(Float.fromBits(bits).isFinite())
+        }
+    }
+
+    @Test
     fun `face uv midpoint is independent of vertex order`() {
         val midpoint = SkeletalMeshUtil.faceUvMidpoint(
             UnpackedUVArray(

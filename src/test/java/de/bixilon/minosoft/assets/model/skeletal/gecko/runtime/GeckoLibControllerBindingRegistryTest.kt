@@ -159,6 +159,19 @@ class GeckoLibControllerBindingRegistryTest {
     }
 
     @Test
+    fun `block route full brightness is explicit and owner scoped`() {
+        val identifier = ResourceLocation.of("test:bright_block")
+        assertFalse(GeckoLibBlockEntityModelRegistry.fullBright(identifier))
+        val route = GeckoLibBlockEntityModelRegistry.register("test:bright", identifier, identity, fullBright = true)
+        try { assertTrue(GeckoLibBlockEntityModelRegistry.fullBright(identifier)) }
+        finally { route.close() }
+        assertFalse(GeckoLibBlockEntityModelRegistry.fullBright(identifier))
+        val normal = GeckoLibBlockEntityModelRegistry.register("test:normal", identifier, identity)
+        try { assertFalse(GeckoLibBlockEntityModelRegistry.fullBright(identifier)) }
+        finally { normal.close() }
+    }
+
+    @Test
     fun `model routes isolate entity block item and armor targets`() {
         val identifier = ResourceLocation.of("test:clockwork")
         val entity = GeckoLibEntityModelRegistry.register("entity-owner", identifier, identity)

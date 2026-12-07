@@ -14,6 +14,7 @@
 #version 330 core
 
 #define FOG
+#define SKELETAL_ALPHA_CUTOFF
 
 out lowp vec4 foutColor;
 

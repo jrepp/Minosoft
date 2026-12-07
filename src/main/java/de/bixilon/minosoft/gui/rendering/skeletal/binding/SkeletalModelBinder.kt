@@ -89,9 +89,11 @@ object SkeletalModelBinder {
 
         fun transform(bone: SkeletalBone): SkeletalTransform {
             return SkeletalTransform(
-                pivot = axes(bone.pivot, bone.invertAxes),
+                pivot = facing(content.format, axes(bone.pivot, bone.invertAxes)),
                 rotation = rotation(content.format, axes(bone.rotation, bone.invertAxes)),
                 scale = bone.scale,
+                defaultHidden = bone.defaultHidden,
+                geckoRotationOrder = content.format.usesSourceSpaceConvention,
                 children = bone.children.associateUnique("transform", content) { runtimeName(it) to transform(it) },
             )
         }
@@ -100,45 +102,77 @@ object SkeletalModelBinder {
             val children = linkedMapOf<String, SkeletalElement>()
             bone.cubes.forEachIndexed { index, cube ->
                 val cubeMaterial = material(cube.material ?: content.texture)
-                val (from, to) = cubeBounds(content.format, cube)
+                val (rawFrom, rawTo) = cubeBounds(cube)
+                val (from, to) = if (content.format.usesSourceSpaceConvention) {
+                    Vec3f(rawFrom.x, rawFrom.y, -rawTo.z) to Vec3f(rawTo.x, rawTo.y, -rawFrom.z)
+                } else rawFrom to rawTo
                 val uv = (cube.uv as? SkeletalUv.Box)?.let {
                     Vec2i(it.offset.x.roundToInt(), it.offset.y.roundToInt())
                 }
-                val boxUvSize = if (uv == null) null else when (content.format) {
-                    SkeletalContentFormat.GECKOLIB -> Vec3f(
+                val boxUvSize = if (uv == null) null else if (content.format.usesSourceSpaceConvention) {
+                    Vec3f(
                         floor(cube.size.x),
                         floor(cube.size.y),
                         floor(cube.size.z),
                     )
-                    SkeletalContentFormat.MINOSOFT, SkeletalContentFormat.OPTIFINE_CEM -> cube.size
-                }
-                val faces = when (val sourceUv = cube.uv) {
+                } else cube.size
+                val geckoFaceOrder = listOf(
+                    if (cube.mirror) Directions.WEST else Directions.EAST,
+                    if (cube.mirror) Directions.EAST else Directions.WEST,
+                    Directions.SOUTH, Directions.NORTH,
+                    if (cube.mirror && cube.uv is SkeletalUv.Faces) Directions.DOWN else Directions.UP,
+                    if (cube.mirror && cube.uv is SkeletalUv.Faces) Directions.UP else Directions.DOWN,
+                )
+                val unorderedFaces = when (val sourceUv = cube.uv) {
                     is SkeletalUv.Box -> Directions.entries.associateWith { direction ->
-                        val faceUv = if (content.format == SkeletalContentFormat.GECKOLIB) {
-                            geckoBoxUv(uv!!, boxUvSize!!, direction, cube.mirror)
+                        val faceUv = if (content.format.usesSourceSpaceConvention) {
+                            geckoBoxUv(sourceUv.offset, boxUvSize!!, direction, cube.mirror)
                         } else {
                             null
                         }
                         SkeletalFace(uv = faceUv, texture = cubeMaterial)
                     }
-                    is SkeletalUv.Faces -> sourceUv.faces.mapValues { (_, face) ->
+                    is SkeletalUv.Faces -> sourceUv.faces.entries.associate { (direction, face) ->
+                        // Gecko's standing-entity convention reverses horizontal face directions.
+                        val bakedDirection = if (content.format.usesSourceSpaceConvention) when (direction) {
+                            Directions.NORTH -> Directions.SOUTH
+                            Directions.SOUTH -> Directions.NORTH
+                            Directions.EAST -> if (cube.mirror) Directions.EAST else Directions.WEST
+                            Directions.WEST -> if (cube.mirror) Directions.WEST else Directions.EAST
+                            Directions.UP -> if (cube.mirror) Directions.DOWN else Directions.UP
+                            Directions.DOWN -> if (cube.mirror) Directions.UP else Directions.DOWN
+                        } else direction
                         val faceMaterial = material(face.material ?: cube.material ?: content.texture)
-                        SkeletalFace(
-                            uv = FaceUV(face.offset, face.offset + face.size),
+                        bakedDirection to SkeletalFace(
+                            uv = if (content.format.usesSourceSpaceConvention && cube.mirror) {
+                                FaceUV(Vec2f(face.offset.x + face.size.x, face.offset.y), Vec2f(face.offset.x, face.offset.y + face.size.y))
+                            } else FaceUV(face.offset, face.offset + face.size),
                             texture = faceMaterial,
                             rotation = face.rotation,
+                            // GeckoLib keeps the source top/bottom normal when mirror exchanges their geometry.
+                            normal = if (content.format.usesSourceSpaceConvention && cube.mirror &&
+                                (direction == Directions.UP || direction == Directions.DOWN)) direction.vectorf else null,
                         )
                     }
                 }
+                val faces = if (content.format.usesSourceSpaceConvention) geckoFaceOrder.mapNotNull { direction -> unorderedFaces[direction]?.let { direction to it } }.toMap() else unorderedFaces
                 children["cube_$index"] = SkeletalElement(
                     from = from,
                     to = to,
-                    rotation = cube.pivot?.let { SkeletalRotation(cube.rotation, it) }
-                        ?: cube.rotation.takeUnless { it == Vec3f.EMPTY }?.let { SkeletalRotation(it) },
+                    rotation = cube.pivot?.let { SkeletalRotation(cubeRotation(content.format, cube.rotation), facing(content.format, it)) }
+                        ?: cube.rotation.takeUnless { it == Vec3f.EMPTY }?.let { SkeletalRotation(cubeRotation(content.format, it)) },
                     texture = cubeMaterial,
                     uv = uv,
                     boxUvSize = boxUvSize,
                     faces = faces,
+                    // GeckoLib corrects transformed normals based on the original,
+                    // uninflated cube dimensions, including degenerate cubes.
+                    flatNormalMask = if (content.format.usesSourceSpaceConvention) {
+                        (if (cube.size.y == 0f || cube.size.z == 0f) 1 else 0) or
+                            (if (cube.size.x == 0f || cube.size.z == 0f) 2 else 0) or
+                            (if (cube.size.x == 0f || cube.size.y == 0f) 4 else 0)
+                    } else 0,
+                    geckoFaceDiagonals = content.format.usesSourceSpaceConvention,
                 )
             }
             bone.children.forEach {
@@ -170,75 +204,29 @@ object SkeletalModelBinder {
 
     private fun safeName(name: String) = name.lowercase().replace(Regex("[^a-z0-9/._-]"), "_")
 
-    /**
-     * Bedrock models commonly author fins, wings, tails, and antennae as
-     * zero-thickness cubes whose hinge lies exactly on a parent boundary.
-     * Keeping the UV size untouched while extending the geometry a fraction
-     * of a source pixel into the hinge prevents projection/raster seams.
-     */
-    internal fun cubeBounds(format: SkeletalContentFormat, cube: SkeletalCube): Pair<Vec3f, Vec3f> {
-        var from = cube.origin - cube.inflate
-        var to = cube.origin + cube.size + cube.inflate
-        if (format != SkeletalContentFormat.GECKOLIB) return from to to
-        val pivot = cube.pivot ?: return from to to
-        val zeroAxes = listOf(cube.size.x, cube.size.y, cube.size.z).count { it == 0.0f }
-        if (zeroAxes != 1) return from to to
-        val planeShift = Vec3f(
-            if (cube.size.x == 0.0f) snapPlane(cube.origin.x, pivot.x) else 0.0f,
-            if (cube.size.y == 0.0f) snapPlane(cube.origin.y, pivot.y) else 0.0f,
-            if (cube.size.z == 0.0f) snapPlane(cube.origin.z, pivot.z) else 0.0f,
-        )
-        from += planeShift
-        to += planeShift
-
-        fun overlap(
-            sourceOrigin: Float,
-            sourceSize: Float,
-            hinge: Float,
-            inflatedFrom: Float,
-            inflatedTo: Float,
-        ): Pair<Float, Float> {
-            if (sourceSize <= 0.0f) return inflatedFrom to inflatedTo
-            val end = sourceOrigin + sourceSize
-            return when {
-                kotlin.math.abs(hinge - sourceOrigin) <= JOINT_EPSILON ->
-                    inflatedFrom - PLANE_JOINT_OVERLAP to inflatedTo
-                kotlin.math.abs(hinge - end) <= JOINT_EPSILON ->
-                    inflatedFrom to inflatedTo + PLANE_JOINT_OVERLAP
-                else -> inflatedFrom to inflatedTo
-            }
-        }
-
-        val (fromX, toX) = overlap(cube.origin.x, cube.size.x, pivot.x, from.x, to.x)
-        val (fromY, toY) = overlap(cube.origin.y, cube.size.y, pivot.y, from.y, to.y)
-        val (fromZ, toZ) = overlap(cube.origin.z, cube.size.z, pivot.z, from.z, to.z)
-        from = Vec3f(fromX, fromY, fromZ)
-        to = Vec3f(toX, toY, toZ)
-        return from to to
-    }
-
-    private fun snapPlane(origin: Float, hinge: Float): Float {
-        val delta = hinge - origin
-        return if (kotlin.math.abs(delta) <= PLANE_HINGE_SNAP) delta else 0.0f
-    }
+    /** Keep authored geometry and inflation intact, including zero-thickness planes. */
+    internal fun cubeBounds(cube: SkeletalCube): Pair<Vec3f, Vec3f> =
+        (cube.origin - cube.inflate) to (cube.origin + cube.size + cube.inflate)
 
     /**
-     * Bedrock box UVs place the negative-Z/front face directly after the west
-     * slot. Vanilla Java's helper assigns that slot to south instead, which
-     * puts authored faces such as duck eyes on the back of the head.
+     * Use the baked direction directly: swapping north and south here applies
+     * a second facing reversal after the standing Gecko entity transform.
+     * Mirrored boxes exchange east/west atlas regions before flipping U.
+     * Off-center and other geometry cases retain separate reference coverage.
      */
     internal fun geckoBoxUv(
-        offset: Vec2i,
+        offset: Vec2f,
         size: Vec3f,
         direction: Directions,
         mirror: Boolean,
     ): FaceUV {
-        val sourceDirection = when (direction) {
-            Directions.NORTH -> Directions.SOUTH
-            Directions.SOUTH -> Directions.NORTH
+        val face = if (mirror) when (direction) {
+            Directions.EAST -> Directions.WEST
+            Directions.WEST -> Directions.EAST
             else -> direction
-        }
-        val uv = CuboidUtil.cubeUV(offset, size, sourceDirection)
+        } else direction
+        val base = CuboidUtil.cubeUV(Vec2i(0, 0), size, face)
+        val uv = FaceUV(base.start + offset, base.end + offset)
         if (!mirror) return uv
         return FaceUV(Vec2f(uv.end.x, uv.start.y), Vec2f(uv.start.x, uv.end.y))
     }
@@ -264,14 +252,21 @@ object SkeletalModelBinder {
         if (Axes.Z in inverted) -value.z else value.z,
     )
 
+    private fun facing(format: SkeletalContentFormat, value: Vec3f) =
+        if (format.usesSourceSpaceConvention) Vec3f(value.x, value.y, -value.z) else value
+
+    private fun cubeRotation(format: SkeletalContentFormat, value: Vec3f) =
+        if (format.usesSourceSpaceConvention) Vec3f(-value.x, -value.y, value.z) else value
+
     private fun rotation(format: SkeletalContentFormat, value: Vec3f): Vec3f {
-        return when (format) {
-            // Bedrock/Gecko model-space rotation is clockwise when viewed
-            // along the positive axis. Minosoft's retained transform matrices
-            // use the opposite right-handed convention.
-            SkeletalContentFormat.GECKOLIB -> -value.rad
-            SkeletalContentFormat.MINOSOFT -> value.rad
-            SkeletalContentFormat.OPTIFINE_CEM -> value
+        return if (format.usesSourceSpaceConvention) {
+            // Convert source standing-entity basis to retained model space.
+            // The matrix Y operation uses Minosoft's opposite Y convention.
+            Vec3f(value.x, -value.y, -value.z).rad
+        } else if (format == SkeletalContentFormat.OPTIFINE_CEM) {
+            value
+        } else {
+            value.rad
         }
     }
 
@@ -285,7 +280,4 @@ object SkeletalModelBinder {
         return ResourceLocation(parsed.namespace, path.removePrefix("/"))
     }
 
-    private const val PLANE_JOINT_OVERLAP = 0.05f
-    private const val PLANE_HINGE_SNAP = 0.25f
-    private const val JOINT_EPSILON = 0.0001f
 }

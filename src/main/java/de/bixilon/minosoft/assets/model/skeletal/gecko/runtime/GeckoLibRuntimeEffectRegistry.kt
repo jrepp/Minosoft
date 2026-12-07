@@ -13,14 +13,14 @@ import de.bixilon.minosoft.assets.model.skeletal.SkeletalContentFormat
 import de.bixilon.minosoft.assets.model.skeletal.SkeletalContentIdentity
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 
-sealed interface GeckoLibRuntimeEffectResolution {
-    data object PassThrough : GeckoLibRuntimeEffectResolution
-    data object Ignore : GeckoLibRuntimeEffectResolution
-    data class Play(val effect: ResourceLocation) : GeckoLibRuntimeEffectResolution
+sealed interface SkeletalAnimationEffectResolution {
+    data object PassThrough : SkeletalAnimationEffectResolution
+    data object Ignore : SkeletalAnimationEffectResolution
+    data class Play(val effect: ResourceLocation) : SkeletalAnimationEffectResolution
 }
 
-fun interface GeckoLibRuntimeEffectResolver {
-    fun resolve(context: GeckoLibRuntimeEventContext): GeckoLibRuntimeEffectResolution
+fun interface SkeletalAnimationEffectResolver {
+    fun resolve(context: SkeletalAnimationEventContext): SkeletalAnimationEffectResolution
 }
 
 /**
@@ -31,21 +31,21 @@ fun interface GeckoLibRuntimeEffectResolver {
  * its retained model instance is created. Closing or replacing the adapter
  * makes that old binding inert instead of invoking a new generation.
  */
-object GeckoLibRuntimeEffectRegistry {
+object SkeletalAnimationEffectRegistry {
     class Binding internal constructor(
         private val identity: SkeletalContentIdentity,
-        private val registration: QuiescentCallback<GeckoLibRuntimeEffectResolver>,
+        private val registration: QuiescentCallback<SkeletalAnimationEffectResolver>,
     ) {
-        fun resolve(context: GeckoLibRuntimeEventContext): GeckoLibRuntimeEffectResolution {
-            if (context.contentIdentity != identity) return GeckoLibRuntimeEffectResolution.Ignore
+        fun resolve(context: SkeletalAnimationEventContext): SkeletalAnimationEffectResolution {
+            if (context.contentIdentity != identity) return SkeletalAnimationEffectResolution.Ignore
             return registration.invoke { it.resolve(context) }
-                ?: GeckoLibRuntimeEffectResolution.Ignore
+                ?: SkeletalAnimationEffectResolution.Ignore
         }
     }
 
     private data class Registration(
         val owner: String,
-        val resolver: QuiescentCallback<GeckoLibRuntimeEffectResolver>,
+        val resolver: QuiescentCallback<SkeletalAnimationEffectResolver>,
     )
 
     private val registrations = linkedMapOf<SkeletalContentIdentity, Registration>()
@@ -54,7 +54,7 @@ object GeckoLibRuntimeEffectRegistry {
     fun register(
         owner: String,
         identity: SkeletalContentIdentity,
-        resolver: GeckoLibRuntimeEffectResolver,
+        resolver: SkeletalAnimationEffectResolver,
     ): AutoCloseable {
         require(owner.isNotBlank() && owner.length <= MAX_OWNER_LENGTH) {
             "GeckoLib runtime-effect owner must contain 1..$MAX_OWNER_LENGTH characters."

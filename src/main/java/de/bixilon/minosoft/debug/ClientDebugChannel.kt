@@ -62,6 +62,7 @@ import de.bixilon.minosoft.gui.rendering.RenderContext
 import de.bixilon.minosoft.gui.rendering.RenderingStates
 import de.bixilon.minosoft.gui.rendering.camera.arm.ArmRenderer
 import de.bixilon.minosoft.gui.rendering.chunk.ChunkRenderer
+import de.bixilon.minosoft.gui.rendering.chunk.entities.BlockEntityRendererInspectable
 import de.bixilon.minosoft.gui.rendering.chunk.border.ChunkBorderRenderer
 import de.bixilon.minosoft.gui.rendering.chunk.border.world.WorldBorderRenderer
 import de.bixilon.minosoft.gui.rendering.chunk.breaking.BlockBreakRenderer
@@ -448,6 +449,7 @@ object ClientDebugChannel : AutoCloseable {
             onRender { DebugRenderQueries.shaderSource(it, request, body) }
         }
         server.operations().register("client", "world.blocks.sample") { _, body -> completed(sampleBlocks(body)) }
+        server.operations().register("client", "world.block-entity.sample") { _, body -> onRender { BlockEntityDebugCapture.sample(it, body) } }
         server.operations().register("client", "world.aoi") { _, body -> completed(sampleBlocks(body)) }
         server.operations().register("client", "mods.debug") { _, _ -> completed(modDiagnostics()) }
         server.operations().register("client", "content.audit") { _, _ -> onRender(::contentAudit) }
@@ -987,7 +989,6 @@ object ClientDebugChannel : AutoCloseable {
         }
         return DebugOperationResult.json(result)
     }
-
     private fun capture(context: RenderContext, includeScene: Boolean = false): DebugOperationResult {
         val screenshot = context.screenshotTaker.capture()
         validateFramebuffer(screenshot.size)
@@ -1001,6 +1002,7 @@ object ClientDebugChannel : AutoCloseable {
             put("userScreenshotDirectory", context.screenshotTaker.userDirectory.toString())
             put("pixelFormat", "rgba8")
             put("origin", "top-left")
+            set<ObjectNode>("camera", CameraCapture.capture(context))
             if (includeScene) set<ObjectNode>("scene", SceneReviewCapture.capture(context))
         }
         return DebugOperationResult.attachment(metadata, bytes, "image/png", screenshot.suggestedFilename)
@@ -3861,8 +3863,8 @@ object ClientDebugChannel : AutoCloseable {
         val minNode = body.path("min")
         val maxNode = body.path("max")
         if (!minNode.isObject || !maxNode.isObject) throw DebugOperationException("invalid_request", "min and max block coordinates are required")
-        val min = blockPosition(minNode)
-        val max = blockPosition(maxNode)
+        val min = BlockPositionDebugJson.parse(minNode)
+        val max = BlockPositionDebugJson.parse(maxNode)
         val sx = max.x.toLong() - min.x + 1
         val sy = max.y.toLong() - min.y + 1
         val sz = max.z.toLong() - min.z + 1
@@ -3895,7 +3897,7 @@ object ClientDebugChannel : AutoCloseable {
             }
         }
         val result = DebugJson.MAPPER.createObjectNode()
-        result.set<ObjectNode>("min", positionJson(min)); result.set<ObjectNode>("max", positionJson(max))
+        result.set<ObjectNode>("min", BlockPositionDebugJson.toJson(min)); result.set<ObjectNode>("max", BlockPositionDebugJson.toJson(max))
         result.put("order", "y,z,x"); result.put("volume", volume); result.put("notLoaded", notLoaded)
         val paletteJson = result.putArray("palette")
         palette.keys.forEach(paletteJson::add)
@@ -4977,7 +4979,7 @@ object ClientDebugChannel : AutoCloseable {
         }
         val placements = blocksNode.map { node ->
             if (!node.isObject) throw DebugOperationException("invalid_request", "each block must be an object")
-            LocalConnection.LocalBlockPlacement(blockPosition(node), blockState(session, node["state"]))
+            LocalConnection.LocalBlockPlacement(BlockPositionDebugJson.parse(node), blockState(session, node["state"]))
         }
         val chunks = placements.mapTo(hashSetOf()) { it.position.chunkPosition }
         if (chunks.size > MAX_PLACE_BLOCKS_CHUNKS) {
@@ -5083,11 +5085,11 @@ object ClientDebugChannel : AutoCloseable {
                 for (entry in page.entries) addObject().apply {
                     put("index", entry.catalogIndex)
                     put("key", entry.key)
-                    set<ObjectNode>("position", positionJson(entry.position))
+                    set<ObjectNode>("position", BlockPositionDebugJson.toJson(entry.position))
                     set<ObjectNode>("state", blockStateJson(entry.state))
                     putArray("context").apply {
                         for (context in entry.context) addObject().apply {
-                            set<ObjectNode>("position", positionJson(context.position))
+                            set<ObjectNode>("position", BlockPositionDebugJson.toJson(context.position))
                             set<ObjectNode>("state", blockStateJson(context.state))
                         }
                     }
@@ -5221,18 +5223,6 @@ object ClientDebugChannel : AutoCloseable {
             throw DebugOperationException("limit_exceeded", "block sample must contain 1..$MAX_BLOCKS blocks")
         }
         return (area * sz).toInt()
-    }
-
-    private fun blockPosition(node: JsonNode): BlockPosition {
-        val fields = listOf("x", "y", "z")
-        if (fields.any { node[it]?.isIntegralNumber != true || !node[it].canConvertToInt() }) {
-            throw DebugOperationException("invalid_request", "invalid block coordinate")
-        }
-        return BlockPosition(node["x"].intValue(), node["y"].intValue(), node["z"].intValue())
-    }
-
-    private fun positionJson(position: BlockPosition) = DebugJson.MAPPER.createObjectNode().apply {
-        put("x", position.x); put("y", position.y); put("z", position.z)
     }
 
     private fun ObjectNode.putOpenGlWork(

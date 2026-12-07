@@ -24,19 +24,54 @@ data class SkeletalBonePose(
     val rotation: Vec3f = Vec3f.EMPTY,
     val translation: Vec3f = Vec3f.EMPTY,
     val scale: Vec3f = Vec3f(1.0f),
-)
+    /** Authored Gecko angles before float conversion; absent when blending has discarded precision. */
+    val preciseRotationDegrees: List<Double>? = null,
+    /** Radian-space transition result, when it differs from converting interpolated degrees. */
+    val preciseRotationRadians: List<Double>? = null,
+) {
+    init {
+        require(preciseRotationDegrees == null || (preciseRotationDegrees.size == 3 && preciseRotationDegrees.all(Double::isFinite) &&
+            preciseRotationDegrees[0].toFloat() == rotation.x && preciseRotationDegrees[1].toFloat() == rotation.y && preciseRotationDegrees[2].toFloat() == rotation.z)) {
+            "Precise rotation must match the sampled float rotation."
+        }
+        require(preciseRotationRadians == null || (preciseRotationDegrees != null && preciseRotationRadians.size == 3 && preciseRotationRadians.all(Double::isFinite))) {
+            "Precise radian rotation requires a finite precise degree rotation."
+        }
+    }
+}
 
 data class SkeletalPose(val bones: Map<String, SkeletalBonePose>) {
-    fun blend(target: SkeletalPose, delta: Float): SkeletalPose {
-        val t = delta.coerceIn(0.0f, 1.0f)
+    fun blend(target: SkeletalPose, delta: Float): SkeletalPose = blend(target, delta.toDouble())
+
+    fun blend(target: SkeletalPose, delta: Double): SkeletalPose {
+        val preciseT = delta.coerceIn(0.0, 1.0)
+        val t = preciseT.toFloat()
         val names = bones.keys + target.bones.keys
         return SkeletalPose(names.associateWith { name ->
             val from = bones[name] ?: SkeletalBonePose()
             val to = target.bones[name] ?: SkeletalBonePose()
+            val fromPrecise = from.preciseRotationDegrees ?: if (from.rotation == Vec3f.EMPTY) listOf(0.0, 0.0, 0.0) else null
+            val toPrecise = to.preciseRotationDegrees ?: if (to.rotation == Vec3f.EMPTY) listOf(0.0, 0.0, 0.0) else null
+            val preciseRadians = if (fromPrecise != null && toPrecise != null && (from.preciseRotationDegrees != null || to.preciseRotationDegrees != null)) {
+                val source = from.preciseRotationRadians ?: fromPrecise.map { it * Math.PI / 180.0 }
+                val destination = to.preciseRotationRadians ?: toPrecise.map { it * Math.PI / 180.0 }
+                List(3) { index ->
+                    val start = source[index].toFloat().toDouble()
+                    start + (destination[index] - start) * preciseT
+                }
+            } else null
+            val preciseRotation = when {
+                preciseRadians == null -> null
+                preciseT == 0.0 -> fromPrecise
+                preciseT == 1.0 -> toPrecise
+                else -> preciseRadians.map { it * 180.0 / Math.PI }
+            }
             SkeletalBonePose(
-                rotation = lerp(from.rotation, to.rotation, t),
+                rotation = if (preciseRotation != null) Vec3f(preciseRotation[0].toFloat(), preciseRotation[1].toFloat(), preciseRotation[2].toFloat()) else lerp(from.rotation, to.rotation, t),
                 translation = lerp(from.translation, to.translation, t),
                 scale = lerp(from.scale, to.scale, t),
+                preciseRotationDegrees = preciseRotation,
+                preciseRotationRadians = preciseRadians,
             )
         })
     }
@@ -48,10 +83,21 @@ fun interface SkeletalEasingResolver {
 
 object SkeletalAnimationEvaluator {
     private val expressions = ConcurrentHashMap<String, SkeletalExpression>()
+    private val LEADING_DECIMAL = Regex("(?<![A-Za-z0-9_.])\\.\\d+")
 
     fun evaluate(
         clip: SkeletalAnimationClip,
         elapsedSeconds: Float,
+        expressionContext: SkeletalExpressionContext = SkeletalExpressionContext(),
+        easingOverride: String? = null,
+        easingResolver: SkeletalEasingResolver? = null,
+    ): SkeletalPose {
+        return evaluate(clip, elapsedSeconds.toDouble(), expressionContext, easingOverride, easingResolver)
+    }
+
+    fun evaluate(
+        clip: SkeletalAnimationClip,
+        elapsedSeconds: Double,
         expressionContext: SkeletalExpressionContext = SkeletalExpressionContext(),
         easingOverride: String? = null,
         easingResolver: SkeletalEasingResolver? = null,
@@ -61,9 +107,11 @@ object SkeletalAnimationEvaluator {
         val bones = clip.channels.mapValues { (_, channels) ->
             var pose = SkeletalBonePose()
             for (channel in channels) {
-                val value = sample(channel.keyframes, time, expressionContext, easingOverride, easingResolver)
+                var preciseRotation: List<Double>? = null
+                val capture = if (channel.target == SkeletalAnimationTarget.ROTATION && clip.geckoExpressionSemantics) ({ value: List<Double> -> preciseRotation = value }) else null
+                val value = sample(channel.keyframes, time, expressionContext, easingOverride, easingResolver, clip.easingUsesDestination, clip.geckoExpressionSemantics, capture)
                 pose = when (channel.target) {
-                    SkeletalAnimationTarget.ROTATION -> pose.copy(rotation = value)
+                    SkeletalAnimationTarget.ROTATION -> pose.copy(rotation = value, preciseRotationDegrees = preciseRotation)
                     SkeletalAnimationTarget.TRANSLATION -> pose.copy(translation = value)
                     SkeletalAnimationTarget.SCALE -> pose.copy(scale = value)
                 }
@@ -73,58 +121,105 @@ object SkeletalAnimationEvaluator {
         return SkeletalPose(bones)
     }
 
-    private fun timeline(clip: SkeletalAnimationClip, elapsed: Float): Float {
-        if (clip.lengthSeconds <= 0.0f) return 0.0f
+    internal fun timeline(clip: SkeletalAnimationClip, elapsed: Double): Double {
+        if (clip.geckoUnboundedDuration) return elapsed.coerceAtLeast(0.0)
+        if (clip.lengthSeconds <= 0.0f) return 0.0
         return when (clip.loop) {
-            SkeletalAnimationLoop.LOOP -> ((elapsed % clip.lengthSeconds) + clip.lengthSeconds) % clip.lengthSeconds
-            SkeletalAnimationLoop.ONCE, SkeletalAnimationLoop.HOLD -> elapsed.coerceIn(0.0f, clip.lengthSeconds)
+            SkeletalAnimationLoop.LOOP -> (elapsed % clip.lengthSeconds).let { if (it < 0.0) it + clip.lengthSeconds else it }
+            SkeletalAnimationLoop.ONCE, SkeletalAnimationLoop.HOLD -> elapsed.coerceIn(0.0, clip.lengthSeconds.toDouble())
         }
     }
 
     private fun sample(
         frames: List<SkeletalAnimationKeyframe>,
-        time: Float,
+        time: Double,
         context: SkeletalExpressionContext,
         easingOverride: String?,
         easingResolver: SkeletalEasingResolver?,
+        easingUsesDestination: Boolean,
+        geckoExpressionSemantics: Boolean,
+        capturePrecise: ((List<Double>) -> Unit)? = null,
     ): Vec3f {
         require(frames.isNotEmpty()) { "Animation channel has no keyframes." }
-        if (frames.size == 1 || time <= frames.first().timeSeconds) return value(frames.first().value, context)
-        if (time >= frames.last().timeSeconds) return value(frames.last().value, context)
-        val rightIndex = frames.binarySearchBy(time) { it.timeSeconds }
-            .let { if (it >= 0) it else -it - 1 }
+        fun endpoint(frame: SkeletalAnimationKeyframe): Vec3f {
+            if (capturePrecise == null) return value(frame.value, context, geckoExpressionSemantics)
+            val precise = preciseValue(frame.value, context, geckoExpressionSemantics)
+            capturePrecise(precise)
+            return Vec3f(precise[0].toFloat(), precise[1].toFloat(), precise[2].toFloat())
+        }
+        if (frames.size == 1 || time < frames.first().preciseTimeSeconds || (!easingUsesDestination && time == frames.first().preciseTimeSeconds)) return endpoint(frames.first())
+        if (time >= frames.last().preciseTimeSeconds) return endpoint(frames.last())
+        val match = frames.binarySearchBy(time) { it.preciseTimeSeconds }
+        // The pinned processor starts the next segment at its exact boundary;
+        // some easing functions have a nonzero value at the start of a segment.
+        val rightIndex = if (match >= 0) match + if (easingUsesDestination) 1 else 0 else -match - 1
         val leftIndex = rightIndex - 1
         val left = frames[leftIndex]
         val right = frames[rightIndex]
-        val duration = right.timeSeconds - left.timeSeconds
-        var delta = if (duration <= 0.0f) 1.0f else (time - left.timeSeconds) / duration
-        delta = ease(easingOverride ?: left.easing, delta, left.easingArguments, easingResolver)
-        val p1 = value(left.value, context)
-        if (left.interpolation == SkeletalInterpolation.STEP) return p1
-        val p2 = value(right.value, context)
-        if (left.interpolation != SkeletalInterpolation.CATMULL_ROM) return lerp(p1, p2, delta)
-        val p0 = value(frames.getOrElse(leftIndex - 1) { left }.value, context)
-        val p3 = value(frames.getOrElse(rightIndex + 1) { right }.value, context)
+        val duration = right.preciseTimeSeconds - left.preciseTimeSeconds
+        val preciseDelta = if (duration <= 0.0) 1.0 else if (geckoExpressionSemantics) {
+            // Gecko's processor locates and interpolates keyframes in ticks.
+            val start = left.preciseTimeSeconds * 20.0
+            val end = right.preciseTimeSeconds * 20.0
+            if (end <= start) (time - left.preciseTimeSeconds) / duration else (time * 20.0 - start) / (end - start)
+        } else (time - left.preciseTimeSeconds) / duration
+        var delta = preciseDelta.toFloat()
+        val easingFrame = if (easingUsesDestination) right else left
+        val easingName = easingOverride ?: easingFrame.easing
+        delta = ease(easingName, delta, easingFrame.easingArguments, easingResolver)
+        if (easingUsesDestination && (geckoExpressionSemantics ||
+                (left.value as? SkeletalVectorValue.Constant)?.precise != null && (right.value as? SkeletalVectorValue.Constant)?.precise != null)) {
+            val a = preciseValue(left.value, context, geckoExpressionSemantics)
+            val b = preciseValue(right.value, context, geckoExpressionSemantics)
+            val t = if (easingName == null || isBuiltInEasing(easingName)) easeDouble(easingName, preciseDelta, easingFrame.easingArguments, null, easingFrame.preciseEasingArguments) else delta.toDouble()
+            val result = List(3) { a[it] + (b[it] - a[it]) * t }
+            capturePrecise?.invoke(result)
+            return Vec3f(result[0].toFloat(), result[1].toFloat(), result[2].toFloat())
+        }
+        val p1 = value(left.value, context, geckoExpressionSemantics)
+        // GeckoLib 4.4.4 skips lerp_mode while baking keyframes; its
+        // destination easing still applies independently of that metadata.
+        if (!easingUsesDestination && left.interpolation == SkeletalInterpolation.STEP) return p1
+        val p2 = value(right.value, context, geckoExpressionSemantics)
+        if (easingUsesDestination || left.interpolation != SkeletalInterpolation.CATMULL_ROM) return lerp(p1, p2, delta)
+        val p0 = value(frames.getOrElse(leftIndex - 1) { left }.value, context, geckoExpressionSemantics)
+        val p3 = value(frames.getOrElse(rightIndex + 1) { right }.value, context, geckoExpressionSemantics)
         return catmull(p0, p1, p2, p3, delta)
     }
 
-    private fun value(value: SkeletalVectorValue, context: SkeletalExpressionContext): Vec3f = when (value) {
+    private fun value(value: SkeletalVectorValue, context: SkeletalExpressionContext, gecko: Boolean): Vec3f = when (value) {
         is SkeletalVectorValue.Constant -> value.value
         is SkeletalVectorValue.Expression -> Vec3f(
-            expressionComponent(value.components[0], context),
-            expressionComponent(value.components[1], context),
-            expressionComponent(value.components[2], context),
+            expressionComponent(value.components[0], context, gecko),
+            expressionComponent(value.components[1], context, gecko),
+            expressionComponent(value.components[2], context, gecko),
         )
     }
 
     private fun expression(source: String) = expressions.computeIfAbsent(source, SkeletalExpression::compile)
 
-    private fun expressionComponent(source: String, context: SkeletalExpressionContext): Float {
-        val value = expression(source).evaluate(context)
+    private fun preciseValue(value: SkeletalVectorValue, context: SkeletalExpressionContext, gecko: Boolean): List<Double> = when (value) {
+        is SkeletalVectorValue.Constant -> value.precise ?: listOf(value.value.x.toDouble(), value.value.y.toDouble(), value.value.z.toDouble())
+        is SkeletalVectorValue.Expression -> value.components.map { expressionComponentDouble(it, context, gecko) }
+    }
+
+    /** Returns the expression seen by the bounded GeckoLib 4.4.4 compatibility path. */
+    fun geckoCompatibleExpression(source: String): String =
+        if (source.trim().toDoubleOrNull() == null) LEADING_DECIMAL.replace(source, "0") else source
+
+    private fun expressionComponent(source: String, context: SkeletalExpressionContext, gecko: Boolean): Float =
+        expressionComponentDouble(source, context, gecko).toFloat()
+
+    private fun expressionComponentDouble(source: String, context: SkeletalExpressionContext, gecko: Boolean): Double {
+        // The pinned GeckoLib parser accepts a standalone leading decimal as a
+        // number but treats it as zero inside the tested compound expressions.
+        val compatible = if (gecko) geckoCompatibleExpression(source) else source
+        val value = expression(compatible).evaluate(context)
         require(value.isFinite() && value in -Float.MAX_VALUE.toDouble()..Float.MAX_VALUE.toDouble()) {
             "Skeletal vector expression '$source' returned a non-finite or out-of-range value."
         }
-        return value.toFloat()
+        if (compatible != source && value == 0.0) return 0.0
+        return value
     }
 
     internal fun ease(
@@ -132,9 +227,12 @@ object SkeletalAnimationEvaluator {
         value: Float,
         arguments: List<Float> = emptyList(),
         easingResolver: SkeletalEasingResolver? = null,
-    ): Float {
-        val t = value.toDouble()
-        val argument = arguments.firstOrNull()?.toDouble()
+    ): Float = easeDouble(name, value.toDouble(), arguments, easingResolver).toFloat().also {
+        require(it.isFinite()) { "Skeletal easing '$name' returned a non-finite or out-of-range value." }
+    }
+
+    internal fun easeDouble(name: String?, t: Double, arguments: List<Float>, easingResolver: SkeletalEasingResolver?, preciseArguments: List<Double>? = null): Double {
+        val argument = preciseArguments?.firstOrNull() ?: arguments.firstOrNull()?.toDouble()
         val key = name?.lowercase() ?: "linear"
         val normalized = key.replace("_", "")
         val result = when (normalized) {
@@ -177,14 +275,13 @@ object SkeletalAnimationEvaluator {
             // ease-in-out transformer behavior for adapter compatibility.
             "catmullrom" -> easeInOut(t) { it + 2.0 }
             else -> {
-                val custom = easingResolver?.transform(key, value, arguments) ?: return value
+                val custom = easingResolver?.transform(key, t.toFloat(), arguments) ?: return t
                 require(custom.isFinite()) { "Custom skeletal easing '$key' returned a non-finite value." }
-                return custom
+                return custom.toDouble()
             }
         }
-        return result.toFloat().also {
-            require(it.isFinite()) { "Skeletal easing '$key' returned a non-finite or out-of-range value." }
-        }
+        require(result.isFinite()) { "Skeletal easing '$key' returned a non-finite value." }
+        return result
     }
 
     internal fun isBuiltInEasing(name: String): Boolean {
@@ -230,8 +327,18 @@ object SkeletalAnimationEvaluator {
             "Step easing count must be within 2..$MAX_EASING_STEPS."
         }
         if (value < 0.0) return 0.0
-        val index = (ceil(value * steps).toInt() - 1).coerceIn(0, steps - 1)
-        return index.toDouble() / steps
+        // GeckoLib advances on interior boundary equality, but reaches the
+        // last step only above its boundary. Preserve its search arithmetic.
+        val size = 1.0 / steps
+        val last = (steps - 1) * size
+        if (value > last) return last
+        var low = 0
+        var high = steps - 1
+        while (high - low > 1) {
+            val middle = low + (high - low) / 2
+            if (value >= middle * size) low = middle else high = middle
+        }
+        return low * size
     }
 
     private fun catmull(p0: Vec3f, p1: Vec3f, p2: Vec3f, p3: Vec3f, t: Float) = Vec3f(

@@ -13,7 +13,7 @@
 
 package de.bixilon.minosoft.gui.rendering.chunk.mesh.cache
 
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibModelTarget
+import de.bixilon.minosoft.assets.model.skeletal.SkeletalModelTarget
 import de.bixilon.minosoft.data.entities.block.BlockEntity
 import de.bixilon.minosoft.data.world.chunk.ChunkSize
 import de.bixilon.minosoft.data.world.positions.InSectionPosition
@@ -71,7 +71,7 @@ class ChunkMeshCache(
     private fun contentModel(entity: BlockEntity): de.bixilon.minosoft.gui.rendering.skeletal.baked.BakedSkeletalModel? {
         val models = contentModels ?: return null
         return models.contentModel(
-            GeckoLibModelTarget.BLOCK_ENTITY,
+            SkeletalModelTarget.BLOCK_ENTITY,
             entity.state.block.identifier,
         )?.let(models::get)
     }

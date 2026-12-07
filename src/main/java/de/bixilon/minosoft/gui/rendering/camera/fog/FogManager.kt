@@ -19,11 +19,13 @@ import de.bixilon.kutil.time.TimeUtil
 import de.bixilon.kutil.time.TimeUtil.now
 import de.bixilon.minosoft.data.registries.biomes.Biome
 import de.bixilon.minosoft.data.registries.dimension.effects.FogEffects
+import de.bixilon.minosoft.data.registries.dimension.effects.minecraft.OverworldEffects
 import de.bixilon.minosoft.data.registries.effects.vision.VisionEffect
 import de.bixilon.minosoft.data.text.formatting.color.ChatColors
 import de.bixilon.minosoft.data.text.formatting.color.ColorInterpolation.interpolateSine
 import de.bixilon.minosoft.data.text.formatting.color.Colors
 import de.bixilon.minosoft.data.text.formatting.color.RGBAColor
+import de.bixilon.minosoft.data.text.formatting.color.RGBColor
 import de.bixilon.minosoft.data.world.chunk.ChunkSize
 import de.bixilon.minosoft.gui.rendering.RenderContext
 import de.bixilon.minosoft.gui.rendering.shader.AbstractShader
@@ -32,8 +34,13 @@ import de.bixilon.minosoft.gui.rendering.system.base.shader.NativeShader
 import de.bixilon.minosoft.gui.rendering.shader.types.FogShader
 import de.bixilon.minosoft.gui.rendering.sky.SkyRenderer
 import de.bixilon.minosoft.gui.rendering.tint.sampler.gaussian.GaussianTintSampler
+import de.bixilon.minosoft.protocol.protocol.ProtocolVersions
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource.Monotonic.ValueTimeMark
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.pow
 
 class FogManager(
     private val context: RenderContext,
@@ -73,13 +80,22 @@ class FogManager(
             else -> {
                 overridesSkyColor = false
                 val end = context.session.world.view.viewDistance.toFloat() * ChunkSize.SECTION_WIDTH_X
-                val distance = end / 8.0f
 
                 val position = context.session.camera.entity.physics.positionInfo
-                val color = context.renderer[SkyRenderer]?.box?.color?.color
-                    ?: position.chunk?.let { sampler.getCustomColor(it, position.eyePosition, Biome::fogColor) }
-
-                FogOptions(effects.start * (end - distance), end, color = color)
+                val shape = ordinaryFogShape(
+                    context.session.version.versionId,
+                    context.session.world.dimension.effects === OverworldEffects,
+                    fluid == null,
+                    player.effects[VisionEffect.Darkness] != null,
+                )
+                val skyColor = context.renderer[SkyRenderer]?.box?.color?.color
+                val biomeFog = position.chunk?.let { sampler.getCustomColor(it, position.eyePosition, Biome::fogColor) }
+                val weather = context.session.world.presentationWeather
+                val color = if (shape == FogShape.CYLINDRICAL && biomeFog != null && skyColor != null) {
+                    overworldFogColor(biomeFog, skyColor, context.session.world.view.viewDistance,
+                        context.session.world.presentationTime.time, weather.rain, weather.effectiveThunder)
+                } else skyColor ?: biomeFog
+                FogOptions(ordinaryFogStart(end, effects.start, shape), end, color = color, shape = shape)
             }
         }
     }
@@ -97,6 +113,7 @@ class FogManager(
         }
 
         val options = getOptions(effects)
+        state.shape = options?.shape ?: FogShape.SPHERICAL
         if (this.options == options) {
             return
         }
@@ -181,6 +198,7 @@ class FogManager(
         if (native.hasUniform("uFogDistance")) native["uFogDistance"] = distance
         if (native.hasUniform("uFogColor")) color?.let { native["uFogColor"] = it }
         if (native.hasUniform("uFogFlags")) native.setUInt("uFogFlags", flags)
+        if (native.hasUniform("uFogShape")) native.setInt("uFogShape", state.shape.shaderId)
     }
 
     private fun AbstractShader.update(start: Float, distance: Float, color: RGBAColor?, flags: Int) {
@@ -193,11 +211,40 @@ class FogManager(
 
         color?.let { native["uFogColor"] = it }
         native.setUInt("uFogFlags", flags)
+        if (native.hasUniform("uFogShape")) native.setInt("uFogShape", state.shape.shaderId)
     }
 
 
     companion object {
         private val INTERPOLATE_DURATION = 300.milliseconds
         val VOID_FOG = FogOptions(start = 10.0f, end = 15.0f, color = ChatColors.BLACK.rgb())
+
+        /** Bounded to the ordinary-air 1.20.4 Overworld reference observation. */
+        internal fun ordinaryFogShape(versionId: Int, overworldEffects: Boolean, noFluid: Boolean, darkness: Boolean): FogShape =
+            if (versionId == ProtocolVersions.V_1_20_4 && overworldEffects && noFluid && !darkness) FogShape.CYLINDRICAL else FogShape.SPHERICAL
+
+        /** Terrain fog distances for the pinned ordinary-air 1.20.4 reference. */
+        internal fun ordinaryFogStart(end: Float, dimensionStart: Float, shape: FogShape): Float =
+            if (shape == FogShape.CYLINDRICAL) end - (end / 10.0f).coerceIn(4.0f, 64.0f)
+            else dimensionStart * (end - end / 8.0f)
+
+        /** Ordinary Overworld approximation; sunrise direction, altitude and cubic biome blending remain separate. */
+        internal fun overworldFogColor(biome: RGBColor, sky: RGBColor, viewDistance: Int, time: Int, rain: Float, thunder: Float): RGBColor {
+            val rawAngle = time / 24000.0 - 0.25
+            val fraction = rawAngle - floor(rawAngle)
+            val skyAngle = (2.0 * fraction + 0.5 - cos(fraction * PI) / 2.0) / 3.0
+            val brightness = (cos(skyAngle * 2.0 * PI) * 2.0 + 0.5).coerceIn(0.0, 1.0)
+            val factor = 1.0 - (0.25 + 0.75 * viewDistance.coerceIn(2, 32) / 32.0).pow(0.25)
+            val rainRedGreen = 1.0 - rain.coerceIn(0f, 1f) * 0.5
+            val rainBlue = 1.0 - rain.coerceIn(0f, 1f) * 0.4
+            val storm = 1.0 - thunder.coerceIn(0f, 1f) * 0.5
+            fun blend(fog: Float, skyValue: Float, adjustment: Double, weather: Double): Float =
+                (((fog * adjustment) * (1.0 - factor) + skyValue * factor) * weather * storm).toFloat()
+            return RGBColor(
+                blend(biome.redf, sky.redf, brightness * 0.94 + 0.06, rainRedGreen),
+                blend(biome.greenf, sky.greenf, brightness * 0.94 + 0.06, rainRedGreen),
+                blend(biome.bluef, sky.bluef, brightness * 0.91 + 0.09, rainBlue),
+            )
+        }
     }
 }

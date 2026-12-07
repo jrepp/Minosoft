@@ -109,6 +109,7 @@ data class SkeletalModel(
         excludedMaterials: Set<ResourceLocation>,
     ) {
         val context = SkeletalBakeContext(
+            geckoNormalSources = contentIdentity?.format?.usesSourceSpaceConvention == true,
             transform = transform,
             textures = textures,
             consumer = consumer,
@@ -159,6 +160,7 @@ data class SkeletalModel(
             expressionAliases = expressionAliases,
             contentIdentity = contentIdentity,
             preview = preview,
+            geckoFaceNormalSources = mesh.geckoFaceNormalSources.toList(),
         )
     }
 }

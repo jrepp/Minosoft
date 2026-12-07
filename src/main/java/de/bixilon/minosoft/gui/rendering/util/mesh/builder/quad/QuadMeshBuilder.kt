@@ -84,7 +84,7 @@ abstract class QuadMeshBuilder(
             IndexUtil.addTriangleQuad(index, offset, front, reverse, flipDiagonal)
         } else {
             // That could be left out (=> no index buffer)
-            IndexUtil.addNativeQuad(index, offset, front, reverse)
+            IndexUtil.addNativeQuad(index, offset, front, reverse, flipDiagonal)
         }
     }
 }

@@ -391,6 +391,7 @@ class IrisFrameStateTest {
             fogStart = 24.0f,
             fogEnd = 96.0f,
             fogColor = Vec4f(0.1f, 0.2f, 0.3f, 0.4f),
+            fogShape = 1,
             shadowMapResolution = 1024,
         )
 
@@ -407,6 +408,7 @@ class IrisFrameStateTest {
                 "shadowMapResolution",
                 "cameraPosition",
                 "fogMode",
+                "fogShape",
                 "fogStart",
                 "fogEnd",
                 "fogColor",
@@ -415,7 +417,7 @@ class IrisFrameStateTest {
             ),
         )
 
-        assertEquals(13, uploads)
+        assertEquals(14, uploads)
         assertEquals(7, native.ints["frameCounter"])
         assertEquals(0.05f, native.floats["frameTime"])
         assertEquals(0.04f, native.floats["frameTimeSmooth"])
@@ -426,6 +428,7 @@ class IrisFrameStateTest {
         assertEquals(1024, native.ints["shadowMapResolution"])
         assertEquals(Vec3f(1.0f, 2.0f, 3.0f), native.vectors["cameraPosition"])
         assertEquals(0x0801, native.ints["fogMode"])
+        assertEquals(1, native.ints["fogShape"])
         assertEquals(24.0f, native.floats["fogStart"])
         assertEquals(null, native.floats["fogEnd"])
         assertEquals(Vec3f(0.1f, 0.2f, 0.3f), native.vectors["fogColor"])

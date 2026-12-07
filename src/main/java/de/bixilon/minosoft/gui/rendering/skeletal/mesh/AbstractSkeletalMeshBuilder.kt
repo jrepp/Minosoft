@@ -25,5 +25,10 @@ abstract class AbstractSkeletalMeshBuilder(context: RenderContext, struct: MeshS
     QuadMeshBuilder(context, struct, estimate),
     SkeletalQuadConsumer {
 
+    open val geckoFaceNormalSources: List<GeckoMeshFaceNormalSource> get() = emptyList()
+
     abstract override fun addQuad(positions: FaceVertexData, uv: UnpackedUVArray, transform: Int, normal: Vec3f, texture: ShaderTexture, path: String)
 }
+
+/** Four consecutive vertices emitted by a single base-mesh quad. */
+data class GeckoMeshFaceNormalSource(val firstVertex: Int, val transform: Int, val path: String, val normalMask: Int, val source: GeckoFaceNormalSource)

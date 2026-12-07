@@ -21,6 +21,19 @@ import de.bixilon.minosoft.data.entities.entities.monster.Zombie
 import de.bixilon.minosoft.gui.rendering.entities.EntityRendererTestUtil.createEntity
 import de.bixilon.minosoft.gui.rendering.entities.EntityRendererTestUtil.create
 import de.bixilon.minosoft.gui.rendering.entities.renderer.EntityRenderer
+import de.bixilon.minosoft.gui.rendering.entities.renderer.DummyEntityRenderer
+import de.bixilon.minosoft.gui.rendering.entities.renderer.RoutedSkeletalEntityRenderer
+import de.bixilon.minosoft.assets.model.skeletal.SkeletalContentFormat
+import de.bixilon.minosoft.assets.model.skeletal.SkeletalContentIdentity
+import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibEntityModelRegistry
+import de.bixilon.minosoft.data.entities.EntityRotation
+import de.bixilon.minosoft.data.registries.identified.ResourceLocation
+import de.bixilon.minosoft.modding.loader.fabric.FabricRemoteEntityDefinition
+import de.bixilon.minosoft.modding.loader.fabric.FabricRemoteEntityKind
+import de.bixilon.minosoft.modding.loader.fabric.FabricRemoteRegistrySync
+import de.bixilon.kmath.vec.vec3.d.Vec3d
+import de.bixilon.minosoft.util.KUtil.startInit
+import java.util.UUID
 import de.bixilon.minosoft.gui.rendering.entities.renderer.living.FallbackLivingEntityRenderer
 import de.bixilon.minosoft.gui.rendering.entities.renderer.living.monster.ZombieRenderer
 import org.testng.Assert.assertEquals
@@ -91,6 +104,61 @@ class EntityRendererManagerTest {
     fun `unmapped living mob uses visible fallback`() {
         val renderer = EntityRendererTestUtil.create().create(Spider)
         assertTrue(renderer is FallbackLivingEntityRenderer)
+    }
+
+    fun `nonliving Gecko route selects skeletal renderer and absent route keeps dummy`() {
+        val entities = EntityRendererTestUtil.create()
+        val id = ResourceLocation("test", "routed_nonliving")
+        val identity = SkeletalContentIdentity(ResourceLocation("test", "geo/fixture.geo.json"), SkeletalContentFormat.GECKOLIB, "geometry.fixture")
+        FabricRemoteRegistrySync.register("renderer-selection-test", listOf(FabricRemoteEntityDefinition(id, 1f, 2f, FabricRemoteEntityKind.ENTITY))).use {
+            val type = requireNotNull(FabricRemoteRegistrySync.materializeLocal(entities.session, id))
+            fun createEntity() = requireNotNull(type.build(entities.session, Vec3d.EMPTY, EntityRotation.EMPTY, null, UUID.randomUUID(), entities.session.version.versionId)).also { it.startInit() }
+            val noRoute = createEntity()
+            entities.renderers.add(noRoute)
+            assertTrue(noRoute.renderer is DummyEntityRenderer)
+            entities.renderers.remove(noRoute)
+            entities.retirementQueue.work()
+            GeckoLibEntityModelRegistry.register("renderer-selection-test", id, identity).use {
+                val routed = createEntity()
+                entities.renderers.add(routed)
+                assertTrue(routed.renderer is RoutedSkeletalEntityRenderer)
+                entities.renderers.remove(routed)
+                entities.retirementQueue.work()
+            }
+            val closed = createEntity()
+            entities.renderers.add(closed)
+            assertTrue(closed.renderer is DummyEntityRenderer)
+            entities.renderers.remove(closed)
+            entities.retirementQueue.work()
+        }
+    }
+
+    fun `late skeletal routes replace placeholders and retire when closed`() {
+        val entities = EntityRendererTestUtil.create()
+        val id = ResourceLocation("test", "late_routed_nonliving")
+        val first = SkeletalContentIdentity(ResourceLocation("test", "geo/first.geo.json"), SkeletalContentFormat.GECKOLIB, "geometry.first")
+        val second = SkeletalContentIdentity(ResourceLocation("test", "geo/second.geo.json"), SkeletalContentFormat.GECKOLIB, "geometry.second")
+        FabricRemoteRegistrySync.register("late-route-test", listOf(FabricRemoteEntityDefinition(id, 1f, 2f, FabricRemoteEntityKind.ENTITY))).use {
+            val type = requireNotNull(FabricRemoteRegistrySync.materializeLocal(entities.session, id))
+            val entity = requireNotNull(type.build(entities.session, Vec3d.EMPTY, EntityRotation.EMPTY, null, UUID.randomUUID(), entities.session.version.versionId)).also { it.startInit() }
+            entities.renderers.add(entity)
+            assertTrue(entity.renderer is DummyEntityRenderer)
+            val old = GeckoLibEntityModelRegistry.register("late-route-test", id, first)
+            entities.prePrepareDraw()
+            assertTrue((entity.renderer as? RoutedSkeletalEntityRenderer)?.routeIdentity == first)
+            old.close()
+            GeckoLibEntityModelRegistry.register("late-route-test", id, second).use {
+                entities.prePrepareDraw()
+                assertTrue((entity.renderer as? RoutedSkeletalEntityRenderer)?.routeIdentity == second)
+                old.close()
+                entities.prePrepareDraw()
+                assertTrue((entity.renderer as? RoutedSkeletalEntityRenderer)?.routeIdentity == second)
+            }
+            entities.prePrepareDraw()
+            assertTrue(entity.renderer is DummyEntityRenderer)
+            entities.renderers.remove(entity)
+            entities.retirementQueue.work()
+        }
     }
 
     fun `entity GPU retirement waits until frame drawing completes`() {

@@ -58,6 +58,9 @@ abstract class PlayerEntity(
     override val dimensions: Vec2f
         get() = pose?.let { getDimensions(it) } ?: Vec2f(type.width, type.height)
 
+    override val eyeHeight: Float
+        get() = if (pose == Poses.STANDING) dimensions.y * 0.9f else super.eyeHeight
+
     override fun getDimensions(pose: Poses): Vec2f? {
         if (pose == Poses.SNEAKING) {
             return if (session.version < V_19W12A) SNEAKING_LEGACY else SNEAKING

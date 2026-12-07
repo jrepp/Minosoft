@@ -22,6 +22,7 @@ import de.bixilon.minosoft.gui.rendering.skeletal.model.elements.SkeletalRotatio
 import de.bixilon.minosoft.gui.rendering.skeletal.model.textures.SkeletalInstanceTextureMap
 
 data class SkeletalBakeContext(
+    val geckoNormalSources: Boolean = false,
     val offset: Vec3f = Vec3f.EMPTY,
     val inflate: Float = 0.0f,
     val texture: ResourceLocation? = null,

@@ -24,7 +24,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-class GeckoLibRuntimeEventsTest {
+class SkeletalAnimationEventsTest {
     @Test
     fun `headless playback routes validated sound particle and custom events`() {
         val target = RecordingTarget()
@@ -32,9 +32,9 @@ class GeckoLibRuntimeEventsTest {
         val particle = context(SkeletalAnimationEventType.PARTICLE, "test:dust")
         val custom = context(SkeletalAnimationEventType.CUSTOM_INSTRUCTION, "attack")
 
-        assertTrue(GeckoLibEventPlayback.dispatch(sound, target))
-        assertTrue(GeckoLibEventPlayback.dispatch(particle, target))
-        assertTrue(GeckoLibEventPlayback.dispatch(custom, target))
+        assertTrue(SkeletalAnimationEventPlayback.dispatch(sound, target))
+        assertTrue(SkeletalAnimationEventPlayback.dispatch(particle, target))
+        assertTrue(SkeletalAnimationEventPlayback.dispatch(custom, target))
         assertEquals(listOf(ResourceLocation.of("test:step")), target.sounds)
         assertEquals(listOf(ResourceLocation.of("test:dust")), target.particles)
         assertEquals(listOf("attack"), target.custom)
@@ -46,7 +46,7 @@ class GeckoLibRuntimeEventsTest {
         val target = RecordingTarget()
         val invalid = context(SkeletalAnimationEventType.PARTICLE, "../not valid")
 
-        assertFalse(GeckoLibEventPlayback.dispatch(invalid, target))
+        assertFalse(SkeletalAnimationEventPlayback.dispatch(invalid, target))
         assertEquals(1, target.rejections.size)
         assertEquals(emptyList(), target.particles)
     }
@@ -59,34 +59,34 @@ class GeckoLibRuntimeEventsTest {
             "geometry.test",
         )
         val target = RecordingTarget()
-        val firstRegistration = GeckoLibRuntimeEffectRegistry.register("first", identity) {
+        val firstRegistration = SkeletalAnimationEffectRegistry.register("first", identity) {
             when (it.event.payload) {
-                "step" -> GeckoLibRuntimeEffectResolution.Play(ResourceLocation.of("test:first_step"))
-                else -> GeckoLibRuntimeEffectResolution.PassThrough
+                "step" -> SkeletalAnimationEffectResolution.Play(ResourceLocation.of("test:first_step"))
+                else -> SkeletalAnimationEffectResolution.PassThrough
             }
         }
-        val firstBinding = assertNotNull(GeckoLibRuntimeEffectRegistry.bind(identity))
+        val firstBinding = assertNotNull(SkeletalAnimationEffectRegistry.bind(identity))
         val sound = context(SkeletalAnimationEventType.SOUND, "step").copy(contentIdentity = identity)
         val particle = context(SkeletalAnimationEventType.PARTICLE, "test:dust").copy(contentIdentity = identity)
         try {
-            assertTrue(GeckoLibEventPlayback.dispatch(sound, target, firstBinding))
-            assertTrue(GeckoLibEventPlayback.dispatch(particle, target, firstBinding))
+            assertTrue(SkeletalAnimationEventPlayback.dispatch(sound, target, firstBinding))
+            assertTrue(SkeletalAnimationEventPlayback.dispatch(particle, target, firstBinding))
             assertEquals(listOf(ResourceLocation.of("test:first_step")), target.sounds)
             assertEquals(listOf(ResourceLocation.of("test:dust")), target.particles)
         } finally {
             firstRegistration.close()
         }
 
-        assertFalse(GeckoLibEventPlayback.dispatch(sound, target, firstBinding))
+        assertFalse(SkeletalAnimationEventPlayback.dispatch(sound, target, firstBinding))
         assertEquals(listOf(ResourceLocation.of("test:first_step")), target.sounds)
 
-        val replacement = GeckoLibRuntimeEffectRegistry.register("replacement", identity) {
-            GeckoLibRuntimeEffectResolution.Play(ResourceLocation.of("test:replacement_step"))
+        val replacement = SkeletalAnimationEffectRegistry.register("replacement", identity) {
+            SkeletalAnimationEffectResolution.Play(ResourceLocation.of("test:replacement_step"))
         }
         try {
-            val replacementBinding = assertNotNull(GeckoLibRuntimeEffectRegistry.bind(identity))
-            assertFalse(GeckoLibEventPlayback.dispatch(sound, target, firstBinding))
-            assertTrue(GeckoLibEventPlayback.dispatch(sound, target, replacementBinding))
+            val replacementBinding = assertNotNull(SkeletalAnimationEffectRegistry.bind(identity))
+            assertFalse(SkeletalAnimationEventPlayback.dispatch(sound, target, firstBinding))
+            assertTrue(SkeletalAnimationEventPlayback.dispatch(sound, target, replacementBinding))
             assertEquals(
                 listOf(
                     ResourceLocation.of("test:first_step"),
@@ -97,26 +97,26 @@ class GeckoLibRuntimeEventsTest {
         } finally {
             replacement.close()
         }
-        assertEquals(emptyMap(), GeckoLibRuntimeEffectRegistry.owners())
+        assertEquals(emptyMap(), SkeletalAnimationEffectRegistry.owners())
     }
 
     @Test
     fun `owned listeners are isolated and removed on close`() {
         val received = mutableListOf<String>()
-        val failing = GeckoLibRuntimeEvents.register("failing") { error("expected") }
-        val healthy = GeckoLibRuntimeEvents.register("healthy") { received += it.event.payload }
+        val failing = SkeletalAnimationEvents.register("failing") { error("expected") }
+        val healthy = SkeletalAnimationEvents.register("healthy") { received += it.event.payload }
         try {
-            GeckoLibRuntimeEvents.dispatch(context(SkeletalAnimationEventType.CUSTOM_INSTRUCTION, "first"))
+            SkeletalAnimationEvents.dispatch(context(SkeletalAnimationEventType.CUSTOM_INSTRUCTION, "first"))
             assertEquals(listOf("first"), received)
-            assertEquals(listOf("failing", "healthy"), GeckoLibRuntimeEvents.owners())
+            assertEquals(listOf("failing", "healthy"), SkeletalAnimationEvents.owners())
             healthy.close()
-            GeckoLibRuntimeEvents.dispatch(context(SkeletalAnimationEventType.CUSTOM_INSTRUCTION, "second"))
+            SkeletalAnimationEvents.dispatch(context(SkeletalAnimationEventType.CUSTOM_INSTRUCTION, "second"))
             assertEquals(listOf("first"), received)
         } finally {
             failing.close()
             healthy.close()
         }
-        assertEquals(emptyList(), GeckoLibRuntimeEvents.owners())
+        assertEquals(emptyList(), SkeletalAnimationEvents.owners())
     }
 
     @Test
@@ -126,13 +126,13 @@ class GeckoLibRuntimeEventsTest {
         val closeStarted = CountDownLatch(1)
         val closed = CountDownLatch(1)
         var calls = 0
-        val registration = GeckoLibRuntimeEvents.register("quiescent") {
+        val registration = SkeletalAnimationEvents.register("quiescent") {
             calls++
             started.countDown()
             release.await()
         }
         val dispatch = thread {
-            GeckoLibRuntimeEvents.dispatch(context(SkeletalAnimationEventType.CUSTOM_INSTRUCTION, "first"))
+            SkeletalAnimationEvents.dispatch(context(SkeletalAnimationEventType.CUSTOM_INSTRUCTION, "first"))
         }
         assertTrue(started.await(5, TimeUnit.SECONDS))
         val closer = thread {
@@ -147,35 +147,35 @@ class GeckoLibRuntimeEventsTest {
         dispatch.join()
         closer.join()
 
-        GeckoLibRuntimeEvents.dispatch(context(SkeletalAnimationEventType.CUSTOM_INSTRUCTION, "second"))
+        SkeletalAnimationEvents.dispatch(context(SkeletalAnimationEventType.CUSTOM_INSTRUCTION, "second"))
         assertEquals(1, calls)
     }
 
-    private fun context(type: SkeletalAnimationEventType, payload: String) = GeckoLibRuntimeEventContext(
+    private fun context(type: SkeletalAnimationEventType, payload: String) = SkeletalAnimationEventContext(
         animation = "test",
         event = SkeletalAnimationEvent(0.0f, type, payload),
         position = Vec3d.EMPTY,
     )
 
-    private class RecordingTarget : GeckoLibEventPlaybackTarget {
+    private class RecordingTarget : SkeletalAnimationEventTarget {
         val sounds = mutableListOf<ResourceLocation>()
         val particles = mutableListOf<ResourceLocation>()
         val custom = mutableListOf<String>()
         val rejections = mutableListOf<String>()
 
-        override fun playSound(context: GeckoLibRuntimeEventContext, sound: ResourceLocation) {
+        override fun playSound(context: SkeletalAnimationEventContext, sound: ResourceLocation) {
             sounds += sound
         }
 
-        override fun spawnParticle(context: GeckoLibRuntimeEventContext, particle: ResourceLocation) {
+        override fun spawnParticle(context: SkeletalAnimationEventContext, particle: ResourceLocation) {
             particles += particle
         }
 
-        override fun customInstruction(context: GeckoLibRuntimeEventContext) {
+        override fun customInstruction(context: SkeletalAnimationEventContext) {
             custom += context.event.payload
         }
 
-        override fun rejected(context: GeckoLibRuntimeEventContext, reason: String) {
+        override fun rejected(context: SkeletalAnimationEventContext, reason: String) {
             rejections += reason
         }
     }

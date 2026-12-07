@@ -16,11 +16,11 @@ package de.bixilon.minosoft.gui.rendering.entities.feature.skeletal
 import de.bixilon.kmath.vec.vec3.d.MVec3d
 import de.bixilon.kmath.vec.vec3.d.Vec3d
 import de.bixilon.minosoft.assets.model.skeletal.SkeletalAnimationEvent
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibEventPlayback
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibEventPlaybackTarget
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRuntimeEffectRegistry
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRuntimeEventContext
-import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibRuntimeEvents
+import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.SkeletalAnimationEventPlayback
+import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.SkeletalAnimationEventTarget
+import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.SkeletalAnimationEffectRegistry
+import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.SkeletalAnimationEventContext
+import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.SkeletalAnimationEvents
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.gui.rendering.entities.renderer.EntityRenderer
 import de.bixilon.minosoft.gui.rendering.skeletal.instance.SkeletalInstance
@@ -29,14 +29,14 @@ import de.bixilon.minosoft.util.logging.Log
 import de.bixilon.minosoft.util.logging.LogLevels
 import de.bixilon.minosoft.util.logging.LogMessageType
 
-class GeckoLibEntityEventConsumer(
+class SkeletalEntityEventConsumer(
     private val renderer: EntityRenderer<*>,
     private val instance: SkeletalInstance,
-) : GeckoLibEventPlaybackTarget {
-    private val effectBinding = instance.model.contentIdentity?.let(GeckoLibRuntimeEffectRegistry::bind)
+) : SkeletalAnimationEventTarget {
+    private val effectBinding = instance.model.contentIdentity?.let(SkeletalAnimationEffectRegistry::bind)
 
     fun dispatch(animation: String, event: SkeletalAnimationEvent) {
-        val context = GeckoLibRuntimeEventContext(
+        val context = SkeletalAnimationEventContext(
             animation = animation,
             event = event,
             position = position(event.locator),
@@ -44,15 +44,15 @@ class GeckoLibEntityEventConsumer(
             entityUuid = renderer.entity.uuid,
             contentIdentity = instance.model.contentIdentity,
         )
-        GeckoLibRuntimeEvents.dispatch(context)
-        GeckoLibEventPlayback.dispatch(context, this, effectBinding)
+        SkeletalAnimationEvents.dispatch(context)
+        SkeletalAnimationEventPlayback.dispatch(context, this, effectBinding)
     }
 
-    override fun playSound(context: GeckoLibRuntimeEventContext, sound: ResourceLocation) {
+    override fun playSound(context: SkeletalAnimationEventContext, sound: ResourceLocation) {
         renderer.entity.session.world.audio?.play(sound, context.position)
     }
 
-    override fun spawnParticle(context: GeckoLibRuntimeEventContext, particle: ResourceLocation) {
+    override fun spawnParticle(context: SkeletalAnimationEventContext, particle: ResourceLocation) {
         val session = renderer.entity.session
         val particleRenderer = session.world.particle ?: return
         val type = session.registries.particleType[particle]
@@ -66,11 +66,11 @@ class GeckoLibEntityEventConsumer(
         }
     }
 
-    override fun customInstruction(context: GeckoLibRuntimeEventContext) = Unit
+    override fun customInstruction(context: SkeletalAnimationEventContext) = Unit
 
-    override fun rejected(context: GeckoLibRuntimeEventContext, reason: String) {
+    override fun rejected(context: SkeletalAnimationEventContext, reason: String) {
         Log.log(LogMessageType.RENDERING, LogLevels.VERBOSE) {
-            "GECKOLIB_EVENT_REJECTED entity=${context.entityId} animation=${context.animation} type=${context.event.type} reason=$reason"
+            "SKELETAL_EVENT_REJECTED entity=${context.entityId} animation=${context.animation} type=${context.event.type} reason=$reason"
         }
     }
 

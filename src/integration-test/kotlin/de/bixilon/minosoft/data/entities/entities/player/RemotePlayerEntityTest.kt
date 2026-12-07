@@ -15,12 +15,14 @@ package de.bixilon.minosoft.data.entities.entities.player
 
 import de.bixilon.kmath.vec.vec3.d.Vec3d
 import de.bixilon.minosoft.data.entities.EntityRotation
+import de.bixilon.minosoft.data.entities.Poses
 import de.bixilon.minosoft.data.entities.data.EntityData
 import de.bixilon.minosoft.data.entities.entities.player.additional.PlayerAdditional
 import de.bixilon.minosoft.physics.entities.living.player.PlayerPhysics
 import de.bixilon.minosoft.protocol.network.session.play.SessionTestUtil.createSession
 import de.bixilon.minosoft.test.IT
 import org.testng.Assert.assertTrue
+import org.testng.Assert.assertEquals
 import org.testng.annotations.Test
 
 @Test(groups = ["entities"])
@@ -34,5 +36,15 @@ class RemotePlayerEntityTest {
     fun `check correct physics`() {
         val player = create()
         assertTrue(player.physics is PlayerPhysics)
+    }
+
+    fun `standing player eye height agrees with Minecraft reference`() {
+        val session = createSession()
+        assertEquals(create().eyeHeight, 1.62f, 0.00001f)
+        assertEquals(session.player.eyeHeight, 1.62f, 0.00001f)
+        session.player.pose = Poses.SNEAKING
+        assertEquals(session.player.eyeHeight, session.player.dimensions.y * 0.85f, 0.00001f)
+        session.player.pose = Poses.STANDING
+        assertEquals(session.player.eyeHeight, 1.62f, 0.00001f)
     }
 }
