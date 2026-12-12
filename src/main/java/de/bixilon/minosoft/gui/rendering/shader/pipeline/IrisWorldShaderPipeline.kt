@@ -1052,16 +1052,7 @@ class IrisWorldShaderPipeline private constructor(
             hostBlendEnabled,
             context.system.blendFunction,
         ) ?: IrisResolvedBlendMode(hostBlendEnabled, context.system.blendFunction)
-        val resolved = IrisResolvedDrawState(
-            entityId = entityId,
-            blockEntityId = blockEntityId,
-            currentRenderedItemId = itemId,
-            entityColor = state.entityColor,
-            blendFunc = IrisResolvedDrawState.blend(
-                enabled = resolvedBlend.enabled,
-                state = resolvedBlend.function,
-            ),
-        )
+        val resolved = state.resolve(entityId, blockEntityId, itemId, resolvedBlend)
         if (drawBindings.matches(shader, resolved)) return
         val uploads = resolved.uploadTo(native, uniforms)
         drawBindings.record(shader, resolved)

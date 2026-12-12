@@ -2855,6 +2855,7 @@ internal object IrisLegacyShaderTransformer {
         layout (location = 5) in vec4 vinTangent;
         uniform vec4 uTintColor;
         uniform vec4 uOutlineColor;
+        uniform int minosoftSkeletalPackedLight;
         #if defined(MINOSOFT_STATE_ABI_SKELETAL_LIGHTMAP)
         uniform uint uLight;
         layout(std140) uniform uLightMapBuffer {
@@ -2876,15 +2877,7 @@ internal object IrisLegacyShaderTransformer {
             scene_pos = position.xyz;
             normal = minosoftNormal;
             tint = vec4(vec3(getShade(minosoftNormal)), 1.0);
-            #if defined(MINOSOFT_STATE_ABI_SKELETAL_LIGHTMAP)
-            uint light = uLight & 0xFFu;
-            tint *= minosoftEntityLightMap[light];
-            light_levels = vec2(float(light & 0xFu), float(light >> 4u)) / 15.0;
-            #else
-            tint *= uTintColor;
-            if (uOutlineColor.a > 0.0) tint = uOutlineColor;
-            light_levels = vec2(1.0);
-            #endif
+            ${IrisSkeletalLighting.modern}
             lmCoord = light_levels;
             glColor = tint;
             material_mask = uint(max(entityId - 10000, 0));
@@ -4789,7 +4782,7 @@ internal object IrisLegacyShaderTransformer {
         layout (location = 2) in float vinTransformNormal;
         layout (location = 3) in float vinTexture;
         out vec3 finFragmentPosition;
-        uniform vec3 uCameraPosition;
+        uniform int minosoftSkeletalPackedLight;
         uniform vec4 uTintColor;
         uniform vec4 uOutlineColor;
         #if defined(MINOSOFT_STATE_ABI_SKELETAL_LIGHTMAP)
@@ -4809,16 +4802,9 @@ internal object IrisLegacyShaderTransformer {
             uint packedTexture = floatBitsToUint(vinTexture);
             minosoftTextureArray = packedTexture >> 28u;
             minosoftTextureLayer = float((packedTexture >> 12u) & 0xFFFFu);
-            minosoftLightIndex = 255u;
-            #if defined(MINOSOFT_STATE_ABI_SKELETAL_LIGHTMAP)
-            color = finTintColor * getLight(uLight & 0xFFu);
-            color.rgb = max(color.rgb, vec3(playerLightContribution(finFragmentPosition)));
-            #else
-            color = finTintColor * uTintColor;
-            if (uOutlineColor.a > 0.0) color = uOutlineColor;
-            #endif
+            ${IrisSkeletalLighting.legacy}
             coord0 = minosoftMaterialLogicalUv(vinUV, minosoftTextureArray);
-            coord1 = vec2(1.0);
+            coord1 = vec2(float(minosoftLightIndex & 0xFu), float(minosoftLightIndex >> 4u)) / 15.0;
             minosoftFogFragCoord = length(finFragmentPosition - uCameraPosition);
             minosoftFinishLegacyTexturedVaryings();
         }

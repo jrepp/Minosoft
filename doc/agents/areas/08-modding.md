@@ -21,6 +21,17 @@ checks retained pose matrices, content replacement, and a synthesized removal
 packet. This is not a live Minosoft socket or framebuffer test (FORGE-4,
 FORGE-12).
 
+## Seven Kettles dojo
+
+The opt-in `sevenKettlesDojoClient` acceptance task mounts the Content Forge
+dojo artifact and installs its seven Fabric remote living factories, model
+routes and numeric action predicates in a loopback-only trajectory
+(FORGE-4, FORGE-12). The startup verifies the local JAR hash. The join payload
+checks the synchronized registry and the server's tracked-data layout and
+resource provenance digest. Run instructions and capture state live in
+Content Forge's `docs/seven-kettles-dojo.md`. The adapter does not load the
+Minecraft/Fabric mod binary and does not establish gameplay or shader parity.
+
 ## Boundary
 
 This layer owns mod discovery, metadata and dependency resolution, isolated code

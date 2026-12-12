@@ -15,6 +15,7 @@
 package de.bixilon.minosoft.gui.rendering.entities.draw
 
 import de.bixilon.minosoft.gui.rendering.entities.EntitiesRenderer
+import de.bixilon.minosoft.gui.rendering.entities.feature.skeletal.SkeletalFeature
 import de.bixilon.minosoft.gui.rendering.entities.feature.FeatureDrawable
 import de.bixilon.minosoft.gui.rendering.entities.feature.EntityRenderFeature
 import de.bixilon.minosoft.gui.rendering.entities.effect.EntityShadowFeature
@@ -248,7 +249,8 @@ fun FeatureDrawable.irisDrawState(): IrisDrawState {
         IrisDrawState.EMPTY.entityColor
     }
     val item = (this as? ItemFeature)?.stack?.item?.identifier
-    return IrisDrawState(entity = identifier, item = item, entityColor = overlay)
+    val skeletalLight = if (feature is SkeletalFeature) feature.renderer.packedLight.index else null
+    return IrisDrawState(entity = identifier, item = item, entityColor = overlay, skeletalLight = skeletalLight)
 }
 
 internal fun compareFeatureDrawables(
