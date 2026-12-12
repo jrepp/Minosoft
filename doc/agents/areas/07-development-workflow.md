@@ -11,6 +11,8 @@ map.
 
 ## Evidence map
 
+For isolated native character sheets use [Serve](../guides/content-serve.md) (FORGE-12). The shared launcher starts a separate service without entering a Play trajectory.
+
 | Status | Claim | Evidence |
 | --- | --- | --- |
 | Verified | `play.sh agent` exposes eight typed MCP tools over persistent canonical DebugClient connections; `play.sh probe run` executes the same bounded plans with pinned endpoint generations, mutation leases, finally restoration and hashed evidence artifacts. Presentation/provider journals compare before restoring; independent input and pose changes are conflicts. | `AgentDebugTools`, `DebugProbeRunner`, `acceptance/probes`, [probe guide](../guides/agent-probes.md), and [live acceptance](../evidence/2026-09-07-agent-native-probes.md). |

@@ -340,12 +340,15 @@ uniform int uReferenceGuiUlpBias;
                         "true" -> "clip-1-sample-2.png"
                         else -> "yaw-270.png"
                     }
-                    val yaws = if (System.getProperty("gecko.naturalistFixture") == "true") (0 until 360 step 45).toList() else listOf(0, 90, 180, 270)
+                    val sheetFront = System.getProperty("gecko.sheetFront")?.toInt()
+                    require(sheetFront == null || sheetFront == 0 || sheetFront == 180)
+                    val yaws = if (sheetFront != null || System.getProperty("gecko.naturalistFixture") == "true") (0 until 360 step 45).toList() else listOf(0, 90, 180, 270)
                     val views = yaws.map { GeckoCaptureView("yaw-$it.png", "Neutral pose, yaw $it°", it) }.toMutableList()
                     model.neutralAnimations.toSortedMap().entries.forEachIndexed { index, (name, clip) ->
-                        val times = if (System.getProperty("gecko.naturalistFixture") in setOf("true", "alligator")) listOf(0f, 0.017f, 0.037f, 0.11f) else listOf(0.0f, clip.lengthSeconds * 0.25f, clip.lengthSeconds * 0.5f, clip.lengthSeconds * 0.75f).distinct()
+                        val times = if (sheetFront != null) List(8) { clip.lengthSeconds * it / 8f }
+                            else if (System.getProperty("gecko.naturalistFixture") in setOf("true", "alligator")) listOf(0f, 0.017f, 0.037f, 0.11f) else listOf(0.0f, clip.lengthSeconds * 0.25f, clip.lengthSeconds * 0.5f, clip.lengthSeconds * 0.75f).distinct()
                         times.forEachIndexed { sample, time ->
-                            views += GeckoCaptureView("clip-${index + 1}-sample-${sample + 1}.png", "$name at $time s, yaw 0°", 0, name, time)
+                            views += GeckoCaptureView("clip-${index + 1}-sample-${sample + 1}.png", "$name at $time s, yaw ${sheetFront ?: 0}°", sheetFront ?: 0, name, time)
                         }
                     }
                     val partialScaleReference = System.getProperty("gecko.scaleSafeReference") == "true"

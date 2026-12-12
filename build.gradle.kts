@@ -1465,6 +1465,7 @@ tasks.register<Test>("geckoScaleLadderRenderTest") {
 }
 
 tasks.register<Test>("geckoCandidateRenderTest") {
+    providers.gradleProperty("geckoSheetFront").orNull?.let { systemProperty("gecko.sheetFront", it) }
     group = "verification"
     description = "Captures neutral candidate views with the native skeletal shader."
     dependsOn(tasks.named("integrationTestClasses"))
