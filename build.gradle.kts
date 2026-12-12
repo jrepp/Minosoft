@@ -2126,3 +2126,17 @@ tasks.register<JavaExec>("geckoLiveAcceptanceClient") {
         systemProperty("gecko.live.commandArguments", providers.gradleProperty("geckoLiveCommandArguments").get())
     }
 }
+
+tasks.register<JavaExec>("sevenKettlesDojoClient") {
+    group = "verification"
+    description = "Runs Content Forge's opt-in Seven Kettles dojo in an isolated loopback client."
+    dependsOn(tasks.named("integrationTestClasses"))
+    classpath = standardIntegrationTest.get().classpath
+    mainClass.set("de.bixilon.minosoft.gui.rendering.skeletal.gecko.SevenKettlesDojoBootstrap")
+    jvmArgs("--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow")
+    doFirst {
+        systemProperty("sevenKettles.native.args", providers.gradleProperty("sevenKettlesNativeArgs").get())
+        systemProperty("sevenKettles.native.jar", providers.gradleProperty("sevenKettlesNativeJar").get())
+        systemProperty("sevenKettles.native.sha256", providers.gradleProperty("sevenKettlesNativeSha256").get())
+    }
+}
