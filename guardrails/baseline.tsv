@@ -39,7 +39,7 @@ compat.neutral-engine-naming	src/main/java/de/bixilon/minosoft/gui/rendering/mod
 compat.neutral-engine-naming	src/main/java/de/bixilon/minosoft/gui/rendering/renderer/renderer/pipeline/RendererPipeline.kt	18
 compat.neutral-engine-naming	src/main/java/de/bixilon/minosoft/gui/rendering/skeletal/baked/BakedSkeletalModel.kt	4
 compat.neutral-engine-naming	src/main/java/de/bixilon/minosoft/gui/rendering/skeletal/instance/GeckoLibAnimationManager.kt	30
-compat.neutral-engine-naming	src/main/java/de/bixilon/minosoft/gui/rendering/skeletal/instance/NeutralAnimationManager.kt	3
+compat.neutral-engine-naming	src/main/java/de/bixilon/minosoft/gui/rendering/skeletal/instance/NeutralAnimationManager.kt	2
 compat.neutral-engine-naming	src/main/java/de/bixilon/minosoft/gui/rendering/skeletal/instance/SkeletalInstance.kt	1
 compat.neutral-engine-naming	src/main/java/de/bixilon/minosoft/gui/rendering/system/opengl/OpenGlCapabilityDiagnostics.kt	7
 compat.neutral-engine-naming	src/main/java/de/bixilon/minosoft/gui/rendering/terrain/IrisTerrainMaterial.kt	11
