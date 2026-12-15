@@ -29,7 +29,15 @@ class ServeTest {
         assertFalse(service.reply("bad").path("ok").asBoolean());
         assertFalse(service.reply("{\"op\":\"capabilities\"}{}").path("ok").asBoolean());
         assertFalse(service.reply("{\"op\":\"render\",\"job\":\"../escape\",\"front\":0}").path("ok").asBoolean());
-        assertTrue(service.reply("{\"op\":\"capabilities\"}").path("ok").asBoolean());
+        var capabilities = service.reply("{\"op\":\"capabilities\"}");
+        assertTrue(capabilities.path("ok").asBoolean());
+        assertTrue(capabilities.path("keys").asBoolean());
+        String render = "{\"op\":\"render\",\"job\":\"0123456789abcdef0123456789abcdef\",\"front\":180";
+        assertEquals("Unknown job", service.reply(render + "}").path("error").asText());
+        assertEquals("Unknown job", service.reply(render + ",\"keys\":true}").path("error").asText());
+        assertEquals("Unknown job", service.reply(render + ",\"keys\":false}").path("error").asText());
+        assertEquals("Invalid render request", service.reply(render + ",\"keys\":\"true\"}").path("error").asText());
+        assertEquals("Invalid render request", service.reply(render + ",\"other\":true}").path("error").asText());
         var lines = new ByteArrayInputStream("hello\nworld".getBytes(StandardCharsets.UTF_8));
         assertEquals("hello", Serve.readLine(lines));
         assertEquals("world", Serve.readLine(lines));

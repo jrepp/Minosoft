@@ -65,11 +65,14 @@ public final class Serve {
             if (request == null || !request.isObject()) throw new IOException("Expected a request");
             String op = request.path("op").asText();
             if (op.equals("capabilities") && request.size() == 1) {
-                return result.put("ok", true).put("renderer", "gecko-native").put("views", 8).put("samples", 8).put("maxClips", 16);
+                return result.put("ok", true).put("renderer", "gecko-native").put("views", 8).put("samples", 8).put("maxClips", 16)
+                    .put("keys", true).put("maxKeysPerClip", 32).put("maxKeysPerActor", 512);
             }
             String id = request.path("job").asText();
             int front = request.path("front").asInt(-1);
-            if (!op.equals("render") || request.size() != 3 || !id.matches("[a-f0-9]{32}") ||
+            var keys = request.get("keys");
+            if (!op.equals("render") || request.size() != (keys == null ? 3 : 4) ||
+                    (keys != null && !keys.isBoolean()) || !id.matches("[a-f0-9]{32}") ||
                     !request.path("front").isInt() || (front != 0 && front != 180)) throw new IOException("Invalid render request");
             result.put("job", id);
             Path dir = spool.resolve(id);
@@ -81,7 +84,7 @@ public final class Serve {
                     StandardOpenOption.CREATE, LinkOption.NOFOLLOW_LINKS);
                     var lock = channel.lock()) {
                 if (!lock.isValid()) throw new IOException("Lost renderer lock");
-                render(dir, front);
+                render(dir, front, keys != null && keys.booleanValue());
             }
             return result.put("ok", true);
         } catch (IOException | IllegalArgumentException e) {
@@ -104,12 +107,13 @@ public final class Serve {
         }
     }
 
-    private void render(Path dir, int front) throws IOException, InterruptedException {
+    private void render(Path dir, int front, boolean keys) throws IOException, InterruptedException {
         Path output = dir.resolve("native");
         Path log = Files.createFile(dir.resolve("render.log"));
         var builder = new ProcessBuilder(project.resolve("gradlew").toString(), "--offline", ":geckoCandidateRenderTest",
             "-PgeckoCandidate=" + dir.resolve("candidate"), "-PgeckoCandidateRenderOutput=" + output,
             "-PgeckoSheetFront=" + front);
+        if (keys) builder.command().add("-PgeckoSheetKeys=true");
         builder.environment().put("JAVA_HOME", System.getProperty("java.home"));
         Process task = builder.directory(project.toFile()).redirectErrorStream(true).redirectOutput(log.toFile()).start();
         try {

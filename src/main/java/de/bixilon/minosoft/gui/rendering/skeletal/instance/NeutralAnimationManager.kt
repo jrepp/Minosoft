@@ -19,6 +19,7 @@ import de.bixilon.minosoft.assets.model.skeletal.SkeletalContentFormat
 import de.bixilon.minosoft.assets.model.skeletal.expression.SkeletalExpressionContext
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibEasingRegistry
 import de.bixilon.minosoft.assets.model.skeletal.runtime.SkeletalAnimationController
+import de.bixilon.minosoft.assets.model.skeletal.runtime.SkeletalAnimationEvaluator
 import de.bixilon.minosoft.assets.model.skeletal.runtime.SkeletalPose
 import de.bixilon.minosoft.gui.rendering.models.block.element.ModelElement.Companion.BLOCK_SIZE
 import de.bixilon.minosoft.gui.rendering.util.vec.vec3.Vec3fUtil.rad
@@ -31,6 +32,7 @@ class NeutralAnimationManager(private val instance: SkeletalInstance) {
     var expressionContext: SkeletalExpressionContext = SkeletalExpressionContext()
     var eventConsumer: ((String, SkeletalAnimationEvent) -> Unit)? = null
 
+    private val easingRegistry = GeckoLibEasingRegistry
     val current get() = controller.current
 
     init {
@@ -39,7 +41,7 @@ class NeutralAnimationManager(private val instance: SkeletalInstance) {
 
     fun play(name: String, transitionSeconds: Float = 0.0f, restart: Boolean = false) {
         if (!restart && current == name) return
-        val source = controller.pose(expressionContext, easingResolver = GeckoLibEasingRegistry)
+        val source = controller.pose(expressionContext, easingResolver = easingRegistry)
         controller.play(name, transitionSeconds, restart, transitionSourcePose = source)
     }
 
@@ -53,7 +55,17 @@ class NeutralAnimationManager(private val instance: SkeletalInstance) {
             delta.inWholeNanoseconds / 1_000_000_000.0f,
             expressionContext,
             collect,
-            easingResolver = GeckoLibEasingRegistry,
+            easingResolver = easingRegistry,
+        ).apply(transforms, instance.model.contentIdentity?.format)
+    }
+
+    /** Apply a pose at an absolute clip time without advancing playback or dispatching events. */
+    fun sampleTimeline(name: String, seconds: Double) {
+        require(seconds.isFinite() && seconds >= 0.0) { "Animation sample time must be finite and non-negative." }
+        val clip = instance.model.neutralAnimations.getValue(name)
+        SkeletalAnimationEvaluator.evaluate(
+            clip.copy(geckoUnboundedDuration = true), seconds, expressionContext,
+            easingResolver = easingRegistry,
         ).apply(transforms, instance.model.contentIdentity?.format)
     }
 

@@ -118,6 +118,13 @@ class GeckoCandidateRenderTest {
         if (models.size != 1) throw SkipException("Native capture currently requires exactly one geometry")
         val animations = parser.parseAnimations(ResourceLocation("acceptance", "animations/fixture.animation.json"), files.getValue("fixture.animation.json").inputStream())
         val binding = SkeletalModelBinder.bind(parser.attachAnimations(models.single(), animations))
+        val authoredTimes = if (System.getProperty("gecko.sheetKeys") == "true") {
+            require(System.getProperty("gecko.sheetFront") in setOf("0", "180") &&
+                System.getProperty("gecko.candidateVertices") == null && !naturalist) {
+                "Authored key views require the native-only character sheet profile"
+            }
+            GeckoCandidateAuthoredKeys.times(files.getValue("source.bbmodel"), animations.keys)
+        } else emptyMap()
         val mirrorControl = if (naturalist) null else GeckoInheritedMirrorControl.derive(files.getValue("fixture.geo.json"))
         val mirrorBinding = mirrorControl?.let {
             val alternate = parser.parseGeometry(source, it.geometry.inputStream()).models.single()
@@ -139,7 +146,7 @@ class GeckoCandidateRenderTest {
             }
             check(window != NULL) { "OpenGL context creation failed" }
             glfwMakeContextCurrent(window); GL.createCapabilities()
-            capture(binding, files.getValue(texturePath), output, hash(manifestBytes), files.mapValues { hash(it.value) }, files["glowmask.png"], files["glow.png"], files.getValue("fixture.geo.json"), files.getValue("fixture.animation.json"), mirrorControl, mirrorBinding)
+            capture(binding, files.getValue(texturePath), output, hash(manifestBytes), files.mapValues { hash(it.value) }, files["glowmask.png"], files["glow.png"], files.getValue("fixture.geo.json"), files.getValue("fixture.animation.json"), mirrorControl, mirrorBinding, authoredTimes)
         } finally {
             GL.setCapabilities(null)
             if (window != NULL) glfwDestroyWindow(window)
@@ -148,7 +155,7 @@ class GeckoCandidateRenderTest {
         }
     }
 
-    private fun capture(binding: de.bixilon.minosoft.gui.rendering.skeletal.binding.SkeletalModelBinding, textureBytes: ByteArray, output: Path, manifestHash: String, inputHashes: Map<String, String>, glowMaskBytes: ByteArray?, fireflyGlowBytes: ByteArray?, geometryBytes: ByteArray, animationBytes: ByteArray, mirrorControl: GeckoInheritedMirrorControl.Result?, mirrorBinding: de.bixilon.minosoft.gui.rendering.skeletal.binding.SkeletalModelBinding?) {
+    private fun capture(binding: de.bixilon.minosoft.gui.rendering.skeletal.binding.SkeletalModelBinding, textureBytes: ByteArray, output: Path, manifestHash: String, inputHashes: Map<String, String>, glowMaskBytes: ByteArray?, fireflyGlowBytes: ByteArray?, geometryBytes: ByteArray, animationBytes: ByteArray, mirrorControl: GeckoInheritedMirrorControl.Result?, mirrorBinding: de.bixilon.minosoft.gui.rendering.skeletal.binding.SkeletalModelBinding?, authoredTimes: Map<String, List<Double>>) {
         val context = RenderContext::class.java.allocate()
         val system = OpenGlRenderSystem(context, log = false)
         context::system.forceSet(system)
@@ -281,7 +288,13 @@ uniform int uReferenceGuiUlpBias;
             }
             var meshLoaded = false
             try {
-                if (model.transformCount > 64 || model.preview.quads.size !in 1..4096) throw SkipException("Candidate exceeds capture transform or quad limits")
+                // FORGE-12. Native sheet captures can fill a 16-bit vertex range.
+                val sheetProfile = System.getProperty("gecko.sheetFront") in setOf("0", "180") &&
+                    System.getProperty("gecko.candidateVertices") == null
+                val quadLimit = if (sheetProfile) 16_383 else 4096
+                if (model.transformCount > 64 || model.preview.quads.size !in 1..quadLimit) {
+                    throw SkipException("Candidate exceeds capture limits (${model.transformCount}/64 transforms, ${model.preview.quads.size}/$quadLimit quads)")
+                }
                 require(mirrorModel == null || mirrorModel.transformCount == model.transformCount) { "Mirror control hierarchy differs" }
                 if (model.neutralAnimations.size > 16) throw SkipException("Candidate exceeds the 16 animation capture limit")
                 val vertex = "rendering/shader/skeletal/normal/normal.vsh"
@@ -349,6 +362,9 @@ uniform int uReferenceGuiUlpBias;
                             else if (System.getProperty("gecko.naturalistFixture") in setOf("true", "alligator")) listOf(0f, 0.017f, 0.037f, 0.11f) else listOf(0.0f, clip.lengthSeconds * 0.25f, clip.lengthSeconds * 0.5f, clip.lengthSeconds * 0.75f).distinct()
                         times.forEachIndexed { sample, time ->
                             views += GeckoCaptureView("clip-${index + 1}-sample-${sample + 1}.png", "$name at $time s, yaw ${sheetFront ?: 0}°", sheetFront ?: 0, name, time)
+                        }
+                        authoredTimes[name]?.forEachIndexed { key, time ->
+                            views += GeckoCaptureView("clip-${index + 1}-key-${key + 1}.png", "$name at authored $time s, yaw $sheetFront°", requireNotNull(sheetFront), name, authoredSeconds = time)
                         }
                     }
                     val partialScaleReference = System.getProperty("gecko.scaleSafeReference") == "true"
@@ -1078,7 +1094,15 @@ uniform int uReferenceGuiUlpBias;
                             put("image", view.file); put("label", view.label); put("yawDegrees", view.yaw)
                             put("emptyCollapsedGeometry", view.file in emptyCollapsedFrames)
                             put("smallProjectedGeometry", view.file in smallProjectedFrames)
-                            if (view.clip != null) { put("clip", view.clip); put("seconds", view.seconds) }
+                            if (view.clip != null) {
+                                put("clip", view.clip)
+                                if (view.authoredSeconds == null) {
+                                    put("seconds", view.seconds)
+                                } else {
+                                    put("seconds", view.authoredSeconds)
+                                    put("authoredKey", true)
+                                }
+                            }
                         } }
                         fireflyEntityStream?.let { result ->
                             val stream = putObject("naturalistEntityStream")
@@ -1157,6 +1181,7 @@ uniform int uReferenceGuiUlpBias;
     private fun captureImplementationHash(repository: Path): String {
         val sources = listOf(
             "src/integration-test/kotlin/de/bixilon/minosoft/gui/rendering/skeletal/gecko/GeckoCandidateRenderTest.kt",
+            "src/integration-test/kotlin/de/bixilon/minosoft/gui/rendering/skeletal/gecko/GeckoCandidateAuthoredKeys.kt",
             "src/integration-test/kotlin/de/bixilon/minosoft/gui/rendering/skeletal/gecko/GeckoCandidateCaptureDiagnostics.kt",
             "src/integration-test/kotlin/de/bixilon/minosoft/gui/rendering/skeletal/gecko/GeckoCandidateCaptureReport.kt",
             "src/integration-test/kotlin/de/bixilon/minosoft/gui/rendering/skeletal/gecko/GeckoCandidateCaptureRenderSession.kt",

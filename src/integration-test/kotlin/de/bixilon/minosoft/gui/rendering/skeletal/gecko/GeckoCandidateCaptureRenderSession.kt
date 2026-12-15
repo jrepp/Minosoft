@@ -184,8 +184,12 @@ internal class GeckoCandidateCaptureRenderSession(
                             if (System.getProperty("gecko.naturalistFixture") in setOf("true", "alligator")) {
                                 instance.neutralAnimation.expressionContext = de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoLibAnimationState(view.seconds).expressionContext()
                             }
-                            instance.neutralAnimation.play(view.clip, restart = true)
-                            instance.neutralAnimation.draw(view.seconds.toDouble().seconds)
+                            if (view.authoredSeconds == null) {
+                                instance.neutralAnimation.play(view.clip, restart = true)
+                                instance.neutralAnimation.draw(view.seconds.toDouble().seconds)
+                            } else {
+                                instance.neutralAnimation.sampleTimeline(view.clip, view.authoredSeconds)
+                            }
                         }
                         instance.update(Vec3f(0f, Math.toRadians(view.yaw.toDouble()).toFloat(), 0f))
                         instance.transform.transform(instance.matrix.unsafe)
