@@ -40,7 +40,7 @@ class ContainerItemsS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
                 container.items[slotId] = stack
             }
             container.serverRevision = revision
-            floatingItem?.let { container.floating = it }
+            if (revision >= 0) container.floating = floatingItem // older versions do not tell
         }
     }
 
