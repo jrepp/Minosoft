@@ -12,6 +12,7 @@
 
 package de.bixilon.minosoft.gui.rendering.skeletal.gecko
 
+import de.bixilon.minosoft.test.ITUtil.skipWithout
 import de.bixilon.minosoft.util.json.Jackson
 import de.bixilon.minosoft.assets.model.skeletal.gecko.runtime.GeckoNormalMatrix
 import de.bixilon.minosoft.gui.rendering.skeletal.instance.geckoReferenceNormalAxes
@@ -33,6 +34,7 @@ import kotlin.math.abs
 class GeckoScaleNormalHistoryGpuTest {
     @Test
     fun replayLayeredScaleNormals() {
+        skipWithout("gecko.scaleNormalReference")
         val referencePath = Path.of(requireNotNull(System.getProperty("gecko.scaleNormalReference")))
         val stagePath = Path.of(requireNotNull(System.getProperty("gecko.scaleNormalStages")))
         val lightPath = Path.of(requireNotNull(System.getProperty("gecko.scaleNormalLight")))

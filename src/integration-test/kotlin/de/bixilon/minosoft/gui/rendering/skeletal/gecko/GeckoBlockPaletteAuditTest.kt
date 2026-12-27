@@ -12,6 +12,7 @@
 
 package de.bixilon.minosoft.gui.rendering.skeletal.gecko
 
+import de.bixilon.minosoft.test.ITUtil.skipWithout
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.data.registries.blocks.state.BlockState
 import de.bixilon.minosoft.data.registries.blocks.state.BlockStateFlags
@@ -57,6 +58,7 @@ class GeckoBlockPaletteAuditTest {
     @Test
     @Suppress("DEPRECATION")
     fun compareMinecraftPalette() {
+        skipWithout("gecko.paletteAuditOutput")
         val trace = Path.of(requireNotNull(System.getProperty("gecko.worldTrace")))
         val output = Path.of(requireNotNull(System.getProperty("gecko.paletteAuditOutput")))
         val manifest = Jackson.MAPPER.readTree(Files.readAllBytes(trace))

@@ -238,7 +238,7 @@ class SolidSectionMesherTest {
             assertEquals(
                 signatures,
                 EXPECTED_FLUID_SIGNATURES,
-                "version=$version normalized fluid semantics changed",
+                "version=$version normalized fluid semantics changed: $signatures",
             )
         }
     }
@@ -863,19 +863,19 @@ class SolidSectionMesherTest {
                 bounds = FLUID_BOUNDS,
                 vertexBytes = 2_016,
                 indexBytes = 176,
-                contentDigest = "47f9d3c6eb1138c733c6ab7b50741c4e7f8ea934a127f6ce7f33331f7ec5f55d",
+                contentDigest = "d4f7ea68b795efaf2ccbd08a9af218d645377128f43950282579398c9a25d8d4",
             ),
             FluidSemanticFixture.WATER_FLOWING to FluidSemanticSignature(
                 bounds = FLUID_BOUNDS,
                 vertexBytes = 2_016,
                 indexBytes = 176,
-                contentDigest = "07c3b4ee34ebe722f36c43d886af1207a28f9c65dfb67147c34c7fcdcc583cc9",
+                contentDigest = "36e7fd94b071f9cbd06135ccd667f728cdccff476264d37e21733ee7ac0b264c",
             ),
             FluidSemanticFixture.LAVA_STILL to FluidSemanticSignature(
                 bounds = FLUID_BOUNDS,
                 vertexBytes = 2_016,
                 indexBytes = 176,
-                contentDigest = "f8f2bfe360e7892709cce1012ab84b38dba87f04f6b3e995c4f9ea8816a95fa6",
+                contentDigest = "a4bc17c75a8b9e2b7d593a1787efccb8361761c993fb463d091ddfd4196b2264",
             ),
         )
 

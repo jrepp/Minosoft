@@ -17,6 +17,7 @@
  */
 package de.bixilon.minosoft.gui.rendering.skeletal.gecko
 
+import de.bixilon.minosoft.test.ITUtil.skipWithout
 import de.bixilon.minosoft.util.json.Jackson
 import org.lwjgl.BufferUtils
 import org.lwjgl.glfw.GLFW.*
@@ -35,6 +36,7 @@ import java.security.MessageDigest
 class GeckoClipReplayTest {
     @Test
     fun replay() {
+        skipWithout("gecko.clipOutput")
         val gamePath = Path.of(requireNotNull(System.getProperty("gecko.clipGame")))
         val nativePath = Path.of(requireNotNull(System.getProperty("gecko.clipNative")))
         val output = Path.of(requireNotNull(System.getProperty("gecko.clipOutput")))

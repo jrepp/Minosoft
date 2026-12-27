@@ -12,6 +12,7 @@
 
 package de.bixilon.minosoft.gui.rendering.skeletal.gecko
 
+import de.bixilon.minosoft.test.ITUtil.skipWithout
 import de.bixilon.minosoft.util.json.Jackson
 import de.bixilon.kmath.mat.mat4.f.MMat4f
 import de.bixilon.kmath.vec.vec3.f.Vec3f
@@ -39,6 +40,7 @@ import kotlin.math.sqrt
 class GeckoBlockLightReferenceTest {
     @Test
     fun compareCapturedWorldLights() {
+        skipWithout("gecko.blockLightOutput")
         val trace = Path.of(requireNotNull(System.getProperty("gecko.worldTrace")))
         val output = Path.of(requireNotNull(System.getProperty("gecko.blockLightOutput")))
         val repository = Path.of(requireNotNull(System.getProperty("gecko.repository")))
