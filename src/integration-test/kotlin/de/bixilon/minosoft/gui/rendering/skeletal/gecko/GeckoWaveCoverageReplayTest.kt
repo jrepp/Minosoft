@@ -17,6 +17,7 @@
  */
 package de.bixilon.minosoft.gui.rendering.skeletal.gecko
 
+import de.bixilon.minosoft.test.ITUtil.skipWithout
 import de.bixilon.minosoft.util.json.Jackson
 import org.lwjgl.BufferUtils
 import org.lwjgl.glfw.GLFW.*
@@ -36,6 +37,7 @@ import kotlin.math.abs
 class GeckoWaveCoverageReplayTest {
     @Test
     fun replay() {
+        skipWithout("gecko.waveOutput")
         val gamePath = Path.of(requireNotNull(System.getProperty("gecko.waveGame")))
         val nativePath = Path.of(requireNotNull(System.getProperty("gecko.waveNative")))
         val output = Path.of(requireNotNull(System.getProperty("gecko.waveOutput")))

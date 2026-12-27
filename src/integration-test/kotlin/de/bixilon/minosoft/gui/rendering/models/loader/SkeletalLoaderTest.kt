@@ -14,6 +14,7 @@
 
 package de.bixilon.minosoft.gui.rendering.models.loader
 
+import de.bixilon.minosoft.test.ITUtil.skipWithout
 import de.bixilon.kmath.vec.vec3.f.Vec3f
 import de.bixilon.kutil.cast.CastUtil.unsafeCast
 import de.bixilon.kutil.latch.SimpleLatch
@@ -428,6 +429,7 @@ class SkeletalLoaderTest {
     }
 
     fun `Naturalist alligator automatic glow route bakes upstream texture outputs`() {
+        skipWithout("gecko.naturalistAlligatorGlowOutput")
         val root = java.nio.file.Path.of(requireNotNull(System.getProperty("gecko.naturalistAlligatorGeometry")))
         val reference = java.nio.file.Path.of(requireNotNull(System.getProperty("gecko.naturalistAlligatorGlowOutput")))
         val manifest = de.bixilon.minosoft.util.json.Jackson.MAPPER.readTree(root.resolve("manifest.json").toFile())
@@ -483,6 +485,7 @@ class SkeletalLoaderTest {
     }
 
     fun `Naturalist firefly route bakes and switches retained layers`() {
+        skipWithout("gecko.naturalistGeometry")
         val root = java.nio.file.Path.of(requireNotNull(System.getProperty("gecko.naturalistGeometry")))
         val manifest = de.bixilon.minosoft.util.json.Jackson.MAPPER.readTree(root.resolve("manifest.json").toFile())
         fun input(name: String): ByteArray {

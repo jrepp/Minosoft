@@ -12,6 +12,7 @@
 
 package de.bixilon.minosoft.gui.rendering.skeletal.gecko
 
+import de.bixilon.minosoft.test.ITUtil.skipWithout
 import de.bixilon.kutil.latch.SimpleLatch
 import de.bixilon.kutil.concurrent.queue.Queue
 import de.bixilon.kmath.mat.mat4.f.Mat4f
@@ -79,6 +80,7 @@ import kotlin.time.Duration.Companion.seconds
 class GeckoItemFeatureParityTest {
     @Test
     fun itemFeatureMatchesCapturedClock() {
+        skipWithout("gecko.repository")
         val root = Path.of(requireNotNull(System.getProperty("gecko.repository")))
         val fixture = root.resolve("src/integration-test/resources/content_fidelity/blockbench-gecko-explicit-mirror")
         val trace = Jackson.MAPPER.readTree(Files.readAllBytes(root.resolve("src/test/resources/geckolib/item-clock-timing-trace.json")))
