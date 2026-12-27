@@ -164,6 +164,7 @@ class GeckoUpstreamControllerTest : GeckoUpstreamControllerTestBase() {
 
     @Test
     fun naturalistAlligatorGlowMaskReference() {
+        assumeTrue(System.getProperty("gecko.glowReferenceOutput") != null, "Reference artifacts not configured")
         val root = Path.of(requireNotNull(System.getProperty("gecko.candidateGeometry")))
         val output = Path.of(requireNotNull(System.getProperty("gecko.glowReferenceOutput")))
         val verifier = GeckoBakedGeometryReferenceTest()
