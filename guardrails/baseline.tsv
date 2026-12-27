@@ -351,7 +351,7 @@ size.main-source-file	render-contracts/src/main/kotlin/de/bixilon/minosoft/terra
 size.main-source-file	src/main/java/de/bixilon/minosoft/assets/datapack/LocalDataPackCommandAuthority.kt	1268
 size.main-source-file	src/main/java/de/bixilon/minosoft/assets/model/skeletal/gecko/runtime/GeckoLibControllerApi.kt	1093
 size.main-source-file	src/main/java/de/bixilon/minosoft/data/registries/blocks/MinecraftBlocks.kt	918
-size.main-source-file	src/main/java/de/bixilon/minosoft/debug/ClientDebugChannel.kt	5320
+size.main-source-file	src/main/java/de/bixilon/minosoft/debug/ClientDebugChannel.kt	5249
 size.main-source-file	src/main/java/de/bixilon/minosoft/debug/DebugRenderQueries.kt	930
 size.main-source-file	src/main/java/de/bixilon/minosoft/gui/rendering/models/loader/SkeletalLoader.kt	891
 size.main-source-file	src/main/java/de/bixilon/minosoft/gui/rendering/shader/pipeline/IrisFrameState.kt	1337

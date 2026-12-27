@@ -28,6 +28,11 @@ class ContainerItemS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
     val stack = buffer.readItemStack()
 
     override fun handle(session: PlaySession) {
+        if (containerId == HELD_CONTAINER) {
+            // what the player holds on the cursor belongs to whatever is open
+            if (slot == HELD_SLOT) (session.player.items.opened ?: session.player.items.inventory).floating = stack
+            return
+        }
         val container = session.player.items.containers[containerId] ?: return
 
         container.lock.locked {
@@ -42,5 +47,10 @@ class ContainerItemS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
 
     override fun log(reducedLog: Boolean) {
         Log.log(LogMessageType.NETWORK_IN, level = LogLevels.VERBOSE) { "Container item (containerId=$containerId, revision=$revision, slot=$slot, stack=$stack)" }
+    }
+
+    private companion object {
+        const val HELD_CONTAINER = 0xFF // -1
+        const val HELD_SLOT = -1
     }
 }

@@ -16,6 +16,7 @@ import de.bixilon.minosoft.data.container.stack.ItemStack
 
 class Trade(
     val input1: ItemStack?,
+    val output: ItemStack?,
     val input2: ItemStack?,
     val isEnabled: Boolean,
     val usages: Int,

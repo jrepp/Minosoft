@@ -15,6 +15,7 @@ package de.bixilon.minosoft.data.registries.containers
 
 import de.bixilon.minosoft.data.container.types.CraftingContainer
 import de.bixilon.minosoft.data.container.types.EnchantingContainer
+import de.bixilon.minosoft.data.container.types.MerchantContainer
 import de.bixilon.minosoft.data.container.types.PlayerInventory
 import de.bixilon.minosoft.data.container.types.generic.*
 import de.bixilon.minosoft.data.container.types.generic.legacy.ChestContainer
@@ -34,4 +35,5 @@ object DefaultContainerFactories : DefaultFactory<ContainerFactory<*>>(
     BlastFurnaceContainer, FurnaceContainer, SmokerContainer,
 
     EnchantingContainer,
+    MerchantContainer,
 )

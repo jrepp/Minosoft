@@ -15,7 +15,10 @@ through `MINOSOFT_DEBUG`; `Play` enables it for managed development launches.
 
 The control plane is not remote administration. It has no TCP listener, arbitrary
 evaluation, reflection browser, unrestricted filesystem access, or server
-mutation API beyond the named development operations below. Subscriptions and
+mutation API beyond the named development operations below. The
+`player.*`, `container.*`, and `merchant.*` operations are no exception: they send
+what a player's own input would, without a window, and need whatever permission
+the server asks of that player. Subscriptions and
 advanced AOI layers remain later stages. Checked scenarios reuse connections;
 bounded probes pin generations, own presentation/input restoration, and run
 through either the CLI or a native MCP stdio frontend.
@@ -242,6 +245,10 @@ Windows named pipes.
 | `input.inject` | client | render/input path | ≤256 key, text, mouse-move, or scroll events |
 | `world.blocks.sample` | both | loaded world state | inclusive box, ≤32768 cells, palette/RLE |
 | `world.aoi` | both | loaded world state | version-one alias for bounded box sampling |
+| `world.entities` | client | loaded world state | the ≤256 closest entities within ≤128 blocks, optionally of one type |
+| `player.command`, `player.look`, `player.hold` | client | session protocol | one server command of ≤256 characters through the normal parser and signing; exact finite rotation; hotbar selection with optional creative item |
+| `player.use-entity`, `player.attack-entity`, `player.use-block`, `player.break-block` | client | session protocol | one ordinary interaction within ≤6 blocks of the eyes; the server decides the outcome, so verify it with a sample; breaking needs creative mode |
+| `container.sample`, `container.click`, `container.close`, `merchant.select` | client | session protocol | open container with its slots and merchant offers; pick-up or quick-move clicks without client prediction |
 | `world.teleport-player` | server | server thread/player manager | teleport one exact connected player to an already loaded dimension at finite bounded coordinates and return previous/current poses |
 | `mods.debug` | both | process-local snapshot | adapted-client or Fabric-server mod lifecycle |
 | `mods.<id>.summary` | client | mod generation | provider-specific adapter/hook summary |
