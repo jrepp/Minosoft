@@ -12,7 +12,7 @@
 #
 # This workflow deliberately has no path filter. It is the candidate required
 # status check (GUARD-9), and a required check that is skipped by a path filter
-# never reports. The heavy matrix in build.yml keeps its own filter.
+# never reports. The heavier job in build.yml keeps its own filter.
 name: Guardrails
 
 on:

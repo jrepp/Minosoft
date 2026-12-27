@@ -22,13 +22,14 @@ about "today" were checked against the workflow files and the Gradle build on
   each Java module that has staged `.java` changes (`compileJava` and
   `compileTestJava`, which is Error Prone with `-Werror`). `commit-msg` checks
   the Conventional Commits subject. Hooks can be skipped, so they are advisory.
-- **GitHub Actions, `build.yml` ("Gradle CI")**: one job, `gradle`, on a matrix
-  of ubuntu, windows and macos with Java 25 (zulu). It runs on pushes and pull
-  requests to `main` and `master`, except changes that touch only `**.md`,
-  `schemas/**`, `.editorconfig` or `.gitignore`. Steps: `:debug-core:test`,
-  `assemble`, `test` on parallel workers, the isolated performance gate, the Mesa/xvfb Iris OpenGL gate (ubuntu
-  only), `integrationTest`, two `fatJar` packages, artifact uploads. It does
-  not run `check`, `:guardrails:verifyGuardrails` or `dev/guardrails.sh`.
+- **GitHub Actions, `build.yml` ("Gradle CI")**: one Linux job, `gradle
+  (ubuntu)`, with Java 25 (zulu). It runs on pushes and pull requests to `main`
+  and `master`, except changes that touch only `**.md`, `schemas/**`,
+  `.editorconfig` or `.gitignore`. Steps: `assemble`, `test` on parallel
+  workers, the isolated performance gate, the Mesa/xvfb Iris OpenGL gate and
+  `integrationTest`. On `main` it then runs `dev/package-all.sh`, which packages
+  for Linux, Windows and macOS on that one machine. It does not run `check`,
+  `:guardrails:verifyGuardrails` or `dev/guardrails.sh`.
 - **GitHub Actions, `guardrails.yml` ("Guardrails")**: added by GUARD-8, see
   below.
 - **GitLab, `.gitlab-ci.yml`**: upstream's pipeline. Its rules select `master`
@@ -57,10 +58,11 @@ not running yet.
 | Conventional Commits subject | Yes | Not yet (no owner; see open questions) | — | — |
 | Error Prone and `-Werror` on the Java modules | Staged modules only | Yes, all five modules (`guardrails.yml`) | Yes | — |
 | `:guardrails:check` (rules plus `GuardrailsTest`) | Only when `guardrails/` Java is staged | Yes (`guardrails.yml`) | Yes | — |
-| Module tests: `debug-core`, `play-util`, `render-contracts`, `debug-server-fabric`, `character-test-fabric` | No | Yes (`guardrails.yml`; again inside the matrix `test` step) | Yes | — |
-| `assemble`, root `test`, `integrationTest` on ubuntu, windows, macos | No | Yes (`build.yml`), skipped for docs-only changes | Yes, same filter | — |
-| Iris OpenGL 4.3 gate (Mesa llvmpipe, xvfb) | No | Yes (`build.yml`, ubuntu leg) | Yes | — |
-| `fatJar` packages and artifacts | No | Yes (`build.yml`) | Yes | — |
+| Module tests: `debug-core`, `play-util`, `render-contracts`, `debug-server-fabric`, `character-test-fabric` | No | Yes (`guardrails.yml`; again inside the `test` step of `build.yml`) | Yes | — |
+| `assemble`, root `test`, `integrationTest` on Linux | No | Yes (`build.yml`), skipped for docs-only changes | Yes, same filter | — |
+| Root `test`, `integrationTest` on Windows and macOS | No | No | No | Not yet |
+| Iris OpenGL 4.3 gate (Mesa llvmpipe, xvfb) | No | Yes (`build.yml`) | Yes | — |
+| Packages for every platform (`dev/package-all.sh`) | No | No | Yes (`build.yml`) | — |
 | Pack prepare, pair verify, compliance matrices | No | GUARD-10, when `modpacks/` changes | GUARD-10 | — |
 | Clean-clone build and capstone pack prepare | No | No | No | GUARD-11 |
 | Headless scenario smoke | No | GUARD-12 | GUARD-12 | — |
@@ -72,7 +74,7 @@ not running yet.
 | --- | --- | --- |
 | Commit hook | 5 s without staged Java; 60 s with | `dev/guardrails.sh` took 1.7 s locally. Module compile time with a warm daemon was not measured separately. |
 | Pull request, fast job | 5 min target, 15 min job timeout | The job's Gradle command took 28 s locally with every task rerun on warm dependency caches. Cold-runner time is not yet measured; the two Fabric modules resolve Minecraft 1.20.4 through Loom on a cold cache. |
-| Pull request and `main`, matrix | 15 min target, 30 min job timeout (existing) | The two successful runs on 2026-09-10 finished in about 9 and 10.5 minutes of wall-clock time. |
+| Pull request and `main`, `gradle (ubuntu)` | 10 min target, 30 min job timeout (existing) | The Linux job of 2026-12-27 took about 9 minutes, packaging included. |
 | Nightly | 60 min | Not yet; no job exists to measure. |
 
 Set the fast-job budget from the first five runs on `main` and lower the
@@ -83,8 +85,8 @@ timeout to about twice the observed median.
 | Job | Runner | Needs |
 | --- | --- | --- |
 | Guardrails and Java lint | `ubuntu-latest` | Java 25 (zulu). No display, GPU or network service beyond dependency downloads. |
-| Matrix build | `ubuntu-latest`, `windows-latest`, `macos-latest` | Java 25 (zulu); the `./it` assets cache. |
-| Iris OpenGL gate | ubuntu leg of the matrix | Mesa software rendering (`libgl1-mesa-dri`, `libglx-mesa0`, `mesa-utils`), `xvfb`, `xauth`, and a hash-checked shader pack download from the Modrinth CDN. No GPU. |
+| `gradle (ubuntu)` | `ubuntu-latest` | Java 25 (zulu); the `./it` assets cache. |
+| Iris OpenGL gate | `gradle (ubuntu)` | Mesa software rendering (`libgl1-mesa-dri`, `libglx-mesa0`, `mesa-utils`), `xvfb`, `xauth`, and a hash-checked shader pack download from the Modrinth CDN. No GPU. |
 | Pack checks (GUARD-10) | `ubuntu-latest` | Network access to artifact hosts; an empty modpack store. |
 | Clean clone (GUARD-11) | `ubuntu-latest`, no restored caches | Every capstone artifact resolvable from a public URL and hash. |
 | Headless scenario smoke (GUARD-12) | `ubuntu-latest` | To be determined; `play.sh scenario run` is documented as a runner for a live client and server, and no headless mode exists yet. |
@@ -100,7 +102,7 @@ Proposed for GUARD-9. Nothing is required today.
 | Check name | Require | Reason |
 | --- | --- | --- |
 | `Guardrails and Java lint` | Yes, once it has passed on `main` | Fast, has no path filter, so it always reports. |
-| `gradle (ubuntu)`, `gradle (windows)`, `gradle (macos)` | Yes, after the path filter is resolved | `build.yml` uses `paths-ignore`. A required check that a path filter skips stays pending and blocks the merge, so docs-only pull requests would be blocked. Options: drop the workflow-level filter and skip the heavy steps inside the job, or add one always-running summary job and require only that. |
+| `gradle (ubuntu)` | Yes, after the path filter is resolved | `build.yml` uses `paths-ignore`. A required check that a path filter skips stays pending and blocks the merge, so docs-only pull requests would be blocked. Options: drop the workflow-level filter and skip the heavy steps inside the job, or add one always-running summary job and require only that. |
 | Pack checks, scenario smoke | When GUARD-10 and GUARD-12 land | Same always-reports constraint applies to a job limited to `modpacks/` changes. |
 | Nightly jobs | No | They do not run on pull requests; report failures by issue or notification instead. |
 
@@ -126,9 +128,9 @@ lint`, on pushes to `main`, pull requests to `main` and manual dispatch:
   concurrency test.
 - It has no path filter, so documentation-only changes also run it. That is
   the price of being usable as a required check.
-- `build.yml` is unchanged. Together the two workflows run every task that
+- Together the two workflows run every task that
   `./gradlew check` would run (each project's `test`, plus `verifyGuardrails`);
-  the root project's `test` runs only in the matrix.
+  the root project's `test` runs only in `build.yml`.
 - Remaining to close the gate: a green run on `main`, and a pull request that
   deliberately violates a rule and fails.
 
