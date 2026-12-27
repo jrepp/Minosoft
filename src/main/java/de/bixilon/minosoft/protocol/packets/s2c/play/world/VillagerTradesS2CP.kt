@@ -14,6 +14,8 @@ package de.bixilon.minosoft.protocol.packets.s2c.play.world
 
 import de.bixilon.minosoft.data.Trade
 import de.bixilon.minosoft.data.container.stack.ItemStack
+import de.bixilon.minosoft.data.container.types.MerchantContainer
+import de.bixilon.minosoft.protocol.network.session.play.PlaySession
 import de.bixilon.minosoft.protocol.packets.s2c.PlayS2CPacket
 import de.bixilon.minosoft.protocol.protocol.ProtocolVersions
 import de.bixilon.minosoft.protocol.protocol.buffers.play.PlayInByteBuffer
@@ -23,9 +25,10 @@ import de.bixilon.minosoft.util.logging.LogMessageType
 
 class VillagerTradesS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
     val containerId: Int = buffer.readVarInt()
-    val trades: List<Trade> = buffer.readArray(buffer.readUnsignedByte()) {
+    val trades: List<Trade> = buffer.readArray(if (buffer.versionId >= ProtocolVersions.V_1_19) buffer.readVarInt() else buffer.readUnsignedByte()) {
         val input1 = buffer.readItemStack()
-        val input2: ItemStack? = buffer.readOptional { buffer.readItemStack() }
+        val output = buffer.readItemStack()
+        val input2: ItemStack? = if (buffer.versionId >= ProtocolVersions.V_1_19) buffer.readItemStack() else buffer.readOptional { buffer.readItemStack() }
         val enabled = !buffer.readBoolean()
         val usages = buffer.readInt()
         val maxUsages = buffer.readInt()
@@ -37,7 +40,7 @@ class VillagerTradesS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
             demand = buffer.readInt()
         }
 
-        Trade(input1, input2, enabled, usages, maxUsages, xp, specialPrice, priceMultiplier, demand)
+        Trade(input1, output, input2, enabled, usages, maxUsages, xp, specialPrice, priceMultiplier, demand)
     }.toList()
     val level = buffer.readVarInt()
     val experience = buffer.readVarInt()
@@ -49,6 +52,11 @@ class VillagerTradesS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
         if (buffer.versionId >= ProtocolVersions.V_1_14_3_PRE1) {
             canRestock = buffer.readBoolean()
         }
+    }
+
+    override fun handle(session: PlaySession) {
+        val container = session.player.items.containers[containerId] as? MerchantContainer ?: return
+        container.trades = trades
     }
 
     override fun log(reducedLog: Boolean) {

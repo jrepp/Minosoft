@@ -297,6 +297,7 @@ testing {
             dependencies {
                 implementation(project())
                 implementation(project(":render-contracts"))
+                implementation(project(":debug-core"))
 
                 implementation("org.objenesis:objenesis:3.5")
 
