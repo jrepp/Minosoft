@@ -173,6 +173,11 @@ class TerrainBuildRuntimeTest {
             Thread.yield()
         }
         closer.interrupt()
+        // The flag is cleared when join throws. A worker that ends before that lets join return normally.
+        while (closer.isInterrupted) {
+            assertTrue(closer.isAlive)
+            Thread.yield()
+        }
         release.countDown()
         closer.join(5_000L)
 
