@@ -1,0 +1,36 @@
+/*
+ * Minosoft
+ * Copyright (C) 2026 Jacob Repp
+ *
+ * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+ *
+ * This software is not affiliated with Mojang AB, the original developer of Minecraft.
+ */
+
+package de.bixilon.minosoft.modding.loader.fabric
+
+import de.bixilon.minosoft.data.registries.identified.ResourceLocation
+import de.bixilon.minosoft.util.json.Jackson
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+
+class FabricLabRegistryTest {
+    @Test
+    fun rejectsMismatchedRegistry() {
+        val nodes = Jackson.MAPPER.readTree("""{"lab:bench":{"raw":1058}}""")
+        val bench = ResourceLocation.of("lab:bench")
+        FabricLabRegistry.validateIds(nodes, mapOf(bench to 1058))
+        assertFailsWith<IllegalArgumentException> { FabricLabRegistry.validateIds(nodes, mapOf(bench to 1059)) }
+        assertFailsWith<IllegalArgumentException> { FabricLabRegistry.validateIds(nodes, emptyMap()) }
+    }
+
+    @Test
+    fun preservesOrderAndRejectsInvalidPalettes() {
+        fun parse(text: String) = FabricLabRegistry.order(Jackson.MAPPER.readTree(text))
+        assertEquals(listOf("west", "east"), parse("""[{"facing":"west"},{"facing":"east"}]""").map { it["facing"] })
+        assertFailsWith<IllegalArgumentException> { parse("[{},{}]") }
+        assertFailsWith<IllegalArgumentException> { parse("""[{"a":"1","b":"0"},{"a":"0","b":"1"}]""") }
+        assertFailsWith<IllegalArgumentException> { parse("""[{"a":"1"},{}]""") }
+    }
+}

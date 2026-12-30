@@ -29,6 +29,18 @@ fun interface FabricClientConnectionCallback {
 
 /** Source lifecycle over Minosoft's multi-session state machine. */
 object FabricClientConnectionEvents {
+    private val labRegistries = java.util.Collections.synchronizedMap(java.util.WeakHashMap<PlaySession, FabricLabRegistry>())
+
+    internal fun prepareRegistries(session: PlaySession) {
+        if (session.connection is de.bixilon.minosoft.local.LocalConnection) {
+            FabricSessionContentBridge.installLocalPreview(session)
+        } else {
+            FabricLabRegistry.preload(session)?.let { labRegistries[session] = it }
+        }
+    }
+
+    internal fun labRegistry(session: PlaySession): FabricLabRegistry? = labRegistries[session]
+
     private val capabilityProviders = FabricHookRegistry<Unit>("client-connection-events")
     private val phases = FabricClientConnectionPhase.entries.associateWith {
         FabricOwnedEventRegistry<FabricClientConnectionContext>("client-connection-event:${it.wireName}")
