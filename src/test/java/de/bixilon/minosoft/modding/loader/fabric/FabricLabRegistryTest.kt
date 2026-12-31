@@ -17,6 +17,17 @@ import kotlin.test.assertFailsWith
 
 class FabricLabRegistryTest {
     @Test
+    fun displayIdentityIsOptionalAndRejectsInvalidNames() {
+        fun source(json: String) = FabricLabRegistry.sourceIdentity(Jackson.MAPPER.readTree(json))
+        assertEquals(null, source("{}"))
+        val alias = requireNotNull(source("""{"source":{"id":"sample:marble","name":"Marble #2"}}"""))
+        assertEquals(ResourceLocation.of("sample:marble"), alias.id)
+        assertEquals("Marble #2", alias.name)
+        assertFailsWith<IllegalArgumentException> { source("""{"source":{"id":"sample:marble","name":"§cAlias"}}""") }
+        assertFailsWith<IllegalArgumentException> { source("""{"source":{"id":"invalid","name":"Alias"}}""") }
+    }
+
+    @Test
     fun acceptsLargeRecoveredRegistriesWithinTheLimit() {
         val nodes = Jackson.MAPPER.createObjectNode()
         val remote = mutableMapOf<ResourceLocation, Int>()

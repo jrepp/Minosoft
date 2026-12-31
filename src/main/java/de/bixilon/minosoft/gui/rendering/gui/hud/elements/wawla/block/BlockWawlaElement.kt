@@ -13,6 +13,8 @@
 
 package de.bixilon.minosoft.gui.rendering.gui.hud.elements.wawla.block
 
+import de.bixilon.minosoft.data.registries.identified.displayLabel
+import de.bixilon.minosoft.data.registries.identified.displayIdentifier
 import de.bixilon.minosoft.camera.target.targets.BlockTarget
 import de.bixilon.minosoft.data.registries.blocks.wawla.BlockWawlaProvider
 import de.bixilon.minosoft.data.registries.identified.Namespaces
@@ -41,11 +43,11 @@ class BlockWawlaElement(wawla: WawlaHUDElement, val target: BlockTarget) : Wawla
     }
 
     private fun createName(): TextElement {
-        return createNameElement(null, target.state.block.translationKey, ChatComponent.of(target.state.block.identifier))
+        return createNameElement(target.state.block.displayLabel?.let { TextComponent(it) }, target.state.block.translationKey, ChatComponent.of(target.state.block.identifier))
     }
 
     private fun createMod(): TextElement? {
-        val namespace = target.state.block.identifier.namespace
+        val namespace = target.state.block.displayIdentifier.namespace
         if (namespace == Namespaces.DEFAULT) {
             return null
         }

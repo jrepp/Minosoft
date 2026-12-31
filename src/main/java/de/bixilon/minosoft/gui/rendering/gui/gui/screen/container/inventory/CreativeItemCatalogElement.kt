@@ -13,6 +13,8 @@
 
 package de.bixilon.minosoft.gui.rendering.gui.gui.screen.container.inventory
 
+import de.bixilon.minosoft.data.registries.identified.displayIdentifier
+import de.bixilon.minosoft.data.registries.identified.displayLabel
 import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.minosoft.config.key.KeyCodes
 import de.bixilon.minosoft.data.container.stack.ItemStack
@@ -48,9 +50,9 @@ class CreativeItemCatalogElement(
     private val searchSize = Vec2f(catalogSize.x - SEARCH_OFFSET.x * 2.0f, 10.0f)
     private val pageLabelOffset = Vec2f(6.0f, catalogSize.y - FOOTER_HEIGHT + 1.0f)
     private val pager = CreativeCatalogPager(items, pageSize) { item ->
-        val identifier = item.identifier.toString()
-        val path = item.identifier.path.replace('_', ' ')
-        val translated = guiRenderer.session.language.forceTranslate(item.translationKey).message
+        val identifier = item.displayIdentifier.toString()
+        val path = item.displayIdentifier.path.replace('_', ' ')
+        val translated = item.displayLabel ?: guiRenderer.session.language.forceTranslate(item.translationKey).message
         "$identifier $path $translated"
     }
     private val background = ColorElement(guiRenderer, catalogSize, BACKGROUND)
