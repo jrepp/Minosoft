@@ -12,8 +12,23 @@ package de.bixilon.minosoft.gui.rendering.system.opengl.texture
 import de.bixilon.kmath.vec.vec2.i.Vec2i
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 class OpenGlTextureSizingTest {
+
+    @Test
+    fun `oversized static arrays keep every layer and preserve the base samplers`() {
+        val counts = listOf(5600, 2048, 0, 2049)
+        val pages = OpenGlTextureSizing.pages(counts, 2048, 7)
+        assertEquals(listOf(0, 1, 2, 3, 0, 0, 3), pages.map { it.bucket })
+        for ((bucket, count) in counts.withIndex()) {
+            val layers = pages.filter { it.bucket == bucket }.flatMap { it.start until it.end }
+            assertEquals((0 until count).toList(), layers)
+        }
+        assertEquals(listOf(2048, 2048, 0, 2048, 2048, 1504, 1), pages.map { it.end - it.start })
+        assertThrows<IllegalArgumentException> { OpenGlTextureSizing.pages(counts, 2048, 6) }
+        assertThrows<IllegalArgumentException> { OpenGlTextureSizing.pages(counts, 0, 7) }
+    }
 
     @Test
     fun `dynamic arrays retain sufficient capacity`() {

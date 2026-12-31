@@ -17,6 +17,27 @@ import de.bixilon.kmath.vec.vec2.i.Vec2i
 
 object OpenGlTextureSizing {
 
+    data class Page(val bucket: Int, val start: Int, val end: Int)
+
+    // Keep the first sampler for each resolution stable, even for empty buckets.
+    fun pages(counts: List<Int>, limit: Int, available: Int): List<Page> {
+        require(limit > 0 && available >= counts.size && counts.all { it >= 0 })
+        val needed = counts.sumOf { count -> 1L + (count - 1).coerceAtLeast(0) / limit }
+        require(needed <= available) {
+            "Static textures need $needed samplers at $limit layers per array, only $available available."
+        }
+        val pages = counts.mapIndexed { bucket, count -> Page(bucket, 0, minOf(count, limit)) }.toMutableList()
+        for ((bucket, count) in counts.withIndex()) {
+            var start = limit
+            while (start < count) {
+                val end = start + minOf(limit, count - start)
+                pages += Page(bucket, start, end)
+                start = end
+            }
+        }
+        return pages
+    }
+
     fun growPowerOfTwo(current: Int, required: Int): Int {
         require(current > 0 && required > 0) { "Texture resolutions must be positive: current=$current, required=$required" }
         if (required <= current) return current
