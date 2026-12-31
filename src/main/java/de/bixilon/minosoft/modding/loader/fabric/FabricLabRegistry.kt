@@ -43,11 +43,13 @@ internal class FabricLabRegistry private constructor(private val root: JsonNode)
     }
 
     companion object {
+        private val fixedStairs = (0..7).map { "stair$it" }.toSet()
         private val token = Regex("[a-z0-9_-]{1,64}")
+        private const val MAX_ENTRIES = 4096
         private const val LIMIT = 2 * 1024 * 1024
 
         internal fun validateIds(nodes: JsonNode, remote: Map<ResourceLocation, Int>, item: Boolean = false) {
-            require(nodes.isObject && nodes.size() <= 2048)
+            require(nodes.isObject && nodes.size() <= MAX_ENTRIES)
             val custom = remote.filterKeys { it.namespace != "minecraft" }
             require(custom.size == nodes.size() && remote.values.toSet().size == remote.size)
             for ((id, raw) in custom) {
@@ -90,7 +92,7 @@ internal class FabricLabRegistry private constructor(private val root: JsonNode)
             val identifier = Regex("[a-z0-9_-]{1,64}:[a-z0-9_-]{1,128}")
             fun ids(key: String): Map<ResourceLocation, Int> {
                 val nodes = root.path(key)
-                require(nodes.isObject && nodes.size() <= 2048)
+                require(nodes.isObject && nodes.size() <= MAX_ENTRIES)
                 val values = nodes.properties().associate { (name, node) ->
                     require(name.matches(identifier))
                     ResourceLocation.of(name) to (if (key == "items") node else node.path("raw")).asInt(-1)
@@ -113,13 +115,24 @@ internal class FabricLabRegistry private constructor(private val root: JsonNode)
                 val properties = states.first().keys.associateWith { key -> states.map { it.getValue(key) }.distinct() }
                 val definition = FabricContentDefinition(id.toString(), true, id in items, properties,
                     node.path("nonOpaque").asBoolean(), node.path("luminance").asInt(-1))
-                val template = when (node.path("geometry").asText("generic")) {
-                    "generic" -> null
-                    "stairs" -> "minecraft:brick_stairs"
-                    "slab" -> "minecraft:brick_slab"
+                val shape = node.path("geometry").asText("generic")
+                val fixed = when (shape) {
+                    "upper", "lower" -> mapOf("type" to if (shape == "upper") "top" else "bottom", "waterlogged" to "false")
+                    in fixedStairs -> {
+                        val bits = shape.last().digitToInt()
+                        mapOf("facing" to listOf("east", "west", "south", "north")[bits and 3],
+                            "half" to if (bits < 4) "bottom" else "top", "shape" to "straight", "waterlogged" to "false")
+                    }
+                    else -> emptyMap()
+                }
+                require(fixed.isEmpty() || properties.isEmpty())
+                val template = when (shape) {
+                    "generic", "passable" -> null
+                    "stairs", in fixedStairs -> "minecraft:brick_stairs"
+                    "slab", "upper", "lower" -> "minecraft:brick_slab"
                     else -> error("Unknown lab geometry for $id")
                 }?.let { requireNotNull(session.registries.block[ResourceLocation.of(it)]) }
-                lab.blocks[id] = FabricContentBlock(id, session, definition, template)
+                lab.blocks[id] = FabricContentBlock(id, session, definition, template, passable = shape == "passable", fixed = fixed)
                 lab.first[id] = node.path("first").asInt(-1)
                 lab.orders[id] = states
             }
