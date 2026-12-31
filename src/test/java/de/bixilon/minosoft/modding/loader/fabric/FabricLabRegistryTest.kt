@@ -17,6 +17,16 @@ import kotlin.test.assertFailsWith
 
 class FabricLabRegistryTest {
     @Test
+    fun ingredientIndexIncludesOriginalNamespaceLabelAndExactRuntimeKey() {
+        val runtime = ResourceLocation.of("sample:recovered_legacy_a")
+        val text = ingredientSearchText(runtime, ResourceLocation.of("old_pack:cut_stone"), "Carved Marble")
+        for (term in listOf("@old_pack", "old_pack:cut_stone", "cut stone", "carved marble", runtime.toString())) {
+            assertEquals(true, term in text)
+        }
+        assertEquals(true, "recovered legacy" in ingredientSearchText(runtime, runtime, null))
+    }
+
+    @Test
     fun displayIdentityIsOptionalAndRejectsInvalidNames() {
         fun source(json: String) = FabricLabRegistry.sourceIdentity(Jackson.MAPPER.readTree(json))
         assertEquals(null, source("{}"))
