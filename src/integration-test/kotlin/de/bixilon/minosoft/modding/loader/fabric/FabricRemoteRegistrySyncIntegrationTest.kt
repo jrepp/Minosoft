@@ -32,6 +32,16 @@ import java.util.UUID
 
 @Test(groups = ["fabric", "entities"])
 class FabricRemoteRegistrySyncIntegrationTest {
+    fun `lab passable surfaces remain selectable without obstructing movement`() {
+        IT.VERSION
+        val session = createSession(version = "1.20.4")
+        val block = FabricContentBlock(ResourceLocation.of("test:reeds"), session,
+            FabricContentDefinition("test:reeds", true, true, emptyMap(), true, 0), passable = true)
+        val state = block.states.single()
+        assertNull(block.getCollisionShape(state))
+        assertTrue(block.getOutlineShape(state) != null)
+    }
+
     fun `lab stair and slab state shapes match native geometry`() {
         IT.VERSION
         val session = createSession(version = "1.20.4")

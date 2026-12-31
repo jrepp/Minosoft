@@ -17,6 +17,19 @@ import kotlin.test.assertFailsWith
 
 class FabricLabRegistryTest {
     @Test
+    fun acceptsLargeRecoveredRegistriesWithinTheLimit() {
+        val nodes = Jackson.MAPPER.createObjectNode()
+        val remote = mutableMapOf<ResourceLocation, Int>()
+        for (raw in 0..4096) {
+            val id = "lab:material_$raw"
+            nodes.put(id, raw)
+            remote[ResourceLocation.of(id)] = raw
+            if (raw == 4095) FabricLabRegistry.validateIds(nodes, remote, item = true)
+        }
+        assertFailsWith<IllegalArgumentException> { FabricLabRegistry.validateIds(nodes, remote, item = true) }
+    }
+
+    @Test
     fun rejectsMismatchedRegistry() {
         val nodes = Jackson.MAPPER.readTree("""{"lab:bench":{"raw":1058}}""")
         val bench = ResourceLocation.of("lab:bench")

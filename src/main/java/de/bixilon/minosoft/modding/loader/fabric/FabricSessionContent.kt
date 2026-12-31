@@ -129,9 +129,10 @@ open class FabricContentBlock @JvmOverloads constructor(
     session: PlaySession,
     val definition: FabricContentDefinition,
     private val geometry: Block? = null,
+    private val passable: Boolean = false,
 ) : Block(identifier, BlockSettings(session.version)), CollidableBlock, OutlinedBlock {
-    override val collisionShape get() = if (geometry == null) AABB.BLOCK else null
-    override val outlineShape get() = collisionShape
+    override val collisionShape get() = if (geometry == null && !passable) AABB.BLOCK else null
+    override val outlineShape get() = if (passable) AABB.BLOCK else collisionShape
     override val hardness = 3.0f
     override val lightProperties get() = if (geometry != null) null else if (definition.nonOpaque)
         de.bixilon.minosoft.data.registries.blocks.light.TransparentProperty else de.bixilon.minosoft.data.registries.blocks.light.OpaqueProperty
