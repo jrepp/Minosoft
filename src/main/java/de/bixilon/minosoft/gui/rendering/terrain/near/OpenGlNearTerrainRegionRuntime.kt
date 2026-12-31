@@ -103,6 +103,17 @@ internal class NearPageResidency<R : Any> {
 
     operator fun get(page: TerrainPageKey): R = owners.getValue(page)
 
+    fun select(publication: TerrainSelectionPublication, view: TerrainViewKey, requested: List<TerrainPageKey>): Set<TerrainPageKey> {
+        val targets = requested.mapNotNull { page -> versions[page]?.let { TerrainResidencyTarget(page, it) } }
+        // The normal hold policy assumes old storage still exists. A retired page
+        // cannot cover the gap, and retaining it would leave the draw plan ownerless.
+        if (!publication.desireAvailable(view, requested, targets) && publication.active(view).any { it !in owners }) {
+            publication.desire(view, targets)
+        }
+        publication.promote(view, versions)
+        return publication.active(view).toHashSet()
+    }
+
     // Commit only after upload succeeds. Storage handles replacement within one shard.
     fun publish(page: TerrainPageKey, region: R): R? {
         revision = Math.incrementExact(revision)
@@ -224,7 +235,7 @@ class OpenGlNearTerrainRegionRuntime private constructor(
         materialGeneration: Long,
     ) {
         val viewKey = TerrainViewKey(view.value)
-        if (frameSelectionViews.add(viewKey)) {
+        if (frameSelectionViews.add(viewKey) || frameViewPlans[viewKey]?.residentRevision != residentRevision) {
             val cached = cachedViewPlans[viewKey]
             val plan = if (cached != null && cached.source === meshes && cached.residentRevision == residentRevision) {
                 cached
@@ -267,15 +278,10 @@ class OpenGlNearTerrainRegionRuntime private constructor(
             .mapNotNull { it.terrainIdentity?.page }
             .distinct()
             .toList()
-        val targets = requestedPages.mapNotNull { page ->
-            residentVersions[page]?.let { TerrainResidencyTarget(page, it) }
-        }
-        selectionPublication.desireAvailable(view, requestedPages, targets)
-        selectionPublication.promote(view, residentVersions)
         return ViewPlan(
             source = meshes,
             residentRevision = residentRevision,
-            activePages = selectionPublication.active(view).toHashSet(),
+            activePages = residency.select(selectionPublication, view, requestedPages),
         )
     }
 
