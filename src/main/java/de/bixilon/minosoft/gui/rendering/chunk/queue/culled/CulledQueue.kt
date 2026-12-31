@@ -110,10 +110,15 @@ class CulledQueue(
             val (position, sections) = iterator.next()
             if (position !in frustum) continue
 
+            if (sections.isEmpty()) {
+                iterator.remove()
+                continue
+            }
+            val dependencies = renderer.visibility.surfaceDependencies(sections.first())
             val sectionIterator = sections.iterator()
             while (sectionIterator.hasNext()) {
                 val section = sectionIterator.next()
-                if (section !in renderer.visibility) continue
+                if (!renderer.visibility.needsBuild(section, dependencies)) continue
 
                 sectionIterator.remove()
 

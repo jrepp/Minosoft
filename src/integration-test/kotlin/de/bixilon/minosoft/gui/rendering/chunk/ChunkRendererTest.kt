@@ -31,6 +31,7 @@ import de.bixilon.minosoft.data.world.chunk.chunk.Chunk
 import de.bixilon.minosoft.data.world.chunk.chunk.ChunkData
 import de.bixilon.minosoft.data.world.chunk.heightmap.FixedHeightmap
 import de.bixilon.minosoft.data.world.positions.ChunkPosition
+import de.bixilon.minosoft.data.world.positions.SectionPosition
 import de.bixilon.minosoft.gui.rendering.RenderContext
 import de.bixilon.minosoft.gui.rendering.RenderingStates
 import de.bixilon.minosoft.gui.rendering.camera.Camera
@@ -206,6 +207,29 @@ class ChunkRendererTest {
 
 
         return ChunkRenderer(session, context)
+    }
+
+    fun `visible floor admits its hidden roof for meshing without drawing the roof`() {
+        val renderer = create()
+        val camera = renderer.create(ChunkPosition(0, 0), true, false)
+        camera.light::heightmap.forceSet(FixedHeightmap(Int.MIN_VALUE))
+        val chunk = renderer.create(ChunkPosition(2, 2), false, true)
+        chunk.light::heightmap.forceSet(FixedHeightmap(51))
+        val lower = chunk.sections.create(1)!!.apply { blocks[1, 2, 3] = TestBlockStates.MODEL1 }
+        val top = chunk.sections.create(3)!!.apply { blocks[1, 2, 3] = TestBlockStates.MODEL1 }
+        renderer.invalidate(top)
+        assert(renderer.isCulled(top))
+
+        val visible = SectionPositionSet(ChunkPosition(0, 0), 5, 0, 10)
+        visible += SectionPosition.of(lower)
+        OCCLUSION[renderer.context.camera.occlusion] = visible
+        renderer.culledQueue.enqueue()
+        assert(!renderer.isCulled(top))
+        assert(renderer.isMeshing(top))
+        renderer.upload(top)
+        renderer.upload(lower)
+        assert(chunk.position in renderer.loaded.ownershipSnapshot().chunks)
+        assert(renderer.loaded.visibilitySnapshot().candidates.single().first.section === lower)
     }
 
     fun `outdoor columns publish their lower geometry only with the surface`() {

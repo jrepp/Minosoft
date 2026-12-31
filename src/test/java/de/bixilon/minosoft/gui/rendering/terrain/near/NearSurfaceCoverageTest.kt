@@ -43,6 +43,20 @@ class NearSurfaceCoverageTest {
     }
 
     @Test
+    fun `offscreen roof cannot strand a visible lower floor behind the handoff`() {
+        val heights = IntArray(256) { 64 }
+        heights[255] = 113
+        val required = NearSurfaceCoverage.requiredSections(ArrayHeightmap(heights))
+        val uploaded = (0..8).filterTo(mutableSetOf()) { height ->
+            NearSurfaceCoverage.needsBuild(height, sectionVisible = height == 3) { required }
+        }
+        assertEquals(setOf(3, 7), uploaded)
+        assertTrue(NearSurfaceCoverage.isReady(required, uploaded))
+        assertFalse(NearSurfaceCoverage.needsBuild(7, false) { emptySet() })
+        assertTrue(NearSurfaceCoverage.needsBuild(2, true) { error("Visible sections need no surface scan") })
+    }
+
+    @Test
     fun `filtering surfaces at section boundaries wait for their own section`() {
         val heights = IntArray(256) { 64 }
         heights[1] = -16
