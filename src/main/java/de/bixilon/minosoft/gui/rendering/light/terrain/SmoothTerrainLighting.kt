@@ -40,9 +40,10 @@ data class TerrainQuadLight(
  * samples, and the diagonal sample. Partial and inset faces bilinearly
  * interpolate those corners instead of snapping to a full-cube result.
  */
-class SmoothTerrainLighting private constructor(
+class SmoothTerrainLighting internal constructor(
     private val lightAt: (BlockPosition) -> Int?,
     private val opaqueAt: (BlockPosition) -> Boolean,
+    private val groundLight: Boolean = GROUND_LIGHT,
 ) {
     constructor(chunk: Chunk) : this(
         lightAt = { position ->
@@ -64,6 +65,13 @@ class SmoothTerrainLighting private constructor(
 
     private fun sampleLight(position: BlockPosition, fallback: LightLevel): LightLevel {
         return lightAt(position)?.let { LightLevel(it.toByte()) } ?: fallback
+    }
+
+    // An unlit opaque floor has no incident light sample inside it. Reuse
+    // the open face's light at that edge and leave contact shading to AO.
+    private fun edgeLight(position: BlockPosition, fallback: LightLevel, face: LightLevel, floor: Boolean): LightLevel {
+        val sample = sampleLight(position, fallback)
+        return if (floor && sample == LightLevel.EMPTY && isOpaque(position)) face else sample
     }
 
     private fun isOpaque(position: BlockPosition): Boolean = opaqueAt(position)
@@ -131,6 +139,7 @@ class SmoothTerrainLighting private constructor(
         val cornerLight = Array(4) { fallback }
         val cornerBrightness = FloatArray(4) { 1.0f }
 
+        val faceLight = sampleLight(outward, fallback)
         for (corner in 0 until 4) {
             val u = if (corner == 1 || corner == 2) 1 else -1
             val v = if (corner >= 2) 1 else -1
@@ -138,12 +147,13 @@ class SmoothTerrainLighting private constructor(
             val edgeV = offset(outward, vAxis, v)
             val diagonal = offset(edgeU, vAxis, v)
 
+            val floor = groundLight && direction.y == 0 && v < 0
             cornerLight[corner] = averageLight(
                 arrayOf(
-                    sampleLight(outward, fallback),
+                    faceLight,
                     sampleLight(edgeU, fallback),
-                    sampleLight(edgeV, fallback),
-                    sampleLight(diagonal, fallback),
+                    edgeLight(edgeV, fallback, faceLight, floor),
+                    edgeLight(diagonal, fallback, faceLight, floor),
                 ),
             )
 
@@ -177,6 +187,7 @@ class SmoothTerrainLighting private constructor(
     }
 
     companion object {
+        private val GROUND_LIGHT = System.getenv("MINOSOFT_GROUND_LIGHT") == "1"
         private const val AO_DARKENING = 0.4f
 
         fun lightBrightness(raw: Int): Float {

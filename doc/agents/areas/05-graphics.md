@@ -163,6 +163,12 @@ in-game GUI/HUD, and audio presentation.
 
 ## Stable contracts
 
+For a LANTERN-1 bark lighting comparison, set `MINOSOFT_GROUND_BOUNCE=1` at client launch. The default is off. `BakedModel` samples the block directly under an unstripped vanilla log using existing mesh neighbors. Grass uses the section tint cache and moss uses a fixed hue. `BakedFace` applies a bounded green cast to smooth, untinted side vertices before packing RGB. It fades to zero over one block of height. The packed light field, geometry and shader interface stay unchanged. This approximation requires smooth lighting and biome sampling. Use `GroundBounceTest` and `TerrainTintCacheTest` for channel bounds and interpolation, then compare matched grass, moss and stone supports in a live renderer. Frame time qualification is separate.
+
+For a ground-contact comparison, enable `MINOSOFT_GROUND_LIGHT=1` in both runs, then toggle only `MINOSOFT_GROUND_BOUNCE` between clients. The optional smooth light correction replaces zero samples inside opaque floors at the bottom corners of vertical faces with the outward light. This keeps the ambient occlusion calculation independent. Check `GroundLightTest` and retain an unchanged stone-supported log as a control. Hold the supporting blocks fixed when measuring the fade.
+
+The optional LANTERN-1 snow comparison uses `MINOSOFT_BLISS_SNOW=1` with the Forge materials and Bliss 2.1. `IrisBlissSnowTransformer` identifies the direct lighting stage by its output and inputs because composite numbering varies. It selects bright surfaces with the Forge snow smoothness and F0 bytes (70 and 6) and adds a broad sun highlight before bloom. Other packs may reuse these bytes. Check `IrisBlissSnowTransformerTest`, then confirm the transformed fragment contains `minosoftSnowSun` and compare matching noon, late afternoon and midnight frames. The option defaults off.
+
 - Rendering consumes session/model state; it does not own authoritative world
   state or launcher flows.
 - Respect graphics context/thread ownership for create, upload, draw, reload, and

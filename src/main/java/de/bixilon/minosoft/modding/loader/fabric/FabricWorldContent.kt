@@ -70,6 +70,49 @@ data class FabricWorldContent(
 }
 
 object FabricWorldContentReader {
+    /** A bounded block-only palette for a local world, with one ID space across namespaces. */
+    internal fun readLocalPreview(path: Path): FabricWorldContent {
+        val limit = 2 * 1024 * 1024
+        require(java.nio.file.Files.isRegularFile(path))
+        val bytes = java.nio.file.Files.newInputStream(path).use { it.readNBytes(limit + 1) }
+        require(bytes.size <= limit) { "Local preview exceeds $limit bytes" }
+        val root = Jackson.MAPPER.readTree(bytes)
+        val blocks = root.path("blocks")
+        require(root.path("schema").asInt() == 1 && blocks.isArray && blocks.size() in 1..1024)
+        val ids = mutableSetOf<String>()
+        val pattern = Regex("[a-z0-9_-]{1,64}:[a-z0-9_-]{1,128}")
+        var total = 0
+        val definitions = blocks.map { entry ->
+            val id = entry.path("id").asText()
+            require(pattern.matches(id) && !id.startsWith("minecraft:") && ids.add(id)) { "Invalid local block $id" }
+            val variants = entry.path("state").path("variants")
+            require(variants.isObject && variants.size() in 1..256) { "Expected variants for $id" }
+            val properties = entry.path("state").readBlockProperties().mapValues { (key, values) ->
+                if (key == "facing" && "north" in values) listOf("north") + (values - "north") else values
+            }
+            val count = properties.values.fold(1) { n, values -> Math.multiplyExact(n, values.size) }
+            total += count
+            require(count == variants.size() && total <= 16384) { "Incomplete or excessive local states for $id" }
+            val declared = variants.fieldNames().asSequence().map { key ->
+                if (key.isEmpty()) return@map emptyMap<String, String>()
+                val pairs = key.split(',')
+                require(pairs.size == properties.size)
+                pairs.associate { pair ->
+                    val name = pair.substringBefore('=')
+                    val value = pair.substringAfter('=')
+                    require(value in properties.getValue(name))
+                    name to value
+                }.also { require(it.keys == properties.keys) }
+            }.toSet()
+            require(declared.size == count)
+            val light = entry.path("light")
+            require(light.isIntegralNumber && light.canConvertToInt())
+            FabricContentDefinition(id, true, false, properties, nonOpaque = true, luminance = light.intValue())
+        }
+        val fingerprint = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
+        return FabricWorldContent("local_preview", definitions.sortedBy { it.id }, emptyList(), fingerprint)
+    }
+
     fun read(metadata: FabricMetadata): FabricWorldContent {
         val path = Path.of(metadata.source)
         require(path.toFile().isFile) { "Fabric world-content source is not a top-level JAR: ${metadata.source}" }

@@ -548,3 +548,18 @@ retained old-generation reference a diagnosable bug.
 - [`fabric.mod.json` specification](https://docs.fabricmc.net/develop/loader/fabric-mod-json)
 - [Fabric Loader source and Apache-2.0 license](https://github.com/FabricMC/fabric-loader)
 - [Fabric API source](https://github.com/FabricMC/fabric-api)
+
+### Content Forge loopback lab (FORGE-6)
+
+Observed in the 1.20.4 Fabric lab. PlaySession calls FabricLabRegistry.preload
+before model baking. Both MINOSOFT_LAB_REGISTRY (a local file) and
+MINOSOFT_LAB_ADDRESS (the exact 127.0.0.1 endpoint) must be set. The lab
+preloads local block and item instances and checks custom registry IDs and
+block-state offsets against the handshake before installing the network
+palette. Generic entity types supply dimensions and a living or nonliving
+factory. This does not activate the original mod code or verify entity models.
+
+Verified with FabricLabRegistryTest, FabricRemoteRegistrySyncTest and
+content-forge's e2-runtime.mjs check-gallery. The latter checked 72 placed
+block states against Minecraft after reconnect. Inspect a client framebuffer
+as well because a late registration can pass state checks with invisible blocks.

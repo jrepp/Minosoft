@@ -220,6 +220,21 @@ object FabricSessionContentBridge {
 
     fun session(session: PlaySession): FabricSessionContent? = sessions[session]
 
+    /** Explicit local authoring only. Never infer registered blocks from arbitrary resource packs. */
+    internal fun installLocalPreview(session: PlaySession) {
+        val path = System.getenv("MINOSOFT_LOCAL_BLOCKS")?.takeIf { it.isNotBlank() } ?: return
+        require(session.connection is de.bixilon.minosoft.local.LocalConnection)
+        val content = FabricWorldContentReader.readLocalPreview(java.nio.file.Path.of(path))
+        for (definition in content.blocks) {
+            require(session.registries.block[ResourceLocation.of(definition.id)] == null) {
+                "Local preview cannot replace registered block ${definition.id}"
+            }
+        }
+        val snapshot = FabricRegistrySnapshot.of(content)
+        snapshot.validate(content)
+        install("local-preview", session, content, snapshot)
+    }
+
     private fun install(owner: String, session: PlaySession, content: FabricWorldContent, snapshot: FabricRegistrySnapshot) {
         check(sessions[session] == null) { "Fabric content ${content.namespace} is already installed in this session." }
         val blocks = linkedMapOf<String, FabricContentBlock>()

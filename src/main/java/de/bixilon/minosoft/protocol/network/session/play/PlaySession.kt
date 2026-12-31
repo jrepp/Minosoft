@@ -240,6 +240,7 @@ class PlaySession(
                 registries.parent = version.load(profiles.resources, latch.child(0))
                 registries.fluid.updateWaterLava()
                 events.fire(RegistriesLoadEvent(this, registries, RegistriesLoadEvent.States.POST))
+                FabricClientConnectionEvents.prepareRegistries(this)
                 this::legacyTags.forceSet(FallbackTags.map(registries))
             }
 

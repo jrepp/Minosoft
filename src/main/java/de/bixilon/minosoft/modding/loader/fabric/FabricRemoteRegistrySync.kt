@@ -296,6 +296,7 @@ object FabricRemoteRegistrySync {
         session: PlaySession,
         decoded: Map<ResourceLocation, Map<ResourceLocation, Int>>,
     ): FabricRemoteRegistryState {
+        val lab = FabricClientConnectionEvents.labRegistry(session)?.also { it.validate(decoded) }
         val remote = decoded[ENTITY_TYPE].orEmpty()
         val remoteBlocks = decoded[BLOCK].orEmpty()
         require(remoteBlocks.values.toSet().size == remoteBlocks.size) { "Fabric block registry contains duplicate raw IDs." }
@@ -304,7 +305,7 @@ object FabricRemoteRegistrySync {
         val missing = linkedSetOf<ResourceLocation>()
         for ((identifier, rawId) in remote) {
             val type = session.registries.entityType[identifier]
-                ?: synchronized(this) { definitions[identifier]?.definition }?.materialize()?.also {
+                ?: (synchronized(this) { definitions[identifier]?.definition } ?: lab?.entities?.get(identifier))?.materialize()?.also {
                     additions[identifier] = it
                 }
             if (type == null) {
@@ -318,9 +319,12 @@ object FabricRemoteRegistrySync {
         require(missing.isEmpty()) {
             "Fabric server has unsupported entity types: ${missing.joinToString()}."
         }
-        val orders = FabricRemoteBlockStates.registeredOrders()
+        val registered = FabricRemoteBlockStates.registeredOrders()
+        require(lab == null || lab.orders.keys.none { it in registered })
+        val orders = registered + lab?.orders.orEmpty()
         val blockStates = if (remoteBlocks.isNotEmpty() && orders.isNotEmpty())
             FabricRemoteBlockStates.prepareFromBaseline(session, remoteBlocks, orders) else null
+        lab?.checkOffsets(requireNotNull(blockStates))
         session.registries.entityType.replaceIds(numeric, additions.values)
         if (blockStates != null) session.registries.blockState.installNetworkStates(blockStates)
         return FabricRemoteRegistryState(decoded.keys.toSet(), remote.toMap(), additions.keys.toSet(), remoteBlocks.toMap(), blockStates != null)
