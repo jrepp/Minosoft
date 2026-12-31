@@ -6,6 +6,11 @@
 `ItemModelFallbackTest` verifies that generated children retain their own sprite layers
 and that ordinary item parents still use assets.
 
+For Gecko geometry without a declared material, initial registration and reload use
+`SkeletalAssetResources.findContentTexture`. It preserves block and item subdirectories.
+Flat geometry prefers existing entity materials before trying gear textures.
+`ContentSkeletalModelNamesTest` covers the namespace and path rules.
+
 Character testing: `ItemFeature` accepts the exact item NBT marker
 `minosoft:character_material=additive` only for item-display entities. Tagged
 parts use additive blending without depth writes or shadow casting and restore

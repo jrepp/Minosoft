@@ -353,7 +353,7 @@ size.main-source-file	src/main/java/de/bixilon/minosoft/assets/model/skeletal/ge
 size.main-source-file	src/main/java/de/bixilon/minosoft/data/registries/blocks/MinecraftBlocks.kt	918
 size.main-source-file	src/main/java/de/bixilon/minosoft/debug/ClientDebugChannel.kt	5249
 size.main-source-file	src/main/java/de/bixilon/minosoft/debug/DebugRenderQueries.kt	930
-size.main-source-file	src/main/java/de/bixilon/minosoft/gui/rendering/models/loader/SkeletalLoader.kt	891
+size.main-source-file	src/main/java/de/bixilon/minosoft/gui/rendering/models/loader/SkeletalLoader.kt	874
 size.main-source-file	src/main/java/de/bixilon/minosoft/gui/rendering/shader/pipeline/IrisFrameState.kt	1337
 size.main-source-file	src/main/java/de/bixilon/minosoft/gui/rendering/shader/pipeline/IrisLegacyShaderTransformer.kt	4909
 size.main-source-file	src/main/java/de/bixilon/minosoft/gui/rendering/shader/pipeline/IrisOpenGlRenderTargets.kt	1470
