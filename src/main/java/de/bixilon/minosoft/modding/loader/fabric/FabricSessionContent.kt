@@ -15,13 +15,16 @@ import de.bixilon.minosoft.data.entities.block.BlockEntity
 import de.bixilon.minosoft.data.registries.blocks.types.entity.BlockWithEntity
 import de.bixilon.minosoft.data.world.positions.BlockPosition
 import de.bixilon.minosoft.data.registries.blocks.settings.BlockSettings
+import de.bixilon.minosoft.data.registries.blocks.properties.BlockProperties
 import de.bixilon.minosoft.data.registries.blocks.properties.BlockProperty
 import de.bixilon.minosoft.data.registries.blocks.properties.list.BlockPropertyList
 import de.bixilon.minosoft.data.registries.blocks.state.BlockState
 import de.bixilon.minosoft.data.registries.blocks.state.manager.PropertyStateManager
 import de.bixilon.minosoft.data.registries.blocks.state.manager.SingleStateManager
 import de.bixilon.minosoft.data.registries.blocks.types.Block
-import de.bixilon.minosoft.data.registries.blocks.types.properties.FullBlock
+import de.bixilon.minosoft.data.registries.blocks.types.properties.shape.collision.CollidableBlock
+import de.bixilon.minosoft.data.registries.blocks.types.properties.shape.outline.OutlinedBlock
+import de.bixilon.minosoft.data.registries.shapes.aabb.AABB
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.data.registries.item.items.Item
 import de.bixilon.minosoft.data.registries.item.items.block.PlaceableItem
@@ -121,24 +124,38 @@ private class FabricPropertyList(definition: FabricContentDefinition) : BlockPro
     }
 }
 
-open class FabricContentBlock(
+open class FabricContentBlock @JvmOverloads constructor(
     identifier: ResourceLocation,
     session: PlaySession,
     val definition: FabricContentDefinition,
-) : Block(identifier, BlockSettings(session.version)), FullBlock {
+    private val geometry: Block? = null,
+) : Block(identifier, BlockSettings(session.version)), CollidableBlock, OutlinedBlock {
+    override val collisionShape get() = if (geometry == null) AABB.BLOCK else null
+    override val outlineShape get() = collisionShape
     override val hardness = 3.0f
-    override val lightProperties get() = if (definition.nonOpaque)
+    override val lightProperties get() = if (geometry != null) null else if (definition.nonOpaque)
         de.bixilon.minosoft.data.registries.blocks.light.TransparentProperty else de.bixilon.minosoft.data.registries.blocks.light.OpaqueProperty
     private val fabricProperties = FabricPropertyList(definition)
     override val properties: BlockPropertyList = fabricProperties
 
+    // Use the session's vanilla shapes while keeping Fabric IDs, string properties and models.
+    private fun createState(values: Map<BlockProperty<*>, Any>): BlockState {
+        val template = geometry ?: return BlockState(this, values, flags, luminance = definition.luminance)
+        val parsed = values.map { (key, value) -> BlockProperties.parseProperty(template, key.name, value) }.toMap()
+        val native = template.states.single { it.properties == parsed }
+        return BlockState(this, values, flags, definition.luminance,
+            collisionShape = (template as CollidableBlock).getCollisionShape(native),
+            outlineShape = (template as OutlinedBlock).getOutlineShape(native),
+            lightProperties = template.getLightProperties(native))
+    }
+
     init {
         val stateProperties = properties.unpack()
         if (stateProperties.size == 1 && stateProperties.single().isEmpty()) {
-            val state = BlockState(this, emptyMap(), flags, luminance = definition.luminance)
+            val state = createState(emptyMap())
             this::states.forceSet(SingleStateManager(state))
         } else {
-            val states = stateProperties.mapTo(linkedSetOf()) { BlockState(this, it, flags, luminance = definition.luminance) }
+            val states = stateProperties.mapTo(linkedSetOf()) { createState(it) }
             val values: Map<BlockProperty<*>, Array<Any>> = fabricProperties.entries.values.associate { property ->
                 (property as BlockProperty<*>) to property.map { it as Any }.toTypedArray()
             }

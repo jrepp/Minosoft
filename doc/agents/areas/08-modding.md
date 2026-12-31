@@ -563,3 +563,11 @@ Verified with FabricLabRegistryTest, FabricRemoteRegistrySyncTest and
 content-forge's e2-runtime.mjs check-gallery. The latter checked 72 placed
 block states against Minecraft after reconnect. Inspect a client framebuffer
 as well because a late registration can pass state checks with invisible blocks.
+
+The optional local registry geometry field selects native 1.20.4 brick stair
+or slab state geometry for the corresponding Fabric blocks. Older exports and
+generic blocks retain their original cube behavior. Fabric IDs, model lookups
+and property strings stay in the custom palette. The integration test in
+FabricRemoteRegistrySyncIntegrationTest compares collision, outline and light
+properties for 80 stair states and six slab states. This covers state geometry
+only. Water flow, placement prediction and rendered pixels need separate checks.

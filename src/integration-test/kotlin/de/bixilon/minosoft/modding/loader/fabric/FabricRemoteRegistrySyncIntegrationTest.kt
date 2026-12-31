@@ -12,6 +12,8 @@ package de.bixilon.minosoft.modding.loader.fabric
 import de.bixilon.kmath.vec.vec3.d.Vec3d
 import de.bixilon.minosoft.data.entities.EntityRotation
 import de.bixilon.minosoft.data.entities.entities.LivingEntity
+import de.bixilon.minosoft.data.registries.blocks.types.properties.shape.collision.CollidableBlock
+import de.bixilon.minosoft.data.registries.blocks.types.properties.shape.outline.OutlinedBlock
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.protocol.network.session.play.PacketTestUtil.assertPacket
 import de.bixilon.minosoft.protocol.network.session.play.PacketTestUtil.assertNoPacket
@@ -30,6 +32,33 @@ import java.util.UUID
 
 @Test(groups = ["fabric", "entities"])
 class FabricRemoteRegistrySyncIntegrationTest {
+    fun `lab stair and slab state shapes match native geometry`() {
+        IT.VERSION
+        val session = createSession(version = "1.20.4")
+        val water = listOf("true", "false")
+        for ((kind, properties) in mapOf(
+            "stairs" to mapOf("facing" to listOf("north", "south", "east", "west"), "half" to listOf("top", "bottom"),
+                "shape" to listOf("straight", "inner_left", "inner_right", "outer_left", "outer_right"), "waterlogged" to water),
+            "slab" to mapOf("type" to listOf("top", "bottom", "double"), "waterlogged" to water),
+        )) {
+            val template = requireNotNull(session.registries.block[ResourceLocation.of("minecraft:brick_$kind")])
+            val block = FabricContentBlock(ResourceLocation.of("test:roof_$kind"), session,
+                FabricContentDefinition("test:roof_$kind", true, true, properties), template)
+            assertEquals(block.states.count(), if (kind == "stairs") 80 else 6)
+            for (state in block.states) {
+                val expected = template.states.single { candidate ->
+                    state.properties.all { (k, v) ->
+                        val property = candidate.properties.keys.single { it.name == k.name }
+                        candidate.properties[property] == property.parse(v)
+                    }
+                }
+                assertEquals(block.getCollisionShape(state), (template as CollidableBlock).getCollisionShape(expected))
+                assertEquals(block.getOutlineShape(state), (template as OutlinedBlock).getOutlineShape(expected))
+                assertEquals(block.getLightProperties(state), template.getLightProperties(expected))
+            }
+        }
+    }
+
     fun `duplicate remote block ids fail before registry state or completion`() {
         IT.VERSION
         val session = createSession(version = "1.20.4")

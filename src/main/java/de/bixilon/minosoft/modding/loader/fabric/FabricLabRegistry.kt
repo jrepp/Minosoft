@@ -113,7 +113,13 @@ internal class FabricLabRegistry private constructor(private val root: JsonNode)
                 val properties = states.first().keys.associateWith { key -> states.map { it.getValue(key) }.distinct() }
                 val definition = FabricContentDefinition(id.toString(), true, id in items, properties,
                     node.path("nonOpaque").asBoolean(), node.path("luminance").asInt(-1))
-                lab.blocks[id] = FabricContentBlock(id, session, definition)
+                val template = when (node.path("geometry").asText("generic")) {
+                    "generic" -> null
+                    "stairs" -> "minecraft:brick_stairs"
+                    "slab" -> "minecraft:brick_slab"
+                    else -> error("Unknown lab geometry for $id")
+                }?.let { requireNotNull(session.registries.block[ResourceLocation.of(it)]) }
+                lab.blocks[id] = FabricContentBlock(id, session, definition, template)
                 lab.first[id] = node.path("first").asInt(-1)
                 lab.orders[id] = states
             }
