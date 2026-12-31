@@ -26,6 +26,7 @@ import de.bixilon.minosoft.gui.rendering.gui.elements.primitive.ColorElement
 import de.bixilon.minosoft.gui.rendering.gui.gui.LayoutedGUIElement
 import de.bixilon.minosoft.gui.rendering.gui.hud.Skippable
 import de.bixilon.minosoft.gui.rendering.gui.hud.elements.HUDBuilder
+import de.bixilon.minosoft.gui.rendering.gui.hud.elements.bossbar.BossbarLayout
 import de.bixilon.minosoft.gui.rendering.gui.hud.elements.wawla.block.BlockWawlaElement
 import de.bixilon.minosoft.gui.rendering.gui.hud.elements.wawla.entity.EntityWawlaElement
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
@@ -38,7 +39,12 @@ class WawlaHUDElement(guiRenderer: GUIRenderer) : Element(guiRenderer), Layouted
     val profile = guiRenderer.session.profiles.gui.hud.wawla
 
     override val layoutOffset: Vec2f
-        get() = Vec2f((guiRenderer.scaledSize.x - ((element?.size?.x ?: 0.0f) + BACKGROUND_SIZE)) / 2, BACKGROUND_SIZE)
+        get() {
+            val bars = guiRenderer.hud[BossbarLayout]?.takeIf { it.enabled }?.layout
+            val top = if (bars != null && bars.size.y > 0f) bars.layoutOffset.y + bars.size.y else 0f
+            val width = (element?.size?.x ?: 0f) + 2 * BACKGROUND_SIZE
+            return Vec2f((guiRenderer.scaledSize.x - width) / 2, top + BACKGROUND_SIZE)
+        }
 
     override val skip get() = !profile.enabled
 
