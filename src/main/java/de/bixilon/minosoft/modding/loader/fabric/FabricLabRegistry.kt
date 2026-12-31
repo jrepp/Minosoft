@@ -138,6 +138,8 @@ internal class FabricLabRegistry private constructor(private val root: JsonNode)
                 require(fixed.isEmpty() || properties.isEmpty())
                 val template = when (shape) {
                     "generic", "passable" -> null
+                    "door", "sliding" -> "minecraft:oak_door"
+                    "hatch" -> "minecraft:oak_trapdoor"
                     "carpet" -> "minecraft:white_carpet"
                     "glow_panel" -> {
                         require(properties.keys == setOf("panel") && properties.getValue("panel").toSet() == (0..95).map(Int::toString).toSet())
@@ -152,7 +154,8 @@ internal class FabricLabRegistry private constructor(private val root: JsonNode)
                     else -> error("Unknown lab geometry for $id")
                 }?.let { requireNotNull(session.registries.block[ResourceLocation.of(it)]) }
                 lab.blocks[id] = FabricContentBlock(id, session, definition, template, passable = shape == "passable",
-                    fixed = fixed, sourceIdentity = sourceIdentity(node), mountedPanel = shape == "glow_panel")
+                    fixed = fixed, sourceIdentity = sourceIdentity(node), mountedPanel = shape == "glow_panel",
+                    sliding = shape == "sliding")
                 lab.first[id] = node.path("first").asInt(-1)
                 lab.orders[id] = states
             }

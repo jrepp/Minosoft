@@ -142,6 +142,7 @@ open class FabricContentBlock @JvmOverloads constructor(
     private val fixed: Map<String, String> = emptyMap(),
     override val sourceIdentity: SourceIdentity? = null,
     private val mountedPanel: Boolean = false,
+    private val sliding: Boolean = false,
 ) : Block(identifier, BlockSettings(session.version)), CollidableBlock, OutlinedBlock, SourceIdentified {
     override val collisionShape get() = if (geometry == null && !passable && !mountedPanel) AABB.BLOCK else null
     override val outlineShape get() = if (passable) AABB.BLOCK else collisionShape
@@ -150,6 +151,16 @@ open class FabricContentBlock @JvmOverloads constructor(
         de.bixilon.minosoft.data.registries.blocks.light.TransparentProperty else de.bixilon.minosoft.data.registries.blocks.light.OpaqueProperty
     private val fabricProperties = FabricPropertyList(definition)
     override val properties: BlockPropertyList = fabricProperties
+
+    // A retracted sliding leaf occupies just the three-pixel jamb on its hinge side.
+    private fun slidingJamb(facing: String, hinge: String): AABB {
+        val left = hinge == "left"
+        val edge = 13.0 / 16.0
+        val width = 3.0 / 16.0
+        val x = if (facing == "west" || (facing == "south" && left) || (facing == "north" && !left)) edge else 0.0
+        val z = if (facing == "north" || (facing == "west" && left) || (facing == "east" && !left)) edge else 0.0
+        return AABB(x, 0.0, z, x + width, 1.0, z + width)
+    }
 
     // Use the session's vanilla shapes while keeping Fabric IDs, string properties and models.
     private fun createState(values: Map<BlockProperty<*>, Any>): BlockState {
@@ -170,6 +181,14 @@ open class FabricContentBlock @JvmOverloads constructor(
             fixed.map { (key, value) -> BlockProperties.parseProperty(template, key, value) }.toMap()
         }
         val native = template.states.single { it.properties == parsed }
+        if (sliding) {
+            val parts = values.entries.associate { it.key.name to it.value.toString() }
+            if (parts["open"] == "true") {
+                val bounds = slidingJamb(parts.getValue("facing"), parts.getValue("hinge"))
+                return BlockState(this, values, flags, definition.luminance,
+                    collisionShape = bounds, outlineShape = bounds, lightProperties = template.getLightProperties(native))
+            }
+        }
         return BlockState(this, values, flags, definition.luminance,
             collisionShape = (template as CollidableBlock).getCollisionShape(native),
             outlineShape = (template as OutlinedBlock).getOutlineShape(native),
