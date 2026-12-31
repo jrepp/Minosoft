@@ -42,6 +42,21 @@ class FabricRemoteRegistrySyncIntegrationTest {
         assertTrue(block.getOutlineShape(state) != null)
     }
 
+    fun `glow panel shape follows its mount and preserves block light across dye changes`() {
+        IT.VERSION
+        val session = createSession(version = "1.20.4")
+        val props = mapOf("panel" to (0..95).map(Int::toString))
+        val block = FabricContentBlock(ResourceLocation.of("test:panel"), session,
+            FabricContentDefinition("test:panel", true, true, props, true, 15), mountedPanel = true)
+        val shapes = block.states.map { state ->
+            assertEquals(state.luminance, 15)
+            assertEquals(block.getCollisionShape(state), block.getOutlineShape(state))
+            requireNotNull(block.getOutlineShape(state))
+        }
+        assertEquals(shapes.size, 96)
+        assertEquals(shapes.distinct().size, 6)
+    }
+
     fun `lab screen masks match iron bar collision and outline in every direction`() {
         IT.VERSION
         val session = createSession(version = "1.20.4")
