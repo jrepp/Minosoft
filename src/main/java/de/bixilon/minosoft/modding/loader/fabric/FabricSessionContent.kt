@@ -127,6 +127,12 @@ private class FabricPropertyList(definition: FabricContentDefinition) : BlockPro
     }
 }
 
+private val panelBounds = listOf(
+    AABB(0.25, 0.0, 0.25, 0.75, 0.125, 0.75), AABB(0.25, 0.875, 0.25, 0.75, 1.0, 0.75),
+    AABB(0.25, 0.25, 0.0, 0.75, 0.75, 0.125), AABB(0.25, 0.25, 0.875, 0.75, 0.75, 1.0),
+    AABB(0.0, 0.25, 0.25, 0.125, 0.75, 0.75), AABB(0.875, 0.25, 0.25, 1.0, 0.75, 0.75),
+)
+
 open class FabricContentBlock @JvmOverloads constructor(
     identifier: ResourceLocation,
     session: PlaySession,
@@ -135,8 +141,9 @@ open class FabricContentBlock @JvmOverloads constructor(
     private val passable: Boolean = false,
     private val fixed: Map<String, String> = emptyMap(),
     override val sourceIdentity: SourceIdentity? = null,
+    private val mountedPanel: Boolean = false,
 ) : Block(identifier, BlockSettings(session.version)), CollidableBlock, OutlinedBlock, SourceIdentified {
-    override val collisionShape get() = if (geometry == null && !passable) AABB.BLOCK else null
+    override val collisionShape get() = if (geometry == null && !passable && !mountedPanel) AABB.BLOCK else null
     override val outlineShape get() = if (passable) AABB.BLOCK else collisionShape
     override val hardness = 3.0f
     override val lightProperties get() = if (geometry != null) null else if (definition.nonOpaque)
@@ -146,6 +153,11 @@ open class FabricContentBlock @JvmOverloads constructor(
 
     // Use the session's vanilla shapes while keeping Fabric IDs, string properties and models.
     private fun createState(values: Map<BlockProperty<*>, Any>): BlockState {
+        if (mountedPanel) {
+            val side = values.values.single().toString().toInt() / 16
+            val bounds = panelBounds[side]
+            return BlockState(this, values, flags, definition.luminance, collisionShape = bounds, outlineShape = bounds)
+        }
         val template = geometry ?: return BlockState(this, values, flags, luminance = definition.luminance)
         val parsed = if (template.identifier == MinecraftBlocks.IRON_BARS) {
             val mask = values.values.single().toString().toInt()
