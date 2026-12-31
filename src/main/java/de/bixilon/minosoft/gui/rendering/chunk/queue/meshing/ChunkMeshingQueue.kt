@@ -215,7 +215,7 @@ class ChunkMeshingQueue(
             if (!predicate.invoke(item.position)) continue
 
             if (requeue) {
-                if (item.section in renderer.visibility) continue // it will just land in here again
+                if (renderer.visibility.needsBuild(item.section)) continue // it will just land in here again
                 iterator.remove()
 
                 renderer.unload(item.section) // TODO: don't remove from culled queue (and from meshing queue)

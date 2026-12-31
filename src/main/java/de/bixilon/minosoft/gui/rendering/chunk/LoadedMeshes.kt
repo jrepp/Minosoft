@@ -99,7 +99,11 @@ class LoadedMeshes(
             }
         }
 
-        previous?.let { renderer.unloadingQueue += it }
+        previous?.let {
+            // A conventional fallback has no region publication to retire the old page.
+            if (it.regionBacked && !mesh.regionBacked) renderer.regionTerrain?.remove(it)
+            renderer.unloadingQueue += it
+        }
         // Incremental insertion prevents a one-frame hole, but only the full
         // traversal knows whether this section is occluded. Always rebuild so
         // an occluded replacement cannot remain in the visible lists.

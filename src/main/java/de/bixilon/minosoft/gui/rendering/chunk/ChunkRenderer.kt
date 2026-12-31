@@ -309,7 +309,7 @@ class ChunkRenderer(
 
         meshingQueue.tasks.interrupt(position)
 
-        if (section in visibility) {
+        if (visibility.needsBuild(section)) {
             meshingQueue.add(section, cause)
         } else {
             unload(section) // TODO: don't remove from culled queue
