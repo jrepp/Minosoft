@@ -25,6 +25,26 @@ import kotlin.test.assertTrue
 
 class NearPageResidencyTest {
     @Test
+    fun `worker eviction is deferred and does not release a replacement in the same shard`() {
+        val owners = NearPageResidency<Any>()
+        val page = TerrainPageKey(TerrainDomain.NEAR, 0, -14, 4, 12, 1)
+        val region = Any()
+        val old = Any()
+        val replacement = Any()
+        owners.publish(page, region, old)
+        kotlin.concurrent.thread { owners.retire(page, old) }.join()
+        assertEquals(listOf(page), owners.group(sequenceOf(page))[region])
+        owners.publish(page, region, replacement)
+        owners.drain { _, _ -> error("released replacement") }
+        owners.retire(page, replacement)
+        owners.retire(page, replacement)
+        var released = 0
+        owners.drain { _, _ -> released++ }
+        assertEquals(1, released)
+        assertTrue(owners.group(sequenceOf(page)).isEmpty())
+    }
+
+    @Test
     fun `stale visible list after eviction promotes only drawable pages and recovers on republication`() {
         val owners = NearPageResidency<Any>()
         val view = TerrainViewKey("minosoft:main")
