@@ -17,6 +17,7 @@ import de.bixilon.minosoft.data.entities.block.BlockEntity
 import de.bixilon.minosoft.data.registries.blocks.types.entity.BlockWithEntity
 import de.bixilon.minosoft.data.world.positions.BlockPosition
 import de.bixilon.minosoft.data.registries.blocks.settings.BlockSettings
+import de.bixilon.minosoft.data.registries.blocks.MinecraftBlocks
 import de.bixilon.minosoft.data.registries.blocks.properties.BlockProperties
 import de.bixilon.minosoft.data.registries.blocks.properties.BlockProperty
 import de.bixilon.minosoft.data.registries.blocks.properties.list.BlockPropertyList
@@ -146,7 +147,12 @@ open class FabricContentBlock @JvmOverloads constructor(
     // Use the session's vanilla shapes while keeping Fabric IDs, string properties and models.
     private fun createState(values: Map<BlockProperty<*>, Any>): BlockState {
         val template = geometry ?: return BlockState(this, values, flags, luminance = definition.luminance)
-        val parsed = if (fixed.isEmpty()) {
+        val parsed = if (template.identifier == MinecraftBlocks.IRON_BARS) {
+            val mask = values.values.single().toString().toInt()
+            val directions = listOf("north", "east", "south", "west")
+            val links = directions.mapIndexed { i, direction -> direction to ((mask and (1 shl i)) != 0).toString() }
+            (links + ("waterlogged" to "false")).associate { (key, value) -> BlockProperties.parseProperty(template, key, value) }
+        } else if (fixed.isEmpty()) {
             values.map { (key, value) -> BlockProperties.parseProperty(template, key.name, value) }.toMap()
         } else {
             fixed.map { (key, value) -> BlockProperties.parseProperty(template, key, value) }.toMap()

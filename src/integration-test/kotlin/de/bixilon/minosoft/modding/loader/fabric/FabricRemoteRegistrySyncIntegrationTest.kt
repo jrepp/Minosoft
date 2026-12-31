@@ -42,6 +42,27 @@ class FabricRemoteRegistrySyncIntegrationTest {
         assertTrue(block.getOutlineShape(state) != null)
     }
 
+    fun `lab screen masks match iron bar collision and outline in every direction`() {
+        IT.VERSION
+        val session = createSession(version = "1.20.4")
+        val template = requireNotNull(session.registries.block[ResourceLocation.of("minecraft:iron_bars")])
+        val properties = mapOf("links" to (0..15).map { it.toString() })
+        val block = FabricContentBlock(ResourceLocation.of("test:lattice"), session,
+            FabricContentDefinition("test:lattice", true, true, properties, true, 0), template)
+        assertEquals(block.states.count(), 16)
+        for (state in block.states) {
+            val mask = state.properties.values.single().toString().toInt()
+            val expected = template.states.single { candidate ->
+                candidate.properties.all { (key, value) ->
+                    val bit = mapOf("north" to 1, "east" to 2, "south" to 4, "west" to 8, "waterlogged" to 0).getValue(key.name)
+                    value == key.parse(((mask and bit) != 0).toString())
+                }
+            }
+            assertEquals(block.getCollisionShape(state), (template as CollidableBlock).getCollisionShape(expected))
+            assertEquals(block.getOutlineShape(state), (template as OutlinedBlock).getOutlineShape(expected))
+        }
+    }
+
     fun `lab stair and slab state shapes match native geometry`() {
         IT.VERSION
         val session = createSession(version = "1.20.4")

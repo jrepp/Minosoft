@@ -564,12 +564,13 @@ content-forge's e2-runtime.mjs check-gallery. The latter checked 72 placed
 block states against Minecraft after reconnect. Inspect a client framebuffer
 as well because a late registration can pass state checks with invisible blocks.
 
-The 1.20.4 loopback lab accepts up to 4,096 entries per registry for recovered worlds. The 2 MiB input and 16,384 block state limits still apply.
+The 1.20.4 loopback lab accepts up to 8,192 entries per registry for recovered worlds. The input limit is 4 MiB and the block state limit is 16,384. Content Forge checks these bounds before launching the client.
 
 The optional local registry geometry field selects native 1.20.4 brick stair
-or slab state geometry for the corresponding Fabric blocks. Older exports and
+or slab state geometry for the corresponding Fabric blocks. The screen geometry
+maps the four bits in `links` to dry iron bars in north, east, south, west order. Older exports and
 generic blocks retain their original cube behavior. Fabric IDs, model lookups
 and property strings stay in the custom palette. The integration test in
 FabricRemoteRegistrySyncIntegrationTest compares collision, outline and light
-properties for 80 stair states and six slab states. This covers state geometry
+properties for 80 stair states and six slab states. It also checks collision and outline for all 16 screen masks. This covers state geometry
 only. Water flow, placement prediction and rendered pixels need separate checks.

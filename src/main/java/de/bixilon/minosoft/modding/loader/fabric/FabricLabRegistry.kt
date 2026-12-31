@@ -46,8 +46,8 @@ internal class FabricLabRegistry private constructor(private val root: JsonNode)
     companion object {
         private val fixedStairs = (0..7).map { "stair$it" }.toSet()
         private val token = Regex("[a-z0-9_-]{1,64}")
-        private const val MAX_ENTRIES = 4096
-        private const val LIMIT = 2 * 1024 * 1024
+        private const val MAX_ENTRIES = 8192
+        private const val LIMIT = 4 * 1024 * 1024
 
         internal fun validateIds(nodes: JsonNode, remote: Map<ResourceLocation, Int>, item: Boolean = false) {
             require(nodes.isObject && nodes.size() <= MAX_ENTRIES)
@@ -138,6 +138,10 @@ internal class FabricLabRegistry private constructor(private val root: JsonNode)
                 require(fixed.isEmpty() || properties.isEmpty())
                 val template = when (shape) {
                     "generic", "passable" -> null
+                    "screen" -> {
+                        require(properties.keys == setOf("links") && properties.getValue("links").toSet() == (0..15).map { it.toString() }.toSet())
+                        "minecraft:iron_bars"
+                    }
                     "stairs", in fixedStairs -> "minecraft:brick_stairs"
                     "slab", "upper", "lower" -> "minecraft:brick_slab"
                     else -> error("Unknown lab geometry for $id")
