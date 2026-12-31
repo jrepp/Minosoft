@@ -13,6 +13,7 @@
 
 package de.bixilon.minosoft.gui.rendering.gui.gui.popper.item
 
+import de.bixilon.minosoft.data.registries.identified.displayIdentifier
 import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.minosoft.data.container.stack.ItemStack
 import de.bixilon.minosoft.data.registries.item.items.DurableItem
@@ -72,7 +73,7 @@ class ItemInfoPopper(
             }
         }
         text += "\n\n"
-        text += TextComponent(stack.item.identifier, color = ChatColors.DARK_GRAY)
+        text += TextComponent(stack.item.displayIdentifier, color = ChatColors.DARK_GRAY)
         textElement._chatComponent = text
         textElement.forceSilentApply()
         recalculateSize()

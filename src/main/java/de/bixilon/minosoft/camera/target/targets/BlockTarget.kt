@@ -13,6 +13,8 @@
 
 package de.bixilon.minosoft.camera.target.targets
 
+import de.bixilon.minosoft.data.registries.identified.displayIdentifier
+import de.bixilon.minosoft.data.registries.identified.displayLabel
 import de.bixilon.kmath.vec.vec3.d.Vec3d
 import de.bixilon.minosoft.data.direction.Directions
 import de.bixilon.minosoft.data.entities.block.BlockEntity
@@ -44,7 +46,8 @@ class BlockTarget(
         text += "Block target "
         text += blockPosition
         text += ": "
-        text += state.block.identifier
+        text += state.block.displayIdentifier
+        state.block.displayLabel?.let { text += " ($it)" }
 
         text += "\n"
 

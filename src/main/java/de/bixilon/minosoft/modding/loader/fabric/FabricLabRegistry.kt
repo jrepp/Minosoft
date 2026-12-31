@@ -7,6 +7,7 @@
 
 package de.bixilon.minosoft.modding.loader.fabric
 
+import de.bixilon.minosoft.data.registries.identified.SourceIdentity
 import com.fasterxml.jackson.databind.JsonNode
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.protocol.network.NetworkConnection
@@ -78,6 +79,15 @@ internal class FabricLabRegistry private constructor(private val root: JsonNode)
             return states
         }
 
+        internal fun sourceIdentity(node: JsonNode): SourceIdentity? {
+            val source = node.get("source") ?: return null
+            val id = source.path("id").asText("")
+            val name = source.path("name").asText("")
+            require(id.matches(Regex("[a-z0-9_-]{1,64}:[a-z0-9_./-]{1,128}")))
+            require(name.length in 1..160 && name.isNotBlank() && name.none { it.isISOControl() || it == '§' })
+            return SourceIdentity(ResourceLocation.of(id), name)
+        }
+
         fun preload(session: PlaySession): FabricLabRegistry? {
             val file = System.getenv("MINOSOFT_LAB_REGISTRY") ?: return null
             val address = (session.connection as? NetworkConnection)?.address ?: return null
@@ -132,7 +142,8 @@ internal class FabricLabRegistry private constructor(private val root: JsonNode)
                     "slab", "upper", "lower" -> "minecraft:brick_slab"
                     else -> error("Unknown lab geometry for $id")
                 }?.let { requireNotNull(session.registries.block[ResourceLocation.of(it)]) }
-                lab.blocks[id] = FabricContentBlock(id, session, definition, template, passable = shape == "passable", fixed = fixed)
+                lab.blocks[id] = FabricContentBlock(id, session, definition, template, passable = shape == "passable",
+                    fixed = fixed, sourceIdentity = sourceIdentity(node))
                 lab.first[id] = node.path("first").asInt(-1)
                 lab.orders[id] = states
             }

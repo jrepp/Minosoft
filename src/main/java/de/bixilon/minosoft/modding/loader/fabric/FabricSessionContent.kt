@@ -7,6 +7,8 @@
 
 package de.bixilon.minosoft.modding.loader.fabric
 
+import de.bixilon.minosoft.data.registries.identified.SourceIdentity
+import de.bixilon.minosoft.data.registries.identified.SourceIdentified
 import de.bixilon.kutil.reflection.ReflectionUtil.forceSet
 import de.bixilon.minosoft.camera.target.targets.BlockTarget
 import de.bixilon.minosoft.data.container.stack.ItemStack
@@ -131,7 +133,8 @@ open class FabricContentBlock @JvmOverloads constructor(
     private val geometry: Block? = null,
     private val passable: Boolean = false,
     private val fixed: Map<String, String> = emptyMap(),
-) : Block(identifier, BlockSettings(session.version)), CollidableBlock, OutlinedBlock {
+    override val sourceIdentity: SourceIdentity? = null,
+) : Block(identifier, BlockSettings(session.version)), CollidableBlock, OutlinedBlock, SourceIdentified {
     override val collisionShape get() = if (geometry == null && !passable) AABB.BLOCK else null
     override val outlineShape get() = if (passable) AABB.BLOCK else collisionShape
     override val hardness = 3.0f
@@ -197,7 +200,8 @@ open class FabricContentItem(identifier: ResourceLocation) : Item(identifier), S
 class FabricContentBlockItem(
     identifier: ResourceLocation,
     private val contentBlock: FabricContentBlock,
-) : FabricContentItem(identifier), PlaceableItem {
+) : FabricContentItem(identifier), PlaceableItem, SourceIdentified {
+    override val sourceIdentity get() = contentBlock.sourceIdentity
     override fun getPlacementState(session: PlaySession, target: BlockTarget, stack: ItemStack): BlockState = contentBlock.states.default
 }
 
