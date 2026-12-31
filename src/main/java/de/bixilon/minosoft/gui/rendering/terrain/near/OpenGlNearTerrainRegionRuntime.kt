@@ -97,6 +97,30 @@ data class NearTerrainPagePublicationDiagnostic(
 internal class NearPageResidency<R : Any> {
     private val owners = HashMap<TerrainPageKey, R>()
     private val versions = HashMap<TerrainPageKey, Long>()
+    private val authors = HashMap<TerrainPageKey, Any>()
+    private val removals = java.util.concurrent.ConcurrentLinkedQueue<Pair<TerrainPageKey, Any>>()
+
+    // Unload can be requested by a visibility worker. Only the render thread
+    // mutates storage, and a delayed unload cannot retire a replacement mesh.
+    fun retire(page: TerrainPageKey, mesh: Any) {
+        removals.add(page to mesh)
+    }
+
+    fun drain(release: (R, TerrainPageKey) -> Unit) {
+        while (true) {
+            val (page, mesh) = removals.poll() ?: return
+            if (authors[page] === mesh) remove(page)?.let { release(it, page) }
+        }
+    }
+
+    fun group(pages: Sequence<TerrainPageKey>): Map<R, List<TerrainPageKey>> {
+        val result = linkedMapOf<R, MutableList<TerrainPageKey>>()
+        for (page in pages) {
+            val owner = owners[page] ?: continue
+            result.getOrPut(owner) { ArrayList() }.add(page)
+        }
+        return result
+    }
     val publications: Map<TerrainPageKey, Long> get() = versions
     var revision = 0L
         private set
@@ -115,20 +139,24 @@ internal class NearPageResidency<R : Any> {
     }
 
     // Commit only after upload succeeds. Storage handles replacement within one shard.
-    fun publish(page: TerrainPageKey, region: R): R? {
+    fun publish(page: TerrainPageKey, region: R, mesh: Any = region): R? {
         revision = Math.incrementExact(revision)
+        authors[page] = mesh
         versions[page] = revision
         return owners.put(page, region)?.takeUnless { it === region }
     }
 
     fun remove(page: TerrainPageKey): R? {
         val owner = owners.remove(page) ?: return null
+        authors.remove(page)
         versions.remove(page)
         revision = Math.incrementExact(revision)
         return owner
     }
 
     fun clear() {
+        removals.clear()
+        authors.clear()
         owners.clear()
         versions.clear()
         revision = 0L
@@ -173,6 +201,7 @@ class OpenGlNearTerrainRegionRuntime private constructor(
 
     fun prepareFrame() {
         check(!closed) { "Near terrain region runtime is closed" }
+        residency.drain { region, page -> region.storage.remove(page) }
         frameSubmission.beginFrame()
         frameSelectionViews.clear()
         frameViewPlans.clear()
@@ -212,7 +241,7 @@ class OpenGlNearTerrainRegionRuntime private constructor(
             region.device.close()
         }
         if (published != null) {
-            residency.publish(published.key, region)?.storage?.remove(published.key)
+            residency.publish(published.key, region, mesh)?.storage?.remove(published.key)
             mesh.recordArtifactDigest(published.digest)
         }
         return published != null
@@ -220,7 +249,7 @@ class OpenGlNearTerrainRegionRuntime private constructor(
 
     fun remove(mesh: ChunkMeshes) {
         val page = mesh.terrainIdentity?.page ?: return
-        residency.remove(page)?.storage?.remove(page)
+        residency.retire(page, mesh)
     }
 
     fun hasVisibleMaterial(material: TerrainMaterialClass, meshes: Collection<ChunkMeshes>): Boolean {
@@ -296,10 +325,9 @@ class OpenGlNearTerrainRegionRuntime private constructor(
         } else {
             plan.source.sortedBy(ChunkMeshes::distance)
         }
-        val grouped = ordered.asSequence()
+        val grouped = residency.group(ordered.asSequence()
             .mapNotNull { it.terrainIdentity?.page }
-            .filter(plan.activePages::contains)
-            .groupBy(residency::get)
+            .filter(plan.activePages::contains))
         if (backToFront) plan.backToFront = grouped else plan.frontToBack = grouped
         return grouped
     }
