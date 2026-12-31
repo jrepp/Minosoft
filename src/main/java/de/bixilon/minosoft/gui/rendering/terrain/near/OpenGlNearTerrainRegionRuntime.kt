@@ -127,15 +127,15 @@ internal class NearPageResidency<R : Any> {
 
     operator fun get(page: TerrainPageKey): R = owners.getValue(page)
 
-    fun select(publication: TerrainSelectionPublication, view: TerrainViewKey, requested: List<TerrainPageKey>): Set<TerrainPageKey> {
+    fun select(selectionPublication: TerrainSelectionPublication, view: TerrainViewKey, requested: List<TerrainPageKey>): Set<TerrainPageKey> {
         val targets = requested.mapNotNull { page -> versions[page]?.let { TerrainResidencyTarget(page, it) } }
         // The normal hold policy assumes old storage still exists. A retired page
         // cannot cover the gap, and retaining it would leave the draw plan ownerless.
-        if (!publication.desireAvailable(view, requested, targets) && publication.active(view).any { it !in owners }) {
-            publication.desire(view, targets)
+        if (!selectionPublication.desireAvailable(view, requested, targets) && selectionPublication.active(view).any { it !in owners }) {
+            selectionPublication.desire(view, targets)
         }
-        publication.promote(view, versions)
-        return publication.active(view).toHashSet()
+        selectionPublication.promote(view, versions)
+        return selectionPublication.active(view).toHashSet()
     }
 
     // Commit only after upload succeeds. Storage handles replacement within one shard.
