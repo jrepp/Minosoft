@@ -50,9 +50,7 @@ class ItemLoader(private val loader: ModelLoader) {
     fun loadItem(name: ResourceLocation): ItemModel? = loadItem(name, 0, name)
 
     private fun loadItem(name: ResourceLocation, depth: Int, consumer: ResourceLocation): ItemModel? {
-        if (name == BUILTIN_ENTITY) {
-            return ItemModel(textures = null, builtinEntity = true)
-        }
+        builtin(name)?.let { return it }
         if (depth > MAX_MODEL_DEPTH) {
             Log.log(LogMessageType.LOADING, LogLevels.WARN) { "Item model parent graph exceeds $MAX_MODEL_DEPTH levels at $name" }
             return null
@@ -210,8 +208,16 @@ class ItemLoader(private val loader: ModelLoader) {
         return this.prefix("item/").model()
     }
 
-    private companion object {
-        const val MAX_MODEL_DEPTH = 64
-        val BUILTIN_ENTITY = "minecraft:builtin/entity".toResourceLocation()
+    companion object {
+        private const val MAX_MODEL_DEPTH = 64
+        private val BUILTIN_GENERATED = "minecraft:builtin/generated".toResourceLocation()
+        private val BUILTIN_ENTITY = "minecraft:builtin/entity".toResourceLocation()
+
+        // Generated sprites get their layers from the child. Neither parent has a JSON asset.
+        fun builtin(name: ResourceLocation): ItemModel? = when (name) {
+            BUILTIN_GENERATED -> ItemModel(textures = null)
+            BUILTIN_ENTITY -> ItemModel(textures = null, builtinEntity = true)
+            else -> null
+        }
     }
 }

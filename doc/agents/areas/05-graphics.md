@@ -2,6 +2,10 @@
 
 # Graphics evidence map
 
+`ItemLoader.builtin` resolves the generated and entity parent markers without a file lookup.
+`ItemModelFallbackTest` verifies that generated children retain their own sprite layers
+and that ordinary item parents still use assets.
+
 Character testing: `ItemFeature` accepts the exact item NBT marker
 `minosoft:character_material=additive` only for item-display entities. Tagged
 parts use additive blending without depth writes or shadow casting and restore

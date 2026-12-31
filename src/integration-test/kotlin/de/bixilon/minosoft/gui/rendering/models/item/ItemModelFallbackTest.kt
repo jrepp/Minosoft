@@ -12,6 +12,7 @@ import de.bixilon.minosoft.data.direction.Directions
 import de.bixilon.minosoft.data.registries.identified.Namespaces.minecraft
 import de.bixilon.minosoft.gui.rendering.gui.test.GuiRenderTestUtil
 import de.bixilon.minosoft.gui.rendering.models.ModelTestUtil.prepareDummyTextures
+import de.bixilon.minosoft.gui.rendering.models.loader.ItemLoader
 import de.bixilon.minosoft.gui.rendering.models.block.element.ModelElement
 import de.bixilon.minosoft.gui.rendering.models.block.element.face.ModelFace
 import de.bixilon.minosoft.gui.rendering.models.block.state.baked.BakedModel
@@ -24,6 +25,17 @@ import org.testng.annotations.Test
 
 @Test(groups = ["models", "items"])
 class ItemModelFallbackTest {
+
+    fun `generated parent needs no asset and keeps child sprite layers`() {
+        val context = GuiRenderTestUtil.create().context
+        assertNull(ItemLoader.builtin(minecraft("item/generated")))
+        assertTrue(ItemLoader.builtin(minecraft("builtin/entity"))?.builtinEntity == true)
+        val parent = ItemLoader.builtin(minecraft("builtin/generated"))
+        assertNotNull(parent)
+        val child = ItemModel.deserialize(parent, mapOf("textures" to mapOf("layer0" to "minecraft:item/apple")))
+        assertTrue(!child.builtinEntity)
+        assertNotNull(child.load(context.textures))
+    }
 
     fun `particle-only model remains unsupported without explicit fallback`() {
         val textures = GuiRenderTestUtil.create().context.textures
