@@ -130,6 +130,7 @@ open class FabricContentBlock @JvmOverloads constructor(
     val definition: FabricContentDefinition,
     private val geometry: Block? = null,
     private val passable: Boolean = false,
+    private val fixed: Map<String, String> = emptyMap(),
 ) : Block(identifier, BlockSettings(session.version)), CollidableBlock, OutlinedBlock {
     override val collisionShape get() = if (geometry == null && !passable) AABB.BLOCK else null
     override val outlineShape get() = if (passable) AABB.BLOCK else collisionShape
@@ -142,7 +143,11 @@ open class FabricContentBlock @JvmOverloads constructor(
     // Use the session's vanilla shapes while keeping Fabric IDs, string properties and models.
     private fun createState(values: Map<BlockProperty<*>, Any>): BlockState {
         val template = geometry ?: return BlockState(this, values, flags, luminance = definition.luminance)
-        val parsed = values.map { (key, value) -> BlockProperties.parseProperty(template, key.name, value) }.toMap()
+        val parsed = if (fixed.isEmpty()) {
+            values.map { (key, value) -> BlockProperties.parseProperty(template, key.name, value) }.toMap()
+        } else {
+            fixed.map { (key, value) -> BlockProperties.parseProperty(template, key, value) }.toMap()
+        }
         val native = template.states.single { it.properties == parsed }
         return BlockState(this, values, flags, definition.luminance,
             collisionShape = (template as CollidableBlock).getCollisionShape(native),

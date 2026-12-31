@@ -43,6 +43,7 @@ internal class FabricLabRegistry private constructor(private val root: JsonNode)
     }
 
     companion object {
+        private val fixedStairs = (0..7).map { "stair$it" }.toSet()
         private val token = Regex("[a-z0-9_-]{1,64}")
         private const val MAX_ENTRIES = 4096
         private const val LIMIT = 2 * 1024 * 1024
@@ -115,13 +116,23 @@ internal class FabricLabRegistry private constructor(private val root: JsonNode)
                 val definition = FabricContentDefinition(id.toString(), true, id in items, properties,
                     node.path("nonOpaque").asBoolean(), node.path("luminance").asInt(-1))
                 val shape = node.path("geometry").asText("generic")
+                val fixed = when (shape) {
+                    "upper", "lower" -> mapOf("type" to if (shape == "upper") "top" else "bottom", "waterlogged" to "false")
+                    in fixedStairs -> {
+                        val bits = shape.last().digitToInt()
+                        mapOf("facing" to listOf("east", "west", "south", "north")[bits and 3],
+                            "half" to if (bits < 4) "bottom" else "top", "shape" to "straight", "waterlogged" to "false")
+                    }
+                    else -> emptyMap()
+                }
+                require(fixed.isEmpty() || properties.isEmpty())
                 val template = when (shape) {
                     "generic", "passable" -> null
-                    "stairs" -> "minecraft:brick_stairs"
-                    "slab" -> "minecraft:brick_slab"
+                    "stairs", in fixedStairs -> "minecraft:brick_stairs"
+                    "slab", "upper", "lower" -> "minecraft:brick_slab"
                     else -> error("Unknown lab geometry for $id")
                 }?.let { requireNotNull(session.registries.block[ResourceLocation.of(it)]) }
-                lab.blocks[id] = FabricContentBlock(id, session, definition, template, passable = shape == "passable")
+                lab.blocks[id] = FabricContentBlock(id, session, definition, template, passable = shape == "passable", fixed = fixed)
                 lab.first[id] = node.path("first").asInt(-1)
                 lab.orders[id] = states
             }

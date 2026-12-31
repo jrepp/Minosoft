@@ -65,6 +65,10 @@ class FabricRemoteRegistrySyncIntegrationTest {
                 assertEquals(block.getCollisionShape(state), (template as CollidableBlock).getCollisionShape(expected))
                 assertEquals(block.getOutlineShape(state), (template as OutlinedBlock).getOutlineShape(expected))
                 assertEquals(block.getLightProperties(state), template.getLightProperties(expected))
+                val fixed = FabricContentBlock(ResourceLocation.of("test:fixed_$kind"), session,
+                    FabricContentDefinition("test:fixed_$kind", true, true, emptyMap()), template,
+                    fixed = state.properties.entries.associate { it.key.name to it.value.toString() })
+                assertEquals(fixed.getCollisionShape(fixed.states.single()), block.getCollisionShape(state))
             }
         }
     }
