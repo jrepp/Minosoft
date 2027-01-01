@@ -47,6 +47,7 @@ internal class FabricLabRegistry private constructor(private val root: JsonNode)
         private val fixedStairs = (0..7).map { "stair$it" }.toSet()
         private val token = Regex("[a-z0-9_-]{1,64}")
         private const val MAX_ENTRIES = 8192
+        private const val MAX_STATES_PER_BLOCK = 512
         private const val LIMIT = 4 * 1024 * 1024
 
         internal fun validateIds(nodes: JsonNode, remote: Map<ResourceLocation, Int>, item: Boolean = false) {
@@ -61,7 +62,7 @@ internal class FabricLabRegistry private constructor(private val root: JsonNode)
         }
 
         internal fun order(nodes: JsonNode): List<Map<String, String>> {
-            require(nodes.isArray && nodes.size() in 1..256)
+            require(nodes.isArray && nodes.size() in 1..MAX_STATES_PER_BLOCK)
             val states = nodes.map { state ->
                 require(state.isObject && state.size() <= 12)
                 state.properties().associate { (name, value) ->
