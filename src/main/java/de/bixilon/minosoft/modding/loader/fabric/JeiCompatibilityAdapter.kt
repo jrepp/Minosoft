@@ -135,7 +135,7 @@ object JeiCompatibilityAdapter : FabricCompatibilityAdapter {
 internal class JeiRecipeMenu(
     guiRenderer: GUIRenderer,
     initialQuery: String = "",
-) : Menu(guiRenderer, preferredElementWidth = 320.0f) {
+) : Menu(guiRenderer, preferredElementWidth = 320.0f, panel = true) {
     private val allRecipes = guiRenderer.session.registries.recipes.toList()
         .mapNotNull { recipe ->
             guiRenderer.session.registries.recipes.getResourceLocation(recipe)?.let { RecipeDisplay.of(it, recipe) }
@@ -176,6 +176,13 @@ internal class JeiRecipeMenu(
         this += panel
         this += ButtonElement(guiRenderer, "Back") { guiRenderer.gui.pop() }
         refreshRecipes()
+    }
+
+    override fun forceSilentApply() {
+        // Leave room for the header, filters, actions, and menu margins.
+        val height = (size.y - 184.0f).coerceIn(48.0f, VIEWPORT_HEIGHT)
+        if (panel.size.y != height) panel.size = Vec2f(panel.size.x, height)
+        super.forceSilentApply()
     }
 
     private fun toggleBookmarkFilter() {
@@ -482,6 +489,18 @@ private data class RecipeDisplay(
     }
 }
 
+internal fun recipeIconPositions(width: Float, titleHeight: Float, inputs: Int, result: Boolean): List<Vec2f> {
+    val cell = 18.0f
+    val columns = ((width - 8.0f) / cell).toInt().coerceAtLeast(2)
+    val top = titleHeight + 6.0f
+    return buildList {
+        repeat(inputs) { index ->
+            add(Vec2f(4.0f + index % (columns - 1) * cell, top + index / (columns - 1) * cell))
+        }
+        if (result) add(Vec2f(width - 4.0f - cell, top))
+    }
+}
+
 private class JeiRecipeCardElement(
     guiRenderer: GUIRenderer,
     private val recipe: RecipeDisplay,
@@ -502,16 +521,14 @@ private class JeiRecipeCardElement(
         parent = this,
     )
     private val stacks = buildList {
-        recipe.ingredients.take(MAX_INGREDIENTS).forEachIndexed { index, stack ->
+        recipe.ingredients.take(MAX_INGREDIENTS).forEach { stack ->
             add(JeiStackElement(guiRenderer, stack).apply {
                 parent = this@JeiRecipeCardElement
-                offset = Vec2f(PADDING + index * CELL_SIZE, TITLE_HEIGHT)
             })
         }
         recipe.result?.let { stack ->
             add(JeiStackElement(guiRenderer, stack).apply {
                 parent = this@JeiRecipeCardElement
-                offset = Vec2f(WIDTH - PADDING - CELL_SIZE, TITLE_HEIGHT)
             })
         }
     }
@@ -530,8 +547,17 @@ private class JeiRecipeCardElement(
     }
 
     override fun forceSilentApply() {
-        title.silentApply()
-        stacks.forEach(Element::silentApply)
+        val width = minOf(WIDTH, maxSize.x)
+        title.prefMaxSize = Vec2f((width - PADDING * 2).coerceAtLeast(1.0f), -1.0f)
+        title.forceSilentApply()
+        val result = recipe.result != null
+        val positions = recipeIconPositions(width, title.size.y, stacks.size - (if (result) 1 else 0), result)
+        stacks.forEachIndexed { index, stack ->
+            stack.offset = positions[index]
+            stack.silentApply()
+        }
+        _size = Vec2f(width, (positions.maxOfOrNull { it.y } ?: title.size.y) + CELL_SIZE + PADDING)
+        background.size = _size
         cacheUpToDate = false
     }
 
@@ -559,7 +585,6 @@ private class JeiRecipeCardElement(
         const val WIDTH = 320.0f
         const val HEIGHT = 42.0f
         const val CELL_SIZE = 18.0f
-        const val TITLE_HEIGHT = 15.0f
         const val PADDING = 4.0f
         const val MAX_INGREDIENTS = 14
         val BACKGROUND = RGBAColor(25, 25, 30, 225)
