@@ -14,7 +14,6 @@
 package de.bixilon.minosoft.gui.rendering.gui.hud.elements.hotbar
 
 import de.bixilon.kmath.vec.vec2.f.Vec2f
-import de.bixilon.kmath.vec.vec2.i.Vec2i
 import de.bixilon.minosoft.data.container.types.PlayerInventory
 import de.bixilon.minosoft.data.registries.identified.Namespaces.minecraft
 import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
@@ -22,16 +21,15 @@ import de.bixilon.minosoft.gui.rendering.gui.atlas.Atlas.Companion.get
 import de.bixilon.minosoft.gui.rendering.gui.elements.Element
 import de.bixilon.minosoft.gui.rendering.gui.elements.Pollable
 import de.bixilon.minosoft.gui.rendering.gui.elements.items.ContainerItemsElement
-import de.bixilon.minosoft.gui.rendering.gui.elements.primitive.AtlasImageElement
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
 import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
+import de.bixilon.minosoft.gui.rendering.gui.theme.GuiTheme
+import de.bixilon.minosoft.gui.rendering.gui.theme.ThemePainter
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap
 
 class HotbarBaseElement(guiRenderer: GUIRenderer) : Element(guiRenderer), Pollable {
     private val atlas = guiRenderer.atlas[ATLAS]
     private val baseAtlasElement = atlas["base"]
-    private val base = AtlasImageElement(guiRenderer, baseAtlasElement)
-    private val frame = AtlasImageElement(guiRenderer, atlas["frame"], size = Vec2i(FRAME_SIZE))
 
     private val containerElement = ContainerItemsElement(guiRenderer, guiRenderer.context.session.player.items.inventory, baseAtlasElement?.slots ?: Int2ObjectOpenHashMap())
 
@@ -41,16 +39,17 @@ class HotbarBaseElement(guiRenderer: GUIRenderer) : Element(guiRenderer), Pollab
         size = HOTBAR_BASE_SIZE + Vec2f(HORIZONTAL_MARGIN * 2, 1.0f) // offset left and right; offset for the frame is just on top, not on the bottom
         cacheUpToDate = false // ToDo: Check changes
 
-        base.parent = this
-        frame.parent = this
         containerElement.parent = this
     }
 
     override fun forceRender(offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
-        base.render(offset + HORIZONTAL_MARGIN, consumer, options)
-
-        baseAtlasElement?.slots?.get(selectedSlot + PlayerInventory.HOTBAR_OFFSET)?.let {
-            frame.render(offset + it.start - HORIZONTAL_MARGIN + FRAME_OFFSET, consumer, options)
+        val start = offset + HORIZONTAL_MARGIN
+        val painter = ThemePainter(consumer, options)
+        painter.box(start, HOTBAR_BASE_SIZE, GuiTheme.HOTBAR_TOP, GuiTheme.HOTBAR_BOTTOM, GuiTheme.BORDER, 1.0f)
+        val slots = baseAtlasElement?.slots
+        if (slots != null) {
+            for (slot in slots.values) painter.slot(start + slot.start, SLOT_SIZE, GuiTheme.HOTBAR_SLOT)
+            slots[selectedSlot + PlayerInventory.HOTBAR_OFFSET]?.let { painter.selected(start + it.start - 3.0f, Vec2f(SELECTED_SIZE)) }
         }
 
         containerElement.render(offset + HORIZONTAL_MARGIN, consumer, options)
@@ -76,8 +75,8 @@ class HotbarBaseElement(guiRenderer: GUIRenderer) : Element(guiRenderer), Pollab
         val ATLAS = minecraft("hud/hotbar/hotbar")
 
         private val HOTBAR_BASE_SIZE = Vec2f(182, 22)
-        private const val FRAME_SIZE = 24
+        private val SLOT_SIZE = Vec2f(17.0f)
+        private const val SELECTED_SIZE = 22.0f
         const val HORIZONTAL_MARGIN = 1.0f
-        private const val FRAME_OFFSET = -2 // FRAME_SIZE - HOTBAR_BASE_SIZE.y
     }
 }

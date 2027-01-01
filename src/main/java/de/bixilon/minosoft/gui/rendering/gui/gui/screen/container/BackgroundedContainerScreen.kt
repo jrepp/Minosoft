@@ -22,6 +22,8 @@ import de.bixilon.minosoft.gui.rendering.gui.elements.Element
 import de.bixilon.minosoft.gui.rendering.gui.elements.primitive.AtlasImageElement
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
 import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
+import de.bixilon.minosoft.gui.rendering.gui.theme.GuiTheme
+import de.bixilon.minosoft.gui.rendering.gui.theme.ThemePainter
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap
 
@@ -31,7 +33,7 @@ abstract class BackgroundedContainerScreen<C : Container>(
     protected val atlasElement: AtlasElement?,
     items: Int2ObjectMap<AtlasArea> = atlasElement?.slots ?: Int2ObjectOpenHashMap(),
 ) : ContainerScreen<C>(guiRenderer, container, items) {
-    protected val containerBackground = AtlasImageElement(guiRenderer, atlasElement)
+    protected val containerBackground = AtlasImageElement(guiRenderer, atlasElement, tint = GuiTheme.CONTAINER_TINT)
     override val customRenderer: Boolean get() = true
 
     protected open fun containerOffset(screenSize: Vec2f, backgroundSize: Vec2f): Vec2f {
@@ -42,6 +44,9 @@ abstract class BackgroundedContainerScreen<C : Container>(
         val centerOffset = offset + containerOffset(size, containerBackground.size)
         super.forceRender(centerOffset, consumer, options)
         containerBackground.render(centerOffset, consumer, options)
+        val painter = ThemePainter(consumer, options)
+        painter.container(centerOffset, containerBackground.size)
+        for (slot in containerElement.slots.values) painter.slot(centerOffset + slot.start, slot.size)
         forceRenderContainerScreen(centerOffset, consumer, options)
     }
 

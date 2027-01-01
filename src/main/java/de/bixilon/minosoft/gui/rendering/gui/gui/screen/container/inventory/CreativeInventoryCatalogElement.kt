@@ -13,17 +13,14 @@ import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.minosoft.config.key.KeyCodes
 import de.bixilon.minosoft.data.container.types.PlayerInventory
 import de.bixilon.minosoft.data.registries.item.items.Item
-import de.bixilon.minosoft.data.text.formatting.color.RGBAColor
 import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
 import de.bixilon.minosoft.gui.rendering.gui.elements.Element
-import de.bixilon.minosoft.gui.rendering.gui.elements.primitive.ColorElement
-import de.bixilon.minosoft.gui.rendering.gui.elements.text.TextElement
+import de.bixilon.minosoft.gui.rendering.gui.elements.input.button.ButtonElement
+import de.bixilon.minosoft.gui.rendering.gui.elements.input.button.ButtonStyles
+import de.bixilon.minosoft.gui.rendering.gui.elements.primitive.BoxElement
 import de.bixilon.minosoft.gui.rendering.gui.gui.AbstractLayout
-import de.bixilon.minosoft.gui.rendering.gui.input.mouse.MouseActions
-import de.bixilon.minosoft.gui.rendering.gui.input.mouse.MouseButtons
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
 import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
-import de.bixilon.minosoft.gui.rendering.system.window.CursorShapes
 import de.bixilon.minosoft.gui.rendering.system.window.KeyChangeTypes
 
 data class CreativeInventoryExternalCatalogTab(
@@ -48,7 +45,7 @@ class CreativeInventoryCatalogElement(
 ) : Element(guiRenderer), AbstractLayout<Element> {
     private val itemCatalog = CreativeItemCatalogElement(guiRenderer, container, items, bodySize)
     private val creatureCatalog = CreativeCreatureCatalogElement(guiRenderer, bodySize)
-    private val bodyBackground = ColorElement(guiRenderer, bodySize, BODY_BACKGROUND)
+    private val bodyBackground = BoxElement(guiRenderer, bodySize)
     private val pages = buildList {
         add(
             CreativeCatalogPage(
@@ -72,8 +69,10 @@ class CreativeInventoryCatalogElement(
     }.onEach { it.element.parent = this@CreativeInventoryCatalogElement }
     private val tabWidth = (bodySize.x - TAB_GAP * (pages.size - 1)) / pages.size
     private val tabs = pages.mapIndexed { index, page ->
-        CatalogTabElement(guiRenderer, page.label, index, tabWidth, ::select).apply {
+        ButtonElement(guiRenderer, page.label) { select(index) }.apply {
             parent = this@CreativeInventoryCatalogElement
+            dynamicSized = false
+            size = Vec2f(tabWidth, TAB_HEIGHT - TAB_GAP)
         }
     }
     private var selected = 0
@@ -99,7 +98,7 @@ class CreativeInventoryCatalogElement(
     }
 
     private fun updateTabs() {
-        tabs.forEachIndexed { index, tab -> tab.selected = selected == index }
+        tabs.forEachIndexed { index, tab -> tab.style = if (selected == index) ButtonStyles.PRIMARY else ButtonStyles.NORMAL }
     }
 
     private fun activeCatalog(): Element = pages[selected].element
@@ -166,65 +165,9 @@ class CreativeInventoryCatalogElement(
         super.onClose()
     }
 
-    private class CatalogTabElement(
-        guiRenderer: GUIRenderer,
-        label: String,
-        private val index: Int,
-        private val width: Float,
-        private val select: (Int) -> Unit,
-    ) : Element(guiRenderer) {
-        private val text = TextElement(guiRenderer, label, background = null, parent = this)
-        private val background = ColorElement(guiRenderer, Vec2f(width, TAB_HEIGHT), TAB_BACKGROUND)
-        private val selectedBackground = ColorElement(guiRenderer, Vec2f(width, TAB_HEIGHT), TAB_SELECTED)
-        private var hovered = false
-        var selected = false
-            set(value) {
-                if (field == value) return
-                field = value
-                cacheUpToDate = false
-            }
-
-        init {
-            _size = Vec2f(width, TAB_HEIGHT)
-        }
-
-        override fun forceRender(offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
-            (if (selected || hovered) selectedBackground else background).render(offset, consumer, options)
-            text.render(offset + Vec2f((width - text.size.x) / 2.0f, 4.0f), consumer, options)
-        }
-
-        override fun forceSilentApply() {
-            text.silentApply()
-            cacheUpToDate = false
-        }
-
-        override fun onMouseEnter(position: Vec2f, absolute: Vec2f): Boolean {
-            hovered = true
-            context.window.cursorShape = CursorShapes.HAND
-            cacheUpToDate = false
-            return true
-        }
-
-        override fun onMouseLeave(): Boolean {
-            hovered = false
-            context.window.resetCursor()
-            cacheUpToDate = false
-            return true
-        }
-
-        override fun onMouseAction(position: Vec2f, button: MouseButtons, action: MouseActions, count: Int): Boolean {
-            if (action != MouseActions.PRESS || !CreativeCatalogInput.isPrimary(button)) return false
-            select(index)
-            return true
-        }
-    }
-
     companion object {
         const val TAB_HEIGHT = 18.0f
         const val TAB_GAP = 2.0f
         val BODY_OFFSET = Vec2f(0.0f, TAB_HEIGHT)
-        private val TAB_BACKGROUND = RGBAColor(0x45, 0x45, 0x45, 0xF0)
-        private val TAB_SELECTED = RGBAColor(0x78, 0x78, 0x78, 0xFF)
-        private val BODY_BACKGROUND = RGBAColor(0x20, 0x20, 0x20, 0xF0)
     }
 }

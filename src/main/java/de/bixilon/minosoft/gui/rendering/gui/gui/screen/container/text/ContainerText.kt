@@ -16,13 +16,13 @@ package de.bixilon.minosoft.gui.rendering.gui.gui.screen.container.text
 import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.minosoft.data.text.ChatComponent
 import de.bixilon.minosoft.data.text.TextComponent
-import de.bixilon.minosoft.data.text.formatting.color.ChatColors
 import de.bixilon.minosoft.gui.rendering.font.renderer.element.TextRenderProperties
 import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
 import de.bixilon.minosoft.gui.rendering.gui.atlas.AtlasArea
 import de.bixilon.minosoft.gui.rendering.gui.elements.text.TextElement
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
 import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
+import de.bixilon.minosoft.gui.rendering.gui.theme.GuiTheme
 
 class ContainerText(
     var text: TextElement,
@@ -34,7 +34,7 @@ class ContainerText(
 
 
     companion object {
-        private val DEFAULT_TEXT_COLOR = ChatColors.DARK_GRAY
+        private val DEFAULT_TEXT_COLOR = GuiTheme.TEXT
 
         fun of(guiRenderer: GUIRenderer, area: AtlasArea?, text: ChatComponent?): ContainerText? {
             if (area == null || text == null) {

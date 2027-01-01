@@ -14,11 +14,11 @@ import de.bixilon.minosoft.config.key.KeyCodes
 import de.bixilon.minosoft.data.registries.entities.EntityType
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.data.text.TextComponent
-import de.bixilon.minosoft.data.text.formatting.color.RGBAColor
+import de.bixilon.minosoft.gui.rendering.entities.renderer.living.animal.SheepRenderer
 import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
 import de.bixilon.minosoft.gui.rendering.gui.elements.Element
 import de.bixilon.minosoft.gui.rendering.gui.elements.input.cycle.CycleSelectorElement
-import de.bixilon.minosoft.gui.rendering.gui.elements.primitive.ColorElement
+import de.bixilon.minosoft.gui.rendering.gui.elements.primitive.BoxElement
 import de.bixilon.minosoft.gui.rendering.gui.elements.text.TextElement
 import de.bixilon.minosoft.gui.rendering.gui.gui.AbstractLayout
 import de.bixilon.minosoft.gui.rendering.gui.gui.dragged.Dragged
@@ -27,7 +27,7 @@ import de.bixilon.minosoft.gui.rendering.gui.input.mouse.MouseActions
 import de.bixilon.minosoft.gui.rendering.gui.input.mouse.MouseButtons
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
 import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
-import de.bixilon.minosoft.gui.rendering.entities.renderer.living.animal.SheepRenderer
+import de.bixilon.minosoft.gui.rendering.gui.theme.GuiTheme
 import de.bixilon.minosoft.gui.rendering.skeletal.baked.BakedSkeletalModel
 import de.bixilon.minosoft.gui.rendering.system.window.CursorShapes
 import de.bixilon.minosoft.gui.rendering.system.window.KeyChangeTypes
@@ -89,7 +89,7 @@ class CreativeCreatureCatalogElement(
         .toInt()
         .coerceAtLeast(PAGE_SIZE)
     private val listWidth = (catalogSize.x * LIST_WIDTH_SHARE).coerceIn(LIST_WIDTH, MAX_LIST_WIDTH)
-    private val searchSize = Vec2f(catalogSize.x - SEARCH_OFFSET.x * 2.0f, 10.0f)
+    private val searchSize = Vec2f(catalogSize.x - SEARCH_OFFSET.x * 2.0f, SEARCH_HEIGHT)
     private val previewOffset = Vec2f(listWidth + 7.0f, LIST_OFFSET.y)
     private val previewSize = Vec2f(
         catalogSize.x - previewOffset.x - 4.0f,
@@ -109,15 +109,15 @@ class CreativeCreatureCatalogElement(
         .flatMap(::entries)
         .sortedBy { it.type.identifier.toString() }
     private val pager = CreativeCatalogPager(creatures, pageSize, CreativeCreatureEntry::searchableText)
-    private val background = ColorElement(guiRenderer, catalogSize, BACKGROUND)
-    private val innerBackground = ColorElement(guiRenderer, catalogSize - 2, INNER_BACKGROUND)
-    private val previewBackground = ColorElement(guiRenderer, previewSize, PREVIEW_BACKGROUND)
+    private val background = BoxElement(guiRenderer, catalogSize)
+    private val searchField = BoxElement.field(guiRenderer, searchSize + Vec2f(4.0f, 2.0f))
+    private val previewBackground = BoxElement.field(guiRenderer, previewSize)
     private val search = CreatureSearchElement(guiRenderer, searchSize, ::onSearchChanged).apply {
         parent = this@CreativeCreatureCatalogElement
     }
     private val searchPlaceholder = TextElement(
         guiRenderer,
-        TextComponent("Search creatures...").color(SEARCH_PLACEHOLDER),
+        TextComponent("Search creatures...").color(GuiTheme.TEXT_MUTED),
         background = null,
         parent = this,
     )
@@ -207,8 +207,8 @@ class CreativeCreatureCatalogElement(
         spawn.disabled = !permitted
         statusLabel.text = when {
             selected == null -> "No matching model"
-            permitted -> "Spawns 3 blocks ahead"
-            else -> "Server permission required"
+            permitted -> "Spawns ahead"
+            else -> "No permission"
         }
         cacheUpToDate = false
     }
@@ -242,9 +242,9 @@ class CreativeCreatureCatalogElement(
         val selected = selected ?: return
         try {
             CreatureSpawnCommand.send(guiRenderer.session, selected.type.identifier, selected.spawnVariant)
-            statusLabel.text = "Requested ${selected.label}"
+            statusLabel.text = "Requested"
         } catch (error: Throwable) {
-            statusLabel.text = error.message?.ellipsize(28) ?: "Spawn request failed"
+            statusLabel.text = error.message?.ellipsize(STATUS_LENGTH) ?: "Spawning failed"
         }
         cacheUpToDate = false
     }
@@ -278,7 +278,7 @@ class CreativeCreatureCatalogElement(
 
     override fun forceRender(offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
         background.render(offset, consumer, options)
-        innerBackground.render(offset + 1, consumer, options)
+        searchField.render(offset + SEARCH_OFFSET - Vec2f(2.0f, 1.0f), consumer, options)
         search.render(offset + SEARCH_OFFSET, consumer, options)
         if (search.value.isEmpty() && !searchFocused) {
             searchPlaceholder.render(offset + SEARCH_OFFSET, consumer, options)
@@ -400,8 +400,8 @@ class CreativeCreatureCatalogElement(
         guiRenderer: GUIRenderer,
         private val catalog: CreativeCreatureCatalogElement,
     ) : Element(guiRenderer) {
-        private val normal = ColorElement(guiRenderer, Vec2f(listWidth, ROW_HEIGHT - 1.0f), ENTRY_BACKGROUND)
-        private val highlighted = ColorElement(guiRenderer, Vec2f(listWidth, ROW_HEIGHT - 1.0f), ENTRY_HIGHLIGHTED)
+        private val normal = BoxElement.control(guiRenderer, Vec2f(listWidth, ROW_HEIGHT - 1.0f))
+        private val highlighted = BoxElement.primary(guiRenderer, Vec2f(listWidth, ROW_HEIGHT - 1.0f))
         private val text = TextElement(guiRenderer, "", background = null, parent = this)
         private var hovered = false
         var selected = false
@@ -424,6 +424,7 @@ class CreativeCreatureCatalogElement(
         }
 
         override fun forceRender(offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
+            if (entry == null) return
             (if (selected || hovered) highlighted else normal).render(offset, consumer, options)
             text.render(offset + Vec2f(3.0f, 4.0f), consumer, options)
         }
@@ -600,8 +601,8 @@ class CreativeCreatureCatalogElement(
         label: String,
         private val action: () -> Unit,
     ) : Element(guiRenderer) {
-        private val normal = ColorElement(guiRenderer, buttonSize, ACTION_BACKGROUND)
-        private val highlighted = ColorElement(guiRenderer, buttonSize, ACTION_HIGHLIGHTED)
+        private val normal = BoxElement.control(guiRenderer, buttonSize)
+        private val highlighted = BoxElement.control(guiRenderer, buttonSize, hovered = true)
         private val text = TextElement(
             guiRenderer,
             if (buttonSize.x >= FULL_ACTION_LABEL_WIDTH) label else "Default view",
@@ -650,9 +651,9 @@ class CreativeCreatureCatalogElement(
         private val buttonSize: Vec2f,
         private val spawn: () -> Unit,
     ) : Element(guiRenderer) {
-        private val normal = ColorElement(guiRenderer, buttonSize, SPAWN_BACKGROUND)
-        private val highlighted = ColorElement(guiRenderer, buttonSize, SPAWN_HIGHLIGHTED)
-        private val disabledBackground = ColorElement(guiRenderer, buttonSize, SPAWN_DISABLED)
+        private val normal = BoxElement.primary(guiRenderer, buttonSize)
+        private val highlighted = BoxElement.primary(guiRenderer, buttonSize, hovered = true)
+        private val disabledBackground = BoxElement.field(guiRenderer, buttonSize)
         private val text = TextElement(guiRenderer, "Spawn", background = null, parent = this)
         private var hovered = false
         var disabled = false
@@ -729,7 +730,9 @@ class CreativeCreatureCatalogElement(
         const val LIST_WIDTH = 84.0f
         val SIZE = CreativeInventoryLayout.COMPACT_BODY_SIZE
 
-        private val SEARCH_OFFSET = Vec2f(6.0f, 4.0f)
+        private val SEARCH_OFFSET = Vec2f(6.0f, 3.0f)
+        /** A whole line of text has to fit, or what is typed gets cut off again. */
+        private const val SEARCH_HEIGHT = 12.0f
         private val LIST_OFFSET = Vec2f(4.0f, 18.0f)
         private val PREVIEW_PADDING = Vec2f(3.0f)
         private const val LIST_WIDTH_SHARE = 0.42f
@@ -739,21 +742,11 @@ class CreativeCreatureCatalogElement(
         private const val SEARCH_MAX_LENGTH = 64
         private const val ENTRY_LABEL_LENGTH = 14
         private const val SELECTION_LABEL_LENGTH = 12
+        private const val STATUS_LENGTH = 16
         private const val NEUTRAL_ANIMATION = "<neutral>"
         private val SHEEP = ResourceLocation("minecraft", "sheep")
 
-        private val BACKGROUND = RGBAColor(0xC6, 0xC6, 0xC6, 0xFF)
-        private val INNER_BACKGROUND = RGBAColor(0x20, 0x20, 0x20, 0xF0)
-        private val PREVIEW_BACKGROUND = RGBAColor(0x10, 0x10, 0x10, 0xFF)
-        private val ENTRY_BACKGROUND = RGBAColor(0x3A, 0x3A, 0x3A, 0xFF)
-        private val ENTRY_HIGHLIGHTED = RGBAColor(0x72, 0x72, 0x72, 0xFF)
-        private val SPAWN_BACKGROUND = RGBAColor(0x36, 0x72, 0x3A, 0xFF)
-        private val SPAWN_HIGHLIGHTED = RGBAColor(0x4C, 0x98, 0x52, 0xFF)
-        private val SPAWN_DISABLED = RGBAColor(0x4A, 0x4A, 0x4A, 0xFF)
-        private val ACTION_BACKGROUND = RGBAColor(0x48, 0x48, 0x64, 0xFF)
-        private val ACTION_HIGHLIGHTED = RGBAColor(0x68, 0x68, 0x8C, 0xFF)
         private const val FULL_ACTION_LABEL_WIDTH = 118.0f
-        private val SEARCH_PLACEHOLDER = RGBAColor(0xA0, 0xA0, 0xA0, 0xFF)
 
         private fun Vec2f.inside(size: Vec2f): Boolean =
             x >= 0.0f && y >= 0.0f && x < size.x && y < size.y

@@ -13,28 +13,29 @@
 
 package de.bixilon.minosoft.gui.rendering.gui.gui.screen.container.inventory
 
-import de.bixilon.minosoft.data.registries.identified.displayIdentifier
-import de.bixilon.minosoft.data.registries.identified.displayLabel
 import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.minosoft.config.key.KeyCodes
 import de.bixilon.minosoft.data.container.stack.ItemStack
 import de.bixilon.minosoft.data.container.types.PlayerInventory
+import de.bixilon.minosoft.data.registries.identified.displayIdentifier
+import de.bixilon.minosoft.data.registries.identified.displayLabel
 import de.bixilon.minosoft.data.registries.item.items.Item
 import de.bixilon.minosoft.data.registries.item.stack.StackableItem
 import de.bixilon.minosoft.data.text.TextComponent
-import de.bixilon.minosoft.data.text.formatting.color.RGBAColor
 import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
 import de.bixilon.minosoft.gui.rendering.gui.elements.Element
 import de.bixilon.minosoft.gui.rendering.gui.elements.items.RawItemElement
+import de.bixilon.minosoft.gui.rendering.gui.elements.primitive.BoxElement
 import de.bixilon.minosoft.gui.rendering.gui.elements.primitive.ColorElement
 import de.bixilon.minosoft.gui.rendering.gui.elements.text.TextElement
-import de.bixilon.minosoft.gui.rendering.gui.gui.elements.input.TextInputElement
 import de.bixilon.minosoft.gui.rendering.gui.gui.AbstractLayout
+import de.bixilon.minosoft.gui.rendering.gui.gui.elements.input.TextInputElement
 import de.bixilon.minosoft.gui.rendering.gui.gui.popper.item.ItemInfoPopper
 import de.bixilon.minosoft.gui.rendering.gui.input.mouse.MouseActions
 import de.bixilon.minosoft.gui.rendering.gui.input.mouse.MouseButtons
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
 import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
+import de.bixilon.minosoft.gui.rendering.gui.theme.GuiTheme
 import de.bixilon.minosoft.gui.rendering.system.window.CursorShapes
 import de.bixilon.minosoft.gui.rendering.system.window.KeyChangeTypes
 
@@ -47,7 +48,7 @@ class CreativeItemCatalogElement(
     private val columns = ((catalogSize.x - GRID_OFFSET.x * 2.0f) / CELL_SIZE).toInt().coerceAtLeast(COLUMNS)
     private val rows = ((catalogSize.y - GRID_OFFSET.y - FOOTER_HEIGHT) / CELL_SIZE).toInt().coerceAtLeast(ROWS)
     private val pageSize = columns * rows
-    private val searchSize = Vec2f(catalogSize.x - SEARCH_OFFSET.x * 2.0f, 10.0f)
+    private val searchSize = Vec2f(catalogSize.x - SEARCH_OFFSET.x * 2.0f, SEARCH_HEIGHT)
     private val pageLabelOffset = Vec2f(6.0f, catalogSize.y - FOOTER_HEIGHT + 1.0f)
     private val pager = CreativeCatalogPager(items, pageSize) { item ->
         val identifier = item.displayIdentifier.toString()
@@ -55,14 +56,13 @@ class CreativeItemCatalogElement(
         val translated = item.displayLabel ?: guiRenderer.session.language.forceTranslate(item.translationKey).message
         "$identifier $path $translated"
     }
-    private val background = ColorElement(guiRenderer, catalogSize, BACKGROUND)
-    private val innerBackground = ColorElement(guiRenderer, catalogSize - 2, INNER_BACKGROUND)
-    private val slotBackground = ColorElement(guiRenderer, Vec2f(CELL_SIZE - 1), SLOT_BACKGROUND)
+    private val searchField = BoxElement.field(guiRenderer, searchSize + Vec2f(4.0f, 2.0f))
+    private val slotBackground = BoxElement.field(guiRenderer, Vec2f(CELL_SIZE))
     private val search: CatalogSearchElement = CatalogSearchElement(guiRenderer, searchSize, ::onSearchChanged)
         .apply { parent = this@CreativeItemCatalogElement }
     private val searchPlaceholder = TextElement(
         guiRenderer,
-        TextComponent("Search creative items...").color(SEARCH_PLACEHOLDER),
+        TextComponent("Search creative items...").color(GuiTheme.TEXT_MUTED),
         background = null,
         parent = this,
     )
@@ -119,8 +119,7 @@ class CreativeItemCatalogElement(
     }
 
     override fun forceRender(offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
-        background.render(offset, consumer, options)
-        innerBackground.render(offset + 1, consumer, options)
+        searchField.render(offset + SEARCH_OFFSET - Vec2f(2.0f, 1.0f), consumer, options)
         search.render(offset + SEARCH_OFFSET, consumer, options)
         if (search.value.isEmpty() && !searchFocused) {
             searchPlaceholder.render(offset + SEARCH_OFFSET, consumer, options)
@@ -210,7 +209,7 @@ class CreativeItemCatalogElement(
         private val catalog: CreativeItemCatalogElement,
     ) : Element(guiRenderer) {
         private val raw = RawItemElement(guiRenderer, RawItemElement.DEFAULT_SIZE, null, this)
-        private val hoveredBackground = ColorElement(guiRenderer, Vec2f(CELL_SIZE - 1), HOVERED_BACKGROUND)
+        private val hoveredBackground = ColorElement(guiRenderer, Vec2f(CELL_SIZE - 2), GuiTheme.SLOT_LIGHT)
         private var popper: ItemInfoPopper? = null
         private var hovered = false
 
@@ -227,7 +226,7 @@ class CreativeItemCatalogElement(
 
         override fun forceRender(offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
             if (hovered) {
-                hoveredBackground.render(offset, consumer, options)
+                hoveredBackground.render(offset + 1, consumer, options)
             }
             raw.render(offset + 1, consumer, options)
         }
@@ -268,7 +267,7 @@ class CreativeItemCatalogElement(
         }
     }
 
-    private class CatalogSearchElement(
+    class CatalogSearchElement(
         guiRenderer: GUIRenderer,
         private val searchSize: Vec2f,
         onChange: () -> Unit,
@@ -297,13 +296,10 @@ class CreativeItemCatalogElement(
         val SIZE = CreativeInventoryLayout.COMPACT_BODY_SIZE
 
         private val GRID_OFFSET = Vec2f(4, 17)
-        private val SEARCH_OFFSET = Vec2f(6, 4)
+        private val SEARCH_OFFSET = Vec2f(6.0f, 3.0f)
+        /** A whole line of text has to fit, or what is typed gets cut off again. */
+        const val SEARCH_HEIGHT = 12.0f
         private const val FOOTER_HEIGHT = 18.0f
         private const val SEARCH_MAX_LENGTH = 64
-        private val BACKGROUND = RGBAColor(0xC6, 0xC6, 0xC6, 0xFF)
-        private val INNER_BACKGROUND = RGBAColor(0x20, 0x20, 0x20, 0xF0)
-        private val SLOT_BACKGROUND = RGBAColor(0x48, 0x48, 0x48, 0xFF)
-        private val HOVERED_BACKGROUND = RGBAColor(0xFF, 0xFF, 0xFF, 0x80)
-        private val SEARCH_PLACEHOLDER = RGBAColor(0xA0, 0xA0, 0xA0, 0xFF)
     }
 }

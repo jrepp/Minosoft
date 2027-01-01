@@ -10,11 +10,10 @@ package de.bixilon.minosoft.gui.rendering.gui.gui.screen.container.processing
 import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.minosoft.data.container.machine.MachineTankState
 import de.bixilon.minosoft.data.container.machine.MachineThermalState
-import de.bixilon.minosoft.data.text.formatting.color.RGBAColor
 import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
 import de.bixilon.minosoft.gui.rendering.gui.elements.Element
 import de.bixilon.minosoft.gui.rendering.gui.elements.gauge.GaugeElement
-import de.bixilon.minosoft.gui.rendering.gui.elements.primitive.ColorElement
+import de.bixilon.minosoft.gui.rendering.gui.elements.primitive.BoxElement
 import de.bixilon.minosoft.gui.rendering.gui.elements.text.TextElement
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
 import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
@@ -37,7 +36,7 @@ class MachineEnvironmentPanel(gui: GUIRenderer) : Element(gui) {
     private val fuelGauge = GaugeElement(gui,Vec2f(136f,4f),tooltip = { value,capacity -> "Fuel: $value / $capacity ticks" }).also { it.parent = this }
     private fun fuelOffset() = states.size * 30f + if (thermal == null) 0f else 34f
     private var thermal: MachineThermalState? = null
-    private val background = ColorElement(gui,Vec2f.EMPTY,RGBAColor(28,31,39,255)).also { it.parent = this }
+    private val background = BoxElement(gui,Vec2f.EMPTY).also { it.parent = this }
     private val readings = List(3) { TextElement(gui,"",background = null).also { it.parent = this } }
 
     fun update(fluids: List<MachineTankState>, heat: MachineThermalState?, fuel: de.bixilon.minosoft.data.container.machine.MachineGaugeState? = null, target: de.bixilon.minosoft.data.container.machine.MachineResourceTarget? = null, operating: Boolean? = null, scanComplete: Boolean? = null) {

@@ -17,7 +17,6 @@ import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.minosoft.data.registries.enchantment.Enchantment
 import de.bixilon.minosoft.data.text.ChatComponent
 import de.bixilon.minosoft.data.text.TextComponent
-import de.bixilon.minosoft.data.text.formatting.color.ChatColors
 import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
 import de.bixilon.minosoft.gui.rendering.gui.atlas.Atlas.Companion.get
 import de.bixilon.minosoft.gui.rendering.gui.atlas.AtlasElement
@@ -31,6 +30,8 @@ import de.bixilon.minosoft.gui.rendering.gui.elements.text.TextElement
 import de.bixilon.minosoft.gui.rendering.gui.hud.elements.hotbar.HotbarExperienceBarElement
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
 import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
+import de.bixilon.minosoft.gui.rendering.gui.theme.GuiTheme
+import de.bixilon.minosoft.gui.rendering.gui.theme.ThemePainter
 
 class EnchantmentButtonElement(
     guiRenderer: GUIRenderer,
@@ -43,6 +44,12 @@ class EnchantmentButtonElement(
     override val normalAtlas = container.atlas["card_normal"]
     override val hoveredAtlas = container.atlas["card_hovered"]
     private val levelText = TextElement(guiRenderer, ChatComponent.EMPTY, background = null)
+
+    override fun renderBackground(offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
+        val painter = ThemePainter(consumer, options)
+        if (disabled) return painter.box(offset, size, GuiTheme.SLOT_TOP, GuiTheme.SLOT_BOTTOM, GuiTheme.BORDER, 0.0f, shine = false)
+        painter.box(offset, size, GuiTheme.CONTROL_TOP, GuiTheme.CONTROL_BOTTOM, if (hovered) GuiTheme.ACCENT else GuiTheme.BORDER, 2.0f)
+    }
 
     override fun forceRender(offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
         super.forceRender(offset, consumer, options)
@@ -69,7 +76,7 @@ class EnchantmentButtonElement(
     fun update(disabled: Boolean, cost: Int, enchantment: Enchantment?, level: Int) {
         _disabled = disabled || cost <= 0
         levelText.text = TextComponent(cost).color(HotbarExperienceBarElement.LEVEL_COLOR)
-        textElement._chatComponent = if (enchantment == null) ChatComponent.EMPTY else TextComponent(enchantment.identifier.toMinifiedString() + " $level").color(ChatColors.BLUE)
+        textElement._chatComponent = if (enchantment == null) ChatComponent.EMPTY else TextComponent(enchantment.identifier.toMinifiedString() + " $level").color(GuiTheme.INFO)
         textElement.forceSilentApply()
 
         forceSilentApply()

@@ -13,9 +13,10 @@ import de.bixilon.minosoft.data.text.formatting.color.RGBAColor
 import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
 import de.bixilon.minosoft.gui.rendering.gui.atlas.AtlasArea
 import de.bixilon.minosoft.gui.rendering.gui.elements.Element
+import de.bixilon.minosoft.gui.rendering.gui.elements.gauge.GaugeElement
 import de.bixilon.minosoft.gui.rendering.gui.elements.input.button.ButtonElement
 import de.bixilon.minosoft.gui.rendering.gui.elements.items.ContainerItemsElement
-import de.bixilon.minosoft.gui.rendering.gui.elements.gauge.GaugeElement
+import de.bixilon.minosoft.gui.rendering.gui.elements.primitive.BoxElement
 import de.bixilon.minosoft.gui.rendering.gui.elements.primitive.ColorElement
 import de.bixilon.minosoft.gui.rendering.gui.elements.text.TextElement
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
@@ -27,8 +28,8 @@ class MachineUpgradePanel(gui: GUIRenderer, private val container: MachineContai
     private val control = requireNotNull(container.upgradeControl)
     private val open = ButtonElement(gui, "Upgrades") { control.open(container); update() }.also { it.parent = this }
     private val heading = TextElement(gui, "Upgrades", background = null).also { it.parent = this }
-    private val background = ColorElement(gui, Vec2f(112f, 70f), RGBAColor(28, 31, 39, 255)).also { it.parent = this }
-    private val border = ColorElement(gui, Vec2f(18f), RGBAColor(58, 64, 77, 255)).also { it.parent = this }
+    private val background = BoxElement(gui, Vec2f(112f, 70f)).also { it.parent = this }
+    private val border = BoxElement.field(gui, Vec2f(18f)).also { it.parent = this }
     private val interior = ColorElement(gui, Vec2f(16f), RGBAColor(18, 22, 30, 255)).also { it.parent = this }
     private val progress = GaugeElement(gui, Vec2f(36f, 6f)).also { it.parent = this }
     private val slots = Int2ObjectOpenHashMap<AtlasArea>().apply {
