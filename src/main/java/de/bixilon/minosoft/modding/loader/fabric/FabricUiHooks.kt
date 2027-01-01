@@ -11,14 +11,14 @@ import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
 import de.bixilon.minosoft.gui.rendering.gui.GUIElement
 import de.bixilon.minosoft.gui.rendering.gui.elements.LayoutedElement
-import de.bixilon.minosoft.gui.rendering.gui.hud.HUDManager
-import de.bixilon.minosoft.gui.rendering.gui.hud.elements.HUDBuilder
+import de.bixilon.minosoft.modding.api.ui.ModOverlays
+import de.bixilon.minosoft.modding.api.ui.UiPlacement
+import de.bixilon.minosoft.modding.api.ui.UiView
+import de.bixilon.minosoft.protocol.network.session.play.PlaySession
 import de.bixilon.minosoft.util.logging.Log
 import de.bixilon.minosoft.util.logging.LogLevels
 import de.bixilon.minosoft.util.logging.LogMessageType
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicLong
-import java.util.concurrent.atomic.AtomicReference
 import java.lang.ref.WeakReference
 
 fun interface FabricScreenFactory {
@@ -97,134 +97,24 @@ object FabricScreens {
     }
 }
 
-internal data class FabricHudLayerRegistration(
-    val sequence: Long,
-    val owner: String,
-    val builder: HUDBuilder<*>,
-)
-
-internal fun interface FabricHudLayerTarget {
-    fun bind(registration: FabricHudLayerRegistration): AutoCloseable
-}
-
-internal class FabricHudLayerRegistry {
-    private val nextSequence = AtomicLong()
-    private val registrations = linkedMapOf<ResourceLocation, FabricHudLayerRegistration>()
-    private val targets = linkedMapOf<FabricHudLayerTarget, MutableMap<Long, AutoCloseable>>()
-
-    @Synchronized
-    fun register(owner: String, builder: HUDBuilder<*>): AutoCloseable {
-        val registration = FabricHudLayerRegistration(nextSequence.incrementAndGet(), owner, builder)
-        require(registrations.putIfAbsent(builder.identifier, registration) == null) {
-            "Fabric HUD layer is already registered: ${builder.identifier}"
-        }
-        val attached = mutableListOf<Pair<MutableMap<Long, AutoCloseable>, AutoCloseable>>()
-        try {
-            for ((target, handles) in targets) {
-                val handle = target.bind(registration)
-                handles[registration.sequence] = handle
-                attached += handles to handle
-            }
-        } catch (error: Throwable) {
-            registrations.remove(builder.identifier, registration)
-            for ((handles, handle) in attached.asReversed()) {
-                handles.remove(registration.sequence, handle)
-                try {
-                    handle.close()
-                } catch (cleanup: Throwable) {
-                    error.addSuppressed(cleanup)
-                }
-            }
-            throw error
-        }
-        val closed = AtomicBoolean()
-        return AutoCloseable {
-            if (!closed.compareAndSet(false, true)) return@AutoCloseable
-            unregister(registration)
-        }
-    }
-
-    @Synchronized
-    fun attach(target: FabricHudLayerTarget): AutoCloseable {
-        require(target !in targets) { "Fabric HUD target is already attached." }
-        val handles = linkedMapOf<Long, AutoCloseable>()
-        targets[target] = handles
-        try {
-            for (registration in registrations.values) handles[registration.sequence] = target.bind(registration)
-        } catch (error: Throwable) {
-            targets.remove(target)
-            handles.values.toList().asReversed().forEach { it.close() }
-            throw error
-        }
-        return AutoCloseable { detach(target) }
-    }
-
-    @Synchronized
-    fun owners(): List<String> = registrations.values.map(FabricHudLayerRegistration::owner)
-
-    @Synchronized
-    private fun unregister(registration: FabricHudLayerRegistration) {
-        if (!registrations.remove(registration.builder.identifier, registration)) return
-        for (handles in targets.values) handles.remove(registration.sequence)?.close()
-    }
-
-    @Synchronized
-    private fun detach(target: FabricHudLayerTarget) {
-        targets.remove(target)?.values?.toList()?.asReversed()?.forEach { it.close() }
-    }
-}
-
+/** Overlays themselves are loader neutral, see [ModOverlays]; this adds Fabric's diagnostics. */
 object FabricHudLayers {
     private val capabilityProviders = FabricHookRegistry<Unit>("hud-layers")
-    private val registry = FabricHudLayerRegistry()
 
     fun install(owner: String): AutoCloseable = capabilityProviders.register(owner, Unit)
     fun providers(): List<String> = capabilityProviders.snapshot().map(FabricHostHook<Unit>::owner)
 
-    fun register(owner: String, builder: HUDBuilder<*>): AutoCloseable {
-        require(builder.ENABLE_KEY_BINDING == null && builder.ENABLE_KEY_BINDING_NAME == null) {
-            "Fabric HUD layers must own toggles through FabricKeyBindings: ${builder.identifier}"
-        }
-        FabricModDiagnostics.hookInstalled(owner, "hud-layer:${builder.identifier}")
-        val registration = try {
-            registry.register(owner, builder)
-        } catch (error: Throwable) {
-            FabricModDiagnostics.hookUninstalled(owner, "hud-layer:${builder.identifier}")
-            throw error
-        }
+    fun register(owner: String, id: ResourceLocation, placement: UiPlacement, factory: (PlaySession) -> UiView): AutoCloseable {
+        val registration = ModOverlays.register(owner, id, placement, factory)
+        FabricModDiagnostics.hookInstalled(owner, "hud-layer:$id")
         val closed = AtomicBoolean()
         return AutoCloseable {
             if (!closed.compareAndSet(false, true)) return@AutoCloseable
             try {
                 registration.close()
             } finally {
-                FabricModDiagnostics.hookUninstalled(owner, "hud-layer:${builder.identifier}")
+                FabricModDiagnostics.hookUninstalled(owner, "hud-layer:$id")
             }
         }
     }
-
-    fun registrations(): List<String> = registry.owners()
-
-    fun attach(manager: HUDManager): AutoCloseable = registry.attach(FabricHudLayerTarget { registration ->
-        val active = AtomicBoolean(true)
-        val applied = AtomicReference<AutoCloseable?>()
-        manager.context.queue += {
-            if (active.get()) {
-                val started = System.nanoTime()
-                try {
-                    applied.set(manager.registerFabricLayer(registration.builder))
-                } catch (error: Throwable) {
-                    Log.log(LogMessageType.MOD_LOADING, LogLevels.WARN) {
-                        "FABRIC_HUD_LAYER_FAILED owner=${registration.owner} layer=${registration.builder.identifier} error=${error::class.java.simpleName}: ${error.message}"
-                    }
-                } finally {
-                    FabricModDiagnostics.hookInvoked(registration.owner, "hud-layer:${registration.builder.identifier}", System.nanoTime() - started)
-                }
-            }
-        }
-        AutoCloseable {
-            if (!active.compareAndSet(true, false)) return@AutoCloseable
-            manager.context.queue += { applied.getAndSet(null)?.close() }
-        }
-    })
 }

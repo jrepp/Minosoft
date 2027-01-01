@@ -8,6 +8,7 @@
 package de.bixilon.minosoft.modding.loader.fabric
 
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
+import de.bixilon.minosoft.modding.channels.DefaultPluginChannels
 import de.bixilon.minosoft.protocol.network.session.play.PlaySession
 import de.bixilon.minosoft.protocol.network.session.play.channel.ClientPayloadChannels
 import de.bixilon.minosoft.modding.api.contribution.ContributionPublication
@@ -67,6 +68,11 @@ object FabricClientPayloadChannels {
                 } finally { FabricModDiagnostics.hookInvoked(owner,kind,System.nanoTime()-started) }
             },::release)
         } catch (failure: Throwable) { release();throw failure }
+    }
+
+    /** Answers the server's channel list, so that Fabric's `canSend` there is true for [channel]. */
+    fun announce(owner: String, channel: ResourceLocation): AutoCloseable = register(owner,DefaultPluginChannels.REGISTER) {
+        send(it.session,DefaultPluginChannels.REGISTER,channel.toString().toByteArray(Charsets.US_ASCII))
     }
 
     fun registrations(): Map<ResourceLocation,List<String>> = receivers.registrations()

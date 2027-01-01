@@ -210,7 +210,6 @@ layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/gui/rendering/g
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/gui/rendering/gui/gui/screen/menu/options/mods/FabricModDiagnosticsMenu.kt	2
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/gui/rendering/gui/gui/screen/menu/options/mods/FabricModFunctionalityMenu.kt	4
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/gui/rendering/gui/gui/screen/menu/options/mods/FabricModSettingsMenu.kt	6
-layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/gui/rendering/gui/hud/HUDManager.kt	1
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/gui/rendering/input/key/manager/InputManager.kt	7
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/gui/rendering/particle/ParticleRenderer.kt	2
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/gui/rendering/renderer/renderer/pipeline/RendererPipeline.kt	2
