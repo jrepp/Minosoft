@@ -89,16 +89,21 @@ internal class FabricLabRegistry private constructor(private val root: JsonNode)
             return SourceIdentity(ResourceLocation.of(id), name)
         }
 
+        internal fun readExport(file: String): JsonNode {
+            val path = Path.of(file)
+            require(Files.isRegularFile(path))
+            val bytes = Files.newInputStream(path).use { it.readNBytes(LIMIT + 1) }
+            require(bytes.size <= LIMIT)
+            return Jackson.MAPPER.readTree(bytes)
+        }
+
         fun preload(session: PlaySession): FabricLabRegistry? {
             val file = System.getenv("MINOSOFT_LAB_REGISTRY") ?: return null
             val address = (session.connection as? NetworkConnection)?.address ?: return null
             if (address.hostname != "127.0.0.1" || address.toString() != System.getenv("MINOSOFT_LAB_ADDRESS")) return null
             require(session.version.name == "1.20.4")
-            val path = Path.of(file)
-            require(Files.isRegularFile(path))
-            val bytes = Files.newInputStream(path).use { it.readNBytes(LIMIT + 1) }
-            require(bytes.size <= LIMIT)
-            val root = Jackson.MAPPER.readTree(bytes)
+            val root = readExport(file)
+            ContentForgeCompatibilityAdapter.verifySession(root)
             require(root.path("minecraft").asText() == session.version.name)
             val identifier = Regex("[a-z0-9_-]{1,64}:[a-z0-9_-]{1,128}")
             fun ids(key: String): Map<ResourceLocation, Int> {

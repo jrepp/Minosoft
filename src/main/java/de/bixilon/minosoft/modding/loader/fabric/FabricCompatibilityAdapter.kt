@@ -115,7 +115,7 @@ object FabricCompatibilityAdapters {
             EntityModelFeaturesCompatibilityAdapter,
             GeckoLibCompatibilityAdapter,
             NaturalistCompatibilityAdapter,
-        ),
+        ) + ContentForgeCompatibilityAdapter.adapters,
     )
 
     fun register(adapter: FabricCompatibilityAdapter): AutoCloseable = registry.register(adapter)
