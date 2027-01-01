@@ -18,16 +18,15 @@ import de.bixilon.minosoft.config.key.KeyCodes
 import de.bixilon.minosoft.data.registries.identified.Namespaces.minecraft
 import de.bixilon.minosoft.data.registries.identified.Namespaces.minosoft
 import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
-import de.bixilon.minosoft.gui.rendering.gui.atlas.Atlas.Companion.get
 import de.bixilon.minosoft.gui.rendering.gui.elements.Element
 import de.bixilon.minosoft.gui.rendering.gui.elements.VerticalAlignments
 import de.bixilon.minosoft.gui.rendering.gui.elements.VerticalAlignments.Companion.getOffset
-import de.bixilon.minosoft.gui.rendering.gui.elements.primitive.AtlasImageElement
 import de.bixilon.minosoft.gui.rendering.gui.elements.text.TextElement
 import de.bixilon.minosoft.gui.rendering.gui.input.mouse.MouseActions
 import de.bixilon.minosoft.gui.rendering.gui.input.mouse.MouseButtons
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
 import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
+import de.bixilon.minosoft.gui.rendering.gui.theme.ThemePainter
 import de.bixilon.minosoft.gui.rendering.system.window.CursorShapes
 import de.bixilon.minosoft.gui.rendering.system.window.KeyChangeTypes
 
@@ -40,13 +39,6 @@ open class SwitchElement(
     var onChange: (state: Boolean) -> Unit,
 ) : AbstractCheckboxElement(guiRenderer) {
     protected val textElement = TextElement(guiRenderer, text, background = null).apply { this.parent = this@SwitchElement }
-    private val atlas = guiRenderer.atlas[ATLAS]
-    private val disabledAtlas = atlas["disabled"]
-    private val normalAtlas = atlas["normal"]
-    private val hoveredAtlas = atlas["hovered"]
-
-    private val onStateAtlas = atlas["state_on"]
-    private val offStateAtlas = atlas["state_off"]
 
     var state: Boolean = state
         set(value) {
@@ -85,25 +77,7 @@ open class SwitchElement(
     }
 
     override fun forceRender(offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
-        val texture = when {
-            disabled -> disabledAtlas
-            hovered -> hoveredAtlas
-            else -> normalAtlas
-        } ?: guiRenderer.context.textures.whiteTexture
-
-        val size = size
-        val background = AtlasImageElement(guiRenderer, texture)
-        background.size = SIZE
-
-        background.render(offset, consumer, options)
-
-
-        if (state) {
-            AtlasImageElement(guiRenderer, onStateAtlas, size = SLIDER_SIZE).render(offset + Vec2f(SIZE.x - SLIDER_SIZE.x, 0f), consumer, options)
-        } else {
-            AtlasImageElement(guiRenderer, offStateAtlas, size = SLIDER_SIZE).render(offset, consumer, options)
-        }
-
+        ThemePainter(consumer, options).switch(offset + Vec2f(0.0f, (size.y - SWITCH.y) / 2), SWITCH, state, hovered, disabled)
         textElement.render(offset + Vec2f(SIZE.x + TEXT_MARGIN, VerticalAlignments.CENTER.getOffset(size.y, textElement.size.y)), consumer, options)
     }
 
@@ -151,10 +125,9 @@ open class SwitchElement(
     }
 
     companion object {
-        val ATLAS = minosoft("elements/switch")
         val CLICK_SOUND = minecraft("ui.button.click")
         const val TEXT_MARGIN = 5
         val SIZE = Vec2f(30, 20)
-        val SLIDER_SIZE = Vec2f(6, 20)
+        private val SWITCH = Vec2f(30, 14)
     }
 }

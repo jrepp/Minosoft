@@ -48,7 +48,6 @@ class InteractionManagerKeys(
     }
 
     private fun registerDrop() {
-        // ToDo: This creates a weird condition, because we first drop the stack and then the single item
         // ToDo: Does this swing the arm?
         input.bindings.register(DROP_ITEM_STACK, KeyBinding(
             KeyActions.PRESS to setOf(KeyCodes.KEY_Q),
