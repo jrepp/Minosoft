@@ -34,10 +34,12 @@ import de.bixilon.minosoft.modding.loader.mod.source.ModSource
 import de.bixilon.minosoft.util.logging.Log
 import de.bixilon.minosoft.util.logging.LogLevels
 import de.bixilon.minosoft.util.logging.LogMessageType
+import java.io.File
+import java.nio.file.Path
 
 
-class LoadingPhase(val name: String) {
-    private val path = (ModOptions.path / name.lowercase()).toFile()
+class LoadingPhase(val name: String, private val folder: () -> Path = { ModOptions.path }) {
+    internal val path: File get() = (folder() / name.lowercase()).toFile()
 
     private var latch = SimpleLatch(1)
     var state by observed(PhaseStates.WAITING)
