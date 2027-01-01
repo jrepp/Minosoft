@@ -1,0 +1,6 @@
+{
+  "template": "head_small",
+  "textures": {
+    "skin": "entity/creeper/creeper"
+  }
+}

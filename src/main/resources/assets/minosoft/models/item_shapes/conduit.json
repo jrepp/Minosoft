@@ -1,0 +1,6 @@
+{
+  "template": "conduit",
+  "textures": {
+    "shell": "entity/conduit/base"
+  }
+}

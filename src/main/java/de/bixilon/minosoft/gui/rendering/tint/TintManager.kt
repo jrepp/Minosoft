@@ -33,12 +33,14 @@ import de.bixilon.minosoft.data.world.positions.InChunkPosition
 import de.bixilon.minosoft.gui.rendering.tint.sampler.TintSampler
 import de.bixilon.minosoft.gui.rendering.tint.tints.grass.GrassTintCalculator
 import de.bixilon.minosoft.gui.rendering.tint.tints.plants.FoliageTintCalculator
+import de.bixilon.minosoft.gui.rendering.tint.tints.item.ItemTints
 import de.bixilon.minosoft.protocol.network.session.play.PlaySession
 
 class TintManager(val session: PlaySession) {
     private val profile = session.profiles.rendering.biome
     val grass = GrassTintCalculator()
     val foliage = FoliageTintCalculator()
+    private var items: ItemTints? = null
 
 
     fun init(assetsManager: AssetsManager) {
@@ -55,6 +57,7 @@ class TintManager(val session: PlaySession) {
         }
 
         DefaultTints.init(this)
+        items = ItemTints(session.registries)
     }
 
     fun createSampler(): TintSampler {
@@ -109,7 +112,7 @@ class TintManager(val session: PlaySession) {
     }
 
     fun getItemTint(stack: ItemStack): RGBArray? {
-        val tintProvider = stack.item.getTintProvider() ?: return null
+        val tintProvider = items?.get(stack.item) ?: stack.item.getTintProvider() ?: return null
         val tints = RGBArray(tintProvider.count)
 
         for (tintIndex in tints.array.indices) {

@@ -33,6 +33,9 @@ data class ModelDisplay(
         translateAssign(N_CENTER)
     }.unsafe
 
+    /** Where [matrix] puts the middle of a block. */
+    val center: Vec3f get() = (translation + CENTER) * scale
+
     companion object {
         val CENTER = Vec3f(0.5f)
         val N_CENTER = -CENTER

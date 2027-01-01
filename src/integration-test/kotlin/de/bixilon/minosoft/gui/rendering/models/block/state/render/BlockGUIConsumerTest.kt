@@ -33,6 +33,7 @@ import de.bixilon.minosoft.gui.rendering.system.dummy.texture.DummyTexture
 import de.bixilon.minosoft.gui.rendering.system.dummy.texture.DummyTextureLoader
 import de.bixilon.minosoft.gui.rendering.util.mesh.uv.array.PackedUVArray
 import de.bixilon.minosoft.gui.rendering.util.mesh.uv.array.UnpackedUVArray
+import de.bixilon.minosoft.gui.rendering.util.vec.vec3.Vec3fUtil.rad
 import de.bixilon.minosoft.test.ITUtil.allocate
 import org.testng.Assert.assertEquals
 import org.testng.Assert.assertTrue
@@ -42,11 +43,11 @@ import kotlin.math.abs
 @Test(groups = ["models"])
 class BlockGUIConsumerTest {
 
-    private fun create(): BlockGUIConsumer {
+    private fun create(display: ModelDisplay = ModelDisplay.DEFAULT): BlockGUIConsumer {
         val gui = GUIRenderer::class.java.allocate()
         val consumer = GuiConsumer()
 
-        return BlockGUIConsumer(gui, Vec2f(11, 12), consumer, null, ModelDisplay.DEFAULT, Vec2f(45))
+        return BlockGUIConsumer(gui, Vec2f(11, 12), consumer, null, display, Vec2f(45))
     }
 
     private fun BlockGUIConsumer.assertVertices(expected: Array<Vec2f>) {
@@ -85,7 +86,32 @@ class BlockGUIConsumerTest {
         assertTrue(abs((minY + maxY) / 2.0f - 34.5f) < 0.01f)
     }
 
+    @Test
+    fun `near faces of a block cover the far ones`() {
+        val uv = UnpackedUVArray(floatArrayOf(0f, 0f, 0f, 1f, 1f, 1f, 1f, 0f)).pack()
+        val near = setOf(Directions.UP, Directions.NORTH, Directions.EAST)
+        // Every order of adding the faces must give the same picture.
+        for (order in listOf(Directions.VALUES.toList(), Directions.VALUES.reversed())) {
+            val consumer = create(ModelDisplay(rotation = Vec3f(30.0f, 225.0f, 0.0f).rad, scale = Vec3f(0.625f)))
+            val textures = order.associateWith { DummyTexture() }
+            for (direction in order) {
+                consumer.addQuad(Vec3f.EMPTY, CuboidUtil.positions(direction, Vec3f.EMPTY, Vec3f.ONE), uv, textures.getValue(direction), 0, ChatColors.WHITE.rgb(), AmbientOcclusionUtil.EMPTY)
+            }
+            consumer.flush()
+            val drawn = consumer.consumer.unsafeCast<GuiConsumer>()
+            val last = drawn.textures.takeLast(3).map { texture -> order.single { textures[it] === texture } }.toSet()
+            assertEquals(last, near)
+
+            fun height(direction: Directions): Float {
+                val index = drawn.textures.indexOfFirst { it === textures[direction] }
+                return drawn.vertices.subList(index * 4, index * 4 + 4).map { it.y }.average().toFloat()
+            }
+            assertTrue(height(Directions.UP) < height(Directions.NORTH), "the top is above the sides")
+        }
+    }
+
     private class GuiConsumer : GuiVertexConsumer {
+        val textures: MutableList<ShaderTexture> = mutableListOf()
         val vertices: MutableList<Vec2f> = mutableListOf()
 
         override fun addQuad(startX: Float, startY: Float, endX: Float, endY: Float, texture: ShaderTexture, uvStartX: Float, uvStartY: Float, uvEndX: Float, uvEndY: Float, tint: RGBAColor, options: GUIVertexOptions?) = Broken()
@@ -95,6 +121,7 @@ class BlockGUIConsumerTest {
 
         override fun addChar(start: Vec2f, end: Vec2f, texture: ShaderTexture, uvStart: Vec2f, uvEnd: Vec2f, italic: Boolean, tint: RGBAColor, options: GUIVertexOptions?) = Broken()
         override fun addQuad(positions: FloatArray, uv: PackedUVArray, texture: ShaderTexture, tint: RGBAColor, options: GUIVertexOptions?) {
+            textures += texture
             for (index in 0 until PrimitiveTypes.QUAD.vertices) {
                 vertices += Vec2f(positions[index * Vec2f.LENGTH], positions[index * Vec2f.LENGTH + 1])
             }

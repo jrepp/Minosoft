@@ -1,0 +1,6 @@
+{
+  "template": "dragon_head",
+  "textures": {
+    "skin": "entity/enderdragon/dragon"
+  }
+}

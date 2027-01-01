@@ -38,6 +38,7 @@ import de.bixilon.minosoft.gui.rendering.models.item.ItemPredicateContext
 import de.bixilon.minosoft.gui.rendering.models.item.ItemRenderUtil.getModel
 import de.bixilon.minosoft.gui.rendering.models.item.resolve
 
+/** An item and its count. Art is drawn at whole multiples of its 16 pixels only when [size] is 16 or a multiple of it. */
 class RawItemElement(
     guiRenderer: GUIRenderer,
     size: Vec2f = DEFAULT_SIZE,
@@ -74,7 +75,6 @@ class RawItemElement(
     override fun forceRender(offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
         val stack = stack ?: return guiRenderer.trackItemAnimation(this,null)
         val size = size
-        val textureSize = size - 1
 
         val item = stack.item
         val model = item.getModel(guiRenderer.session)?.resolve(
@@ -90,13 +90,13 @@ class RawItemElement(
 
         if (model != null) {
             val tints = context.tints.getItemTint(stack)
-            model.render(guiRenderer, offset, consumer, options, textureSize, stack, tints)
+            model.render(guiRenderer, offset, consumer, options, size, stack, tints)
         } else {
-            ColorElement(guiRenderer, textureSize, ChatColors.WHITE).render(offset, consumer, options)
+            ColorElement(guiRenderer, size, ChatColors.WHITE).render(offset, consumer, options)
         }
 
         val countSize = countText.size
-        countText.render(offset + Vec2f(HorizontalAlignments.RIGHT.getOffset(size.x, countSize.x), VerticalAlignments.BOTTOM.getOffset(size.y, countSize.y)), consumer, options)
+        countText.render(offset + Vec2f(HorizontalAlignments.RIGHT.getOffset(size.x + COUNT_OVERHANG, countSize.x), VerticalAlignments.BOTTOM.getOffset(size.y + COUNT_OVERHANG, countSize.y)), consumer, options)
     }
 
     override fun forceSilentApply() {
@@ -120,6 +120,7 @@ class RawItemElement(
         private val INFINITE_TEXT = TextComponent("∞").color(ChatColors.RED)
         private val ENCHANTED_COLOR = ChatColors.AQUA.with(alpha = 0.3f)
 
-        val DEFAULT_SIZE = Vec2f(17, 17) // 16x16 for the item and 1px for the count offset
+        private const val COUNT_OVERHANG = 1.0f // the count sits one pixel further out than the item
+        val DEFAULT_SIZE = Vec2f(16, 16)
     }
 }

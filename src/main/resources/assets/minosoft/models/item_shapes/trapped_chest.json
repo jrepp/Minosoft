@@ -1,0 +1,6 @@
+{
+  "template": "chest",
+  "textures": {
+    "chest": "entity/chest/trapped"
+  }
+}

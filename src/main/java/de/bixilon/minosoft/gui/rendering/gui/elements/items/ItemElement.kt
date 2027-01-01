@@ -41,7 +41,7 @@ class ItemElement(
     val slotId: Int = 0,
     val itemsElement: ContainerItemsElement,
 ) : Element(guiRenderer) {
-    private val raw = RawItemElement(guiRenderer, size, item, this)
+    private val raw = RawItemElement(guiRenderer, RawItemElement.DEFAULT_SIZE, item, this)
     private var popper: ItemInfoPopper? = null
     private var hovered = false
 
@@ -65,7 +65,8 @@ class ItemElement(
         if (hovered) {
             options = options.copy(alpha = 0.7f)
         }
-        raw.render(offset, consumer, options)
+        // Result slots are larger than an item, which stays in their middle at its own size.
+        raw.render(offset + (size - raw.size) / 2.0f, consumer, options)
     }
 
     override fun forceSilentApply() {

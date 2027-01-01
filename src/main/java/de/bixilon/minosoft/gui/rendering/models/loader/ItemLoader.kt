@@ -47,6 +47,7 @@ class ItemLoader(private val loader: ModelLoader) {
     private var skippedOverrideCycles = 0
     private var skippedOverrideDepths = 0
     val assets = loader.context.session.assets
+    private val shapes = ItemShapes(assets, loader.packFormat)
     val version = loader.context.session.version
 
     private var resolutionDepth=0
@@ -82,7 +83,7 @@ class ItemLoader(private val loader: ModelLoader) {
                 return null
             }
 
-            val model=loadInline(raw,depth,file)
+            val model = shapes.apply(file, raw, loadInline(raw, depth, file))
             cache[file] = model
             return model
         } finally {
@@ -115,7 +116,7 @@ class ItemLoader(private val loader: ModelLoader) {
             val contribution = ItemModelContributions.prepare(model.contribution ?: item.identifier, loader.context, model)
             val prototype = contribution?.prototype ?: prepare(model, useParticleFallback = model.builtinEntity) ?: continue
             item.model = prototype
-            if (model.builtinEntity && contribution?.complete != true) {
+            if (model.builtinEntity && !model.hasGeometry && contribution?.complete != true) {
                 entityFallbacks[item.identifier] = prototype
             }
         }

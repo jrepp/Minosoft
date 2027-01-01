@@ -1,0 +1,6 @@
+{
+  "template": "head",
+  "textures": {
+    "skin": "entity/zombie/zombie"
+  }
+}
