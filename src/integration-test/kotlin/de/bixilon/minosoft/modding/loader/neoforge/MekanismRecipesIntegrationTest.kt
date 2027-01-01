@@ -18,6 +18,7 @@ import de.bixilon.minosoft.protocol.packets.s2c.play.recipes.RecipesS2CP
 import de.bixilon.minosoft.protocol.protocol.buffers.play.PlayInByteBuffer
 import de.bixilon.minosoft.protocol.protocol.buffers.OutByteBuffer
 import de.bixilon.minosoft.protocol.network.session.play.PlaySession
+import de.bixilon.minosoft.modding.api.recipe.RecipePages
 import de.bixilon.minosoft.recipes.ExternalRecipeDecoders
 import de.bixilon.minosoft.recipes.processing.ProcessingRecipe
 import de.bixilon.minosoft.recipes.processing.ProcessInput
@@ -65,6 +66,18 @@ class MekanismRecipesIntegrationTest {
                 val processing = packet.recipes.values.filterIsInstance<ProcessingRecipe>()
                 assertEquals(processing.size, if (catalog.mods.containsKey("mekanismgenerators")) 1253 else 1246)
                 assertEquals(processing.map { it.serializer }.toSet().size, 26)
+                val browser = RecipePages.snapshot()
+                for ((id, recipe) in packet.recipes) {
+                    if (recipe !is ProcessingRecipe) continue
+                    val pages = browser.describe(id, recipe)
+                    assertEquals(pages.size, recipe.conversions.size, id.toString())
+                    for ((page, direction) in pages.zip(recipe.conversions)) {
+                        assertEquals(page.category, recipe.serializer)
+                        val outputs = direction.outputs.mapNotNull { (it.product as? ProcessProduct.Item)?.stack }
+                        assertEquals(page.outputs, outputs, id.toString())
+                        assertTrue(page.inputs.isNotEmpty() || page.description.isNotBlank(), id.toString())
+                    }
+                }
                 val smelting = packet.recipes.getValue(ResourceLocation.of("minecraft:iron_ingot_from_smelting_raw_iron")) as SmeltingRecipe
                 assertEquals(smelting.result?.item?.identifier.toString(), "minecraft:iron_ingot")
                 assertTrue(smelting.ingredient.stacks.any { it?.item?.identifier.toString() == "minecraft:raw_iron" })

@@ -47,7 +47,7 @@ object RecipePages {
         return providers.register(owner, provider)
     }
 
-    internal fun snapshot(): Provider {
+    fun snapshot(): Provider {
         val handles = providers.snapshot()
         return Provider { id, recipe ->
             for (handle in handles) {
