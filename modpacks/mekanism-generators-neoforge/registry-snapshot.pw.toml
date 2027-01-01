@@ -1,0 +1,9 @@
+# Copyright (C) 2026 Jacob Repp
+name = "Mekanism Generators reference registry export"
+filename = "registry-snapshot.json"
+side = "client"
+
+[download]
+hash-format = "sha256"
+hash = "149c59301512a2d15b75fdb5be83b9ad557ada2455740043b72ade95ae8e46a1"
+url = "minosoft-cache:mekanism-generators-1.20.4-neoforge-20.4.253-registry"

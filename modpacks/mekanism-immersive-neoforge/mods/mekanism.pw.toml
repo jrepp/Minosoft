@@ -1,0 +1,9 @@
+# Copyright (C) 2026 Jacob Repp
+name = "Mekanism"
+filename = "Mekanism-1.20.4-10.5.20.41.jar"
+side = "both"
+
+[download]
+hash-format = "sha256"
+hash = "f2a02e3c57dc22f3cbbdb9cd437ac168d23b5d673d61a0555c97f44a4e64da32"
+url = "minosoft-cache:mekanism-1.20.4-10.5.20.41"

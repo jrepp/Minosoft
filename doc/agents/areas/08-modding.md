@@ -2,6 +2,175 @@
 
 # Mod-workflow evidence map
 
+The [shared menu routing checkpoint](../evidence/2026-12-11-neoforge-container-routes.md) adds bounded, owned ContentContainerFactories under existing contribution publication. Remote menu types resolve callbacks at build time; retirement closes surviving containers and prevents retained types from calling retired source callbacks. The pinned IE frontend registers the ordinary 27-slot crate route; the normal packet handler and engine UI have no new source-format branch.
+
+The [upgrade checkpoint](../evidence/2026-12-11-mekanism-upgrades.md) adds shared
+immutable upgrade counts, typed controls and a native inventory panel. All 49
+supported processor/factory/generator upgrade streams pass original fixtures;
+native installation, faster processing, exact energy accounting, one/all removal,
+output pickup and new-menu resubscription are verified. The updated user client
+adopts this without inventory or pose changes. Other configuration panels and
+complete machine/mod behavior remain open.
+
+The [factory checkpoint](../evidence/2026-12-11-mekanism-factories.md) adds native
+parallel-operation state, bounded variable-size machine layouts and sorting
+controls. All 36 Mekanism factory variants pass original serializer fixtures;
+isolated native processing verifies three- and nine-lane machines, chemical
+storage and secondary outputs. The updated user client adopts the candidate
+with unchanged pose and inventory. The later upgrade checkpoint above supplies upgrade controls; other configuration
+screens and complete Mekanism behavior remain open.
+
+The [item-view checkpoint](../evidence/2026-12-10-neoforge-item-views.md)
+adds native per-context item choices, child graph/predicate preparation and
+pre-mesh selection. Original Meka-Tool geometry renders in inventory and both
+first-person hands; its authored naming mismatch receives a pinned correction.
+Player-held third-person attachments remain unavailable.
+
+The [transmitter checkpoint](../evidence/2026-12-10-mekanism-transmitter-models.md)
+normalizes all 22 pinned transmitter items into native alternatives and materials.
+Replicated connections, larger shapes and transporter glass colors work through
+shared state; isolated native captures verify items, connected rows and a live
+color update. The verified candidate is adopted by the running native user client. Source transfer/routing simulation remains remote-authoritative.
+
+The [fluid-sprite checkpoint](../evidence/2026-12-10-neoforge-fluid-sprites.md)
+adds bounded native masked item layers and pre-upload alpha snapshots. The
+NeoForge edge translates all 22 pinned Mekanism/Generators fluid buckets; CPU
+checks include actual static-buffer disposal, animation and predicate overrides.
+A separate native client visibly renders all 22 inventory buckets and the held
+heavy-water bucket; the user client retains its previous binary and state.
+
+The [framework-assets checkpoint](../evidence/2026-12-10-neoforge-loader-assets.md)
+adds a separately pinned loader resource dependency through existing asset
+publication. New Core/Generators/IE views prepare successfully; native bucket
+parents/masks are available; the fluid-sprite checkpoint above supplies their frontend.
+
+The [composite checkpoint](../evidence/2026-12-10-neoforge-composite-models.md)
+adds native named assemblies and exact inline parent resolution; all 87 pinned
+composites CPU-render, and the updated native Mekanism client renders a Quantum
+Entangloporter in the world and hand with fixture restoration verified.
+
+The [static split checkpoint](../evidence/2026-12-10-ie-static-split-models.md)
+adds native cell fragments and seven replicated device hosts: all 44 static
+split definitions pass bounded original-splitter comparisons and CPU rendering.
+The later composite checkpoint covers Mekanism's 83 composite definitions.
+
+The [configurable-side checkpoint](../evidence/2026-12-10-ie-configurable-models.md)
+adds immutable native model alternatives, weighted-state composition and owned
+IE side-data hosts; all eight original definitions and 144 alternatives CPU-bake.
+Rendered IE activation and native power transfer remain open.
+
+The [static OBJ checkpoint](../evidence/2026-12-10-neoforge-obj-models.md)
+adds owned raw-model normalization in the existing model service and native
+explicit corners. All 127 pinned IE static OBJ definitions CPU-bake 10,488 faces;
+resource-stack overrides and model lifecycle checks pass. Dynamic/split models,
+framebuffer fidelity and normal three-mod activation remain open.
+
+The [native structure checkpoint](../evidence/2026-12-10-ie-native-structures.md)
+normalizes the original IE login payload into shared per-session structure
+catalogs and immutable typed NBT. All 22 templates/1,364 parts/52 NBT entries pass
+native dispatch and lifecycle checks; formation and presentation remain open.
+
+The [session energy-config checkpoint](../evidence/2026-12-10-ie-session-energy-config.md)
+adds synchronized FE/J rate and interoperability permission ownership. IE recipe
+costs use the selected session's rate; missing configuration rejects before wire
+consumption. Live payload replay and independent-session costs pass; port execution
+and three-mod native activation remain open.
+
+The [live declaration checkpoint](../evidence/2026-12-10-ie-live-declaration-sync.md)
+adds an optional original-server configuration task, bounded session-bound
+transfer and canonical NeoForge module channel composition. Original live payload
+replay restores 15 fluid recipes; native IE activation and reload handling remain open.
+
+The [server fluid-recipe checkpoint](../evidence/2026-12-10-ie-server-fluid-recipes.md)
+adds a bounded per-slot original-server receipt and verifies a real datapack
+override through the native decoder. Catalog and individual wire hashes reject
+mismatched snapshots; live provenance/transport and IE activation remain open.
+
+The [IE source-fluid checkpoint](../evidence/2026-12-10-ie-source-fluid-recipes.md)
+adds named recipe decoder context and optional pinned-JAR enrichment for 15
+fluid crafting declarations. Full original-packet fixtures pass; live activation
+still requires authoritative declaration provenance and container execution.
+
+The [IE recipe packet checkpoint](../evidence/2026-12-10-ie-recipe-packet.md)
+decodes every original three-mod recipe record into shared processing, crafting,
+recovery, cultivation and world descriptions, with explicit energy conversion.
+Generated children and retained tools remain distinct. Fluid-aware projection
+limits are marked; packet data acceptance does not enable native IE gameplay.
+
+The [IE ingredient checkpoint](../evidence/2026-12-10-ie-ingredient-declarations.md)
+adds shared contained-resource demands and immutable exact NBT independently of
+representative stacks. An owned source codec normalizes all seven original IE
+fluid declarations. The normal IE packet sends only expanded examples; the
+separate declaration fixture is not network or native gameplay evidence.
+
+The [session registry checkpoint](../evidence/2026-12-10-session-registry-identities.md)
+separates pinned logical content from validated per-session numeric IDs. Complete
+identity/ID permutations publish with the native registry palette; machine and
+recipe adapters use the accepted session snapshot. Block IDs/palette remain
+pinned, and missing/added identities and aliases still reject configuration.
+
+The [IE interoperability checkpoint](../evidence/2026-12-10-neoforge-immersive-energy.md)
+stages a separately pinned three-mod authority and verifies original Mekanism/IE
+FE/J transfers, disabled-side behavior and a bounded receiver. Native IE
+activation remains unsupported. The reference exporter now observes the end of
+the first completed server tick, after generated-recipe startup callbacks.
+A cold restart also exposed numeric item-ID drift; native activation requires
+validated per-session mapping rather than assuming permanent source numbers.
+
+The [Separator checkpoint](../evidence/2026-12-10-neoforge-separator.md)
+adds a source fluid input and two independent gas outputs through the shared
+machine state. Native chemical and fluid panels stack without overlap and use
+matching hit-test offsets. The source edge owns the nineteen trackers and exact
+six-slot inventory; no source identity enters the presentation layout.
+
+The [gas processor checkpoint](../evidence/2026-12-10-neoforge-gas-processors.md)
+extends the shared chemical screen to the source Osmium Compressor, Purification
+Chamber and Chemical Injection Chamber. The source edge supplies gas identity,
+210-unit capacity, fifteen trackers and six-slot layout; gas remains distinct
+from infusion, fluid and electrical domains.
+
+The [Configurator checkpoint](../evidence/2026-12-10-neoforge-configurator.md)
+adds shared owned item-mode controls and a native selector on R. Handles bind to
+one held stack and registration identity; Apply requests a source change and
+reopening reads server state. The exact tool adapter alone owns all eleven source
+ordinals, attachment decoding and radial-mode payloads.
+
+The [contextual cable shape checkpoint](../evidence/2026-12-10-neoforge-cable-shapes.md)
+adds a shared opt-in shape snapshot and resolver ahead of full-block shortcuts.
+The source edge supplies exact center/arm/connector unions for all four tiers;
+movement, world intersection, targeting and displayed outlines consume the same
+native shapes. Ordinary static blocks retain their previous path.
+
+The [Universal Cable checkpoint](../evidence/2026-12-10-neoforge-cables.md)
+normalizes the original small-transmitter OBJ into bounded native quads with
+independent UV corners. All four tiers use shared item/world rendering and
+six-side variant selection from source connection tags. Network simulation,
+energy glow, source collision and broader interoperability remain unqualified.
+
+The [Precision Sawmill checkpoint](../evidence/2026-12-10-neoforge-sawmill.md)
+adds its distinct fourteen-property source schema and six-slot native layout,
+including two remove-only outputs. Native bookshelf processing consumes exactly
+10,000 J and yields six planks plus three books, collected separately through
+the normal slot pipeline. Other machines and broader interoperability remain open.
+
+The [Wind world checkpoint](../evidence/2026-12-10-neoforge-wind-world.md)
+normalizes the original Java body/rotor into a shared retained skeletal renderer
+with native lightmap shading and explicit extended bounds. A source-owned 20 Hz
+visual clock preserves whole-tick rotation independently of world simulation
+range. Shader-pack parity and broader mod support remain partial.
+
+The [Wind screen checkpoint](../evidence/2026-12-10-neoforge-wind-screen.md)
+adds a source Wind menu through the shared machine screen, with synchronized
+limits and a distinct potential-energy rate. Its dimensionless multiplier stays
+in the source adapter; shared presentation labels potential separately from
+actual production. Other generator/machine behavior remains partial.
+
+The [Advanced Solar checkpoint](../evidence/2026-12-10-neoforge-advanced-solar.md)
+extends the existing shared Solar screen and trackers to its distinct source menu,
+using synchronized wide capacity/input state. Native sunlight blocking, tablet
+charging and a bottom-side Smelter recipe pass; broader generator support remains
+partial.
+
 The opt-in `character-lab` pack is built by `modpacks/character-lab/prepare.py`.
 It cache-pins the server-only `character-test-fabric` JAR and content-forge's
 wizard resource pack, keeping exports and server state out of source. It reuses
@@ -21,6 +190,187 @@ checks retained pose matrices, content replacement, and a synthesized removal
 packet. This is not a live Minosoft socket or framebuffer test (FORGE-4,
 FORGE-12).
 
+LOADOUT-7 now has a [tracked NeoForge client pack checkpoint](../evidence/2026-12-10-neoforge-managed-pack.md):
+normal preparation, pure inspection and managed launch against a separately
+provisioned matching server. Shared remote mapping includes block-entity wire
+identities while preserving native factories; unavailable factories do not imply
+implemented behavior. The [three-processor checkpoint](../evidence/2026-12-10-neoforge-electric-processors.md)
+extends the same native screen contract to Crusher and Enrichment Chamber.
+The [managed server checkpoint](../evidence/2026-12-10-neoforge-managed-server.md)
+now verifies pinned NeoForge provisioning, normal two-module join, native
+Solar-powered processing and save/restart. Remaining menus/models and combined
+Fabric/NeoForge gameplay authority remain open.
+
+The [Generators reference lane](../evidence/2026-12-10-neoforge-generators.md)
+adds an exact optional second NeoForge artifact through common dependency
+validation, owned asset providers and shared inventory. Typed addon dependency
+metadata can identify NeoForge transitively; classic Forge remains rejected.
+Supported processors declare a native interaction-consumption capability to
+avoid duplicate main/off-hand use. The [Solar screen checkpoint](../evidence/2026-12-10-neoforge-solar-screen.md)
+normalizes its exact eight source trackers and synchronized capacity into the
+shared machine screen. Native clicks charge a tablet; a covered/uncovered check
+verifies production changes. Other generator menus remain open work.
+
+The [tablet power checkpoint](../evidence/2026-12-10-neoforge-tablet-power.md)
+qualifies native Solar charging and Infuser discharge on the fresh actor, with
+20,000 J supplied and consumed by two recipes and exact remaining tablet charge
+across client rejoin. Bounded, read-only `inventory.inspect` exposed the initial
+GUI cursor-warp transition; checked gestures prime it and verify native focus.
+The previously unqualified tablet gestures are resolved. Native cross-store
+transactions and broader full-pack support remain open.
+
+The [Metallurgic Infuser checkpoint](../evidence/2026-12-10-neoforge-infuser.md)
+adds shared replicated chemical identity/quantity state distinct from fluids and
+energy, and a native chemical gauge panel. The NeoForge edge supplies its exact
+fifteen trackers and six machine slots. Native infusion/fuel/input actions produce
+two Basic Control Circuits, with exact energy/recipe accounting and client-rejoin
+retention. The initial new-actor tablet gestures were unqualified at that checkpoint;
+full machine acquisition, chemical transactions and broader pack support remain
+open.
+
+The [disassembler item checkpoint](../evidence/2026-12-10-neoforge-disassembler-item.md)
+adds common per-part RGB blend conventions to retained items. GUI output uses
+premultiplied RGB with a reserved material bit while preserving the existing
+vertex/cache layout; ordinary opaque and glass icon pixels remain exact.
+Source disassembler geometry, inflation and blade material stay at the adapter
+edge. Native inventory/hand/drop/pickup/rejoin checks pass. The current special
+item audit has nineteen partial contributions and zero unresolved identities;
+full gameplay and upstream shader/lighting parity remain open.
+
+The [wind item checkpoint](../evidence/2026-12-10-neoforge-wind-item.md)
+adds shared animated rigid item parts with retained 3D meshes and copied local
+pose snapshots. Only animated GUI entries request revision-driven redraws;
+fixed envelopes keep their projection stable. Source wind geometry, tick and
+synchronized dimension rules remain at the adapter edge. Native GUI/hand/drop
+checks pass. Allocation tracing also exposed missing final GUI-mesh retirement:
+identity/epoch ownership now rejects late work and releases meshes on close,
+reopen and terminal teardown. The exercised traced close/GC run reports no
+buffer leaks; this is not a global lifecycle claim.
+
+The [glass gear checkpoint](../evidence/2026-12-10-neoforge-glass-gear.md)
+adds common packed RGBA item geometry, shared GUI alpha projection and explicit
+translucent hand routing. Native block/flashing/held shaders agree on RGBA;
+existing Iris bridges already use it. Source mask/jetpack parts, plane geometry,
+repeat-edge UV splitting and material rules stay at the adapter edge. Real
+menu/rejoin and rejected-RGB hand controls pass; two special models remain
+unresolved. Gear gameplay, blurred sampling and upstream parity remain open.
+
+The [opaque gear checkpoint](../evidence/2026-12-10-neoforge-opaque-gear.md)
+adds source Java-part normalization for scuba tank, both free-runner variants
+and flamethrower items through existing native geometry. Owned rollback and
+source-parent integration tests pass; live inventory/rejoin pixels reduce the
+special-item audit to five unresolved models. Gear gameplay and equipped armor
+remain unqualified.
+
+The [survival mining checkpoint](../evidence/2026-12-10-neoforge-survival-mining.md)
+adds source-normalized hardness/drop requirements for nine adapted blocks and
+qualifies native Energized Smelter placement, owner-bound menu, correct-tool
+drop/pickup and bare-hand no-drop behavior in an isolated survival fixture.
+Acquisition/crafting, other machines and broader survival fidelity remain open.
+
+The [placement checkpoint](../evidence/2026-12-10-neoforge-placement.md) adds owned,
+quiescent native-state prediction through a common content seam. The NeoForge
+edge supplies facing/source-fluid rules for nine supported blocks. Native
+survival smelter east and basic-cube up/down placement agree with the original
+server; harvest/pickup restores the granted items. Wet gameplay and broader
+machine placement remain unqualified.
+
+The [world core checkpoint](../evidence/2026-12-10-neoforge-energy-cube-core.md)
+normalizes source core geometry/pose into a shared retained translucent renderer.
+The bounded source `update_tile` receiver updates adapted loaded cube hosts;
+only changed static ports invalidate section geometry. Native core motion,
+energy opacity, empty state and charged rejoin pass. The
+[item core checkpoint](../evidence/2026-12-10-neoforge-item-energy-cores.md) adds
+all five charged tiers in native inventory and held views. Broader
+material/shader parity remains open.
+
+The [cube world checkpoint](../evidence/2026-12-10-neoforge-energy-cube-world.md)
+adds explicit owned content data hosts and model normalization callbacks before
+shared baking. Source custom groups become native variant parts; reduced side
+tags select world geometry and trigger normal section invalidation. Original
+server updates and save/rejoin remove/restore ports without camera movement.
+Animation and broader gameplay remain partial. The [cube menu checkpoint](../evidence/2026-12-10-neoforge-energy-cube-menu.md)
+adds all five tiers through the common machine layout and bounded wide gauges,
+with synchronized source capacities, native tablet/cube conservation and
+43-slot equipment mapping. Side/security/redstone controls remain unavailable.
+
+The [energy cube item checkpoint](../evidence/2026-12-10-neoforge-energy-cube-items.md)
+normalizes original custom frame/port/LED groups into ordinary model elements
+and shared variant parts. Saved side configurations retain source ordinal and
+LED UV rules. All five tiers render in native inventory and a basic cube in
+hand across save/rejoin. The later item-core and world checkpoints extend these
+initial shell results; broader model fidelity remains partial.
+
+The [tank model checkpoint](../evidence/2026-12-10-neoforge-tank-models.md)
+adds owned item-model preparation through a common callback registry. The
+NeoForge edge supplies five original tier-colored fluid tank shells; these
+remain fallback models pending gaseous contents/color-atlas support. The
+[liquid contents checkpoint](../evidence/2026-12-10-neoforge-tank-contents.md)
+adds exact source attachments, synchronized tier capacities and a shared
+contained-cuboid item primitive. Preparation precedes config sync; capacity is
+resolved when rendering contents. Original-server loot items render distinct
+water/lava fills and survive rejoin. Explicit
+resource-pack replacements retain priority. Other custom item renderers remain
+open. The observed terrain publication stall is traced to a
+[missing deferred-work wakeup](../evidence/2026-12-10-neoforge-terrain-wakeup.md);
+the shared scheduler now responds to work arrival with a stationary camera.
+
+The [shared activation ownership checkpoint](../evidence/2026-12-10-mod-activation-ownership.md)
+uses the same lifecycle owner for Fabric, NeoForge and their external bootstrap
+edge. Stale handles cannot retire newer packs; acquisition/cleanup run outside
+the owner lock, and failed cleanup prevents another activation. Original-artifact
+Fabric → NeoForge → Fabric activation and late competing-candidate rollback pass.
+The [asset/catalog checkpoint](../evidence/2026-12-10-asset-catalog-publication.md)
+adds shared staged publication, conflict detection and identity-owned withdrawal
+for those two services. The [model/world contribution checkpoint](../evidence/2026-12-10-model-contribution-publication.md)
+extends the same revision to item/block models, block-entity factories and
+placement rules, with deferred quiescent retirement and dependency-ordered
+resource cleanup. Other registries and complete generation replacement stay open.
+
+The [redstone control checkpoint](../evidence/2026-12-10-neoforge-redstone-control.md)
+adds native forward/reverse controls through shared container requests and typed
+replicated modes. Original-server clicks verify supported mode cycling and
+Smelter HIGH/LOW processing with exact recipe cost; other machine controls remain open.
+
+The [energy-port checkpoint](../evidence/2026-12-10-neoforge-energy-ports.md)
+adds shared immutable six-side policies and optional container controls. Native
+cube screens consume these host types; the NeoForge edge maps exact source data
+and requests. A Basic cube input/output fixture verifies blocked flow and exact
+4,891.1500 J transfer conservation; broader port and machine support remains open.
+
+The [Heat Generator checkpoint](../evidence/2026-12-10-neoforge-heat-generator.md)
+adds shared finite thermal state and native fluid/thermal presentation, with exact
+source tracker and synchronized-limit translation. Native coal fueling powers
+a Smelter recipe for exactly 10,000 J and survives client rejoin. Other Heat
+features and broader machine support remain unqualified.
+
+The [protocol publication checkpoint](../evidence/2026-12-10-protocol-contribution-publication.md)
+adds configuration/play receivers and three typed decoder services to the same
+eleven-service revision. Fabric payload receivers now use that common boundary,
+including existing-channel rollback and grouped delivery/diagnostics. Other hooks,
+session migration and full generation/resource replacement remain open.
+
+The [atomic energy checkpoint](../evidence/2026-12-10-energy-atomic-transfers.md)
+adds explicitly typed, bounded 128-bit local stores and ordered two-store commits.
+Legacy native/Fabric facades delegate to the same store; undeclared units cannot
+transfer. Mekanism snapshots declare electrical energy in exact 1/10000-J quanta,
+and cube ports identify the electrical domain separately from its unit. This
+establishes local conservation, not remote authority or second-mod interoperability.
+
+The [heater checkpoint](../evidence/2026-12-11-mekanism-heaters.md) adapts Fuelwood
+and Resistive Heaters beside existing machine menus. Original 8/12-tracker and
+37/39-slot schemas, exact unsigned demand commands, fixed sides and muffling-only
+support normalize into common state. Native twenty-tick fuel/energy accounting,
+zero capacity, upgrade recovery and source restart pass; user generation 29
+adopts the tested build. Other machines and the wider deliverable remain partial.
+
+The [tier palette checkpoint](../evidence/2026-12-11-mekanism-tier-palettes.md)
+normalizes initial selected resource-pack tier markers into ordinary native
+RGB/RGBA during model preparation. World/item cores and tank item shells honor
+overrides; source marker opacity remains independent of charge opacity. Original
+assets, all-five item checks and native override/normal-stack pixel controls
+pass. Same-session reload and broader palette/rendering parity remain open.
+
 ## Seven Kettles dojo
 
 The opt-in `sevenKettlesDojoClient` acceptance task mounts the Content Forge
@@ -38,6 +388,35 @@ This layer owns mod discovery, metadata and dependency resolution, isolated code
 loading, entrypoints, lifecycle/ownership, resource registration, developer
 rebuild/watch/reload, and compatibility adapters. Fabric is the first ecosystem
 bridge, not a promise that arbitrary Minecraft Fabric mods can run unchanged.
+
+The owner-directed [loader-independent adaptation plan](../backlog/loader-neutral-mod-adaptation.md)
+(LOADOUT-7) extends that boundary to NeoForge: loader-specific importers and exact
+behavior adapters should publish shared host contributions before engine/tool
+consumption. Shared primitives now cover energy storage, world content, ordered
+remote state palettes, registration ownership and packet-decoder hooks. Bounded
+external discovery normalizes native, Fabric and NeoForge metadata into
+`ExternalModDescriptor`; shared dependency validation consumes source-specific
+version predicates. `ExternalPackLoader` chooses the source adapter at boot.
+Fabric retains source-compatible facades over extracted content contracts.
+
+The exact Mekanism 10.5.20.41 adapter has joined an isolated NeoForge 20.4.253
+server with a real headless Minosoft client. It negotiated configuration channels,
+validated 24 synchronized registries against an authoritative exporter, and
+installed all 29,124 block-state IDs, including explicit upstream default states.
+The joined session loaded 313 chunks and exposed owned debug diagnostics. This
+is partial compatibility. The complete exported original recipe packet now
+decodes into native recipes, and a normal OpenGL client renders the original
+Energized Smelter model. Remaining play payloads, broader rendering fidelity,
+additional machine screens and broader gameplay remain open. The processor,
+Solar and cube menu checkpoints above record the supported screen/processing/save checks. See [discovery and server evidence](../evidence/2026-12-10-neoforge-discovery.md)
+the [client join checkpoint](../evidence/2026-12-10-neoforge-client-join.md), and
+[recipe/render evidence](../evidence/2026-12-10-neoforge-recipes-render.md).
+
+
+The [shared pack inventory checkpoint](../evidence/2026-12-10-external-pack-inventory.md)
+adds source-owned immutable activation metadata consumed by the pause/menu UI
+and paginated `mods.inventory` tooling. Both external source edges publish it;
+active metadata does not imply server negotiation or complete feature support.
 
 ## Current evidence
 
@@ -548,6 +927,68 @@ retained old-generation reference a diagnosable bug.
 - [`fabric.mod.json` specification](https://docs.fabricmc.net/develop/loader/fabric-mod-json)
 - [Fabric Loader source and Apache-2.0 license](https://github.com/FabricMC/fabric-loader)
 - [Fabric API source](https://github.com/FabricMC/fabric-api)
+
+The [three-module activation checkpoint](../evidence/2026-12-11-neoforge-immersive-activation.md) enables the pinned Core+Generators+IE view through the normal external loader, with separate frontend owners, per-module inventory and bounded signed-manifest main-section reads. Original IE declarations, recipes and structure templates normalize into existing contracts. Ten ordinary IE bucket materials are adapted. Native remote cube-to-capacitor transfer is verified; local IE energy, menus, wires and formation remain incomplete.
+
+The [current user adoption checkpoint](../evidence/2026-12-11-neoforge-current-client-adoption.md) moves the existing Core+Generators trajectory onto the tested common menu/paging binary (client 13401, generation 6), preserving its 16 occupied slots and exact pose while authority 6148 and the separate Fabric island remain running. It records the immediate full-entity RCON truncation limit separately from the verified native before/after and full current inventory reference comparison. The user authority still has two modules; this is not a migration to the separately accepted mixed pack.
+
+The [Gas-Burning Generator checkpoint](../evidence/2026-12-11-mekanism-gas-generator.md) adds the fifth generator through shared machine energy/chemical state, source-derived config limits, native redstone and muffling controls. All 50 source upgrade cases pass. Native hydrogen production conserves 3,600,000 J into a cube, with upgrade install/retrieve and rejoin acceptance. User client 78815/generation 7 adopts the tested binary while authority 6148 remains running. Additional menus/tools, local authority and broader loader compatibility remain incomplete.
+
+The [Bio-Generator checkpoint](../evidence/2026-12-11-mekanism-bio-generator.md) adds the sixth standalone generator using native fluid/energy state and an owned activity observer. Independent block activity refreshes accepted snapshots and diagnostic revisions without an inventory packet. All 51 source upgrade cases pass. Two native fuel-item cycles each produce exactly 70,000 J into a cube. User client 36666/generation 8 adopts the final binary with exact source inventory/pose preservation; authority 6148 and the Fabric island remain running. Reactor/multiblock and broader compatibility work remain open.
+
+LOADOUT-7 [fluid tank checkpoint](../evidence/2026-12-11-mekanism-fluid-tank-menus.md): five original tier menus map to shared fluid storage and typed container-transfer controls. Native Basic tank bucket conservation and fresh-window mode persistence are accepted; 198 integration checks pass. The live Core+Generators client adopts this build; broader compatibility remains partial.
+
+LOADOUT-7 [placed tank fluid checkpoint](../evidence/2026-12-11-mekanism-world-tank-fluid.md): bounded original tags now drive shared contained-fluid geometry and retained translucent meshes. All 35 original five-tier payloads and 199 integration checks pass; native Basic tank water/lava/steam, rejoin and clearing are accepted. User generation 10 adopts the build with exact source inventory/pose preservation. Tier shell tint and broader compatibility remain open.
+
+LOADOUT-7 [processor energy-port checkpoint](../evidence/2026-12-11-mekanism-processor-energy-ports.md): nine processors and 36 factories now reuse native energy-side controls through owned source hosts. Original state/command fixtures pass for all 45; native Smelter gating conserves 100,000 J, and Infuser sidebar PNG checks retain all slots. User generation 11 adopts the build with inventory/pose preservation. Item/fluid/chemical routing and broader compatibility remain open.
+
+LOADOUT-7 [item-port checkpoint](../evidence/2026-12-11-mekanism-item-ports.md): bounded native domain selection and typed route purpose/access now serve energy and item policy on nine processors and 36 factories. All 250 supported original route states and 810 command payloads pass. Native Smelter hopper gating, exact 10,000 J recipe cost and one-ingot recovery are accepted; 205 integration checks pass. User generation 12 adopts the build with source inventory/pose preserved. Fluid/chemical routing and broader compatibility remain open.
+
+LOADOUT-7 [material-port checkpoint](../evidence/2026-12-11-mekanism-material-ports.md): 21 processors/factories expose declared fluid, gas and infusion policies through the existing neutral domain selector. All 65 original route states and 396 commands pass. Native Separator input/output gating converts 10 mB water to 10 hydrogen/5 oxygen at exactly 2,000 J, with fresh-menu retention and cleanup. User generation 13 adopts the build with inventory/pose preserved; 206 integration checks pass. Ejection/security, other machine behavior and broader compatibility remain open.
+
+LOADOUT-7 [automatic-output checkpoint](../evidence/2026-12-11-mekanism-automatic-output.md): original menu subscriptions now drive acknowledged item ejection on all 45 processors/factories and Separator gas ejection. Both subscription orders compose with upgrades (224 Boolean bindings/92 exact toggles), with serialized allocation/send order under concurrency. Final native Smelter/Separator checks hold output for 41 active ticks before exact transfers; user generation 14 adopts with inventory/pose preserved. All 208 integration checks pass. Security, more machines and broader fidelity remain open.
+
+LOADOUT-7 [chemical-storage checkpoint](../evidence/2026-12-11-mekanism-chemical-storage.md): all five chemical tank tiers now expose four typed storage families, source routing/ejection and noncreative disposal. Exact creative Long.MAX_VALUE capacities use the pinned source numeric parser after bounded validation. Original 40 quantity states, 100 route states and 450 route commands pass; final native fill/drain, all-family transfer and disposal checks pass. Drag cursor replacement now retires its GPU mesh; allocation-traced repeat is clean. User generation 15 adopts with inventory/pose preserved; 211 integration checks pass. The later model-lighting audit confirms opaque chemical shells are the original behavior; security and broader compatibility remain open.
+
+LOADOUT-7 [element-lighting checkpoint](../evidence/2026-12-11-neoforge-model-lighting.md): owned NeoForge document normalization translates element/face light and AO into shared native face minima before item/world parsing. Original 512 codec values, all five chemical shells, 20 world orientations and five item bakes pass. A native nighttime A/B changes 1,326 LED-region pixels and zero elsewhere. User generation 16 preserves 16 occupied slots, pose and eleven source fields; 218 integration checks pass. Chemical tanks are opaque with authored tier valve textures. Item-layer ExtraFaceData, security and broader compatibility remain partial.
+
+LOADOUT-7 [access-mode checkpoint](../evidence/2026-12-11-mekanism-security-controls.md): 66 supported machine/storage variants expose owner-only local access controls through shared native snapshots and request callbacks. Original 198 states / 396 exact commands and 396 rejected non-owner requests pass. World initialization now retains the login UUID instead of falling back to a different offline account identity. Native owner modes, reopen persistence, non-owner denial and tank equipment separation pass; twelve PNGs retain 480 slot borders. User generation 17 preserves inventory/pose and eleven source fields; 236 integration tests pass. Owner policy/desk editing and wider compatibility remain partial.
+
+LOADOUT-7 [effective-policy checkpoint](../evidence/2026-12-11-mekanism-security-policy.md): synchronized protection and original restriction ordering become typed local/effective access state before native consumption. All 2,376 original cases across 66 variants pass. Native owner-policy changes, private-vs-trusted ordering, reopen and non-owner denial pass; twelve PNGs retain 476 slots and effective captions. Config hash and original policy are restored; user generation 18 preserves inventory/pose and eleven source fields. 238 integration checks pass. Security Desk/trust editing and broader compatibility remain partial.
+
+LOADOUT-7 [Security Desk checkpoint](../evidence/2026-12-11-mekanism-security-desk.md): The source adapter translates original Security Desk trackers and commands to typed common policy controls, and registers the bounded upper-part host through existing content factories. Twenty-one exact request comparisons and native owner/visitor/lock-unlock workflows pass. This extends the NeoForge lane beside existing formats; arbitrary source execution remains unsupported. Final regression: 243 integration checks; the broader deliverable remains partial.
+
+LOADOUT-7 [chemical processor checkpoint](../evidence/2026-12-11-mekanism-chemical-processors.md): Chemical Oxidizer and Chemical Infuser join the source adapter’s ordinary typed machine/port/upgrade path. All 18 original item/gas route states, 72 side requests and both ejection subscription orders pass; native chemical and item recovery plus save/restart are qualified. The adapter still reports partial support. Final regression: 245 integration checks; the wider deliverable remains partial.
+
+LOADOUT-7 [ore-refining checkpoint](../evidence/2026-12-11-mekanism-ore-refining.md): Chemical Dissolution Chamber, Washer and Crystallizer reuse common machine, fluid/chemical, port, upgrade and access services. Original forty route states, 234 side requests and sixteen ejection requests pass; live refining, recovery and save/restart are qualified. Other machines and broader compatibility remain partial. Final regression: 248 integration checks; the broader deliverable remains partial.
+
+LOADOUT-7 [conversion/reaction checkpoint](../evidence/2026-12-11-mekanism-conversion-reaction.md): Rotary Condensentrator and Pressurized Reaction Chamber add original 18/19 tracker schemas through shared machine/port/upgrade/access services. Twenty-four route states, 108 side requests and ten ejection requests match source. Native conversion and variable-duration reactions conserve original energy/material costs; the inventory reports sixteen single processors. Final regression: 251 integration checks; the broader deliverable remains partial.
+
+LOADOUT-7 [pigment-processing checkpoint](../evidence/2026-12-11-mekanism-pigment-processing.md): Original 14/17/15 trackers, 26 item/material route states, 108 side requests and ten ejection requests pass for Extractor, Mixer and Painting. Original-authority native processing conserves pigment and exactly 111,200 J. The inventory reports nineteen single processors; other behavior remains partial. Final regression: 254 integration checks; the broader deliverable remains partial.
+
+LOADOUT-7 [food/Combiner checkpoint](../evidence/2026-12-11-mekanism-food-combiner.md): Combiner and Nutritional Liquifier add fourteen-tracker, 42-slot menus to common fundamentals. Thirteen route states, 54 side requests and six ejection requests match source. Native gravel/paste production, exact 110,000 J accounting and restart pass. The inventory reports twenty-one single processors; full compatibility remains open. Final regression: 257 integration checks; the broader deliverable remains partial.
+
+LOADOUT-7 [generated-food recipe checkpoint](../evidence/2026-12-11-mekanism-generated-food-recipes.md): Optional food snapshots normalize forty original default-stack recipes into existing ProcessingRecipe values through shared owned recipe contributions. Snapshot transport is factored for IE and food without changing the existing IE facade. Atomic publication, alias preservation, live catalog/reconnect and retirement pass; NBT-dependent variants and wider compatibility remain open. Final regression: 260 integration checks; the broader deliverable remains partial.
+
+LOADOUT-7 [main helper rollout](../evidence/2026-12-11-mekanism-main-helper-rollout.md): The optional default-food snapshot is now deployed to the primary matching authority and available in the normal native game. This closes the previous helper-rollout limitation; no client/gameplay mod rebuild is required. Broader adaptation remains partial. This runtime rollout reuses the unchanged implementation with 260 integration checks; the broader deliverable remains partial.
+
+LOADOUT-7 [placed tank tint checkpoint](../evidence/2026-12-11-mekanism-world-tank-tints.md): MekanismFluidTankWorldModels normalizes source block-color handlers into common indexed RGB before rendering; no loader branch reaches the shared renderer. All five tiers/states, explicit geometry, native water and old-build tint regressions pass. Fixtures/profile/actor are restored; main generation 31 adopts while authority 22166 stays running. All 274 integration checks pass; the deliverable remains partial.
+
+LOADOUT-7 [Electric Pump checkpoint](../evidence/2026-12-11-mekanism-electric-pump.md): MekanismPumpProperties translates ten original trackers into common tank, resource selection, activity and exact joule state. Speed/energy/filter upgrades reuse existing controls; fixed sides do not expose configurable port controls. Native water/heavy-water, restart and main generation 32 adoption pass; 277 integration checks pass. The broader deliverable remains partial.
+
+LOADOUT-7 [Fluidic Plenisher checkpoint](../evidence/2026-12-11-mekanism-fluidic-plenisher.md): MekanismPlenisherProperties normalizes ten original trackers into common tank, energy, discovery and activity state. Only original speed/energy upgrades are exposed; fixed sides have no configuration UI. Native fill/maintenance/reset, restart and generation 33 adoption pass; all 280 integration checks pass. The broader deliverable remains partial.
+
+LOADOUT-7 [Solar Neutron Activator checkpoint](../evidence/2026-12-11-mekanism-solar-neutron-activator.md): MekanismSolarActivationProperties normalizes eight trackers and replicated root activity; original item/gas routes and gas/item ejection share existing native contracts. Four new integration tests, native processing/transfer, exact qualified restart and main generation 34 adoption pass. The broader deliverable remains partial.
+
+LOADOUT-7 [Isotopic Centrifuge checkpoint](../evidence/2026-12-11-mekanism-isotopic-centrifuge.md): MekanismCentrifugeProperties normalizes fifteen original trackers, measured energy use, two gas buffers and original speed/energy/muffling upgrades. Original route fixtures and fixed top restrictions span electrical/item/gas domains. Native processing/recovery, restart and main generation 35 adoption pass; all 287 integration checks pass. The broader deliverable remains partial.
+
+LOADOUT-7 [Robit item-skin checkpoint](../evidence/2026-12-11-mekanism-robit-item-skins.md): MekanismRobitSkins validates the synchronized source registry against prepared pinned assets; MekanismRobitModels normalizes the custom loader and source attachment selection into native prepared alternatives. No upstream renderer crosses into engine code. Five new integration checks, native negative/positive frames and main generation 36 adoption pass; all 292 integration checks pass. The broader deliverable remains partial.
+
+LOADOUT-7 [QIO world-model checkpoint](../evidence/2026-12-11-mekanism-qio-world-models.md): The pinned data_based loader and QIO frequency-color tags normalize into native alternatives and palettes. No source renderer crosses the engine boundary. All 297 integration tests and native Adapter transitions pass; specialized QIO gameplay remains unqualified. The broader deliverable remains partial.
+
+LOADOUT-7 [QIO Drive Array checkpoint](../evidence/2026-12-11-mekanism-qio-drive-array.md): Pinned QIO frequency records and exact commands normalize into common named storage-group contracts. Drive Array has twelve physical slots and no fabricated upgrades, energy or progress. Native three-mode controls, restart and cleanup pass; all 304 integration checks pass. The broader deliverable remains partial.
+
+LOADOUT-7 [QIO transfer checkpoint](../evidence/2026-12-11-mekanism-qio-transfer.md): Importer and Exporter now translate into shared immutable item rules, frequency controls and upgrade state. Source codecs/enums stay at the edge; 43 exact original requests and native transfer/restart/cleanup pass. Generation 39 adopts; 325 integration checks pass. The broader deliverable remains partial.
 
 ### Content Forge loopback lab (FORGE-6)
 

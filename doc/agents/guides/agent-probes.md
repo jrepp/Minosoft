@@ -55,6 +55,28 @@ Use `expected` correlation fields to reject stale follow-up requests. Optional
 `fields` selects at most sixteen object-only JSON pointers from the assembled
 data while retaining correlation; unknown pointers reject explicitly.
 
+## Checked inventory gestures
+
+Pin the endpoint/trajectory and own the relevant input lease before driving a
+GUI. `inventory.inspect {}` is a typed read-only client query with bounded native
+inventory, hotbar mapping, floating-stack and GUI focus evidence. It contains
+client state, including possible predictions; use independent authority receipts
+when qualifying resource changes.
+
+After opening a GUI, prime the pointer transition before the intended move.
+`InputHandlerManager` intentionally consumes the first mouse event to suppress
+a cursor-mode warp. Two ordinary `mouse_move` events to the intended point cover
+that transition. Derive coordinates from the current window/GUI geometry, then
+query `inventory.inspect`: verify raw/scaled position, expected opened container,
+no floating stack, and an active path ending at the intended `ItemElement` slot.
+Check its occupied stack and hotbar binding before sending the normal key
+press/release or mouse action. Confirm both client state and authoritative
+outcome afterward. `input.inject`'s count means events delivered, not a successful
+slot action. Do not remove physical warp suppression to make a probe pass.
+
+The [tablet checkpoint](../evidence/2026-12-10-neoforge-tablet-power.md) contains
+an observed rejected/primed focus pair and a complete native charge/recipe ledger.
+
 ## Declarative plan contract
 
 Plans have `schema:1`, a bounded identifier `name`, optional `maxDurationMs`
@@ -180,3 +202,7 @@ with matched named workloads; do not invent token or performance savings.
 The older checked scenario runner also reuses client connections across requests
 and screenshots. Its existing explicit reload scenarios may select replacement
 endpoints; the new probe runner is deliberately pinned for the entire experiment.
+
+The shared named recipe catalog can be inspected with `./play.sh debug request recipes.inspect '{"prefix":"mekanism:nutritional_liquification/","offset":0,"limit":64}' --trajectory NAME --json`. This is a read-only native catalog query; prefix filtering does not select importer behavior. Source-provided default-food descriptions require the updated optional reference helper, and zero matching rows on older helpers is expected. Named recipe IDs and recipe-book execution capability are distinct. See [generated-food evidence](../evidence/2026-12-11-mekanism-generated-food-recipes.md).
+
+The [main helper rollout](../evidence/2026-12-11-mekanism-main-helper-rollout.md) supersedes the earlier zero-food-row main-helper limitation. The primary matching source now provides forty food descriptions. Resolve its current source/client identities from inspection `neoforge-main-helper-authority-launch.json` / `neoforge-main-helper-user-launch.json`; the old long-lived source PID 6148 has exited after a saved, backed-up helper update.

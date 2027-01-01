@@ -283,8 +283,10 @@ class EntityDrawerTest {
 
     fun `concurrent collection batches merge before preparation`() {
         val drawer = create()
-        val first = drawer.feature(EntityLayer.Opaque)
-        val second = drawer.feature(EntityLayer.Opaque)
+        // Both test drawables otherwise tie on every sort key, including stableOrder.
+        // Thread creation order does not determine insertion order in the batch queue.
+        val first = drawer.feature(EntityLayer.Opaque, distance = 1.0)
+        val second = drawer.feature(EntityLayer.Opaque, distance = 2.0)
         drawer.clear()
 
         listOf(

@@ -1,0 +1,13 @@
+# Copyright (C) 2026 Jacob Repp
+name = "Minosoft Mekanism / Immersive Engineering NeoForge reference pack"
+pack-format = "packwiz:1.1.0"
+version = "0.1.0"
+
+[index]
+file = "index.toml"
+hash-format = "sha256"
+hash = "d55a843d51844fbac6b11f42f8c174d9fc86fb2940322a994d92b5db67b0f904"
+
+[versions]
+minecraft = "1.20.4"
+neoforge = "20.4.253"

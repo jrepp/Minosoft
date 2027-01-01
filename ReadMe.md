@@ -144,3 +144,9 @@ Thanks to @jugendhacker you can get minosoft directly from the arch user reposit
 - [GitHub](https://github.com/Bixilon/Minosoft/?ref=gitlab.bixilon.de)
 
 This project/readme is work in progress, things may change over time.
+
+The [NeoForge model-lighting checkpoint](doc/agents/evidence/2026-12-11-neoforge-model-lighting.md) adds authored per-face light/AO normalization and native chemical-tank LED validation. Mekanism compatibility remains partial.
+
+The [machine access checkpoint](doc/agents/evidence/2026-12-11-mekanism-security-controls.md) adds native owner-only local access modes and preserves server-assigned player identity at world initialization. Broader Mekanism/NeoForge compatibility remains partial.
+
+The [effective access-policy checkpoint](doc/agents/evidence/2026-12-11-mekanism-security-policy.md) adds owner overrides and synchronized protection to shared native machine state, with original/native validation. Mekanism compatibility remains partial.

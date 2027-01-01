@@ -104,6 +104,20 @@ class GuardrailsTest {
     }
 
     @Test
+    void loaderSpecificImportsAndMachineBrandsStayAtTheEdge() {
+        for (String loader : List.of("fabric", "neoforge")) {
+            String body = "import de.bixilon.minosoft.modding.loader." + loader + ".Adapter\n";
+            Outcome engine = evaluate(Map.of(), source(DATA_PATH, "package de.bixilon.minosoft.data.world\n" + body));
+            assertFalse(engine.passed());
+            assertTrue(engine.violations().stream().anyMatch(value -> value.startsWith("[layer.mod-adapters-at-the-edge]")));
+            assertTrue(evaluate(Map.of(), source("src/main/java/de/bixilon/minosoft/modding/loader/" + loader + "/Adapter.kt",
+                "package de.bixilon.minosoft.modding.loader." + loader + "\n" + body)).passed());
+        }
+        Outcome branded = evaluate(Map.of(), source(DATA_PATH, "package de.bixilon.minosoft.data.world\nval machine = \"mekanism:energized_smelter\"\n"));
+        assertTrue(branded.violations().stream().anyMatch(value -> value.startsWith("[compat.neutral-engine-naming]")));
+    }
+
+    @Test
     void oversizedFilesAndMissingLicensesAreRejected() {
         SourceFile large = source(DATA_PATH, "package de.bixilon.minosoft.data.world\n" + "val x = 1\n".repeat(800));
         SourceFile unlicensed = Guardrails.parse(DATA_PATH, "package de.bixilon.minosoft.data.world\n");

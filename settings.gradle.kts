@@ -19,11 +19,15 @@ project(":play-util").projectDir = file("util/play")
 include("debug-server-fabric")
 include("character-test-fabric")
 include("guardrails")
+if (providers.gradleProperty("minosoft.neoForgeReference").orNull == "true") {
+    include("reference-server-neoforge")
+}
 
 pluginManagement {
     repositories {
         gradlePluginPortal()
         mavenCentral()
         maven("https://maven.fabricmc.net/")
+        maven("https://maven.neoforged.net/releases/")
     }
 }

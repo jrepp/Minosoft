@@ -1,0 +1,9 @@
+# Copyright (C) 2026 Jacob Repp
+name = "NeoForge 20.4.253 framework assets"
+filename = "neoforge-20.4.253-universal.jar"
+side = "client"
+
+[download]
+hash-format = "sha256"
+hash = "fb939de1e6aa86bba29255a8734380a993e66986bd76aa38a723c0275cb1b975"
+url = "https://maven.neoforged.net/releases/net/neoforged/neoforge/20.4.253/neoforge-20.4.253-universal.jar"

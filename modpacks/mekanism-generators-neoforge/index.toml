@@ -1,0 +1,31 @@
+# Copyright (C) 2026 Jacob Repp
+
+hash-format = "sha256"
+
+[[files]]
+file = "external-modpack.json"
+hash = "79ece381d9d6debf4817c6775740407e122ac3881edc477dc1387030a2a3d317"
+
+[[files]]
+file = "registry-snapshot.pw.toml"
+hash = "cec9127375dc0b7f9e5f98e7fed9c244c8e4a7c356c9f2ac33a4d1eff7db60bf"
+metafile = true
+
+[[files]]
+file = "ladder.tsv"
+hash = "ab0155b8aaec6265b9eb8a5433ecf7101c787e40cc6b13f9990697971cbb2c17"
+
+[[files]]
+file = "mods/mekanism.pw.toml"
+hash = "1850456ab33a194a9205971bef2b851657a58a30e07b6500aebe579a6a66cf95"
+metafile = true
+
+[[files]]
+file = "mods/mekanism-generators.pw.toml"
+hash = "11c0ea0fef8a7b6d1d98b182c51a65d958a07f2aada943dad8dc598342a09b49"
+metafile = true
+
+[[files]]
+file = "loader-assets.pw.toml"
+hash = "774273372149ba097ffb5b2da675cdbd40e645acd5d1826fa6a6c5766440e48a"
+metafile = true

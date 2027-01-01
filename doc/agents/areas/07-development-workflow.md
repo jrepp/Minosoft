@@ -2,6 +2,42 @@
 
 # Development-workflow evidence map
 
+The [framework-assets checkpoint](../evidence/2026-12-10-neoforge-loader-assets.md)
+extends normal external-pack preparation with indexed, hash-checked `loader/`
+resources separate from mod artifacts; legacy views remain supported.
+
+LOADOUT-7 now has a [tracked NeoForge client pack checkpoint](../evidence/2026-12-10-neoforge-managed-pack.md):
+normal preparation, pure inspection and managed launch against a separately
+provisioned matching server. Shared remote mapping includes block-entity wire
+identities while preserving native factories; unavailable factories do not imply
+implemented behavior. The [managed server checkpoint](../evidence/2026-12-10-neoforge-managed-server.md)
+now verifies explicit pinned NeoForge provisioning, normal client join, a native
+Solar-powered recipe and save/restart. Other menus/models and combined gameplay
+authority remain open.
+
+The [shared activation ownership checkpoint](../evidence/2026-12-10-mod-activation-ownership.md)
+uses the same lifecycle owner for Fabric, NeoForge and their external bootstrap
+edge. Stale handles cannot retire newer packs; acquisition/cleanup run outside
+the owner lock, and failed cleanup prevents another activation. Original-artifact
+Fabric → NeoForge → Fabric activation and late competing-candidate rollback pass.
+The [asset/catalog checkpoint](../evidence/2026-12-10-asset-catalog-publication.md)
+adds shared staged publication, conflict detection and identity-owned withdrawal
+for those two services. The [model/world contribution checkpoint](../evidence/2026-12-10-model-contribution-publication.md)
+extends the same revision to item/block models, block-entity factories and
+placement rules, with deferred quiescent retirement and dependency-ordered
+resource cleanup. Other registries and complete generation replacement stay open.
+
+The [reference-suite checkpoint](../evidence/2026-12-10-reference-validation.md)
+resolves the nineteen broader failures observed during activation validation.
+The default unit suite passes with explicit optional skips; 353 configured
+Gecko baked-reference cases and a real OpenGL reference material check also pass.
+
+The [protocol publication checkpoint](../evidence/2026-12-10-protocol-contribution-publication.md)
+adds configuration/play receivers and three typed decoder services to the same
+eleven-service revision. Fabric payload receivers now use that common boundary,
+including existing-channel rollback and grouped delivery/diagnostics. Other hooks,
+session migration and full generation/resource replacement remain open.
+
 ## Boundary
 
 The development layer owns repeatable build/test/run feedback, diagnostics, and
@@ -250,3 +286,5 @@ capability. Keep ordinary `run` and CI independent of JBR.
 - [Hot-reload acceptance protocol](../acceptance/hot-reload.md)
 - [Latest recorded hot-reload evidence](../evidence/2026-07-21-hot-reload.md)
 - [Agent trajectory tooling backlog](../backlog/agent-trajectory-tooling.md)
+
+The [current user adoption checkpoint](../evidence/2026-12-11-neoforge-current-client-adoption.md) moves the existing Core+Generators trajectory onto the tested common menu/paging binary (client 13401, generation 6), preserving its 16 occupied slots and exact pose while authority 6148 and the separate Fabric island remain running. It records the immediate full-entity RCON truncation limit separately from the verified native before/after and full current inventory reference comparison. The user authority still has two modules; this is not a migration to the separately accepted mixed pack.

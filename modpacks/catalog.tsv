@@ -2,7 +2,7 @@
 
 # candidate	kind	minecraft	loader	version	disposition	reason	upstream
 realisticcraft	modpack	1.21.11	fabric	1.2.0-alpha2	deferred	No Minecraft 1.20.4 release; requires a cross-version nested-pack trajectory	https://modrinth.com/modpack/realisticcraft
-mekanism	mod	1.20.4	neoforge	10.5.20.41	deferred	No official Fabric artifact; requires a NeoForge bridge or a source-native feature port	https://github.com/mekanism/Mekanism
+mekanism	mod	1.20.4	neoforge	10.5.20.41	staged	Separate exact-artifact NeoForge adapter verifies original registry/recipe ingestion and client-driven Energized Smelter operation; managed client preparation and three processor menus work; managed server provisioning, remaining menus/models and broader gameplay remain incomplete	https://github.com/mekanism/Mekanism
 techreborn	mod	1.20.4	fabric	5.10.4	staged	Fabric-native industrial replacement; dependency closure is tracked under modpacks/tech-reborn	https://github.com/TechReborn/TechReborn
 jei	mod	1.20.4	fabric	17.3.1.5	adapted	Pinned into modpacks/fabric-stack; exact source-native adapter owns a container recipe viewer over synchronized host recipes while overlay, transfer, search, bookmarks, and plugin APIs remain parity work	https://modrinth.com/mod/jei
 iris	mod	1.20.4	fabric	1.7.2+mc1.20.4	adapted	Pinned into modpacks/fabric-stack; exact source-native adapter transactionally executes the bounded project terrain/shadow/final reference pack while independent real-world shader-pack compatibility remains gated	https://modrinth.com/mod/iris
@@ -13,3 +13,5 @@ entity-texture-features	mod	1.20.4	fabric	7.0.13	staged	Pinned under modpacks/co
 entity-model-features	mod	1.20.4	fabric	3.0.17	staged	Pinned under modpacks/content-fidelity; CEM parsing, expression evaluation, entity-part binding, and renderer integration remain blocked	https://modrinth.com/mod/entity-model-features
 geckolib	mod	1.20.4	fabric	4.4.4	staged	Pinned under modpacks/content-fidelity; geo/animation data and dependent-mod controller semantics remain blocked on an explicit adapter	https://modrinth.com/mod/geckolib
 animated-java	authoring-tool	1.20.4	blockbench	workflow	deferred	Not a runtime mod: exported resource/data packs require item predicates, display-entity rendering, and datapack execution before acceptance	https://animated-java.dev/docs
+mekanism-generators	mod	1.20.4	neoforge	10.5.20.41	staged	Pinned two-artifact NeoForge lane and isolated reference server; generator and sided transfer acceptance in progress	https://modrinth.com/mod/mekanism-generators/version/s68xuFXt
+immersiveengineering	mod	1.20.4	neoforge	11.7.0-184	staged	Pinned isolated three-mod reference pack; source electrical fixtures are separate from unimplemented native activation	https://modrinth.com/mod/immersiveengineering/version/lww1U3n6

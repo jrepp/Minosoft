@@ -1,0 +1,13 @@
+# Copyright (C) 2026 Jacob Repp
+name = "Minosoft Mekanism NeoForge reference pack"
+pack-format = "packwiz:1.1.0"
+version = "0.1.0"
+
+[index]
+file = "index.toml"
+hash-format = "sha256"
+hash = "3b193688bddf63e68a319c784b2cdba7b16a6da9065b8a1c30ca26eb1c8182cf"
+
+[versions]
+minecraft = "1.20.4"
+neoforge = "20.4.253"

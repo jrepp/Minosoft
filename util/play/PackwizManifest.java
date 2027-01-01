@@ -90,10 +90,15 @@ final class PackwizManifest {
         String version,
         String minecraft,
         String fabric,
+        String neoforge,
         String indexHashFormat,
         String indexHash,
         Map<String, Artifact> mods
-    ) {}
+    ) {
+        String loader() { return !neoforge.isEmpty() ? "neoforge" : (!fabric.isEmpty() ? "fabric" : "none"); }
+        String loaderVersion() { return !neoforge.isEmpty() ? neoforge : fabric; }
+        boolean requiresMatchingLoader() { return !neoforge.isEmpty(); }
+    }
 
     /**
      * Reads the {@code [[files]]} entries of a pack index. Failures are raised through {@code failure} so that each
@@ -171,12 +176,15 @@ final class PackwizManifest {
             }
             mods.put(artifact.key(), artifact);
         }
+        require(pack.getOrDefault("versions.fabric", "").isEmpty() || pack.getOrDefault("versions.neoforge", "").isEmpty(),
+            "A pack must select one loader, not both Fabric and NeoForge.");
         return new Pack(
             id,
             required(pack, "name", packFile),
             pack.getOrDefault("version", ""),
             required(pack, "versions.minecraft", packFile),
             pack.getOrDefault("versions.fabric", ""),
+            pack.getOrDefault("versions.neoforge", ""),
             indexFormat,
             indexHash,
             Collections.unmodifiableMap(mods)

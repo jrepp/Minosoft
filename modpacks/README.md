@@ -1,11 +1,17 @@
 <!-- Copyright (C) 2026 Jacob Repp -->
 
-# Fabric compatibility packs
+# External mod compatibility packs
 
 This directory contains source-controlled pack definitions and compatibility
 ladders. Third-party JARs, expanded metadata, profiles, logs, and runtime state do
 not belong here; `play.sh` resolves them into a content-addressed out-of-source
 store.
+
+The [Mekanism NeoForge reference pack](mekanism-neoforge/README.md) uses the same
+client preparation/inspection interfaces with partial adaptation. The
+[Generators pair](mekanism-generators-neoforge/README.md) adds the exact matching
+second artifact on its own reference server. Its matching
+NeoForge server is provisioned separately; it does not join the Fabric stack.
 
 ## Run a pack
 

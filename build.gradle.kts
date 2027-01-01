@@ -89,7 +89,7 @@ allprojects {
 // Error Prone is the Java lint gate. It runs inside javac for the Java-only modules, so `-Werror` turns every enabled
 // check into a build failure; the pre-commit hook compiles whichever of these modules a commit touches.
 val errorProneVersion = "2.53.0"
-val javaLintProjects = setOf("debug-core", "play-util", "debug-server-fabric", "character-test-fabric", "guardrails")
+val javaLintProjects = setOf("debug-core", "play-util", "debug-server-fabric", "character-test-fabric", "reference-server-neoforge", "guardrails")
 
 // Checks that existing code violated when the gate was introduced (2026-12-03). They stay off only for the listed
 // module so that every other check is enforced there today. This is debt: fix the findings and delete the entry; never

@@ -1,0 +1,9 @@
+# Copyright (C) 2026 Jacob Repp
+name = "Immersive Engineering"
+filename = "ImmersiveEngineering-1.20.4-11.7.0-184.jar"
+side = "both"
+
+[download]
+hash-format = "sha256"
+hash = "7eda369d291b36b38e06879216ebf886d4313b2d2c0c06514716714660045795"
+url = "https://cdn.modrinth.com/data/tIm2nV03/versions/lww1U3n6/ImmersiveEngineering-1.20.4-11.7.0-184.jar"

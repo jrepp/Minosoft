@@ -1,0 +1,9 @@
+# Copyright (C) 2026 Jacob Repp
+name = "Mekanism / Immersive Engineering reference registry export"
+filename = "registry-snapshot.json"
+side = "client"
+
+[download]
+hash-format = "sha256"
+hash = "269e7b2b09191dce57d7f7721d44657530c2330eb1b7e99ce4ecf7b3d39f1f4d"
+url = "minosoft-cache:mekanism-immersive-1.20.4-neoforge-20.4.253-registry"

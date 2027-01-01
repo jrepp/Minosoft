@@ -95,9 +95,9 @@ public final class Guardrails {
                 "Keep the data here and let the presentation layer observe it: expose state or an event, or pass an interface owned by this layer that gui implements."),
             new Rule("layer.mod-adapters-at-the-edge", 0,
                 appMain.and(file -> !file.inPackage("de.bixilon.minosoft.modding")),
-                matchingLines(Pattern.compile("^import de\\.bixilon\\.minosoft\\.modding\\.loader\\.fabric\\.")),
-                "Fabric and mod compatibility is an adapter layer. Engine code must not depend on one mod loader.",
-                "Define a neutral hook, registry or event in the engine package and register the Fabric adapter against it from modding.loader.fabric."),
+                matchingLines(Pattern.compile("^import de\\.bixilon\\.minosoft\\.modding\\.loader\\.(fabric|neoforge)\\.")),
+                "External mod compatibility is an adapter layer. Engine code must not depend on one mod loader.",
+                "Define a neutral hook, registry or event in the engine package and register the loader adapter against it from modding."),
             new Rule("backend.graphics-api-containment", 0,
                 appMain.and(file -> !file.inPackage("de.bixilon.minosoft.gui.rendering.system.opengl")
                     && !file.inPackage("de.bixilon.minosoft.gui.rendering.system.window.glfw")),
@@ -117,7 +117,7 @@ public final class Guardrails {
             new Rule("compat.neutral-engine-naming", 0,
                 appMain.and(file -> !file.inPackage("de.bixilon.minosoft.modding") && !file.inPackage("de.bixilon.minosoft.gui.rendering.shader.pipeline")
                     && !file.inPackage("de.bixilon.minosoft.assets.model.skeletal.gecko")),
-                matchingLines(Pattern.compile("(?i)(bliss|sodium|naturalist|tech[_-]?reborn|distant[_-]?horizons|geckolib|terralith|tectonic)|\\bIris[A-Z]|\\biris\\b")),
+                matchingLines(Pattern.compile("(?i)(bliss|sodium|naturalist|tech[_-]?reborn|distant[_-]?horizons|geckolib|terralith|tectonic|mekanism|neoforge)|\\bIris[A-Z]|\\biris\\b")),
                 "Engine code is written against capabilities, not brands. A mod or shader-pack name in neutral code is a special case that every other pack then has to work around.",
                 "Name the capability (for example a material flag, LOD source or shader stage) in the engine, and map the specific mod onto it inside its adapter package."),
             new Rule("size.main-source-file", 800, main, lineCount(),
