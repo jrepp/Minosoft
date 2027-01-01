@@ -15,7 +15,6 @@ package de.bixilon.minosoft.modding.loader.phase
 
 import de.bixilon.kutil.cast.CastUtil.unsafeCast
 import de.bixilon.kutil.latch.SimpleLatch
-import de.bixilon.kutil.reflection.ReflectionUtil.forceSet
 import de.bixilon.kutil.reflection.ReflectionUtil.getFieldOrNull
 import de.bixilon.minosoft.modding.loader.ModLoader
 import de.bixilon.minosoft.modding.loader.ModOptions
@@ -29,12 +28,8 @@ class LoadingPhaseTest {
 
     private fun create(path: String): LoadingPhase {
         ModLoader.mods.clear()
-        val phase = LoadingPhase(path)
-        val rootResources = LoadingPhaseTest::class.java.classLoader.getResource("mods/")
-
-        phase::class.java.getFieldOrNull("path")!!.forceSet(phase, File(rootResources.path.removeSuffix(File.separator) + File.separator + path))
-
-        return phase
+        val mods = LoadingPhaseTest::class.java.classLoader.getResource("mods/")
+        return LoadingPhase(path) { File(mods.path).toPath() }
     }
 
     private val LoadingPhase.latch: SimpleLatch get() = this::class.java.getFieldOrNull("latch")!!.get(this).unsafeCast()
