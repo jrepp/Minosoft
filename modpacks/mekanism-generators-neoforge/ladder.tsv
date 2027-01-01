@@ -1,0 +1,7 @@
+# Copyright (C) 2026 Jacob Repp
+surface	status	evidence
+artifact_registry_pins	verified	Exact core and Generators 10.5.20.41, authoritative two-module export
+solar_generation_and_transfer	verified	doc/agents/evidence/2026-12-10-neoforge-generators.md
+solar_generator_menu	verified	doc/agents/evidence/2026-12-10-neoforge-solar-screen.md
+remaining_generator_menus	unsupported	Other generator screens and upgrade/configuration controls remain open
+remaining_gameplay	unsupported	Explicit partial adaptation

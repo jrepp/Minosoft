@@ -1,6 +1,7 @@
 /*
  * Minosoft
  * Copyright (C) 2020-2025 Moritz Zwerger
+ * Copyright (C) 2026 Jacob Repp
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
  *
@@ -44,9 +45,16 @@ open class GUIMeshElement<T : Element>(
     private val clickCounter = MouseClickCounter()
     private val data = FloatListUtil.direct(1024, false)
     private val index = IntListUtil.direct(1024 / 4, false)
-    var mesh: Mesh? = null
+    private val meshOwner=GuiMeshOwnership { task ->
+        if(Thread.currentThread()===context.thread) task() else context.queue += task
+    }
+    var mesh: Mesh?
+        get()=meshOwner.current
+        set(value) { meshOwner.replace(value) }
     override val skip get() = if (element is Skippable) element.skip else false
-    protected var lastRevision = 0L
+    protected var lastRevision: Long
+        get()=meshOwner.revision
+        set(value) { meshOwner.revision=value }
     protected var lastPosition: Vec2f? = null
     protected var lastDragPosition: Vec2f? = null
     protected var dragged = false
@@ -68,10 +76,6 @@ open class GUIMeshElement<T : Element>(
     override val canPop: Boolean
         get() = element.canPop
 
-    init {
-        element.cache.data = data
-    }
-
     override fun tick() {
         element.tick()
     }
@@ -91,17 +95,18 @@ open class GUIMeshElement<T : Element>(
     fun prepare() = Unit
 
     fun prepareAsync(offset: Vec2f) {
-        val builder = GuiMeshBuilder(context, guiRenderer.halfSize, this.data, this.index)
-        element.render(offset, builder, null)
-
-
+        val epoch=meshOwner.epoch() ?: return
+        // Retained geometry belongs to the element. Baking an upload buffer rewinds
+        // its native storage, so it must not alias the persistent element cache.
+        element.render(offset, element.cache, null)
         val revision = element.cache.revision
         if (revision != lastRevision) {
+            val builder = GuiMeshBuilder(context, guiRenderer.halfSize, this.data, this.index)
+            builder.add(element.cache)
             builder.fixIndex()
-            this.mesh?.let { context.queue += { it.unload() } }
             val data = builder._data
-            this.mesh = if (data == null || data.isEmpty) null else builder.bake()
-            this.lastRevision = revision
+            val candidate=if(data==null || data.isEmpty) null else builder.bake()
+            meshOwner.publish(epoch,candidate,revision)
         }
     }
 
@@ -182,6 +187,7 @@ open class GUIMeshElement<T : Element>(
     override fun onClose() {
         check(state != ElementStates.CLOSED) { "Element not active!" }
         state = ElementStates.CLOSED
+        meshOwner.invalidate()
         element.onClose()
         element.onMouseLeave()
         lastPosition = null
@@ -190,6 +196,7 @@ open class GUIMeshElement<T : Element>(
     override fun onOpen() {
         check(state != ElementStates.OPENED) { "Element already active!" }
         state = ElementStates.OPENED
+        meshOwner.resume()
         element.onOpen()
         onMouseMove(guiRenderer.currentMousePosition)
     }
@@ -201,11 +208,16 @@ open class GUIMeshElement<T : Element>(
         element.onMouseLeave()
     }
 
+    private var dataReleased=false
+    private var indexReleased=false
     override fun unload() {
-        this.data.free()
-        this::data.forceSet(null)
-
-        this.index.free()
-        this::index.forceSet(null)
+        var failure: Throwable?=null
+        fun attempt(action: ()->Unit) {
+            try { action() } catch(error: Throwable) { failure?.addSuppressed(error) ?: run { failure=error } }
+        }
+        attempt { meshOwner.close() }
+        attempt { if(!dataReleased) { data.free(); dataReleased=true; this::data.forceSet(null) } }
+        attempt { if(!indexReleased) { index.free(); indexReleased=true; this::index.forceSet(null) } }
+        failure?.let { throw it }
     }
 }

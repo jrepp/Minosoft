@@ -14,6 +14,7 @@
 package de.bixilon.minosoft.modding.loader.fabric
 
 import de.bixilon.minosoft.assets.model.texture.entity.EntityTextureRuntimeEnvironment
+import de.bixilon.minosoft.modding.api.ModPackInventory
 import de.bixilon.minosoft.data.registries.identified.Namespaces.minosoft
 import de.bixilon.minosoft.util.json.Jackson
 import java.io.ByteArrayInputStream
@@ -268,11 +269,16 @@ class FabricPackPreflightTest {
         try {
             FabricPackLoader.activate(root)
             assertEquals(report.pack.id, FabricPackLoader.current()?.report?.pack?.id)
+            val inventory = requireNotNull(ModPackInventory.current())
+            assertEquals("Fabric", inventory.sourceName)
+            assertEquals(report.stackFingerprint, inventory.fingerprint)
+            assertEquals(report.stackMetadata.map { it.id }.toSet(), inventory.mods.map { it.id }.toSet())
             assertTrue(FabricRendererRegistry.snapshot().any { it is SodiumRendererHookBuilder })
             assertTrue("sodium" in EntityTextureRuntimeEnvironment.loadedMods())
         } finally {
             FabricPackLoader.deactivate()
         }
+        assertEquals(null, ModPackInventory.current())
         assertTrue(FabricRendererRegistry.snapshot().isEmpty())
         assertTrue(EntityTextureRuntimeEnvironment.loadedMods().isEmpty())
     }

@@ -52,5 +52,10 @@ interface VertexBuffer : GpuBuffer {
         throw UnsupportedOperationException("A used vertex prefix is not supported by ${this::class.java.name}")
     }
 
+    /** Optional bounded diagnostic readback of raw 32-bit vertex words, on the owning render thread. */
+    fun readBackWords(maxWords: Int): IntArray? = null
+    fun readBackIndices(maxWords: Int): IntArray? = null
+    fun hasExpectedDrawBindings(): Boolean? = null
+
     fun drop()
 }

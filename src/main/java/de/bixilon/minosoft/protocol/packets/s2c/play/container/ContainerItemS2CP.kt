@@ -1,6 +1,7 @@
 /*
  * Minosoft
  * Copyright (C) 2020-2025 Moritz Zwerger
+ * Copyright (C) 2026 Jacob Repp
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
  *
@@ -22,12 +23,30 @@ import de.bixilon.minosoft.util.logging.LogLevels
 import de.bixilon.minosoft.util.logging.LogMessageType
 
 class ContainerItemS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
-    val containerId = buffer.readUnsignedByte()
+    val containerId = buffer.readByte().toInt()
     val revision: Int = if (buffer.versionId >= V_1_17_1_PRE1) buffer.readVarInt() else -1
     val slot = buffer.readShort().toInt()
     val stack = buffer.readItemStack()
 
     override fun handle(session: PlaySession) {
+        if (containerId == -1) {
+            require(slot == -1) { "Global carried-stack update requires the cursor slot." }
+            val target = session.player.items.opened ?: session.player.items.inventory
+            target.lock.locked { target.floating = stack }
+            return // This packet has no menu revision; the wire state ID is not the open menu's ID.
+        }
+        if (containerId == -2) {
+            val targetSlot = when(slot) {
+                in 0..8 -> slot + de.bixilon.minosoft.data.container.types.PlayerInventory.HOTBAR_OFFSET
+                in 9..35 -> slot
+                in 36..39 -> 44 - slot
+                40 -> de.bixilon.minosoft.data.container.types.PlayerInventory.OFFHAND_SLOT
+                else -> throw IllegalArgumentException("Invalid direct player inventory slot: $slot")
+            }
+            val inventory = session.player.items.inventory
+            inventory.lock.locked { inventory.items[targetSlot] = stack }
+            return
+        }
         val container = session.player.items.containers[containerId] ?: return
 
         container.lock.locked {

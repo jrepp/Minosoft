@@ -25,6 +25,7 @@ object ModOptions {
     var ignoreMods = setOf<String>()
     val additional: MutableMap<String, MutableSet<ModSource>> = mutableMapOf()
     var fabricPack: Path? = null
+    var externalPack: Path? = null
     var trajectory: String = "default"
     var hotReloadGeneration: Int = 1
 }

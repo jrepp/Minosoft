@@ -1,0 +1,7 @@
+# Copyright (C) 2026 Jacob Repp
+surface	status	evidence
+artifact_pins	verified	Exact Core/Generators 10.5.20.41 and Immersive Engineering 11.7.0-184
+reference_registry_export	verified	Original three-mod server and first-completed-tick bounded exporter
+reference_energy_transfer	partial	Source FE/J conservation fixtures; native consumer acceptance remains open
+native_activation	unsupported	Exact IE payloads, recipes, ingredients, commands and presentation require adaptation
+remaining_gameplay	unsupported	No full-pack or arbitrary NeoForge bytecode support claim

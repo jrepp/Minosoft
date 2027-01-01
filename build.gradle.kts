@@ -89,7 +89,7 @@ allprojects {
 // Error Prone is the Java lint gate. It runs inside javac for the Java-only modules, so `-Werror` turns every enabled
 // check into a build failure; the pre-commit hook compiles whichever of these modules a commit touches.
 val errorProneVersion = "2.53.0"
-val javaLintProjects = setOf("debug-core", "play-util", "debug-server-fabric", "character-test-fabric", "guardrails")
+val javaLintProjects = setOf("debug-core", "play-util", "debug-server-fabric", "character-test-fabric", "reference-server-neoforge", "guardrails")
 
 // Checks that existing code violated when the gate was introduced (2026-12-03). They stay off only for the listed
 // module so that every other check is enforced there today. This is debt: fix the findings and delete the entry; never
@@ -297,6 +297,7 @@ testing {
             dependencies {
                 implementation(project())
                 implementation(project(":render-contracts"))
+                implementation(project(":debug-core"))
 
                 implementation("org.objenesis:objenesis:3.5")
 
@@ -311,6 +312,9 @@ testing {
                 runtimeOnly("org.lwjgl:lwjgl-glfw:$lwjglVersion:natives-$lwjglNatives")
                 runtimeOnly("org.lwjgl:lwjgl-opengl:$lwjglVersion:natives-$lwjglNatives")
                 runtimeOnly("org.slf4j:slf4j-nop:2.0.18")
+                // Test-only oracle: the pinned IE artifact bundles its original model splitter.
+                runtimeOnly("com.google.guava:guava:32.1.2-jre")
+                runtimeOnly("org.apache.commons:commons-lang3:3.12.0")
 
                 implementation("de.bixilon:mbf-kotlin:1.0.3") { exclude("com.github.luben", "zstd-jni") }
 
@@ -1717,6 +1721,7 @@ dependencies {
     implementation("org.kamranzafar:jtar:2.3")
     implementation("it.unimi.dsi:fastutil-core:8.5.18")
     implementation("org.xeustechnologies:jcl-core:2.8")
+    implementation("org.apache.maven:maven-artifact:3.9.12")
     implementation("net.fabricmc:fabric-loader:$fabricLoaderVersion") {
         isTransitive = false
     }
@@ -1733,6 +1738,9 @@ dependencies {
     jacksonCore("databind")
     jackson("module", "kotlin")
     jackson("datatype", "jsr310")
+    jackson("dataformat", "toml")
+    // Match the pinned reference loader parser for exact signed 64-bit TOML integers.
+    implementation("com.electronwill.night-config:toml:3.6.4")
 
 
     // de.bixilon

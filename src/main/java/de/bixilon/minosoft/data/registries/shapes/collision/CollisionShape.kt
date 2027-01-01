@@ -13,6 +13,7 @@
 
 package de.bixilon.minosoft.data.registries.shapes.collision
 
+import de.bixilon.minosoft.data.registries.blocks.types.properties.shape.BlockShapeResolver
 import de.bixilon.kmath.vec.vec3.d.MVec3d
 import de.bixilon.kmath.vec.vec3.d.Vec3d
 import de.bixilon.kmath.vec.vec3.i.Vec3i
@@ -95,10 +96,7 @@ class CollisionShape(
 
             val entity = chunk.getBlockEntity(position.inChunkPosition)
 
-            val shape = when {
-                BlockStateFlags.FULL_COLLISION in state.flags -> Shape.FULL
-                else -> block.collisionShape ?: block.getCollisionShape(state) ?: block.getCollisionShape(world.session, context, position, state) ?: entity?.let { block.getCollisionShape(world.session, context, position, state, it) }
-            } ?: continue
+            val shape = BlockShapeResolver.collision(world.session, context, position, state, entity) ?: continue
 
             // TODO: offset shape
 

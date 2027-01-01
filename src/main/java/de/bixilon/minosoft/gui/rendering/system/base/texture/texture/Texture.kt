@@ -1,6 +1,7 @@
 /*
  * Minosoft
  * Copyright (C) 2020-2025 Moritz Zwerger
+ * Copyright (C) 2026 Jacob Repp
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
  *
@@ -53,6 +54,17 @@ class Texture(
 
     var data: TextureData = unsafeNull()
 
+    private var alphaMaskRequested = false
+    var alphaMask: TextureAlphaMask? = null
+        private set
+
+    /** Request before texture loading so topology survives static GPU image disposal. */
+    @Synchronized
+    fun requestAlphaMask() {
+        check(state == TextureStates.DECLARED || alphaMask != null) { "Alpha masks must be requested before texture loading." }
+        alphaMaskRequested = true
+    }
+
     override val shaderId get() = renderData.shaderTextureId
 
 
@@ -66,6 +78,9 @@ class Texture(
 
         this.properties.animation?.let { loadSprites(context, it, buffer) } ?: load(buffer)
 
+        if (alphaMaskRequested) {
+            alphaMask = TextureAlphaMask.capture(animation?.frames?.map { it.data.buffer } ?: listOf(data.buffer))
+        }
         state = TextureStates.LOADED
     }
 

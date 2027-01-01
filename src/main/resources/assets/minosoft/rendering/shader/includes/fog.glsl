@@ -1,6 +1,7 @@
 /*
  * Minosoft
  * Copyright (C) 2020 Moritz Zwerger
+ * Copyright (C) 2026 Jacob Repp
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
  *
@@ -87,5 +88,16 @@ void fog_set() {
         fog_mix_color(alpha);
     } else {
         fog_mix_alpha(alpha);
+    }
+}
+
+// Local translucent models retain material alpha through both fog modes.
+void fog_set_translucent() {
+    if ((uFogFlags & FOG_ENABLE) == 0u) return;
+    float visibility = fog_calculate_alpha();
+    if ((uFogFlags & FOG_USE_COLOR) != 0u) {
+        foutColor.rgb = mix(uFogColor.rgb, foutColor.rgb, visibility);
+    } else {
+        foutColor.a *= visibility;
     }
 }

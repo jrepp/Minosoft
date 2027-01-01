@@ -390,3 +390,25 @@ instructions that differ from the root contract.
 - Date runtime evidence, name the session ID, and distinguish measured behavior
   from architectural targets.
 - Remove stale guidance in the same change that invalidates it.
+
+- [Mekanism material ports](evidence/2026-12-11-mekanism-material-ports.md) records original fluid/gas/infusion policy fixtures, native Separator conservation and user generation 13 adoption; complete compatibility remains open.
+
+- [Mekanism automatic output](evidence/2026-12-11-mekanism-automatic-output.md) records acknowledged item/gas ejection, upgrade subscription ordering, final native transfers and user generation 14 adoption; complete compatibility remains open.
+
+- [Mekanism chemical storage](evidence/2026-12-11-mekanism-chemical-storage.md) records five-tier native menus, all-family transfers, exact 64-bit quantities, disposal and drag-cursor cleanup; user generation 15 adopts while complete compatibility remains open.
+
+- [Mekanism Security Desk](evidence/2026-12-11-mekanism-security-desk.md) records typed owner-policy/trust editing, native lock/unlock and visitor revocation, shared container lifecycle fixes, and generation 19 adoption; full compatibility remains open.
+
+- [Mekanism chemical processors](evidence/2026-12-11-mekanism-chemical-processors.md) records native Oxidizer/Infuser processing, original routing permissions, exact chemical/energy conservation, save/restart and generation 20 adoption; complete compatibility remains open.
+
+- [Mekanism ore refining](evidence/2026-12-11-mekanism-ore-refining.md) records native dissolution/washing/crystallization, exact source conservation and save/restart, compact Washer geometry, cleanup and generation 21 adoption; full compatibility remains open.
+
+- [Mekanism conversion and reactions](evidence/2026-12-11-mekanism-conversion-reaction.md) records reversible Rotary conversion, two variable-duration PRC recipes, exact conservation, physical gas transfer, source restart, cleanup and generation 22 adoption; full compatibility remains open.
+
+- [Mekanism pigment processing](evidence/2026-12-11-mekanism-pigment-processing.md) records native extraction/mixing/painting, exact pigment and energy conservation, source restart, upper bounding interaction, cleanup and generation 23 adoption; full compatibility remains open.
+
+- [Mekanism food and combining](evidence/2026-12-11-mekanism-food-combiner.md) records native Combiner processing, food-dependent Liquifier output and bucket recovery, exact source conservation, success-gated restart/cleanup and generation 24 adoption; broader compatibility remains open.
+
+- [Generated food recipes](evidence/2026-12-11-mekanism-generated-food-recipes.md) records shared owned recipe contributions, optional original snapshots, native forty-food catalog/reconnect, alias preservation, retirement and generation 26 compatibility; main helper rollout and full compatibility remain open.
+
+- [Main helper rollout](evidence/2026-12-11-mekanism-main-helper-rollout.md) closes primary default-food synchronization: exact two-module qualification, stopped-world backup, helper-only restart, forty recipes live and generation 27 preservation. Active custom source is 22166 and client 23103; prior source 6148 is retired.

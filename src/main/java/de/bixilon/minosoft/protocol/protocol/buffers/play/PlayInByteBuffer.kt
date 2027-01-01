@@ -55,6 +55,8 @@ import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_23W31A
 import de.bixilon.minosoft.protocol.protocol.buffers.InByteBuffer
 import de.bixilon.minosoft.protocol.protocol.encryption.CryptManager
 import de.bixilon.minosoft.recipes.Ingredient
+import de.bixilon.minosoft.recipes.ExternalIngredientDecoders
+import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.util.KUtil
 import de.bixilon.minosoft.util.json.Jackson
 import de.bixilon.minosoft.util.logging.Log
@@ -151,7 +153,7 @@ class PlayInByteBuffer : InByteBuffer {
         return readNBTTag(versionId < V_14W28B, versionId < V_23W31A)
     }
 
-    private fun readLegacyItemStack(): ItemStack? {
+    private fun readLegacyItemStack(nbtReader: () -> Any?): ItemStack? {
         val id = readShort().toInt()
         if (id <= ProtocolDefinition.AIR_ID) {
             return null
@@ -161,21 +163,23 @@ class PlayInByteBuffer : InByteBuffer {
         if (!session.version.flattened) {
             meta = readUnsignedShort()
         }
-        val nbt = readNBT()?.toMutableJsonObject()
+        val nbt = nbtReader()?.toMutableJsonObject()?.toMutableMap()
         val item = session.registries.item.getOrNull(id shl 16 or meta) ?: return null // TODO: only if item is not an ItemWithMeta
 
         return ItemStackUtil.of(item, count, meta, session, nbt ?: mutableMapOf())
     }
 
-    fun readItemStack(): ItemStack? {
+    fun readItemStack(): ItemStack? = readItemStack { readNBT() }
+
+    fun readItemStack(nbtReader: () -> Any?): ItemStack? {
         if (versionId < V_1_13_2_PRE1) {
-            return readLegacyItemStack()
+            return readLegacyItemStack(nbtReader)
         }
 
         return readOptional {
             val item = readRegistryItemOrNull(session.registries.item)
             val count = readUnsignedByte()
-            val nbt = readNBT()?.toMutableJsonObject()
+            val nbt = nbtReader()?.toMutableJsonObject()?.toMutableMap()
 
             if (item == null) return null
 
@@ -206,7 +210,10 @@ class PlayInByteBuffer : InByteBuffer {
     }
 
     fun readIngredient(): Ingredient {
-        return Ingredient(readArray { readItemStack() })
+        ExternalIngredientDecoders.registry.decode(ResourceLocation.of("minecraft:item"), this)?.let { return it }
+        val count = readVarInt()
+        require(count in 0..4096) { "Invalid item ingredient count: $count" }
+        return Ingredient(Array(count) { readItemStack() })
     }
 
     fun readEntityId(): Int {

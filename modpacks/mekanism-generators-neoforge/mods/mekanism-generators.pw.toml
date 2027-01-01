@@ -1,0 +1,9 @@
+# Copyright (C) 2026 Jacob Repp
+name = "Mekanism Generators"
+filename = "MekanismGenerators-1.20.4-10.5.20.41.jar"
+side = "both"
+
+[download]
+hash-format = "sha256"
+hash = "5c6fd7349fde737544a3db6b1ed2ac1e9b768e5c849ac60b75655cf823cfbf30"
+url = "https://cdn.modrinth.com/data/OFVYKsAk/versions/s68xuFXt/MekanismGenerators-1.20.4-10.5.20.41.jar"

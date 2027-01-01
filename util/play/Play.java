@@ -24,7 +24,6 @@ import de.bixilon.minosoft.debug.DebugJson;
 import de.bixilon.minosoft.debug.DebugPaths;
 import de.bixilon.minosoft.debug.DebugResponse;
 
-import java.io.Console;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
@@ -90,7 +89,7 @@ public final class Play {
     private static final Pattern SAFE_MANAGED_FILENAME = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._+-]*");
     private static final Pattern MINECRAFT_VERSION_ID = Pattern.compile("\\\"id\\\"\\s*:\\s*\\\"([^\\\"]+)\\\"");
     private static final String MINOSOFT_MAIN = "de.bixilon.minosoft.Minosoft";
-    private static final String FABRIC_PREFLIGHT = "de.bixilon.minosoft.modding.loader.fabric.FabricPackPreflightCli";
+    private static final String EXTERNAL_PREFLIGHT = "de.bixilon.minosoft.modding.loader.external.ExternalPackPreflightCli";
     private static final String FABRIC_SERVER_LOADER_VERSION = "0.19.3";
     private static final String FABRIC_SERVER_INSTALLER_VERSION = "1.1.2";
     private static final int MAX_COMMAND_OUTPUT_BYTES = 1024 * 1024;
@@ -3221,7 +3220,12 @@ public final class Play {
         PreparedPack pack = prepareModpack(modpackName, trajectory);
         if (action.equals("inspect")) {
             installDistribution();
-            runInherited(List.of(javaBin.toString(), "-cp", project.resolve("build/install/minosoft/lib/*").toString(), FABRIC_PREFLIGHT, pack.view.toString()), project);
+            Path report = Files.createTempFile(pack.instance, ".pack-preflight-", ".json");
+            try {
+                runInherited(List.of(javaBin.toString(), "-cp", project.resolve("build/install/minosoft/lib/*").toString(), EXTERNAL_PREFLIGHT, pack.view.toString(), report.toString()), project);
+                require(Files.size(report) <= 64 * 1024, "Pack preflight report exceeds 64 KiB.");
+                if (Files.size(report) > 0) System.out.println(Files.readString(report));
+            } finally { Files.deleteIfExists(report); }
         }
     }
 
@@ -3881,24 +3885,31 @@ public final class Play {
             System.out.printf("A server outside this launcher is already reachable at %s; leaving it untouched.%n", serverAddress);
             return;
         }
-        require(Set.of("fabric", "vanilla").contains(serverFlavor), "MINECRAFT_SERVER_FLAVOR must be fabric or vanilla.");
-        Path launchJar;
-        if (serverFlavor.equals("fabric")) {
-            launchJar = prepareFabricServer();
+        require(Set.of("fabric", "vanilla", "neoforge").contains(serverFlavor), "MINECRAFT_SERVER_FLAVOR must be fabric, vanilla or neoforge.");
+        List<String> launchArguments;
+        if (serverFlavor.equals("neoforge")) {
+            launchArguments = NeoForgeServerPreparation.prepare(serverDirectory, modpacksDirectory, serverModpackName,
+                minecraftVersion, modpackStore, javaBin, this::download, NeoForgeServerPreparation::install,
+                (metadata, kind) -> resolveArtifact(metadata, kind, Set.of("both", "server")).artifact);
+        } else if (serverFlavor.equals("fabric")) {
+            launchArguments = List.of("-jar", prepareFabricServer().toString());
         } else {
             require(Files.isRegularFile(serverJar), "Server JAR not found at " + serverJar + ". Place a Minecraft 1.20.4-compatible server there or set MINECRAFT_SERVER_JAR.");
             String jarVersion = serverJarVersion();
             require(jarVersion == null || jarVersion.equals(minecraftVersion), "Server JAR is Minecraft " + jarVersion + ", but Minosoft is configured for " + minecraftVersion + ".");
-            launchJar = serverJar;
+            launchArguments = List.of("-jar", serverJar.toString());
         }
         Files.createDirectories(serverDirectory);
         Files.createDirectories(runDirectory);
-        acceptEula();
+        ServerEula.accept(serverDirectory, environment);
 
         System.out.printf("Starting Minecraft server on port %d (log: %s)...%n", serverPort, serverLog);
-        List<String> command = List.of(javaBin.toString(), "-Xms1G", "-Xmx" + serverMemory, "-jar", launchJar.toString(), "nogui", "--port", Integer.toString(serverPort));
+        List<String> command = new ArrayList<>(List.of(javaBin.toString(), "-Xms1G", "-Xmx" + serverMemory));
+        command.addAll(launchArguments);
+        command.addAll(List.of("nogui", "--port", Integer.toString(serverPort)));
         Process process = loggedChild(command, serverDirectory, serverLog);
         supervisedServer = process;
+        supervisorOwnsServer = true;
         long pid = process.pid();
         Files.writeString(serverPidFile, pid + System.lineSeparator(), StandardCharsets.UTF_8);
         boolean portReported = false;
@@ -4009,19 +4020,6 @@ public final class Play {
         }
     }
 
-    private void acceptEula() throws IOException {
-        Path eula = serverDirectory.resolve("eula.txt");
-        boolean accepted = Files.isRegularFile(eula) && Files.readAllLines(eula).stream().anyMatch(line -> line.trim().matches("eula\\s*=\\s*true"));
-        if (accepted) return;
-        if (!environment.getOrDefault("MINECRAFT_EULA_ACCEPTED", "false").equals("true")) {
-            Console console = System.console();
-            require(console != null, "Minecraft's EULA has not been accepted. Read https://aka.ms/MinecraftEULA and set MINECRAFT_EULA_ACCEPTED=true for non-interactive start.");
-            String reply = console.readLine("Minecraft requires accepting https://aka.ms/MinecraftEULA%nDo you accept the Minecraft EULA? [y/N] ");
-            require(reply != null && Set.of("y", "yes").contains(reply.trim().toLowerCase(Locale.ROOT)), "Minecraft's EULA was not accepted.");
-        }
-        Files.writeString(eula, "eula=true" + System.lineSeparator(), StandardCharsets.UTF_8);
-        System.out.println("Minecraft EULA acceptance saved to " + eula + ".");
-    }
 
     private void stopServer() throws Exception {
         stopManagedProcess(serverPidFile, this::isServerCommand, "Minecraft server");
@@ -4075,7 +4073,7 @@ public final class Play {
         command.add("--hot-reload-generation=" + clientGeneration);
         if (debugGpuMemoryLeaks) command.add("--debug-gpu-memory-leaks");
         if (pack != null) {
-            command.add("--fabric-pack=" + pack.view);
+            command.add("--external-pack=" + pack.view);
             command.add("--home=" + pack.instance.resolve("home"));
             command.add("--profiles=" + pack.instance.resolve("profiles"));
             command.add("--assets=" + pack.assets);
@@ -4719,13 +4717,15 @@ public final class Play {
     }
 
     private boolean isServerCommand(String command) {
-        return command.contains(serverJar.toString()) || command.contains(fabricServerJar.toString());
+        return command.contains(serverJar.toString()) || command.contains(fabricServerJar.toString())
+            || (serverFlavor.equals("neoforge") && NeoForgeServerPreparation.ownsCommand(serverDirectory, command));
     }
 
     private List<Long> externalClientPids() {
         return ProcessHandle.allProcesses()
             .filter(ProcessHandle::isAlive)
             .filter(process -> process.info().commandLine().orElse("").contains(MINOSOFT_MAIN))
+            .filter(process -> TrajectoryProcessOwner.mayOwn(process.info().arguments().orElse(null), trajectory))
             .map(ProcessHandle::pid)
             .sorted()
             .collect(Collectors.toList());
@@ -4861,6 +4861,14 @@ public final class Play {
         Path packDirectory = modpacksDirectory.resolve(packName);
         Path packFile = packDirectory.resolve("pack.toml");
         require(Files.isRegularFile(packFile), "Unknown modpack '" + packName + "' (expected " + packFile + ").");
+        ExternalPackPreparation.Prepared external = ExternalPackPreparation.prepare(
+            packDirectory, modpackStore, trajectoryName, minecraftVersion, () -> packFingerprint(packDirectory),
+            (metadata, kind) -> {
+                ResolvedArtifact resolved = resolveArtifact(metadata, kind, Set.of("client", "both"));
+                return resolved == null ? null : resolved.artifact;
+            }
+        );
+        if (external != null) return new PreparedPack(external.view(), external.instance(), external.assets(), List.of(), null, null, List.of());
         require(Files.isRegularFile(packDirectory.resolve("fabric.mod.json")), "Pack '" + packName + "' has no aggregate fabric.mod.json.");
 
         String indexName = tomlValue(packFile, "file");
@@ -5272,38 +5280,7 @@ public final class Play {
     }
 
     private String packFingerprint(Path packDirectory) throws Exception {
-        List<Path> files = new ArrayList<>(List.of(
-            packDirectory.resolve("pack.toml"),
-            packDirectory.resolve("index.toml"),
-            packDirectory.resolve("fabric.mod.json"),
-            packDirectory.resolve("ladder.tsv")
-        ));
-        Path mods = packDirectory.resolve("mods");
-        if (Files.isDirectory(mods)) {
-            try (var entries = Files.list(mods)) {
-                entries.filter(path -> path.getFileName().toString().endsWith(".pw.toml")).sorted().forEach(files::add);
-            }
-        }
-        Path resourcePacks = packDirectory.resolve("resourcepacks");
-        if (Files.isDirectory(resourcePacks)) {
-            try (var entries = Files.list(resourcePacks)) {
-                entries.filter(path -> path.getFileName().toString().endsWith(".pw.toml")).sorted().forEach(files::add);
-            }
-        }
-        Path shaderPacks = packDirectory.resolve("shaderpacks");
-        if (Files.isDirectory(shaderPacks)) {
-            try (var entries = Files.list(shaderPacks)) {
-                entries.filter(path -> path.getFileName().toString().endsWith(".pw.toml")).sorted().forEach(files::add);
-            }
-        }
-        MessageDigest digest = digest("sha256");
-        for (Path file : files) {
-            if (!Files.isRegularFile(file)) continue;
-            String relative = packDirectory.relativize(file).toString().replace('\\', '/');
-            String line = hash("sha256", file) + "  " + relative + "\n";
-            digest.update(line.getBytes(StandardCharsets.UTF_8));
-        }
-        return HexFormat.of().formatHex(digest.digest());
+        return PackDefinitionFingerprint.compute(packDirectory, file -> hash("sha256", file));
     }
 
     private PreparedCanary prepareCanary() throws Exception {
@@ -5602,10 +5579,10 @@ public final class Play {
               status          Show both process states
               status --json   Emit the PID/readiness contract as one JSON object
               setup list      List existing trajectory/modpack setups in the configured store
-              modpack list    List source-controlled Fabric packs
+              modpack list    List source-controlled external packs
               modpack cache   Add a hash-addressed artifact to a portable cache
               modpack prepare Resolve and verify a pack without starting Minosoft
-              modpack inspect Resolve a pack and run Minosoft's Fabric compatibility preflight
+              modpack inspect Resolve a pack and run Minosoft's source-format compatibility preflight
               modpack verify-pair  Check offline that a client pack and a server pack are compatible
               content compose Build one immutable resource-pack layout from ordered local sources
               content queue   Triage audited missing targets; --top K ranks, --csv exports for handoff
@@ -5663,7 +5640,8 @@ public final class Play {
 
             Configuration:
               MINECRAFT_SERVER_JAR, MINECRAFT_SERVER_DIR, MINECRAFT_SERVER_ADDRESS
-              MINECRAFT_SERVER_MEMORY, MINECRAFT_VERSION, MINECRAFT_SERVER_FLAVOR
+              MINECRAFT_SERVER_MEMORY, MINECRAFT_VERSION
+              MINECRAFT_SERVER_FLAVOR (fabric by default, vanilla, neoforge)
               MINECRAFT_EULA_ACCEPTED
               MINOSOFT_ACCOUNT, MINOSOFT_JAVA_HOME, MINOSOFT_MODPACK
               MINOSOFT_SERVER_MODPACK (defaults to fabric-stack)

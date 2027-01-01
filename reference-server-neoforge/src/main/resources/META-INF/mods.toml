@@ -1,0 +1,22 @@
+# Copyright (C) 2026 Jacob Repp; SPDX-License-Identifier: GPL-3.0-or-later
+modLoader="javafml"
+loaderVersion="[2,)"
+license="GPL-3.0-or-later"
+
+[[mods]]
+modId="minosoft_reference"
+version="0.1.0"
+displayName="Minosoft Reference Export"
+description="Server-side authoritative registry export for Minosoft adapter acceptance."
+
+[[dependencies.minosoft_reference]]
+modId="minecraft"
+type="required"
+versionRange="[1.20.4]"
+side="SERVER"
+
+[[dependencies.minosoft_reference]]
+modId="neoforge"
+type="required"
+versionRange="[20.4.253]"
+side="SERVER"

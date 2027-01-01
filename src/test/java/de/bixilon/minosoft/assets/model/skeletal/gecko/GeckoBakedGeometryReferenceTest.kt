@@ -302,6 +302,7 @@ class GeckoBakedGeometryReferenceTest {
 
     @Test
     fun `raw normal candidate rejects reflected root`() {
+        referenceInputs("reflected ancestor control")
         val reflected = Pose(root = SkeletalBonePose(scale = Vec3f(-1f, 1.2f, .8f), rotation = Vec3f(15, -20, 10)),
             arm = SkeletalBonePose(scale = Vec3f(-.75f, 1.5f, .5f), rotation = Vec3f(-20, 15, 30)))
         assertFailsWith<IllegalArgumentException> {
@@ -441,10 +442,12 @@ class GeckoBakedGeometryReferenceTest {
         val positionsMatch = feature in setOf("neutral hierarchy", "root rest rotation Z")
         listOf(
             dynamicTest("$feature reflected Z positions ${if (positionsMatch) "match" else "reject"}") {
+                referenceInputs(feature)
                 val compare = { compareFixture(feature, "[-2, 0, -2]", "[4, 8, 4]", Comparison.HIERARCHY_REFLECT_Z_POSITION, feature = feature) }
                 if (positionsMatch) compare() else assertFailsWith<AssertionError> { compare() }
             },
             dynamicTest("$feature reflected Z UVs reject") {
+                referenceInputs(feature)
                 assertFailsWith<AssertionError> { compareFixture(feature, "[-2, 0, -2]", "[4, 8, 4]", Comparison.HIERARCHY_REFLECT_Z_UV, feature = feature) }
             },
         )
@@ -453,6 +456,7 @@ class GeckoBakedGeometryReferenceTest {
     @TestFactory
     fun `reference rejects absent texture dimensions`() = listOf("missing texture width", "missing texture height").map { feature ->
         dynamicTest(feature) {
+            referenceInputs(feature)
             val error = assertFailsWith<java.lang.reflect.InvocationTargetException> {
                 compareFixture(feature, "[-2, 0, -2]", "[4, 8, 4]", Comparison.CUBE_RENDER_UV, feature = feature)
             }
@@ -716,7 +720,7 @@ class GeckoBakedGeometryReferenceTest {
 
     private enum class Comparison { BAKED_POSITION, FACING_POSITION, FACING_UV, UPSTREAM_RENDER, UPSTREAM_HIERARCHY, TRANSFORM, ZERO_NORMAL_PROBE, CAPTURE, CUBE_RENDER_POSITION, CUBE_RENDER_UV, CUBE_RENDER_NORMAL, CUBE_RENDER_WINDING, CUBE_RENDER_ORDER, UPSTREAM_FLAT_NORMAL, HIERARCHY_POSITION, HIERARCHY_UV, HIERARCHY_NORMAL, HIERARCHY_ORDER, HIERARCHY_REFLECT_Z_POSITION, HIERARCHY_REFLECT_Z_UV, ANIMATED_HIERARCHY_POSITION, POSED_HIERARCHY_POSITION, POSED_HIERARCHY_UV, POSED_HIERARCHY_NORMAL, POSED_HIERARCHY_NORMAL_DIRECTION, CANDIDATE_RAW_NORMAL, CANDIDATE_REFLECTED_HISTORY }
 
-    private fun compareFixture(label: String, origin: String, size: String, comparison: Comparison, pose: Pose? = null, feature: String? = null, yaw: Float = 0f) {
+    private fun referenceInputs(label: String): Pair<List<Path>, String> {
         val names = listOf("geckoReferenceJar", "geckoMinecraftJar", "geckoDfuJar", "geckoCommonsJar", "geckoAuthlibJar", "geckoJomlJar", "geckoGuavaJar", "geckoFastutilJar", "geckoLoggingJar")
         val values = names.map { System.getProperty("gecko.$it") }
         val fixture = System.getProperty(when (label) {
@@ -727,6 +731,11 @@ class GeckoBakedGeometryReferenceTest {
         assumeTrue(values.none { it == null } && fixture != null, "Reference artifacts not configured")
         val jars = values.map { Path.of(requireNotNull(it)).toAbsolutePath().normalize() }
         jars.zip(HASHES).forEachIndexed { index, (path, expected) -> assertEquals(expected, digest(path, if (index == 0) "SHA-512" else "SHA-256")) }
+        return jars to requireNotNull(fixture)
+    }
+
+    private fun compareFixture(label: String, origin: String, size: String, comparison: Comparison, pose: Pose? = null, feature: String? = null, yaw: Float = 0f) {
+        val (jars, fixture) = referenceInputs(label)
         val embedded = Files.createTempFile("gecko-baked-reference-", ".jar")
         try {
             ZipFile(jars.first().toFile()).use { archive ->

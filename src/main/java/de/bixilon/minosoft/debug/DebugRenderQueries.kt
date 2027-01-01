@@ -25,7 +25,6 @@ import com.fasterxml.jackson.databind.node.ArrayNode
 import com.fasterxml.jackson.databind.node.ObjectNode
 import de.bixilon.minosoft.data.world.positions.SectionPosition
 import de.bixilon.minosoft.gui.rendering.RenderContext
-import de.bixilon.minosoft.gui.rendering.camera.frustum.FrustumResults
 import de.bixilon.minosoft.gui.rendering.chunk.ChunkRenderer
 import de.bixilon.minosoft.gui.rendering.shader.pipeline.IrisComputeProgramSource
 import de.bixilon.minosoft.gui.rendering.shader.pipeline.ShaderProgramSource
@@ -559,48 +558,10 @@ object DebugRenderQueries {
         position?.let { selected ->
             set<ObjectNode>(
                 "section",
-                sectionEvidence(chunks, selected, selected.chunkPosition in ownership.chunks),
+                DebugNativeSectionEvidence.capture(chunks, selected, selected.chunkPosition in ownership.chunks),
             )
         }
     }
-
-    private fun sectionEvidence(chunks: ChunkRenderer, position: SectionPosition, readyNativeChunk: Boolean) =
-        DebugJson.MAPPER.createObjectNode().apply {
-            put("x", position.x)
-            put("y", position.y)
-            put("z", position.z)
-            val mesh = chunks.loaded[position]
-            val loaded = mesh != null
-            val inDistance = chunks.visibility.isInViewDistance(position)
-            val frustum = mesh?.let { chunks.visibility.contains(position, it.min, it.max) }
-            val visibleCandidate = mesh?.let { candidate ->
-                val visible = chunks.visibility.meshes
-                if (visible.sections.any { it === candidate }) {
-                    true
-                } else {
-                    var found = false
-                    candidate.meshes.forEach { _, part ->
-                        if (visible.meshes.any { meshes -> meshes.any { it === part } }) found = true
-                    }
-                    found
-                }
-            } ?: false
-            put("loadedMesh", loaded)
-            put("readyNativeChunk", readyNativeChunk)
-            put("inViewDistance", inDistance)
-            if (frustum == null) putNull("frustum") else put("frustum", frustum.name.lowercase())
-            put("visibleCandidate", visibleCandidate)
-            put("evidence", explainNativeVisibility(
-                loaded,
-                inDistance,
-                frustum != null && frustum != FrustumResults.OUTSIDE,
-                visibleCandidate,
-            ).wireName)
-            putNull("submitted")
-            put("qualification", "visibility evidence does not prove an exact draw submission")
-            put("evidenceGranularity", "conservative_boundary")
-            putArray("combinedEvidenceCategories").add("absent_or_awaiting_upload").add("disconnected_or_occluded")
-        }
 
     private fun TerrainCoverageCell.toJson() = DebugJson.MAPPER.createObjectNode().apply {
         put("x", page.x)

@@ -43,7 +43,8 @@ class ItemDisplayEntityRenderer(
 
 private val ItemDisplayContext.position: DisplayPositions
     get() = when (this) {
-        ItemDisplayContext.NONE, ItemDisplayContext.FIXED -> DisplayPositions.FIXED
+        ItemDisplayContext.NONE -> DisplayPositions.NONE
+        ItemDisplayContext.FIXED -> DisplayPositions.FIXED
         ItemDisplayContext.THIRD_PERSON_LEFT_HAND -> DisplayPositions.THIRD_PERSON_LEFT_HAND
         ItemDisplayContext.THIRD_PERSON_RIGHT_HAND -> DisplayPositions.THIRD_PERSON_RIGHT_HAND
         ItemDisplayContext.FIRST_PERSON_LEFT_HAND -> DisplayPositions.FIRST_PERSON_LEFT_HAND

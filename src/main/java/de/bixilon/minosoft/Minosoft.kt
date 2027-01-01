@@ -52,7 +52,7 @@ import de.bixilon.minosoft.main.MinosoftBoot
 import de.bixilon.minosoft.modding.event.events.FinishBootEvent
 import de.bixilon.minosoft.modding.event.master.GlobalEventMaster
 import de.bixilon.minosoft.modding.loader.phase.DefaultModPhases
-import de.bixilon.minosoft.modding.loader.fabric.FabricPackLoader
+import de.bixilon.minosoft.modding.loader.external.ExternalPackLoader
 import de.bixilon.minosoft.modding.loader.ModOptions
 import de.bixilon.minosoft.properties.MinosoftProperties
 import de.bixilon.minosoft.properties.MinosoftPropertiesLoader
@@ -97,9 +97,9 @@ object Minosoft {
         latch.await()
         DefaultModPhases.PRE.load()
         DefaultModPhases.PRE.await()
-        ModOptions.fabricPack?.let {
-            FabricPackLoader.activate(it)
-            ShutdownManager += { FabricPackLoader.deactivate() }
+        (ModOptions.externalPack ?: ModOptions.fabricPack)?.let {
+            val pack = ExternalPackLoader.activate(it)
+            ShutdownManager += { pack.close() }
         }
 
         if (PlatformInfo.OS == OSTypes.MAC) {

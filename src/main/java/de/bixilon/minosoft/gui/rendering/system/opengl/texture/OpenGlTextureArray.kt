@@ -40,6 +40,8 @@ import de.bixilon.minosoft.util.logging.LogLevels
 import de.bixilon.minosoft.util.logging.LogMessageType
 import org.lwjgl.opengl.GL13.*
 import org.lwjgl.opengl.GL30.GL_TEXTURE_2D_ARRAY
+import org.lwjgl.opengl.GL30.GL_MAX_ARRAY_TEXTURE_LAYERS
+import de.bixilon.minosoft.gui.rendering.system.base.texture.array.StaticTextureArrayPaging
 import java.nio.ByteBuffer
 import java.util.IdentityHashMap
 import java.util.concurrent.atomic.AtomicLong
@@ -50,10 +52,12 @@ class OpenGlTextureArray(
     async: Boolean,
     mipmaps: Int,
 ) : StaticTextureArray(system.context, async, mipmaps) {
-    private var handles = IntArray(RESOLUTIONS.size) { -1 }
-    private var indices = IntArray(RESOLUTIONS.size) { -1 }
+    private val resolutions = RESOLUTIONS + IntArray(SHADER_TEXTURE_ARRAY_SIZE - RESOLUTIONS.size)
+    private var maximumLayers = 0
+    private var handles = IntArray(resolutions.size) { -1 }
+    private var indices = IntArray(resolutions.size) { -1 }
 
-    private val resolution = Array<MutableList<Texture>>(RESOLUTIONS.size) { mutableListOf() }
+    private val resolution = Array<MutableList<Texture>>(resolutions.size) { mutableListOf() }
     private val ownership = StaticTextureSlotOwnership<Slot>()
     private val materialAnimations = IdentityHashMap<Texture, List<MaterialAnimation>>()
     @Volatile
@@ -65,7 +69,7 @@ class OpenGlTextureArray(
 
     fun shaderTextureSizes(): Map<Int, Vec2i> = buildMap {
         for ((bucket, index) in indices.withIndex()) {
-            if (index >= 0) put(index, Vec2i(RESOLUTIONS[bucket], RESOLUTIONS[bucket]))
+            if (index >= 0) put(index, Vec2i(resolutions[bucket], resolutions[bucket]))
         }
     }
 
@@ -87,7 +91,7 @@ class OpenGlTextureArray(
         if (size.x >= MAX_RESOLUTION || size.y >= MAX_RESOLUTION) return Vec2i(MAX_RESOLUTION)
         val array = findArray(size)
         if (array < 0) return Vec2i(0, 0)
-        return Vec2i(RESOLUTIONS[array])
+        return Vec2i(resolutions[array])
     }
 
     private fun findArray(size: Vec2i): Int {
@@ -145,6 +149,7 @@ class OpenGlTextureArray(
         require(materialHeight <= maximumSize) {
             "Static LabPBR texture page ${resolution}x$materialHeight exceeds the OpenGL maximum texture size $maximumSize."
         }
+        require(textures.size <= maximumLayers) { "Static texture page exceeds the OpenGL layer limit $maximumLayers." }
         val handle = OpenGlTextureUtil.createTextureArray(system, active, mipmaps)
         handlesCreated++
         try {
@@ -218,7 +223,7 @@ class OpenGlTextureArray(
 
         system.bindTexture(data.array, GL_TEXTURE_2D_ARRAY, handle)
 
-        glUpload(texture, pageResolution = RESOLUTIONS[arrayId])
+        glUpload(texture, pageResolution = resolutions[arrayId])
     }
 
     override fun advanceMaterialAnimations(delta: Duration) {
@@ -236,7 +241,7 @@ class OpenGlTextureArray(
             val handle = handles[arrayId]
             if (handle < 0) continue
             bind(data.array, handle)
-            val pageResolution = RESOLUTIONS[arrayId]
+            val pageResolution = resolutions[arrayId]
             val revision = material.animation.revision
             if (material.uploadedRevision == revision) continue
             glUpload(
@@ -273,16 +278,26 @@ class OpenGlTextureArray(
 
     override fun upload(latch: AbstractLatch?) {
         super.upload(latch)
+        maximumLayers = minOf(gl { glGetInteger(GL_MAX_ARRAY_TEXTURE_LAYERS) }, 65_536)
+        val original = resolution.take(RESOLUTIONS.size).map { it.toList() }
+        val plan = StaticTextureArrayPaging.plan(original.map { it.size }.toIntArray(), maximumLayers,
+            SHADER_TEXTURE_ARRAY_SIZE - system.nextTextureIndex)
+        for ((pageId, page) in plan.withIndex()) {
+            resolutions[pageId] = RESOLUTIONS[page.bucket]
+            resolution[pageId].clear()
+            resolution[pageId].addAll(original[page.bucket].subList(page.first, page.first + page.count))
+        }
         var total = 0
         try {
             for ((index, textures) in resolution.withIndex()) {
+                if (resolutions[index] == 0) continue
                 val active = system.nextTextureIndex++
                 require(active in 0 until SHADER_TEXTURE_ARRAY_SIZE) {
                     "Static texture arrays exceed the shader's $SHADER_TEXTURE_ARRAY_SIZE sampler slots."
                 }
                 indices[index] = active
 
-                handles[index] = upload(active, RESOLUTIONS[index], textures)
+                handles[index] = upload(active, resolutions[index], textures)
                 total += textures.size
             }
             synchronized(materialAnimations) { refreshMaterialAnimationSnapshotLocked() }
@@ -308,6 +323,9 @@ class OpenGlTextureArray(
 
         animator.init()
         state = TextureArrayStates.UPLOADED
+        Log.log(LogMessageType.RENDERING, LogLevels.INFO) {
+            "STATIC_TEXTURE_PAGES layerLimit=$maximumLayers pages=${plan.size} sourceLayers=${original.map { it.size }} pageLayers=${plan.map { it.count }}"
+        }
     }
 
     override fun beginUpdate(): StaticTextureArrayUpdate {
@@ -399,18 +417,18 @@ class OpenGlTextureArray(
     }
 
     private inner class Update(private val initiallyFree: Set<Slot>) : StaticTextureArrayUpdate {
-        private val replacements = Array<MutableMap<Int, Texture>>(RESOLUTIONS.size) { linkedMapOf() }
-        private val appended = Array<MutableList<Texture>>(RESOLUTIONS.size) { mutableListOf() }
+        private val replacements = Array<MutableMap<Int, Texture>>(resolutions.size) { linkedMapOf() }
+        private val appended = Array<MutableList<Texture>>(resolutions.size) { mutableListOf() }
         private val candidates = linkedMapOf<ResourceLocation, Texture>()
         private val previousNames = linkedMapOf<ResourceLocation, Texture?>()
         private val previousBuckets = linkedMapOf<Int, MutableList<Texture>>()
-        private val candidateHandles = IntArray(RESOLUTIONS.size) { -1 }
+        private val candidateHandles = IntArray(resolutions.size) { -1 }
         private val candidateMaterialAnimations =
             IdentityHashMap<Texture, List<MaterialAnimation>>()
         private val sameSlotReplacements = linkedSetOf<Texture>()
         private val generationSlots = linkedSetOf<Slot>()
         private val reclaimableSlots = linkedSetOf<Slot>()
-        private val free = Array<MutableSet<Int>>(RESOLUTIONS.size) { arrayId ->
+        private val free = Array<MutableSet<Int>>(resolutions.size) { arrayId ->
             initiallyFree.asSequence()
                 .filter { it.array == arrayId }
                 .map { it.index }
@@ -448,9 +466,13 @@ class OpenGlTextureArray(
                 generationSlots += slot
                 if (ownership.isManaged(slot)) reclaimableSlots += slot
             } else {
-                val arrayId = findArray(candidate.size)
+                val baseArray = findArray(candidate.size)
+                val arrayId = resolutions.indices.firstOrNull { index ->
+                    baseArray >= 0 && resolutions[index] == resolutions[baseArray] && indices[index] >= 0 &&
+                        (free[index].isNotEmpty() || resolution[index].size + appended[index].size < maximumLayers)
+                } ?: -1
                 require(arrayId >= 0) {
-                    "Static texture $name exceeds the supported ${MAX_RESOLUTION}x$MAX_RESOLUTION size: ${candidate.size}."
+                    "Static texture $name has no compatible page with an available layer: ${candidate.size}."
                 }
                 val previousSlot = existingData?.let { data ->
                     indices.indexOf(data.array)
@@ -460,7 +482,7 @@ class OpenGlTextureArray(
                 val inheritsPermanentSlot = previousSlot != null && !ownership.isManaged(previousSlot)
                 val reused = if (inheritsPermanentSlot) null else free[arrayId].firstOrNull()
                 val layer = reused ?: resolution[arrayId].size + appended[arrayId].size
-                val bucketResolution = RESOLUTIONS[arrayId]
+                val bucketResolution = resolutions[arrayId]
                 val uvEnd = Vec2f(
                     candidate.size.x.toFloat() / bucketResolution,
                     candidate.size.y.toFloat() /
@@ -493,13 +515,13 @@ class OpenGlTextureArray(
         override fun upload() {
             check(!uploaded && !closed) { "Static texture update was already uploaded or closed." }
             try {
-                for (arrayId in RESOLUTIONS.indices) {
+                for (arrayId in resolutions.indices) {
                     val textures = candidateBucket(arrayId)
                     if (textures == resolution[arrayId]) continue
                     previousBuckets[arrayId] = resolution[arrayId]
                     candidateHandles[arrayId] = upload(
                         active = indices[arrayId],
-                        resolution = RESOLUTIONS[arrayId],
+                        resolution = resolutions[arrayId],
                         textures = textures,
                         assignRenderData = false,
                         releaseStaticData = false,

@@ -2,6 +2,12 @@
 
 # Simulation evidence map
 
+The [contextual cable shape checkpoint](../evidence/2026-12-10-neoforge-cable-shapes.md)
+adds a shared opt-in shape snapshot and resolver ahead of full-block shortcuts.
+The source edge supplies exact center/arm/connector unions for all four tiers;
+movement, world intersection, targeting and displayed outlines consume the same
+native shapes. Ordinary static blocks retain their previous path.
+
 ## Boundary
 
 Simulation advances session-owned state: session/world ticks, entity physics,

@@ -1,0 +1,9 @@
+# Copyright (C) 2026 Jacob Repp
+surface	status	evidence
+artifact_and_registry_pins	verified	doc/agents/evidence/2026-12-10-neoforge-discovery.md
+client_join_and_recipes	verified	doc/agents/evidence/2026-12-10-neoforge-recipes-render.md
+energized_smelter_processing_restart	verified	doc/agents/evidence/2026-12-10-neoforge-machine-interaction.md
+crusher_enrichment_native_chain	verified	doc/agents/evidence/2026-12-10-neoforge-electric-processors.md
+shared_inventory	verified	doc/agents/evidence/2026-12-10-external-pack-inventory.md
+remaining_menus_special_models	unsupported	Explicit partial adaptation; no full-mod claim
+managed_server_provisioning	planned	Use the isolated pinned reference server

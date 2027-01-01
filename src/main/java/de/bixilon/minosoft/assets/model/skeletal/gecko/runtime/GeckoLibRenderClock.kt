@@ -11,8 +11,5 @@ package de.bixilon.minosoft.assets.model.skeletal.gecko.runtime
 
 /** Shared monotonic clock for item and block-entity animation instances. */
 object GeckoLibRenderClock {
-    private val origin = System.nanoTime()
-
-    /** Elapsed client time in 20 Hz ticks; the origin is arbitrary. */
-    fun ticks(): Double = (System.nanoTime() - origin).coerceAtLeast(0L) / 50_000_000.0
+    fun ticks(): Double = de.bixilon.minosoft.util.RenderAnimationClock.ticks()
 }

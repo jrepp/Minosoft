@@ -13,6 +13,7 @@
 
 package de.bixilon.minosoft.data.registries.item.items.block
 
+import de.bixilon.minosoft.data.registries.blocks.types.properties.shape.BlockShapeResolver
 import de.bixilon.kutil.concurrent.pool.DefaultThreadPool
 import de.bixilon.minosoft.camera.target.targets.BlockTarget
 import de.bixilon.minosoft.data.abilities.Gamemodes
@@ -68,7 +69,7 @@ interface PlaceableItem : ItemInteractBlockHandler {
         val state: BlockState = getPlacementState(session, target, stack)
         if (state.block is CollidableBlock) {
             val context = EntityCollisionContext.of(player)
-            val shape = context?.let { state.block.getCollisionShape(session, it, placePosition, state)?.plus(placePosition) } // TODO: block entity
+            val shape = context?.let { BlockShapeResolver.collision(session,it,placePosition,state,null)?.plus(placePosition) }
             if (shape != null && session.world.entities.isEntityIn(shape, true)) {
                 return InteractionResults.INVALID
             }

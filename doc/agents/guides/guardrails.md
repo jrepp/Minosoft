@@ -47,7 +47,7 @@ its principle and remedy, which the tool prints on failure.
 | Rule | Principle |
 | --- | --- |
 | `layer.simulation-below-presentation` | World, protocol, registry, physics and utility code must not import `gui`. The simulation runs headless and does not know how it is drawn. |
-| `layer.mod-adapters-at-the-edge` | Only `modding` imports `modding.loader.fabric`. The engine exposes neutral hooks; adapters register against them. |
+| `layer.mod-adapters-at-the-edge` | Only `modding` imports `modding.loader.fabric` or `modding.loader.neoforge`. The engine exposes neutral hooks; adapters register against them. |
 | `backend.graphics-api-containment` | Only `gui.rendering.system.opengl` and `system.window.glfw` import OpenGL or GLFW. Renderers describe work; the backend executes it on the render thread. |
 | `module.render-contracts-purity` | `render-contracts` never depends on the application, Minecraft, windowing, LWJGL or OpenGL. |
 | `module.debug-core-purity` | `debug-core` owns wire and transport behaviour and stays host-independent. |

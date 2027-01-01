@@ -24,6 +24,7 @@ in vec4 finFlashColor;
 #include "minosoft:tint"
 #include "minosoft:texture"
 #include "minosoft:alpha"
+#define MATERIAL_ALPHA_FOG
 #include "minosoft:fog"
 #include "minosoft:animation"
 

@@ -20,10 +20,23 @@ import de.bixilon.kutil.math.MathConstants.PIf
 import de.bixilon.kutil.primitive.FloatUtil.rad
 import de.bixilon.minosoft.data.entities.entities.player.Arms
 import de.bixilon.minosoft.gui.rendering.models.raw.display.DisplayPositions
+import de.bixilon.minosoft.gui.rendering.models.raw.display.ModelDisplay
 import kotlin.math.sin
 import kotlin.math.sqrt
 
 object FirstPersonItemTransform {
+    /** ItemTransform.apply uses T * Rx * Ry * Rz * S before geometry centering. */
+    fun displayMatrix(display: ModelDisplay, arm: Arms): Mat4f {
+        val matrix = MMat4f().apply {
+            translateAssign(display.translation)
+            rotateXAssign(display.rotation.x)
+            rotateYAssign(display.rotation.y)
+            rotateZAssign(display.rotation.z)
+            scaleAssign(display.scale)
+        }.unsafe
+        return if (arm == Arms.LEFT) mirrorRightHandDisplay(matrix) else matrix
+    }
+
     fun displayPosition(arm: Arms) = when (arm) {
         Arms.LEFT -> DisplayPositions.FIRST_PERSON_LEFT_HAND
         Arms.RIGHT -> DisplayPositions.FIRST_PERSON_RIGHT_HAND
@@ -51,7 +64,7 @@ object FirstPersonItemTransform {
         return mirrored.unsafe
     }
 
-    fun create(arm: Arms, display: Mat4f, flat: Boolean, swingProgress: Float?): Mat4f {
+    fun create(arm: Arms, display: Mat4f, flat: Boolean, swingProgress: Float?, sprite: Boolean = flat): Mat4f {
         val side = if (arm == Arms.RIGHT) 1.0f else -1.0f
         return MMat4f().apply {
             translateAssign(Vec3f(side * 0.56f, -0.52f, -0.72f))
@@ -64,7 +77,8 @@ object FirstPersonItemTransform {
                 rotateXAssign(rotation.x.rad)
             }
 
-            if (flat) {
+            if (sprite) {
+                // Sprite items face the hand independently of legacy flat coordinates.
                 // Generated items currently use one zero-thickness textured
                 // quad. Their standard -90-degree handheld display yaw would
                 // otherwise turn that quad exactly edge-on to the camera.

@@ -34,6 +34,7 @@ class InputHandlerManager(
             field = value
             if ((previous == null) == (value == null)) return
             if (previous == null) {
+                // Cursor-mode changes may warp the pointer. Checked GUI drivers must prime this transition.
                 skipMouse = true
             }
 

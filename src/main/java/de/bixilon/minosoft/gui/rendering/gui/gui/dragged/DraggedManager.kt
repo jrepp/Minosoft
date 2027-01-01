@@ -42,9 +42,17 @@ class DraggedManager(
             previous?.element?.onDragEnd(position, guiRenderer.gui.onDragMove(Vec2f(-1, -1), previous.element))
 
             field = value
+            previous?.let { retired ->
+                try { retired.onClose() } finally {
+                    // The frame queue runs after asynchronous GUI preparation has joined.
+                    // Invalidate immediately; release upload storage on the render thread.
+                    guiRenderer.context.queue += { retired.unload() }
+                }
+            }
             if (value == null) {
                 guiRenderer.gui.onMouseMove(position)
             } else {
+                value.onOpen()
                 guiRenderer.gui.onMouseMove(Vec2f(-1, -1)) // move mouse out
                 value.element.onDragStart(position, guiRenderer.gui.onDragMove(position, value.element))
             }

@@ -1,6 +1,7 @@
 /*
  * Minosoft
  * Copyright (C) 2020-2025 Moritz Zwerger
+ * Copyright (C) 2026 Jacob Repp
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
  *
@@ -19,7 +20,9 @@ import de.bixilon.minosoft.data.world.chunk.ChunkSection
 import de.bixilon.minosoft.data.world.chunk.chunk.Chunk
 import de.bixilon.minosoft.data.world.positions.ChunkPosition
 import de.bixilon.minosoft.data.world.positions.SectionPosition
+import de.bixilon.minosoft.gui.rendering.terrain.near.NearSurfaceCoverage
 import de.bixilon.minosoft.gui.rendering.chunk.ChunkRenderer
+import de.bixilon.minosoft.gui.rendering.chunk.visible.VisibilityGraphInvalidReason
 import de.bixilon.minosoft.gui.rendering.terrain.runtime.TerrainBuildCause
 
 class CulledQueue(
@@ -53,6 +56,7 @@ class CulledQueue(
             val culled = culled.getOrPut(chunk.position) { HashSet() }
             chunk.sections.forEach { culled += it }
         }
+        renderer.visibility.invalidate(VisibilityGraphInvalidReason.CULLED_WORK)
     }
 
     operator fun plusAssign(section: ChunkSection): Unit = lock.locked {
@@ -61,6 +65,7 @@ class CulledQueue(
         } else {
             culled.getOrPut(section.chunk.position) { HashSet() } += section
         }
+        renderer.visibility.invalidate(VisibilityGraphInvalidReason.CULLED_WORK)
     }
 
     private fun moveToCulled() {
@@ -102,36 +107,48 @@ class CulledQueue(
         if (culled.isEmpty()) return
 
         renderer.meshingQueue.lock.lock()
+        try {
 
-        val frustum = renderer.context.camera.frustum
+            val frustum = renderer.context.camera.frustum
 
-        val iterator = culled.iterator()
-        while (iterator.hasNext()) {
-            val (position, sections) = iterator.next()
-            if (position !in frustum) continue
+            val iterator = culled.iterator()
+            while (iterator.hasNext()) {
+                val (position, sections) = iterator.next()
+                if (position !in frustum) continue
 
-            val sectionIterator = sections.iterator()
-            while (sectionIterator.hasNext()) {
-                val section = sectionIterator.next()
-                if (section !in renderer.visibility) continue
+                val chunk = sections.firstOrNull()?.chunk ?: continue
+                val visible = HashSet<ChunkSection>()
+                chunk.sections.forEach { if (it in renderer.visibility) visible += it }
+                if (visible.isEmpty()) continue
+                // Outdoor publication waits for the whole heightmap surface. Build
+                // those dependencies even when the visible platform lies above them.
+                val required = NearSurfaceCoverage.requiredSections(chunk)
+                val sectionIterator = sections.iterator()
+                while (sectionIterator.hasNext()) {
+                    val section = sectionIterator.next()
+                    if (section !in visible && section.height !in required) continue
+                    if (!renderer.visibility.isInViewDistance(SectionPosition.of(section))) continue
 
-                sectionIterator.remove()
+                    sectionIterator.remove()
 
-                renderer.meshingQueue.unsafeAdd(section, TerrainBuildCause.CULLED)
+                    renderer.meshingQueue.unsafeAdd(section, TerrainBuildCause.CULLED)
+                }
+
+                if (sections.isEmpty()) {
+                    iterator.remove()
+                }
             }
 
-            if (sections.isEmpty()) {
-                iterator.remove()
-            }
+            renderer.meshingQueue.sort()
+        } finally {
+            renderer.meshingQueue.lock.unlock()
         }
-
-        renderer.meshingQueue.sort()
-        renderer.meshingQueue.lock.unlock()
     }
 
     fun enqueueViewDistance() = lock.locked {
         moveToViewDistance()
         moveToCulled()
+        renderer.visibility.invalidate(VisibilityGraphInvalidReason.CULLED_WORK)
     }
 
     fun enqueue() = lock.locked { moveToMeshQueue() }

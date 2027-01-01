@@ -196,7 +196,6 @@ hygiene.suppressed-diagnostics	src/main/java/de/bixilon/minosoft/gui/rendering/g
 hygiene.suppressed-diagnostics	src/main/java/de/bixilon/minosoft/gui/rendering/gui/gui/screen/settings/ConfigEntryElement.kt	6
 hygiene.suppressed-diagnostics	src/main/java/de/bixilon/minosoft/protocol/protocol/ProtocolVersions.kt	1
 hygiene.suppressed-diagnostics	util/play/Play.java	2
-layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/Minosoft.kt	1
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/commands/nodes/ChatNode.kt	1
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/data/world/World.kt	4
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/data/world/chunk/chunk/Chunk.kt	1
@@ -211,7 +210,6 @@ layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/gui/rendering/g
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/gui/rendering/gui/gui/screen/menu/options/mods/FabricModDiagnosticsMenu.kt	2
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/gui/rendering/gui/gui/screen/menu/options/mods/FabricModFunctionalityMenu.kt	4
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/gui/rendering/gui/gui/screen/menu/options/mods/FabricModSettingsMenu.kt	6
-layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/gui/rendering/gui/gui/screen/menu/pause/PauseMenu.kt	1
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/gui/rendering/gui/hud/HUDManager.kt	1
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/gui/rendering/input/key/manager/InputManager.kt	7
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/gui/rendering/particle/ParticleRenderer.kt	2
@@ -223,9 +221,7 @@ layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/local/LocalConn
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/local/datapack/LocalDisplayEntityFactory.kt	1
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/local/generator/TechRebornGenerator.kt	3
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/protocol/network/session/play/PlaySession.kt	7
-layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/protocol/network/session/play/channel/play/PlayChannelManager.kt	1
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/protocol/network/session/play/tick/SessionTicker.kt	2
-layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/protocol/packets/s2c/common/ChannelS2CP.kt	1
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/protocol/packets/s2c/play/InitializeS2CP.kt	2
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/protocol/packets/s2c/play/ReconfigureS2CP.kt	2
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/protocol/packets/s2c/play/RespawnS2CP.kt	2
@@ -351,7 +347,7 @@ size.main-source-file	render-contracts/src/main/kotlin/de/bixilon/minosoft/terra
 size.main-source-file	src/main/java/de/bixilon/minosoft/assets/datapack/LocalDataPackCommandAuthority.kt	1268
 size.main-source-file	src/main/java/de/bixilon/minosoft/assets/model/skeletal/gecko/runtime/GeckoLibControllerApi.kt	1093
 size.main-source-file	src/main/java/de/bixilon/minosoft/data/registries/blocks/MinecraftBlocks.kt	918
-size.main-source-file	src/main/java/de/bixilon/minosoft/debug/ClientDebugChannel.kt	5320
+size.main-source-file	src/main/java/de/bixilon/minosoft/debug/ClientDebugChannel.kt	5298
 size.main-source-file	src/main/java/de/bixilon/minosoft/debug/DebugRenderQueries.kt	930
 size.main-source-file	src/main/java/de/bixilon/minosoft/gui/rendering/models/loader/SkeletalLoader.kt	891
 size.main-source-file	src/main/java/de/bixilon/minosoft/gui/rendering/shader/pipeline/IrisFrameState.kt	1337
@@ -364,6 +360,6 @@ size.main-source-file	src/main/java/de/bixilon/minosoft/gui/rendering/terrain/di
 size.main-source-file	src/main/java/de/bixilon/minosoft/modding/loader/fabric/DistantHorizonsCompatibilityAdapter.kt	1240
 size.main-source-file	src/main/java/de/bixilon/minosoft/modding/loader/fabric/IrisCompatibilityAdapter.kt	909
 size.main-source-file	src/main/java/de/bixilon/minosoft/modding/loader/fabric/NaturalistCompatibilityAdapter.kt	953
-size.main-source-file	util/play/Play.java	5909
+size.main-source-file	util/play/Play.java	5892
 size.test-source-file	src/test/java/de/bixilon/minosoft/gui/rendering/shader/pipeline/IrisLegacyShaderTransformerTest.kt	1876
 size.test-source-file	src/test/java/de/bixilon/minosoft/gui/rendering/shader/pipeline/IrisShaderPackPlannerTest.kt	3438

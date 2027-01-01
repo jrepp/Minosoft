@@ -76,9 +76,9 @@ abstract class Container(
         }
 
 
-        if (!force && session.player.items.opened === this) {
+        if (session.player.items.opened === this) {
             session.player.items.opened = null
-            session.connection.send(CloseContainerC2SP(id))
+            if (!force) session.connection.send(CloseContainerC2SP(id))
         }
     }
 

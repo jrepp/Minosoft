@@ -410,10 +410,11 @@ object ClientDebugChannel : AutoCloseable {
     }
 
     private fun register(server: DebugChannelServer) {
+        InventoryDebugOperations.register(server.operations(), ::onRender)
+        StructureCatalogDebugCapture.register(server.operations(), ::onRender)
+        RecipeCatalogDebugCapture.register(server.operations(), ::onRender)
         server.operations().register("client", "state.sample", STATE_SAMPLE_DESCRIPTOR) { _, body -> completed(sampleState(body)) }
-        server.operations().register("client", "visual.capture") { _, body ->
-            onRender { capture(it, body.path("includeScene").asBoolean(false)) }
-        }
+        FramebufferCapture.register(server.operations(), ::onRender)
         server.operations().register("client", "visual.sample") { _, body -> onRender { sampleVisual(it, body) } }
         server.operations().register("client", "visual.prepare-reference") { _, body -> onRender { prepareVisualReference(it, body) } }
         server.operations().register("client", "visual.background-throttle") { _, body ->
@@ -989,24 +990,6 @@ object ClientDebugChannel : AutoCloseable {
         }
         return DebugOperationResult.json(result)
     }
-    private fun capture(context: RenderContext, includeScene: Boolean = false): DebugOperationResult {
-        val screenshot = context.screenshotTaker.capture()
-        validateFramebuffer(screenshot.size)
-        val bytes = ScreenshotTaker.encodePng(screenshot.buffer)
-        val metadata = DebugJson.MAPPER.createObjectNode().apply {
-            put("width", screenshot.size.x); put("height", screenshot.size.y)
-            put("frame", screenshot.frame)
-            put("capturedAt", screenshot.capturedAt.toString())
-            put("sha256", MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) })
-            put("suggestedFilename", screenshot.suggestedFilename)
-            put("userScreenshotDirectory", context.screenshotTaker.userDirectory.toString())
-            put("pixelFormat", "rgba8")
-            put("origin", "top-left")
-            set<ObjectNode>("camera", CameraCapture.capture(context))
-            if (includeScene) set<ObjectNode>("scene", SceneReviewCapture.capture(context))
-        }
-        return DebugOperationResult.attachment(metadata, bytes, "image/png", screenshot.suggestedFilename)
-    }
 
     private fun scheduleCapture(context: RenderContext, generation: Int, body: JsonNode): DebugOperationResult {
         val targets = body.path("targets")
@@ -1354,7 +1337,7 @@ object ClientDebugChannel : AutoCloseable {
 
     private fun sampleVisual(context: RenderContext, body: JsonNode): DebugOperationResult {
         val size = context.window.size
-        validateFramebuffer(size)
+        FramebufferCapture.validate(size)
         val buffer = context.system.readPixels(Vec2i.EMPTY, size)
         val result = DebugJson.MAPPER.createObjectNode().apply {
             put("width", size.x); put("height", size.y); put("frame", context.frameNumber)
@@ -5198,11 +5181,6 @@ object ClientDebugChannel : AutoCloseable {
         .mapNotNull { it.rendering?.context }
         .firstOrNull { it.state != RenderingStates.STOPPED && it.state != RenderingStates.QUITTING }
 
-    private fun validateFramebuffer(size: Vec2i) {
-        if (size.x < 1 || size.y < 1 || size.x.toLong() * size.y > 16_777_216L) {
-            throw DebugOperationException("limit_exceeded", "framebuffer dimensions are invalid or too large")
-        }
-    }
 
     private data class LocalPose(
         val position: Vec3d,

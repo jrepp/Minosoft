@@ -14,6 +14,7 @@
 package de.bixilon.minosoft.gui.rendering.chunk.visible
 
 enum class VisibilityGraphInvalidReason {
+    CULLED_WORK,
     VISIBILITY_GRAPH,
     FOG,
     MESH_UPDATE,

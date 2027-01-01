@@ -7,30 +7,4 @@
 
 package de.bixilon.minosoft.modding.loader.fabric
 
-class FabricRegistrationScope : AutoCloseable {
-    private val cleanup = ArrayDeque<AutoCloseable>()
-    var closed = false
-        private set
-
-    @Synchronized
-    fun <T : AutoCloseable> own(registration: T): T {
-        check(!closed) { "Registration scope is closed." }
-        cleanup.addFirst(registration)
-        return registration
-    }
-
-    @Synchronized
-    override fun close() {
-        if (closed) return
-        closed = true
-        var failure: Throwable? = null
-        while (cleanup.isNotEmpty()) {
-            try {
-                cleanup.removeFirst().close()
-            } catch (error: Throwable) {
-                failure?.addSuppressed(error) ?: run { failure = error }
-            }
-        }
-        failure?.let { throw it }
-    }
-}
+class FabricRegistrationScope : de.bixilon.minosoft.modding.api.ModRegistrationScope()

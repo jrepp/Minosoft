@@ -95,6 +95,11 @@ final class ModpackPairVerifier {
         if (!client.minecraft().equals(server.minecraft())) {
             packProblems.add("Minecraft versions differ: client pack targets " + client.minecraft() + ", server pack targets " + server.minecraft() + ".");
         }
+        if ((client.requiresMatchingLoader() || server.requiresMatchingLoader())
+            && (!client.loader().equals(server.loader()) || !client.loaderVersion().equals(server.loaderVersion()))) {
+            packProblems.add("Loader contracts differ: client " + client.loader() + " " + client.loaderVersion()
+                + ", server " + server.loader() + " " + server.loaderVersion() + ".");
+        }
         List<Finding> missing = new ArrayList<>();
         List<Finding> mismatched = new ArrayList<>();
         List<Finding> extras = new ArrayList<>();
@@ -170,7 +175,8 @@ final class ModpackPairVerifier {
 
     private static ObjectNode packJson(PackwizManifest.Pack pack) {
         return MAPPER.createObjectNode().put("pack", pack.id()).put("name", pack.name()).put("version", pack.version())
-            .put("minecraft", pack.minecraft()).put("fabric", pack.fabric())
+            .put("minecraft", pack.minecraft()).put("fabric", pack.fabric()).put("neoforge", pack.neoforge())
+            .put("loader", pack.loader()).put("loaderVersion", pack.loaderVersion())
             .put("indexHashFormat", pack.indexHashFormat()).put("indexHash", pack.indexHash()).put("mods", pack.mods().size());
     }
 

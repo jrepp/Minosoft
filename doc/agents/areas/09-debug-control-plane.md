@@ -2,6 +2,34 @@
 
 # Debug control-plane grounding
 
+Selected-section `render.query` coverage includes bounded required, uploaded and
+missing surface-section sets, serialized by `DebugNativeSectionEvidence`.
+Uploaded values cover only required surface sections. This on-request evidence
+distinguishes a missing dependency from a missing machine mesh, while preserving
+the conservative visibility qualification and `submitted: null`. See the
+[stationary terrain wakeup](../evidence/2026-12-10-neoforge-terrain-wakeup.md).
+
+`visual.capture` includes bounded retained-GUI mesh metadata alongside the
+framebuffer. `FramebufferCapture` checks the extent before allocation and owns
+attachment metadata; `GuiCapture` samples root state/count/revision on demand.
+Optional `includeGuiGeometry` adds bounded backend readback/binding comparisons;
+ordinary capture performs no such readback. Counts establish geometry size, not
+rendered correctness; the smelter acceptance uses exact PNG pixels too. See the
+[GUI evidence correction](../evidence/2026-12-10-neoforge-machine-interaction.md#gui-evidence-correction-and-cache-ownership).
+
+`mods.inventory` exposes paginated immutable external-pack metadata through the
+same common API used by the pause/menu UI. It is read-only, advertises bounded
+integer pagination in `core.capabilities`, and does not imply a negotiated server
+or complete feature support. See [shared inventory evidence](../evidence/2026-12-10-external-pack-inventory.md).
+
+`inventory.inspect` is a bounded, read-only render-owner snapshot of native
+client inventory/opened-container contents, hotbar bindings, floating stack and
+GUI input focus. It includes raw/scaled pointer/window coordinates and bounded
+active paths, without an NBT dump or format-specific branch. Client views may
+include predictions; compare authoritative receipts for gameplay claims. The
+[tablet power checkpoint](../evidence/2026-12-10-neoforge-tablet-power.md) records
+capability metadata, endpoint retirement and checked GUI/native energy evidence.
+
 ## Boundary and status
 
 Minosoft now has a version-one local debug control plane shared by the client,
@@ -578,3 +606,39 @@ and `ContentPreviewTest` for reproduction and fixture isolation checks.
 - [Agent trajectory tooling backlog](../backlog/agent-trajectory-tooling.md)
 - [Debug control-plane acceptance evidence](../evidence/2026-07-22-debug-control-plane.md)
 - [Automation and observability evidence](../evidence/2026-07-23-automation-observability.md)
+
+The [three-module checkpoint](../evidence/2026-12-11-neoforge-immersive-activation.md) adds world.structures.inspect over the shared normalized catalog: typed read-only render-thread ownership, bounded paging and aggregate part/NBT counts. Native core.capabilities and endpoint retirement are verified. FramebufferCapture owns its existing visual.capture registration and readback together.
+
+The [processor sidebar checkpoint](../evidence/2026-12-11-mekanism-processor-energy-ports.md) again confirms that saved PNG pixels, not image-preview impressions, qualify widget visibility. Three Infuser captures pass 120 slot-border checks and three inventory-label checks with a negative control; sampled GPU geometry matches. No new debug operation or buffer defect is claimed.
+
+The [item-port checkpoint](../evidence/2026-12-11-mekanism-item-ports.md) adds typed portDomains to the existing source-adapter summary while preserving primary ports. Five saved native menu captures pass 195 slot-border checks and five inventory-label checks with a negative control; no new debug operation or buffer repair is claimed.
+
+The [material-port checkpoint](../evidence/2026-12-11-mekanism-material-ports.md) reuses typed portDomains for fluid/gas/infusion routes. Six saved Separator PNGs pass 240 exact slot-border checks and six Inventory-label checks using the retained ImageIO oracle; no debug wire change or GUI-buffer repair is claimed.
+
+The [automatic-output checkpoint](../evidence/2026-12-11-mekanism-automatic-output.md) adds acknowledged ejecting flags to the existing typed portDomains summary; no new debug operation is introduced. Six final native PNGs pass 237 slot-border checks and six Inventory-label checks. The source stop guard observed zero players after the immediate post-kick list still showed a disconnecting actor; departure precedes the graceful stop in the retained log.
+
+The [chemical-storage checkpoint](../evidence/2026-12-11-mekanism-chemical-storage.md) adds typed disposal state to the existing adapter summary without a new debug operation. Sixteen final captures pass 688 slot-border checks; the isolated allocation-traced drag test plus two forced collections verifies cursor mesh cleanup. Quantity and capacity remain exact in the native client, including creative Long.MAX_VALUE. The guarded stop transcript records zero players; final/prototype endpoints are retired.
+
+LOADOUT-7 [element-lighting checkpoint](../evidence/2026-12-11-neoforge-model-lighting.md): owned NeoForge document normalization translates element/face light and AO into shared native face minima before item/world parsing. Original 512 codec values, all five chemical shells, 20 world orientations and five item bakes pass. A native nighttime A/B changes 1,326 LED-region pixels and zero elsewhere. User generation 16 preserves 16 occupied slots, pose and eleven source fields; 218 integration checks pass. Chemical tanks are opaque with authored tier valve textures. Item-layer ExtraFaceData, security and broader compatibility remain partial.
+
+LOADOUT-7 [access-mode checkpoint](../evidence/2026-12-11-mekanism-security-controls.md): 66 supported machine/storage variants expose owner-only local access controls through shared native snapshots and request callbacks. Original 198 states / 396 exact commands and 396 rejected non-owner requests pass. World initialization now retains the login UUID instead of falling back to a different offline account identity. Native owner modes, reopen persistence, non-owner denial and tank equipment separation pass; twelve PNGs retain 480 slot borders. User generation 17 preserves inventory/pose and eleven source fields; 236 integration tests pass. Owner policy/desk editing and wider compatibility remain partial.
+
+LOADOUT-7 [effective-policy checkpoint](../evidence/2026-12-11-mekanism-security-policy.md): synchronized protection and original restriction ordering become typed local/effective access state before native consumption. All 2,376 original cases across 66 variants pass. Native owner-policy changes, private-vs-trusted ordering, reopen and non-owner denial pass; twelve PNGs retain 476 slots and effective captions. Config hash and original policy are restored; user generation 18 preserves inventory/pose and eleven source fields. 238 integration checks pass. Security Desk/trust editing and broader compatibility remain partial.
+
+LOADOUT-7 [Security Desk checkpoint](../evidence/2026-12-11-mekanism-security-desk.md): Native owner and separate visitor trajectories qualify Security Desk trust editing and live server revocation. Both clients and isolated authority exit, four fixture cells return to air, original policy/config bytes are restored, and debug endpoints disappear. User generation 19 preserves 16 occupied slots, pose and eleven source fields; island and primary authority remain unchanged. Final regression: 243 integration checks; the broader deliverable remains partial.
+
+LOADOUT-7 [chemical processor checkpoint](../evidence/2026-12-11-mekanism-chemical-processors.md): Staged native chemical-chain evidence separates setup and rejected command-item NBT from physically filled containers and actual original processing. Source save/restart, inventory/fixture comparisons, actor cleanup and endpoint retirement are recorded; main authority and Fabric island are preserved. Final regression: 245 integration checks; the wider deliverable remains partial.
+
+LOADOUT-7 [ore-refining checkpoint](../evidence/2026-12-11-mekanism-ore-refining.md): Staged native ore-refining receipts retain exact source energy/material/account records, source restart equality, actor cleanup and endpoint retirement. Rejected synthetic source seeding, clipped-layout prototype and retained-selector driver correction are separated from final accepted frames. Main authority and Fabric island remain running. Final regression: 248 integration checks; the broader deliverable remains partial.
+
+LOADOUT-7 [conversion/reaction checkpoint](../evidence/2026-12-11-mekanism-conversion-reaction.md): Conversion/reaction receipts retain coherent fluid/gas snapshots, exact source energy ledgers, five-block save/restart equality, actor cleanup and endpoint retirement. The wrong gas-id export and intermediate reused client generation are separated from accepted final evidence. Main authority and Fabric island remain running. Final regression: 251 integration checks; the broader deliverable remains partial.
+
+LOADOUT-7 [pigment-processing checkpoint](../evidence/2026-12-11-mekanism-pigment-processing.md): Pigment receipts retain original serializers, thirteen coherent mixing snapshots, independent source ledgers, seven-block restart equality, upper bounding interaction, cleanup and endpoint retirement. The main authority and Fabric island remain running; generation 23 adopts without account changes. Final regression: 254 integration checks; the broader deliverable remains partial.
+
+LOADOUT-7 [food/Combiner checkpoint](../evidence/2026-12-11-mekanism-food-combiner.md): Final food/Combiner receipts compare source NBT by block position, verify fresh-menu paste state and gate cleanup on success. An earlier output-order mismatch plus ungated cleanup is archived and fully rerun; source/account restoration and endpoint retirement are independently checked. Final regression: 257 integration checks; the broader deliverable remains partial.
+
+LOADOUT-7 [generated-food recipe checkpoint](../evidence/2026-12-11-mekanism-generated-food-recipes.md): recipes.inspect is a bounded, read-only render-owner operation over exact named native recipes, with prefix/offset/limit and explicit energy/resource descriptions. Native forty-row source equality, 16/16/8 pagination and older-helper zero-row control are verified; core.capabilities advertises the operation. Final regression: 260 integration checks; the broader deliverable remains partial.
+
+LOADOUT-7 [main helper rollout](../evidence/2026-12-11-mekanism-main-helper-rollout.md): Primary recipes.inspect now returns forty food rows after the helper rollout. User preservation, exact world-backup manifest, source availability and isolated endpoint retirement are checked. Resolve active custom roles from neoforge-main-helper-authority-launch.json and neoforge-main-helper-user-launch.json in the inspection store rather than historical PIDs. This runtime rollout reuses the unchanged implementation with 260 integration checks; the broader deliverable remains partial.
+
+LOADOUT-7 [QIO Drive Array checkpoint](../evidence/2026-12-11-mekanism-qio-drive-array.md): The existing Mekanism summary now exposes bounded normalized frequency selection/list and capacity state. Inventory captures expose a real source cursor correction failure and its fix; retained packet, native, stopped-world and pixel evidence remain distinct. The broader deliverable remains partial.

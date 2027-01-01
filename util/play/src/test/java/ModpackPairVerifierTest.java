@@ -270,6 +270,23 @@ class ModpackPairVerifierTest {
         assertThrows(IllegalArgumentException.class, () -> ModpackPairVerifier.run(packs, List.of("stack", "stack", "--trajectory"), sink));
     }
 
+    @Test
+    void loaderContractsAreRetainedAndExactWhenTheSourceRequiresThem() throws Exception {
+        pack("client", "content", CONTENT);
+        pack("server", "content", CONTENT);
+        Path client = packs.resolve("client/pack.toml");
+        Files.writeString(client, Files.readString(client).replace("fabric = \"0.15.11\"", "neoforge = \"20.4.253\""));
+        assertFalse(verify("client", "server").compatible());
+        Path server = packs.resolve("server/pack.toml");
+        Files.writeString(server, Files.readString(server).replace("fabric = \"0.15.11\"", "neoforge = \"20.4.253\""));
+        assertTrue(verify("client", "server").compatible());
+        assertEquals("neoforge", PackwizManifest.readPack(packs, "client").loader());
+        Files.writeString(server, Files.readString(server).replace("20.4.253", "20.4.254"));
+        assertFalse(verify("client", "server").compatible());
+        Files.writeString(server, Files.readString(server) + "fabric = \"0.15.11\"\n");
+        assertThrows(IllegalArgumentException.class, () -> PackwizManifest.readPack(packs, "server"));
+    }
+
     private ModpackPairVerifier.Result verify(String client, String server) throws Exception {
         return ModpackPairVerifier.verify(PackwizManifest.readPack(packs, client), PackwizManifest.readPack(packs, server));
     }

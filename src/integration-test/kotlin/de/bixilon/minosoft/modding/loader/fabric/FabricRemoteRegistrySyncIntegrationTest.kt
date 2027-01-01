@@ -16,6 +16,7 @@ import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.protocol.network.session.play.PacketTestUtil.assertPacket
 import de.bixilon.minosoft.protocol.network.session.play.PacketTestUtil.assertNoPacket
 import de.bixilon.minosoft.protocol.network.session.play.SessionTestUtil.createSession
+import de.bixilon.minosoft.protocol.network.session.play.channel.ConfigurationPayloadHandlers
 import de.bixilon.minosoft.protocol.packets.c2s.common.ChannelC2SP
 import de.bixilon.minosoft.protocol.protocol.buffers.OutByteBuffer
 import de.bixilon.minosoft.protocol.protocol.buffers.play.PlayInByteBuffer
@@ -62,7 +63,7 @@ class FabricRemoteRegistrySyncIntegrationTest {
         )
         try {
             val advertised = FabricRemoteRegistrySync.COMPLETE.toString().toByteArray(StandardCharsets.US_ASCII)
-            assertTrue(FabricRemoteRegistrySync.handleConfiguration(session, FabricRemoteRegistrySync.REGISTER, advertised))
+            assertTrue(ConfigurationPayloadHandlers.handle(session, FabricRemoteRegistrySync.REGISTER, advertised))
             val registration = session.assertPacket(ChannelC2SP::class.java)
             assertEquals(registration.channel, FabricRemoteRegistrySync.REGISTER)
             assertTrue(registration.rawData)
@@ -72,8 +73,8 @@ class FabricRemoteRegistrySyncIntegrationTest {
             )
 
             val direct = directEntityRegistry(identifier, 250)
-            assertTrue(FabricRemoteRegistrySync.handleConfiguration(session, FabricRemoteRegistrySync.DIRECT, direct))
-            assertTrue(FabricRemoteRegistrySync.handleConfiguration(session, FabricRemoteRegistrySync.DIRECT, byteArrayOf()))
+            assertTrue(ConfigurationPayloadHandlers.handle(session, FabricRemoteRegistrySync.DIRECT, direct))
+            assertTrue(ConfigurationPayloadHandlers.handle(session, FabricRemoteRegistrySync.DIRECT, byteArrayOf()))
             val complete = session.assertPacket(ChannelC2SP::class.java)
             assertEquals(complete.channel, FabricRemoteRegistrySync.COMPLETE)
             assertTrue(complete.rawData)
@@ -91,6 +92,7 @@ class FabricRemoteRegistrySyncIntegrationTest {
             provider.close()
         }
         assertNull(FabricRemoteRegistrySync.state(session))
+        assertTrue("test:fabric-api" !in ConfigurationPayloadHandlers.owners())
     }
 
     fun `modern custom payload preserves the protocol byte array envelope`() {
