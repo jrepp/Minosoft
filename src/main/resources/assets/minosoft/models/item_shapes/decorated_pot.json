@@ -1,0 +1,7 @@
+{
+  "template": "decorated_pot",
+  "textures": {
+    "base": "entity/decorated_pot/decorated_pot_base",
+    "side": "entity/decorated_pot/decorated_pot_side"
+  }
+}

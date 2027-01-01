@@ -1,0 +1,7 @@
+{
+  "template": "banner",
+  "textures": {
+    "wood": "entity/banner_base",
+    "cloth": "entity/banner/base"
+  }
+}

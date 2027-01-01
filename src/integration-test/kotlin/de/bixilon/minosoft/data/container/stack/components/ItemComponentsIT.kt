@@ -75,6 +75,26 @@ class ItemComponentsIT {
         assertEquals(write { writeItemStack(stack) }, data)
     }
 
+    fun `contents of a potion`() {
+        val registries = session.registries
+        val nbt = read(stack("potion", added = 1) {
+            type(ItemComponentTypes.POTION_CONTENTS)
+            writeBoolean(true); writeVarInt(registries.potion.getId(registries.potion[minecraft("healing")]!!))
+            writeBoolean(true); writeInt(0x123456)
+            writeVarInt(1)
+            writeVarInt(registries.statusEffect.getId(registries.statusEffect[minecraft("speed")]!!))
+            for (hidden in listOf(true, false)) {
+                writeVarInt(if (hidden) 3 else 1); writeVarInt(200)
+                writeBoolean(false); writeBoolean(true); writeBoolean(true); writeBoolean(hidden)
+            }
+        }).nbt.nbt
+        assertEquals(nbt["Potion"], "minecraft:healing")
+        assertEquals(nbt["CustomPotionColor"], 0x123456)
+        val effect = (nbt["custom_potion_effects"] as List<*>).single() as Map<*, *>
+        assertEquals(effect["id"], "minecraft:speed")
+        assertEquals(effect["amplifier"], 3)
+    }
+
     fun `properties of a stack`() {
         val stack = read(sword())
         val item = stack.item as DurableItem
