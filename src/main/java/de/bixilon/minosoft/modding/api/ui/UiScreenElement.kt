@@ -152,6 +152,9 @@ class UiScreenElement(
     override fun held(key: ModifierKeys) = guiRenderer.isKeyDown(key)
 
     override fun clipboard() = SystemUtil.api?.getClipboard()
+    override fun copy(text: String) {
+        SystemUtil.api?.setClipboard(text)
+    }
 
     override fun open(screen: UiScreen) = UiScreens.show(guiRenderer, owner, screen)
 

@@ -5,7 +5,9 @@
 Mod screens draw through `modding/api/ui`, which no loader owns. `UiCanvas` has
 rectangles, lines, textures, text, items, clipping and nested transforms; a
 `UiView` has a size, an `update` each tick and a `draw`. `ModOverlays` keeps a
-view on screen while playing and switches off one that throws. Fabric adapters
+view on screen while playing and switches off one that throws. One that is
+`animated` draws every frame; `UiWorld.project` tells it where a place in the
+world is on the screen. Fabric adapters
 register through `FabricHudLayers`, which adds diagnostics, and call
 `FabricClientPayloadChannels.announce` so that a server's `canSend` is true.
 `ContentForgeJetpack` is the first user.

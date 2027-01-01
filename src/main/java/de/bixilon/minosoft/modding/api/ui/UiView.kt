@@ -24,6 +24,9 @@ import de.bixilon.minosoft.gui.rendering.gui.elements.VerticalAlignments
 interface UiView {
     val size: Vec2f
 
+    /** Draws every frame instead of only when [update] asks for it, for example to follow the camera. */
+    val animated: Boolean get() = false
+
     /** Called every tick. Returns true when the view has to be drawn again. */
     fun update(): Boolean
 
