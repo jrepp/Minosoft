@@ -33,16 +33,7 @@ import de.bixilon.minosoft.gui.rendering.gui.theme.ThemePainter
 class ToggleRow(guiRenderer: GUIRenderer, setting: ToggleSetting, host: SettingRowHost) : SettingRow<ToggleSetting>(guiRenderer, setting, host) {
 
     override fun renderControl(offset: Vec2f, painter: ThemePainter, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
-        val on = setting.value
-        val start = offset + Vec2f(CONTROL_WIDTH - WIDTH, 1.0f)
-        val size = Vec2f(WIDTH, CONTROL_HEIGHT - 2.0f)
-        if (on) {
-            painter.box(start, size, GuiTheme.ACCENT_TOP, GuiTheme.ACCENT_BOTTOM, GuiTheme.ACCENT, 1.0f)
-        } else {
-            painter.box(start, size, GuiTheme.CONTROL_BOTTOM, GuiTheme.TRACK, GuiTheme.BORDER, 1.0f)
-        }
-        val knob = start + Vec2f(if (on) WIDTH - KNOB - 2.0f else 2.0f, 2.0f)
-        painter.fill(knob, Vec2f(KNOB, size.y - 4.0f), if (on) GuiTheme.TEXT else GuiTheme.TEXT_MUTED)
+        painter.switch(offset + Vec2f(CONTROL_WIDTH - WIDTH, 1.0f), Vec2f(WIDTH, CONTROL_HEIGHT - 2.0f), setting.value)
     }
 
     override fun activate() = setting.toggle()
@@ -52,7 +43,6 @@ class ToggleRow(guiRenderer: GUIRenderer, setting: ToggleSetting, host: SettingR
 
     private companion object {
         const val WIDTH = 28.0f
-        const val KNOB = 11.0f
     }
 }
 

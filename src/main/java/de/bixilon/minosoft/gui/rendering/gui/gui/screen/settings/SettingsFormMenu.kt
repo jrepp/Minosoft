@@ -43,7 +43,7 @@ class SettingsFormMenu(
     )
     private val rows = schema.entries.map { ConfigEntryElements.create(guiRenderer, session, it, ::refresh) }
     private val rowsByEntry = schema.entries.zip(rows).toMap()
-    private val panel = ClippedScrollPanelElement(guiRenderer, Vec2f(FORM_WIDTH, VIEWPORT_HEIGHT))
+    private val panel = ClippedScrollPanelElement(guiRenderer, Vec2f(FORM_WIDTH, (guiRenderer.scaledSize.y - OTHER_HEIGHT).coerceIn(MINIMUM_HEIGHT, VIEWPORT_HEIGHT)))
     private val tabs = if (schema.categories.size in 2..MAX_TAB_CATEGORIES) {
         TabBarElement(
             guiRenderer = guiRenderer,
@@ -171,6 +171,10 @@ class SettingsFormMenu(
     private companion object {
         const val FORM_WIDTH = 260.0f
         const val VIEWPORT_HEIGHT = 180.0f
+        const val MINIMUM_HEIGHT = 40.0f
+
+        /** The title, the search and the buttons */
+        const val OTHER_HEIGHT = 170.0f
         const val MAX_STATUS_LENGTH = 160
         const val SEARCH_MAX_LENGTH = 128
         const val SEARCH_HEIGHT = 14.0f

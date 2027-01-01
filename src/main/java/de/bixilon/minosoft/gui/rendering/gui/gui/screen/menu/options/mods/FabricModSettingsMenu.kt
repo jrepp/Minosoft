@@ -163,11 +163,6 @@ class FabricModSettingsMenu(guiRenderer: GUIRenderer) : Menu(guiRenderer, prefer
     companion object {
         private const val WIDTH = 300.0f
         private const val VIEWPORT_HEIGHT = 210.0f
-
-        /** The settings that mods bring themselves, and how to open them */
-        fun configurable(guiRenderer: GUIRenderer): List<Pair<String, () -> Unit>> {
-            return FabricSettings.registrations().map { settings -> settings.title to { FabricScreens.open(guiRenderer, settings.id) } }
-        }
     }
 }
 

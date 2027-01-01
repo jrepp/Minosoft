@@ -16,17 +16,39 @@ package de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.settings
 import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.options.mods.FabricModSettingsMenu
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.settings.model.ActionSetting
+import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.settings.model.SchemaSettings
+import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.settings.model.Setting
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.settings.model.SettingsSection
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.settings.model.SettingsTab
+import de.bixilon.minosoft.modding.api.input.ModKeys
+import de.bixilon.minosoft.modding.api.settings.ModOptions
+import de.bixilon.minosoft.modding.loader.ModLoader
 
 object ModSettings {
     const val ID = "mods"
 
     fun create(guiRenderer: GUIRenderer): SettingsTab {
-        val configurable = FabricModSettingsMenu.configurable(guiRenderer).map { (title, open) -> ActionSetting("mods.configure", title = title, action = open) }
-        return SettingsTab(ID, listOfNotNull(
-            SettingsSection("installed", ActionSetting("mods.list") { guiRenderer.gui.push(FabricModSettingsMenu(guiRenderer)) }),
-            if (configurable.isEmpty()) null else SettingsSection("configurable", *configurable.toTypedArray()),
-        ))
+        val controls = guiRenderer.context.session.profiles.controls
+        val installed = ModLoader.mods.mapNotNull { it.manifest }.associate { it.name to it.version }
+        val keys = ModKeys.all.groupBy({ it.mod }) { GameSettings.key(it.id, it.default, controls) }
+        val settings = ModOptions.all.groupBy { it.mod }.mapValues { (mod, all) ->
+            all.flatMap { options ->
+                val rows = if (mod in installed) SchemaSettings.create(options.schema(guiRenderer)) else null
+                rows ?: listOf(ActionSetting("mods.configure", title = options.title) { options.open(guiRenderer) })
+            }
+        }
+        val list = SettingsSection("installed", ActionSetting("mods.list") { guiRenderer.gui.push(FabricModSettingsMenu(guiRenderer)) })
+        return SettingsTab(ID, listOf(list) + sections(installed, settings, keys))
+    }
+
+    /** One for each mod that we know by name, with everything that belongs to it. The settings of others follow together. */
+    fun sections(installed: Map<String, String>, settings: Map<String, List<Setting>>, keys: Map<String, List<Setting>>): List<SettingsSection> {
+        val names = (installed.keys + keys.keys).sortedWith(String.CASE_INSENSITIVE_ORDER)
+        val mods = names.map { name ->
+            val own = settings[name].orEmpty() + keys[name].orEmpty()
+            SettingsSection(installed[name]?.let { "$name $it" } ?: name, own.ifEmpty { listOf(ActionSetting("mods.nothing") { }) })
+        }
+        val others = settings.filterKeys { it !in names }.values.flatten()
+        return if (others.isEmpty()) mods else mods + SettingsSection("configurable", *others.toTypedArray())
     }
 }

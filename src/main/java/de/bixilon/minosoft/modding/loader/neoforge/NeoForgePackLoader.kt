@@ -118,7 +118,7 @@ object NeoForgePackLoader {
                 cubeTiers.accept(session, config)
             }
             scope.own(handshake.register(ADAPTER_ID))
-            scope.own(MekanismConfiguratorModes.register(ADAPTER_ID) { session ->
+            for (tool in MekanismItemModes.ALL) scope.own(tool.register(ADAPTER_ID) { session ->
                 handshake.snapshot(session)?.let { it.negotiated && it.mappedStates>0 && it.failure==null }==true
             })
             val machines = NeoForgeMachineAdapter(catalog, NeoForgeMachineAdapter.GeneratorLimits(configurations::solarCapacity, heatConfigurations::limits, configurations::advancedSolarCapacity, bioConfigurations::limits, gasConfigurations::limits, windConfigurations::limits), securityConfiguration::enabled)

@@ -17,18 +17,17 @@ import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.minosoft.config.key.KeyCodes
 import de.bixilon.minosoft.data.registries.identified.Namespaces.minecraft
 import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
-import de.bixilon.minosoft.gui.rendering.gui.atlas.Atlas.Companion.get
 import de.bixilon.minosoft.gui.rendering.gui.elements.Element
 import de.bixilon.minosoft.gui.rendering.gui.elements.HorizontalAlignments
 import de.bixilon.minosoft.gui.rendering.gui.elements.HorizontalAlignments.Companion.getOffset
 import de.bixilon.minosoft.gui.rendering.gui.elements.VerticalAlignments
 import de.bixilon.minosoft.gui.rendering.gui.elements.VerticalAlignments.Companion.getOffset
-import de.bixilon.minosoft.gui.rendering.gui.elements.primitive.AtlasImageElement
 import de.bixilon.minosoft.gui.rendering.gui.elements.text.TextElement
 import de.bixilon.minosoft.gui.rendering.gui.input.mouse.MouseActions
 import de.bixilon.minosoft.gui.rendering.gui.input.mouse.MouseButtons
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
 import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
+import de.bixilon.minosoft.gui.rendering.gui.theme.ThemePainter
 import de.bixilon.minosoft.gui.rendering.system.window.CursorShapes
 import de.bixilon.minosoft.gui.rendering.system.window.KeyChangeTypes
 
@@ -41,10 +40,6 @@ class CycleSelectorElement<T : Any>(
     private val onChange: (T) -> Unit,
 ) : Element(guiRenderer) {
     val options: List<T> = options.toList()
-    private val atlas = guiRenderer.atlas[minecraft("elements/button")]
-    private val disabledAtlas = atlas["disabled"]
-    private val normalAtlas = atlas["normal"]
-    private val hoveredAtlas = atlas["hovered"]
     private val textElement: TextElement
     private var selectedIndex: Int
     private var hovered = false
@@ -86,12 +81,7 @@ class CycleSelectorElement<T : Any>(
     }
 
     override fun forceRender(offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
-        val texture = when {
-            disabled -> disabledAtlas
-            hovered -> hoveredAtlas
-            else -> normalAtlas
-        } ?: guiRenderer.context.textures.whiteTexture
-        AtlasImageElement(guiRenderer, texture, size = size).render(offset, consumer, options)
+        ThemePainter(consumer, options).control(offset, size, hovered, disabled)
         val textSize = textElement.size
         textElement.render(
             offset + Vec2f(

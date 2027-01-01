@@ -32,6 +32,7 @@ import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.settings.model.Sett
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.settings.model.SettingsSection
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.settings.model.SettingsTab
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.settings.model.ToggleSetting
+import de.bixilon.minosoft.modding.api.input.ModKeys
 import kotlin.math.roundToInt
 import kotlin.reflect.KMutableProperty0
 
@@ -104,24 +105,36 @@ object GameSettings {
         )
     }
 
+    fun key(name: ResourceLocation, default: KeyBinding, controls: ControlsProfile) = KeySetting(
+        name, default,
+        { controls.bindings[name] ?: default },
+        { if (it == null) controls.bindings -= name else controls.bindings[name] = it },
+        ModKeys[name]?.title,
+    )
+
     fun keys(defaults: Map<ResourceLocation, KeyBinding>, controls: ControlsProfile): List<SettingsSection> {
         val settings = defaults.entries
             .filter { (name, _) -> name.namespace != Namespaces.MINOSOFT || name.path != BACK }
             .map { (name, default) ->
-                KeySetting(name, default, { controls.bindings[name] ?: default }) { if (it == null) controls.bindings -= name else controls.bindings[name] = it }
+                key(name, default, controls)
             }
-        val (own, mods) = settings.partition { it.binding.namespace == Namespaces.MINOSOFT }
-        val named = own.associateBy { it.binding.path }
+        val (own, mods) = settings.partition { it.binding.namespace == Namespaces.MINOSOFT && ModKeys[it.binding] == null }
+        val (named, unnamed) = mods.partition { ModKeys[it.binding] != null }
+        val byMod = named.groupBy { ModKeys[it.binding]!!.mod }.toSortedMap(String.CASE_INSENSITIVE_ORDER).map { (mod, keys) -> SettingsSection(mod, keys.sortedBy { it.name }) }
+        val ownKeys = own.associateBy { it.binding.path }
         val known = (MOVEMENT + ACTIONS + INTERFACE_KEYS).toSet()
 
         return listOf(
-            "movement" to MOVEMENT.mapNotNull(named::get),
-            "actions" to ACTIONS.mapNotNull(named::get),
-            "interface" to INTERFACE_KEYS.mapNotNull(named::get),
-            "mods" to mods.sortedBy { it.binding.toString() },
+            "movement" to MOVEMENT.mapNotNull(ownKeys::get),
+            "actions" to ACTIONS.mapNotNull(ownKeys::get),
+            "interface" to INTERFACE_KEYS.mapNotNull(ownKeys::get),
+        ).sections() + byMod + listOf(
+            "mods" to unnamed.sortedBy { it.binding.toString() },
             "debug" to own.filter { it.binding.path !in known }.sortedBy { it.name },
-        ).filter { it.second.isNotEmpty() }.map { (id, settings) -> SettingsSection(id, *settings.toTypedArray()) }
+        ).sections()
     }
+
+    private fun List<Pair<String, List<Setting>>>.sections() = filter { it.second.isNotEmpty() }.map { (id, settings) -> SettingsSection(id, *settings.toTypedArray()) }
 
     private fun audio(audio: AudioProfile, context: RenderContext): SettingsTab {
         val default = AudioProfile()
@@ -146,7 +159,7 @@ object GameSettings {
         val default = GUIProfile()
         return SettingsTab(INTERFACE, listOf(
             SettingsSection("size",
-                ChoiceSetting("interface.scale", (2..10).map { it / 2.0f }, gui::scale, default.scale, ::times),
+                ChoiceSetting("interface.scale", (2..10).map { it / 2.0f }, gui::scale, default.scale) { times(it) },
             ),
             SettingsSection("display",
                 toggle("interface.crosshair", gui.hud.crosshair::complementaryColor, default.hud.crosshair.complementaryColor),

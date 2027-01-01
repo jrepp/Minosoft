@@ -26,6 +26,7 @@ import de.bixilon.minosoft.gui.rendering.gui.theme.GuiTheme
 import de.bixilon.minosoft.modding.api.ui.UiCanvas
 import de.bixilon.minosoft.modding.api.ui.UiPlacement
 import de.bixilon.minosoft.modding.api.ui.UiView
+import de.bixilon.minosoft.modding.api.input.ModKeys
 import de.bixilon.minosoft.protocol.network.session.play.PlaySession
 import de.bixilon.minosoft.protocol.network.session.play.PlaySessionStates
 import java.nio.ByteBuffer
@@ -66,9 +67,9 @@ internal object ContentForgeJetpack {
         scope.own(FabricClientPayloadChannels.register(owner, STATUS) { states[it.session] = JetpackStatus.decode(it.copyPayload()) })
         scope.own(FabricClientPayloadChannels.announce(owner, STATUS))
         scope.own(FabricHudLayers.register(owner, STATUS, PLACEMENT) { session ->
-            JetpackView({ states[session] }) { session.player.items.inventory[EquipmentSlots.CHEST] }
+            JetpackView({ states[session] }, { ModKeys.label(session, HOVER) }) { session.player.items.inventory[EquipmentSlots.CHEST] }
         })
-        scope.own(FabricKeyBindings.register(owner, HOVER, KeyBinding(KeyActions.PRESS to setOf(KeyCodes.KEY_H))) { toggleHover() })
+        scope.own(ModKeys.register("Jetpack", HOVER, "Hover on or off", KeyBinding(KeyActions.PRESS to setOf(KeyCodes.KEY_H)), owner) { toggleHover() })
     }
 
     private fun toggleHover() {
@@ -84,19 +85,23 @@ internal object ContentForgeJetpack {
 
 internal class JetpackView(
     private val status: () -> JetpackStatus?,
+    private val key: () -> String? = { null },
     private val stack: () -> ItemStack?,
 ) : UiView {
     private var shown: JetpackStatus? = null
     private var icon: ItemStack? = null
+    private var hint: String? = null
 
     override val size: Vec2f get() = if (shown == null) Vec2f.EMPTY else SIZE
 
     override fun update(): Boolean {
         val next = status()?.takeIf(JetpackStatus::worn)
         val nextIcon = if (next == null) null else stack()
-        if (next == shown && nextIcon === icon) return false
+        val nextHint = if (next == null) null else key()
+        if (next == shown && nextIcon === icon && nextHint == hint) return false
         shown = next
         icon = nextIcon
+        hint = nextHint
         return true
     }
 
@@ -107,9 +112,16 @@ internal class JetpackView(
         icon?.let { canvas.item(it, 4.0f, 5.0f) }
 
         val empty = status.ticks == 0
-        canvas.text(if (empty) "Empty" else status.seconds, TEXT_X, 4.0f, if (empty) GuiTheme.DANGER else GuiTheme.TEXT)
+        val time = if (empty) "Empty" else status.seconds
+        canvas.text(time, TEXT_X, 4.0f, if (empty) GuiTheme.DANGER else GuiTheme.TEXT)
         val mode = if (status.hover) "Hover" else "Thrust"
-        canvas.text(mode, SIZE.x - 4.0f - canvas.textSize(mode).x, 4.0f, if (status.hover) GuiTheme.ACCENT else GuiTheme.TEXT_MUTED)
+        val left = SIZE.x - 4.0f - canvas.textSize(mode).x
+        canvas.text(mode, left, 4.0f, if (status.hover) GuiTheme.ACCENT else GuiTheme.TEXT_MUTED)
+        hint?.let { "[$it]" }?.let {
+            val start = left - 3.0f - canvas.textSize(it).x
+            // Long names of keys do not fit
+            if (start > TEXT_X + canvas.textSize(time).x + 2.0f) canvas.text(it, start, 4.0f, GuiTheme.TEXT_MUTED)
+        }
 
         val width = SIZE.x - TEXT_X - 4.0f
         canvas.fill(TEXT_X, 17.0f, width, 5.0f, GuiTheme.TRACK)
@@ -117,7 +129,7 @@ internal class JetpackView(
     }
 
     private companion object {
-        val SIZE = Vec2f(112.0f, 26.0f)
+        val SIZE = Vec2f(136.0f, 26.0f)
         const val TEXT_X = 25.0f
         const val LOW_FUEL = 0.15f
     }

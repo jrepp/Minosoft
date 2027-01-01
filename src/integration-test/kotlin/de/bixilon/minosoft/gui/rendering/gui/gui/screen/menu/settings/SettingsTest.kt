@@ -21,16 +21,24 @@ import de.bixilon.minosoft.config.profile.profiles.block.BlockProfile
 import de.bixilon.minosoft.config.profile.profiles.controls.ControlsProfile
 import de.bixilon.minosoft.config.profile.profiles.gui.GUIProfile
 import de.bixilon.minosoft.config.profile.profiles.rendering.RenderingProfile
+import de.bixilon.minosoft.config.settings.BooleanConfigControl
+import de.bixilon.minosoft.config.settings.ConfigEntry
+import de.bixilon.minosoft.config.settings.CycleConfigControl
+import de.bixilon.minosoft.config.settings.SettingsSchema
+import de.bixilon.minosoft.config.settings.TextConfigControl
 import de.bixilon.minosoft.data.registries.identified.Namespaces.minosoft
+import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.settings.model.ActionSetting
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.settings.model.ChoiceSetting
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.settings.model.KeySetting
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.settings.model.KeySetting.Companion.label
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.settings.model.RangeSetting
+import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.settings.model.SchemaSettings
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.settings.model.Setting
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.settings.model.SettingsSection
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.settings.model.SettingsTab
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.settings.model.ToggleSetting
+import de.bixilon.minosoft.modding.api.input.ModKeys
 import org.testng.Assert.assertEquals
 import org.testng.Assert.assertFalse
 import org.testng.Assert.assertTrue
@@ -133,5 +141,48 @@ class SettingsTest {
         assertEquals(search(" VOLUME  sound "), listOf("Volume"))
         assertEquals(search("second"), listOf("Bright volume"))
         assertEquals(search(" "), emptyList<String>())
+    }
+
+    fun `keys of mods are below the name of their mod`() {
+        val id = ResourceLocation("settings_test", "map")
+        val other = ResourceLocation("settings_test", "other")
+        ModKeys.register("Test map", id, "Open the map", KeyCodes.KEY_J) { }.use {
+            val controls = ControlsProfile()
+            val sections = GameSettings.keys(mapOf(id to ModKeys[id]!!.default, other to press(KeyCodes.KEY_K)), controls)
+            assertEquals(sections.map { section -> section.name to section.settings.map { it.name } }, listOf("Test map" to listOf("Open the map"), (Setting.text("section.mods") ?: "mods") to listOf("Other")))
+
+            val mods = SettingsTab("mods", ModSettings.sections(mapOf("Test map" to "1.0", "Empty" to "2.0"), emptyMap(), mapOf("Test map" to listOf(GameSettings.key(id, press(KeyCodes.KEY_J), controls)))))
+            assertEquals(mods.sections.map { it.name }, listOf("Empty 2.0", "Test map 1.0"))
+            assertEquals(SettingsTab.search(listOf(SettingsTab("controls", sections), mods), "open").flatMap { it.settings }.size, 1)
+        }
+        assertEquals(ModKeys[id], null)
+    }
+
+    fun `settings of a mod are with its keys and others follow`() {
+        fun action(name: String): Setting = ActionSetting(name, title = name) { }
+        val sections = ModSettings.sections(mapOf("Map" to "1.0"), mapOf("Map" to listOf(action("Options")), "sodium" to listOf(action("Sodium"))), mapOf("Map" to listOf(action("Key")), "Jetpack" to listOf(action("Hover"))))
+        assertEquals(sections.map { section -> section.settings.map { it.name } }, listOf(listOf("Hover"), listOf("Options", "Key"), listOf("Sodium")))
+    }
+
+    fun `simple options of a mod are rows`() {
+        var on = true
+        var size = 2
+        var saved = 0
+        val flag = ConfigEntry("flag", "Flag", defaultValue = true, control = BooleanConfigControl, read = { on }, write = { on = it })
+        val step = ConfigEntry("size", "Size", defaultValue = 2, control = CycleConfigControl(listOf(1, 2, 3)) { "${it}x" }, read = { size }, write = { size = it }, validate = { value, _ -> if (value == 3) "too large" else null })
+        val (toggle, choice) = SchemaSettings.create(SettingsSchema("Test", listOf(flag, step)) { saved++ })!!
+        (toggle as ToggleSetting).toggle()
+        assertFalse(on)
+        assertTrue(toggle.changed)
+        (choice as ChoiceSetting<*>).move(1)
+        assertEquals(size, 2, "not allowed")
+        choice.move(-1)
+        assertEquals(choice.value, "1x")
+        choice.reset()
+        assertEquals(size, 2)
+        assertEquals(saved, 3)
+
+        val text = ConfigEntry("text", "Text", defaultValue = "", control = TextConfigControl(), read = { "" }, write = { })
+        assertEquals(SchemaSettings.create(SettingsSchema("Test", listOf(flag, text))), null)
     }
 }

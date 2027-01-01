@@ -37,15 +37,18 @@ class BindingsManager(
 
 
     init {
-        profile::bindings.observeMap(this) {
-            for ((key, value) in it.adds) {
-                val binding = bindings[key] ?: continue
-                binding.binding = value
-            }
-            for ((key, value) in it.removes) {
-                val binding = bindings[key] ?: continue
-                binding.binding = binding.default
-            }
+        observe()
+    }
+
+    /** A key that was replaced is removed and added, so what was added counts. */
+    private fun observe() = profile::bindings.observeMap(this) {
+        for ((key, _) in it.removes) {
+            val binding = bindings[key] ?: continue
+            binding.binding = binding.default
+        }
+        for ((key, value) in it.adds) {
+            val binding = bindings[key] ?: continue
+            binding.binding = value
         }
     }
 
@@ -107,11 +110,26 @@ class BindingsManager(
         }
     }
 
+    /** The keys that are held complete a combination with [code]: F3 + B is not B. */
+    private fun isCombination(code: KeyCodes, handler: InputHandler?) = bindings.values.any { state ->
+        val modifier = state.binding.action[KeyActions.MODIFIER] ?: return@any false
+        if (state.callback.isEmpty() || (handler != null && !state.binding.ignoreConsumer)) return@any false
+        state.binding.action.any { (action, keys) -> action != KeyActions.MODIFIER && code in keys } && input.areKeysDown(modifier)
+    }
+
+    /** Only what happens once. Keys that are held (moving) do not stop for a combination. */
+    private fun isPlain(binding: KeyBinding, code: KeyCodes): Boolean {
+        if (KeyActions.MODIFIER in binding.action) return false
+        return binding.action.any { (action, keys) -> (action == KeyActions.PRESS || action == KeyActions.STICKY) && code in keys }
+    }
+
     fun onKey(code: KeyCodes, pressed: Boolean, handler: InputHandler?, time: ValueTimeMark) {
+        val combination = pressed && isCombination(code, handler)
         for ((name, state) in bindings) {
             if (handler != null && !state.binding.ignoreConsumer) {
                 continue
             }
+            if (combination && isPlain(state.binding, code)) continue
             onKey(name, state, pressed, code, time)
         }
     }
