@@ -36,6 +36,7 @@ object Jackson {
         .disable(JsonParser.Feature.AUTO_CLOSE_SOURCE)
         .enable(MapperFeature.ACCEPT_CASE_INSENSITIVE_ENUMS)
         .enable(JsonReadFeature.ALLOW_UNESCAPED_CONTROL_CHARS)
+        .enable(JsonReadFeature.ALLOW_TRAILING_COMMA) // vanilla accepts it, 1.21.1's unifont.json has one
         .build()
         .registerModule(
             KotlinModule.Builder()
