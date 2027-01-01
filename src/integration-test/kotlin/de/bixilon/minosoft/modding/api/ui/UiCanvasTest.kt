@@ -92,6 +92,14 @@ class UiCanvasTest {
         assertQuad(quads.single(), 105.0f, 5.0f, 110.0f, 5.0f, 110.0f, 10.0f, 105.0f, 10.0f)
     }
 
+    fun `panels and buttons stay inside their place`() {
+        for (quads in listOf(draw { it.panel(3.0f, 4.0f, 50.0f, 20.0f) }, draw { it.button(3.0f, 4.0f, 50.0f, 20.0f, hovered = true) })) {
+            assertTrue(quads.isNotEmpty())
+            for (quad in quads) assertTrue(quad[0] >= 3.0f && quad[1] >= 4.0f && quad[4] <= 53.001f && quad[5] <= 24.001f, "$quad")
+        }
+        assertTrue(draw { it.panel(0.0f, 0.0f, 2.0f, 10.0f) }.isEmpty())
+    }
+
     fun `outline stays inside and does not overlap`() {
         val area = draw { it.outline(0.0f, 0.0f, 10.0f, 8.0f, ChatColors.WHITE) }.sumOf { ((it[2] - it[0]) * (it[5] - it[1])).toDouble() }
         assertEquals(area, 32.0, 0.001)
