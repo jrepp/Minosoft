@@ -42,6 +42,28 @@ class FabricRemoteRegistrySyncIntegrationTest {
         assertTrue(block.getOutlineShape(state) != null)
     }
 
+    fun `belt render states preserve carpet collision while ramps remain passable`() {
+        IT.VERSION
+        val session = createSession(version = "1.20.4")
+        val carpet = requireNotNull(session.registries.block[ResourceLocation.of("minecraft:white_carpet")])
+        val properties = mapOf("facing" to listOf("north", "east", "south", "west"), "flipped" to listOf("false", "true"))
+        for (ramp in listOf(false, true)) {
+            val id = if (ramp) "test:ramp" else "test:corner"
+            val block = FabricContentBlock(ResourceLocation.of(id), session,
+                FabricContentDefinition(id, true, true, properties, true, 0), if (ramp) null else carpet, passable = ramp)
+            assertEquals(block.states.map { it.properties }.distinct().size, 8)
+            for (state in block.states) {
+                if (ramp) {
+                    assertNull(block.getCollisionShape(state))
+                    assertTrue(block.getOutlineShape(state) != null)
+                } else {
+                    assertEquals(block.getCollisionShape(state), (carpet as CollidableBlock).getCollisionShape(carpet.states.single()))
+                    assertEquals(block.getOutlineShape(state), (carpet as OutlinedBlock).getOutlineShape(carpet.states.single()))
+                }
+            }
+        }
+    }
+
     fun `glow panel shape follows its mount and preserves block light across dye changes`() {
         IT.VERSION
         val session = createSession(version = "1.20.4")
