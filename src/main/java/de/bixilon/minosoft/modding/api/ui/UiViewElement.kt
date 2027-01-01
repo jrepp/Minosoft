@@ -23,6 +23,7 @@ import de.bixilon.minosoft.gui.rendering.gui.elements.VerticalAlignments
 import de.bixilon.minosoft.gui.rendering.gui.hud.Skippable
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
 import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
+import de.bixilon.minosoft.gui.rendering.renderer.drawable.AsyncDrawable
 import de.bixilon.minosoft.util.logging.Log
 import de.bixilon.minosoft.util.logging.LogLevels
 import de.bixilon.minosoft.util.logging.LogMessageType
@@ -34,7 +35,7 @@ class UiViewElement(
     private val id: ResourceLocation,
     private val view: UiView,
     private val placement: UiPlacement,
-) : Element(gui), LayoutedElement, Skippable {
+) : Element(gui), LayoutedElement, Skippable, AsyncDrawable {
     @Volatile
     private var failed = false
 
@@ -49,6 +50,10 @@ class UiViewElement(
 
     override fun tick() {
         if (guarded(view::update) == true) forceSilentApply()
+    }
+
+    override fun drawAsync() {
+        if (!failed && view.animated) forceSilentApply()
     }
 
     override fun forceSilentApply() {
