@@ -31,6 +31,8 @@ abstract class MouseTrackedPopper(
             }
         }
 
+    override fun place(position: Vec2f, size: Vec2f, window: Vec2f) = PopperPlacement.beside(position, size, window)
+
     override fun onMouseMove(position: Vec2f, absolute: Vec2f): Boolean {
         if (trackMouse) {
             this.position = position

@@ -48,7 +48,7 @@ open class TextInputElement(
     parent: Element? = null,
 ) : Element(guiRenderer) {
     protected val cursor = ColorElement(guiRenderer, size = Vec2f(minOf(1.0f, properties.scale), properties.lineHeight))
-    protected val textElement = MarkTextElement(guiRenderer, "", background = null, parent = this, properties = properties)
+    protected val textElement = MarkTextElement(guiRenderer, "", background = null, parent = this, properties = properties.copy(wrapWords = false))
     protected val backgroundElement = ColorElement(guiRenderer, Vec2f.EMPTY, RenderConstants.TEXT_BACKGROUND_COLOR)
     protected var cursorOffset: Vec2f = Vec2f.EMPTY
     val _value = StringBuffer(256)

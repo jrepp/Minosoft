@@ -29,6 +29,8 @@ data class TextRenderProperties(
     val forcedColor: RGBAColor? = null,
     val fallbackColor: RGBAColor = ChatColors.WHITE,
     val allowNewLine: Boolean = true,
+    /** Long lines break between words. Off where every character must stay where it was typed. */
+    val wrapWords: Boolean = true,
     val font: FontType? = null,
 ) {
 

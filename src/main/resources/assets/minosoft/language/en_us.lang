@@ -207,6 +207,9 @@ minosoft:menu.pause.disconnect=Disconnect
 minosoft:menu.pause.disconnect.confirm=§cClick again to disconnect
 minosoft:menu.pause.show_eros=Show eros again
 minosoft:menu.pause.exit=Exit
+minosoft:menu.death.title=You died!
+minosoft:menu.death.respawn=Respawn
+minosoft:menu.death.spectate=Watch the world
 minosoft:menu.pause.exit.confirm=§cClick again to exit
 
 ### Debug rendering
@@ -355,6 +358,7 @@ minosoft:settings.interface.target=Show what you look at
 minosoft:settings.interface.target_reach=Only within reach
 minosoft:settings.interface.target_reach.info=Hides the display for what is too far away.
 minosoft:settings.interface.target_identifier=Show technical names
+minosoft:settings.interface.target_identifier.info=For what you look at, and in the tooltips of items.
 minosoft:settings.interface.chat_hidden=Hide chat
 minosoft:settings.interface.chat_width=Chat width
 minosoft:settings.interface.chat_height=Chat height

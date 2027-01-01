@@ -13,9 +13,9 @@
 
 package de.bixilon.minosoft.gui.rendering.gui.gui.popper.item
 
-import de.bixilon.minosoft.data.registries.identified.displayIdentifier
 import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.minosoft.data.container.stack.ItemStack
+import de.bixilon.minosoft.data.registries.identified.displayIdentifier
 import de.bixilon.minosoft.data.registries.item.items.DurableItem
 import de.bixilon.minosoft.data.text.BaseComponent
 import de.bixilon.minosoft.data.text.ChatComponent
@@ -27,6 +27,8 @@ import de.bixilon.minosoft.gui.rendering.gui.elements.text.TextElement
 import de.bixilon.minosoft.gui.rendering.gui.gui.popper.MouseTrackedPopper
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
 import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
+import de.bixilon.minosoft.gui.rendering.gui.theme.GuiTheme
+import de.bixilon.minosoft.modding.api.ModPackInventory
 
 class ItemInfoPopper(
     guiRenderer: GUIRenderer,
@@ -36,13 +38,14 @@ class ItemInfoPopper(
     private val textElement = TextElement(guiRenderer, "", background = null, parent = this)
 
     init {
+        textElement.prefMaxSize = Vec2f(MAX_WIDTH, -1.0f)
         forceSilentApply()
     }
 
     override fun forceRender(offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
         super.forceRender(offset, consumer, options)
 
-        textElement.render(offset, consumer, options)
+        textElement.render(offset + padding, consumer, options)
     }
 
     override fun forceSilentApply() {
@@ -61,19 +64,21 @@ class ItemInfoPopper(
             text += line
         }
         stack.enchanting.enchantments.takeIf { it.isNotEmpty() }?.let {
-            text += "\n"
             val language = context.session.language
             for ((enchantment, level) in it) {
+                text += "\n"
                 text += ChatComponent.of(enchantment, translator = language).apply { this.setFallbackColor(ChatColors.BLUE) }
                 text += TextComponent(" $level", color = ChatColors.BLUE)
-                text += ", "
-            }
-            if (text.parts.lastOrNull()?.message == ", ") {
-                text.parts.removeAt(text.parts.size - 1)
             }
         }
-        text += "\n\n"
-        text += TextComponent(stack.item.displayIdentifier, color = ChatColors.DARK_GRAY)
+        ModPackInventory.current()?.mods?.firstOrNull { it.id == stack.item.identifier.namespace }?.let {
+            text += "\n"
+            text += TextComponent(it.name, color = GuiTheme.INFO).italic()
+        }
+        if (context.session.profiles.gui.hud.wawla.identifier) {
+            text += "\n"
+            text += TextComponent(stack.item.displayIdentifier, color = ChatColors.DARK_GRAY)
+        }
         textElement._chatComponent = text
         textElement.forceSilentApply()
         recalculateSize()
@@ -85,6 +90,10 @@ class ItemInfoPopper(
     }
 
     private fun recalculateSize() {
-        size = textElement.size
+        size = textElement.size + padding * 2.0f
+    }
+
+    private companion object {
+        const val MAX_WIDTH = 240.0f
     }
 }

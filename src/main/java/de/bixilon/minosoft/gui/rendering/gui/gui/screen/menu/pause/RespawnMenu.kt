@@ -15,30 +15,44 @@ package de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.pause
 
 import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.kutil.observer.DataObserver.Companion.observe
+import de.bixilon.minosoft.data.language.LanguageUtil.i18n
+import de.bixilon.minosoft.data.text.ChatComponent
 import de.bixilon.minosoft.data.text.formatting.color.RGBAColor
 import de.bixilon.minosoft.gui.rendering.font.renderer.element.TextRenderProperties
 import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
 import de.bixilon.minosoft.gui.rendering.gui.elements.HorizontalAlignments
 import de.bixilon.minosoft.gui.rendering.gui.elements.input.button.ButtonElement
+import de.bixilon.minosoft.gui.rendering.gui.elements.input.button.ButtonStyles
+import de.bixilon.minosoft.gui.rendering.gui.elements.input.button.NeutralizedButtonElement
 import de.bixilon.minosoft.gui.rendering.gui.elements.spacer.SpacerElement
 import de.bixilon.minosoft.gui.rendering.gui.elements.text.TextElement
 import de.bixilon.minosoft.gui.rendering.gui.gui.ElementStates
 import de.bixilon.minosoft.gui.rendering.gui.gui.GUIBuilder
 import de.bixilon.minosoft.gui.rendering.gui.gui.LayoutedGUIElement
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.Menu
+import de.bixilon.minosoft.gui.rendering.gui.theme.GuiTheme
 import de.bixilon.minosoft.protocol.network.session.play.PlaySessionStates
 
-class RespawnMenu(guiRenderer: GUIRenderer) : Menu(guiRenderer) {
+class RespawnMenu(guiRenderer: GUIRenderer) : Menu(guiRenderer, preferredElementWidth = 200.0f, panel = true) {
+    private val cause = TextElement(guiRenderer, "", background = null, properties = TextRenderProperties(HorizontalAlignments.CENTER, fallbackColor = GuiTheme.TEXT_MUTED))
+
+    override val hidesHud get() = true
 
     init {
-        background.tint = RGBAColor(0xFF, 0x00, 0x00, 0x7F)
-        add(TextElement(guiRenderer, "You died!", background = null, properties = TextRenderProperties(HorizontalAlignments.CENTER, scale = 3.0f)))
-        add(SpacerElement(guiRenderer, Vec2f(0, 20)))
-        if (guiRenderer.session.world.hardcore) {
-            add(TextElement(guiRenderer, "This world is hardcore, you cannot respawn!"))
-        } else {
-            add(ButtonElement(guiRenderer, "Respawn") { respawn() })
-        }
+        background.tint = RGBAColor(0x50, 0x00, 0x00, 0xA0)
+        cause.prefMaxSize = Vec2f(preferredElementWidth, -1.0f)
+
+        this += TextElement(guiRenderer, "menu.death.title".i18n(), background = null, properties = TextRenderProperties(HorizontalAlignments.CENTER, scale = 3.0f, fallbackColor = GuiTheme.DANGER))
+        this += cause
+        this += SpacerElement(guiRenderer, Vec2f(0, 4))
+        // In a hardcore world the server lets one come back to watch only.
+        val respawn = if (guiRenderer.session.world.hardcore) "menu.death.spectate" else "menu.death.respawn"
+        this += ButtonElement(guiRenderer, respawn.i18n(), style = ButtonStyles.PRIMARY) { respawn() }
+        this += NeutralizedButtonElement(guiRenderer, "menu.pause.disconnect".i18n(), "menu.pause.disconnect.confirm".i18n(), style = ButtonStyles.DANGER) { guiRenderer.session.terminate() }
+    }
+
+    private fun updateCause() {
+        cause.text = guiRenderer.session.player.deathMessage ?: ChatComponent.EMPTY
     }
 
     fun respawn() {
@@ -48,6 +62,7 @@ class RespawnMenu(guiRenderer: GUIRenderer) : Menu(guiRenderer) {
     }
 
     override fun onOpen() {
+        updateCause()
         super.onOpen()
         canPop = false
     }
@@ -59,6 +74,8 @@ class RespawnMenu(guiRenderer: GUIRenderer) : Menu(guiRenderer) {
         }
 
         fun register(guiRenderer: GUIRenderer) {
+            // It may arrive after the screen is open.
+            guiRenderer.session.player::deathMessage.observe(this) { guiRenderer.context.queue += { guiRenderer.gui[this].layout.updateCause() } }
             guiRenderer.session.player::healthCondition.observe(this) {
                 if (it.hp <= 0.0f) {
                     guiRenderer.gui.open(this)

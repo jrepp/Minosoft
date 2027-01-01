@@ -15,9 +15,8 @@ package de.bixilon.minosoft.gui.rendering.gui.gui.elements.input.node
 
 import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.minosoft.data.text.ChatComponent
-import de.bixilon.minosoft.data.text.TextComponent
-import de.bixilon.minosoft.data.text.formatting.color.ChatColors
 import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
+import de.bixilon.minosoft.gui.rendering.gui.gui.popper.PopperPlacement
 import de.bixilon.minosoft.gui.rendering.gui.gui.popper.text.TextPopper
 
 class NodeErrorElement(guiRenderer: GUIRenderer, position: Vec2f) : TextPopper(guiRenderer, position, ChatComponent.EMPTY) {
@@ -27,7 +26,7 @@ class NodeErrorElement(guiRenderer: GUIRenderer, position: Vec2f) : TextPopper(g
                 return
             }
             visible = value != null
-            value?.let { updateError(it.message) }
+            value?.let { updateError(CommandErrorText.of(it)) }
 
             field = value
         }
@@ -49,10 +48,12 @@ class NodeErrorElement(guiRenderer: GUIRenderer, position: Vec2f) : TextPopper(g
         trackMouse = false
     }
 
-    private fun updateError(message: String?) {
-        this.textElement.text = TextComponent(message).color(ChatColors.RED)
+    private fun updateError(text: ChatComponent) {
+        this.textElement.text = text
         forceSilentApply()
     }
+
+    override fun place(position: Vec2f, size: Vec2f, window: Vec2f) = PopperPlacement.above(position, size, window)
 
     override fun onClose() {
         visible = false

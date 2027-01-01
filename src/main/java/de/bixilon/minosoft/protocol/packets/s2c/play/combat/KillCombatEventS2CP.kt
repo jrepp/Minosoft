@@ -13,6 +13,7 @@
 
 package de.bixilon.minosoft.protocol.packets.s2c.play.combat
 
+import de.bixilon.minosoft.protocol.network.session.play.PlaySession
 import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_1_20_PRE3
 import de.bixilon.minosoft.protocol.protocol.buffers.play.PlayInByteBuffer
 import de.bixilon.minosoft.util.logging.Log
@@ -23,6 +24,11 @@ class KillCombatEventS2CP(buffer: PlayInByteBuffer) : CombatEventS2CP {
     val deadEntityId = buffer.readVarInt()
     val killerEntityId = if (buffer.versionId >= V_1_20_PRE3) -1 else buffer.readInt()
     val message = buffer.readNbtChatComponent()
+
+    override fun handle(session: PlaySession) {
+        if (session.world.entities[deadEntityId] !== session.player) return
+        session.player.deathMessage = message
+    }
 
     override fun log(reducedLog: Boolean) {
         Log.log(LogMessageType.NETWORK_IN, level = LogLevels.VERBOSE) { "Combat event kill (deadEntityId=$deadEntityId, killerEntityId=$killerEntityId, message=$message )" }
