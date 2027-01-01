@@ -50,7 +50,8 @@ class PacketRecorder(
                 if (listener.isClosed) return
                 throw error
             }
-            thread(name = "recorder-${connections.incrementAndGet()}") { connect(client, connections.get()) }
+            val number = connections.incrementAndGet()
+            thread(name = "recorder-$number") { connect(client, number) }
         }
     }
 
@@ -62,13 +63,15 @@ class PacketRecorder(
             client.tcpNoDelay = true
             target.tcpNoDelay = true
             target.connect(server, CONNECT_TIMEOUT)
-            PacketRecording(directory.resolve("connection-%03d".format(number))).use { recording ->
+            val recording = PacketRecording(directory.resolve("connection-%03d".format(number)))
+            recording.use {
                 val tracker = PacketTracker(names)
                 val replies = thread(name = "recorder-$number-s2c") { pass(true, target, client, tracker, recording) }
                 pass(false, client, target, tracker, recording)
                 replies.join()
-                finished(recording)
             }
+            // Consumers may read both files as soon as the callback runs.
+            finished(recording)
         } catch (error: IOException) {
             Log.log(LogMessageType.GENERAL, LogLevels.WARN) { "Connection $number: ${error.message}" }
         } finally {
