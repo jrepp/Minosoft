@@ -53,7 +53,11 @@ internal class ContentForgeCompatibilityAdapter(
             add(FabricHostCapability.SKELETAL_CONTENT)
             add(FabricHostCapability.ENTITY_TEXTURE_CONTENT)
         }
-        if (module == "seven_kettles") add(FabricHostCapability.CLIENT_PAYLOAD_CHANNELS)
+        if (module == "seven_kettles" || module == "forge_utilities") add(FabricHostCapability.CLIENT_PAYLOAD_CHANNELS)
+        if (module == "forge_utilities") {
+            add(FabricHostCapability.HUD_LAYERS)
+            add(FabricHostCapability.KEY_BINDINGS)
+        }
     }
 
     override fun supports(metadata: FabricMetadata): Boolean {
@@ -92,6 +96,7 @@ internal class ContentForgeCompatibilityAdapter(
         scope.own(FabricContentCatalogs.register(id, catalog))
         scope.own(ExternalAssetProviders.register(id) { ZipAssetsManager(probe.metadata.source) })
         if (renderer) JarFile(probe.metadata.source).use { ContentForgeRenderers.install(module, id, it, scope) }
+        if (module == "forge_utilities") ContentForgeJetpack.install(id, scope)
     }
 
     companion object {

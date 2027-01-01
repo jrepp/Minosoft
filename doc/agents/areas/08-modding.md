@@ -2,6 +2,15 @@
 
 # Mod-workflow evidence map
 
+Mod screens draw through `modding/api/ui`, which no loader owns. `UiCanvas` has
+rectangles, lines, textures, text, items, clipping and nested transforms; a
+`UiView` has a size, an `update` each tick and a `draw`. `ModOverlays` keeps a
+view on screen while playing and switches off one that throws. Fabric adapters
+register through `FabricHudLayers`, which adds diagnostics, and call
+`FabricClientPayloadChannels.announce` so that a server's `canSend` is true.
+`ContentForgeJetpack` is the first user. Full screens, input inside views, mod
+art and container screens do not use the kit yet.
+
 The [shared menu routing checkpoint](../evidence/2026-12-11-neoforge-container-routes.md) adds bounded, owned ContentContainerFactories under existing contribution publication. Remote menu types resolve callbacks at build time; retirement closes surviving containers and prevents retained types from calling retired source callbacks. The pinned IE frontend registers the ordinary 27-slot crate route; the normal packet handler and engine UI have no new source-format branch.
 
 The [upgrade checkpoint](../evidence/2026-12-11-mekanism-upgrades.md) adds shared

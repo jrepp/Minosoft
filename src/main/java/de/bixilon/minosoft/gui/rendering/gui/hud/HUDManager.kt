@@ -43,7 +43,7 @@ import de.bixilon.minosoft.gui.rendering.gui.hud.elements.wawla.WawlaHUDElement
 import de.bixilon.minosoft.gui.rendering.renderer.drawable.AsyncDrawable
 import de.bixilon.minosoft.gui.rendering.renderer.drawable.Drawable
 import de.bixilon.minosoft.util.Initializable
-import de.bixilon.minosoft.modding.loader.fabric.FabricHudLayers
+import de.bixilon.minosoft.modding.api.ui.ModOverlays
 
 class HUDManager(
     override val guiRenderer: GUIRenderer,
@@ -56,7 +56,7 @@ class HUDManager(
     var enabled: Boolean = true
 
     private var values: Collection<HUDElement> = emptyList()
-    private var fabricLayers: AutoCloseable? = null
+    private var overlays: AutoCloseable? = null
 
     fun register(hudBuilder: HUDBuilder<*>) {
         val hudElement = hudBuilder.build(guiRenderer)
@@ -114,10 +114,10 @@ class HUDManager(
         for (element in this.hudElements.toSynchronizedMap().values) {
             element.postInit()
         }
-        fabricLayers = FabricHudLayers.attach(this)
+        overlays = ModOverlays.attach(this)
     }
 
-    fun registerFabricLayer(builder: HUDBuilder<*>): AutoCloseable {
+    fun registerOverlay(builder: HUDBuilder<*>): AutoCloseable {
         require(hudElements[builder.identifier] == null) { "HUD element is already registered: ${builder.identifier}" }
         val element = builder.build(guiRenderer)
         element.init()
@@ -145,11 +145,11 @@ class HUDManager(
     fun unload() {
         var failure: Throwable? = null
         try {
-            fabricLayers?.close()
+            overlays?.close()
         } catch (throwable: Throwable) {
             failure = throwable
         }
-        fabricLayers = null
+        overlays = null
         val iterator = hudElements.entries.iterator()
         while (iterator.hasNext()) {
             val (_, element) = iterator.next()

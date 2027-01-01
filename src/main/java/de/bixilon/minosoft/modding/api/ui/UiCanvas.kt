@@ -1,0 +1,106 @@
+/*
+ * Minosoft
+ * Copyright (C) 2026 Jacob Repp
+ *
+ * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along with this program. If not, see <https://www.gnu.org/licenses/>.
+ *
+ * This software is not affiliated with Mojang AB, the original developer of Minecraft.
+ */
+
+package de.bixilon.minosoft.modding.api.ui
+
+import de.bixilon.kmath.vec.vec2.f.Vec2f
+import de.bixilon.minosoft.data.container.stack.ItemStack
+import de.bixilon.minosoft.data.text.ChatComponent
+import de.bixilon.minosoft.data.text.formatting.color.ChatColors
+import de.bixilon.minosoft.data.text.formatting.color.RGBAColor
+import de.bixilon.minosoft.gui.rendering.font.renderer.element.TextRenderProperties
+import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
+import de.bixilon.minosoft.gui.rendering.gui.elements.items.RawItemElement
+import de.bixilon.minosoft.gui.rendering.gui.elements.text.TextElement
+import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
+import de.bixilon.minosoft.gui.rendering.gui.mesh.GuiClipRect
+import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.ClippedGuiVertexConsumer
+import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
+import de.bixilon.minosoft.gui.rendering.system.base.texture.TexturePart
+import kotlin.math.hypot
+
+/**
+ * What a mod draws on. Coordinates are GUI pixels from the top left of the view.
+ *
+ * Later calls cover earlier ones. Each `clip`, `translate`, `scale` or `rotate` applies to the canvas passed to its
+ * block and ends with it, so nothing has to be restored by hand.
+ */
+class UiCanvas(
+    private val gui: GUIRenderer,
+    private val output: GuiVertexConsumer,
+    private val options: GUIVertexOptions?,
+) {
+    private val white: TexturePart get() = gui.context.textures.whiteTexture
+
+    fun fill(x: Float, y: Float, width: Float, height: Float, color: RGBAColor) {
+        if (width <= 0.0f || height <= 0.0f) return
+        output.addQuad(Vec2f(x, y), Vec2f(x + width, y + height), color, options)
+    }
+
+    /** Stays inside the given rectangle. */
+    fun outline(x: Float, y: Float, width: Float, height: Float, color: RGBAColor, thickness: Float = 1.0f) {
+        fill(x, y, width, thickness, color)
+        fill(x, y + height - thickness, width, thickness, color)
+        fill(x, y + thickness, thickness, height - 2 * thickness, color)
+        fill(x + width - thickness, y + thickness, thickness, height - 2 * thickness, color)
+    }
+
+    fun line(fromX: Float, fromY: Float, toX: Float, toY: Float, color: RGBAColor, width: Float = 1.0f) {
+        val length = hypot(toX - fromX, toY - fromY)
+        if (length <= 0.0f || width <= 0.0f) return
+        val along = UiTransform(
+            xx = (toX - fromX) / length, yx = (toY - fromY) / length,
+            xy = -(toY - fromY) / length, yy = (toX - fromX) / length,
+            x = fromX, y = fromY,
+        )
+        transformed(along) { it.fill(0.0f, -width / 2, length, width, color) }
+    }
+
+    fun texture(texture: TexturePart, x: Float, y: Float, width: Float, height: Float, tint: RGBAColor = ChatColors.WHITE) {
+        if (width <= 0.0f || height <= 0.0f) return
+        output.addQuad(Vec2f(x, y), Vec2f(x + width, y + height), texture, tint, options)
+    }
+
+    fun text(text: Any, x: Float, y: Float, color: RGBAColor = ChatColors.WHITE, shadow: Boolean = true) {
+        element(text, color, shadow).render(Vec2f(x, y), output, options)
+    }
+
+    fun textSize(text: Any): Vec2f = element(text, ChatColors.WHITE, true).size
+
+    fun item(stack: ItemStack, x: Float, y: Float, size: Float = ITEM_SIZE) {
+        // One pixel on the right and below belongs to the count.
+        RawItemElement(gui, Vec2f(size + 1.0f, size + 1.0f), stack, null).render(Vec2f(x, y), output, options)
+    }
+
+    fun clip(x: Float, y: Float, width: Float, height: Float, draw: (UiCanvas) -> Unit) {
+        if (width <= 0.0f || height <= 0.0f) return
+        draw(UiCanvas(gui, ClippedGuiVertexConsumer(output, GuiClipRect(Vec2f(x, y), Vec2f(x + width, y + height))), options))
+    }
+
+    fun translate(x: Float, y: Float, draw: (UiCanvas) -> Unit) = transformed(UiTransform.translate(x, y), draw)
+    fun scale(factor: Float, draw: (UiCanvas) -> Unit) = transformed(UiTransform.scale(factor), draw)
+    fun rotate(angle: Float, draw: (UiCanvas) -> Unit) = transformed(UiTransform.rotate(angle), draw)
+
+    internal fun transformed(transform: UiTransform, draw: (UiCanvas) -> Unit) {
+        draw(UiCanvas(gui, TransformedGuiVertexConsumer(output, transform, white), options))
+    }
+
+    private fun element(text: Any, color: RGBAColor, shadow: Boolean) = TextElement(
+        gui, ChatComponent.of(text), background = null,
+        properties = TextRenderProperties(shadow = shadow, fallbackColor = color),
+    )
+
+    companion object {
+        const val ITEM_SIZE = 16.0f
+    }
+}

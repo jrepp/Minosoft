@@ -11,6 +11,8 @@ import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
 import de.bixilon.minosoft.gui.rendering.gui.hud.HUDElement
 import de.bixilon.minosoft.gui.rendering.gui.hud.elements.HUDBuilder
+import de.bixilon.minosoft.modding.api.ui.ModOverlayRegistry
+import de.bixilon.minosoft.modding.api.ui.ModOverlayTarget
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -43,11 +45,11 @@ class FabricUiHooksTest {
 
     @Test
     fun `hud registry fans into current targets and removes only its registration`() {
-        val registry = FabricHudLayerRegistry()
+        val registry = ModOverlayRegistry()
         val bound = mutableListOf<String>()
         val removed = mutableListOf<String>()
         val before = registry.register("test:before", builder("test:before"))
-        val target = FabricHudLayerTarget { registration ->
+        val target = ModOverlayTarget { registration ->
             val id = registration.builder.identifier.toString()
             bound += id
             AutoCloseable { removed += id }
