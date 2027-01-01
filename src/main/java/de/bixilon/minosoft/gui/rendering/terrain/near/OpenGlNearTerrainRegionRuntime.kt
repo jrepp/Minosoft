@@ -37,6 +37,8 @@ import de.bixilon.minosoft.terrain.runtime.diagnostic.TerrainPageRangeDiagnostic
 import de.bixilon.minosoft.terrain.runtime.diagnostic.TerrainPageVisibilityDiagnosticSnapshot
 import de.bixilon.minosoft.terrain.runtime.storage.TerrainRegionKey
 import de.bixilon.minosoft.terrain.runtime.storage.TerrainRegionExtent
+import de.bixilon.minosoft.terrain.runtime.storage.TerrainRegionPool
+import de.bixilon.minosoft.terrain.runtime.storage.TerrainRegionShard
 import de.bixilon.minosoft.terrain.runtime.storage.TerrainRegionStorage
 import de.bixilon.minosoft.terrain.runtime.storage.TerrainResidencyTarget
 import de.bixilon.minosoft.terrain.runtime.storage.TerrainSelectionPublication
@@ -60,6 +62,7 @@ data class NearTerrainRegionMetrics(
     val uploadNanos: Long,
     val publications: Long,
     val allocationFailures: Long,
+    val allocationDeferrals: Long,
     val uploadFailures: Long,
     val cpuLeaseCount: Int,
     val pendingSubmissionCount: Int,
@@ -100,8 +103,10 @@ class OpenGlNearTerrainRegionRuntime private constructor(
 ) : AutoCloseable {
     private data class Region(
         val device: SharedOpenGlTerrainRegionDevice,
-        val storage: TerrainRegionStorage,
-    )
+        override val storage: TerrainRegionStorage,
+    ) : TerrainRegionShard {
+        override fun close() = device.close()
+    }
 
     private class ViewPlan(
         val source: Collection<ChunkMeshes>,
@@ -110,13 +115,13 @@ class OpenGlNearTerrainRegionRuntime private constructor(
     ) {
         val appearanceFrames = source.mapNotNull { mesh -> mesh.terrainIdentity?.page?.let { it to mesh.loadingStartedFrame } }.toMap()
         val revealEnds = appearanceFrames.values.maxOrNull()?.let { it + TerrainLoadingTransition.DURATION_FRAMES } ?: -1L
-        var frontToBack: Map<TerrainRegionKey, List<TerrainPageKey>>? = null
-        var backToFront: Map<TerrainRegionKey, List<TerrainPageKey>>? = null
+        var frontToBack: List<Pair<Region, List<TerrainPageKey>>>? = null
+        var backToFront: List<Pair<Region, List<TerrainPageKey>>>? = null
     }
 
     private val selectionPublication = TerrainSelectionPublication()
     private val staging = SharedOpenGlTerrainStagingBuffer(VERTEX_CAPACITY_BYTES)
-    private val regions = LinkedHashMap<TerrainRegionKey, Region>()
+    private val regions = TerrainRegionPool(REGION_EXTENT, MAX_REGIONS, ::createRegion)
     private val residentVersions = LinkedHashMap<TerrainPageKey, Long>()
     private val frameSubmission = TerrainRegionFrameSubmission(context) { checkNotNull(completion) }
     private val frameSelectionViews = HashSet<TerrainViewKey>()
@@ -138,42 +143,16 @@ class OpenGlNearTerrainRegionRuntime private constructor(
         check(!closed) { "Near terrain region runtime is closed" }
         val artifact = mesh.artifact ?: return false
         ensureGeneration(artifact.identity.layoutGeneration)
-        val key = TerrainRegionKey.containing(artifact.identity.page, REGION_EXTENT)
-        var created = false
-        val region = regions[key] ?: run {
-            if (regions.size >= MAX_REGIONS) return false
-            created = true
-            createRegion(key).also { regions[key] = it }
-        }
-        val published = try {
-            region.storage.publish(artifact)
-        } catch (failure: Throwable) {
-            if (created) {
-                regions.remove(key)
-                try {
-                    region.device.close()
-                } catch (cleanup: Throwable) {
-                    failure.addSuppressed(cleanup)
-                }
-            }
-            throw failure
-        }
-        if (published == null && created) {
-            regions.remove(key)
-            region.device.close()
-        }
-        if (published != null) {
-            residentVersions[published.key] = published.publicationId
-            residentRevision = Math.addExact(residentRevision, 1L)
-            mesh.recordArtifactDigest(published.digest)
-        }
-        return published != null
+        val published = regions.publish(artifact) ?: return false
+        residentVersions[published.page.key] = published.version
+        residentRevision = Math.addExact(residentRevision, 1L)
+        mesh.recordArtifactDigest(published.page.digest)
+        return true
     }
 
     fun remove(mesh: ChunkMeshes) {
         val page = mesh.terrainIdentity?.page ?: return
-        val key = TerrainRegionKey.containing(page, REGION_EXTENT)
-        if (regions[key]?.storage?.remove(page) == true) {
+        if (regions.remove(page)) {
             residentVersions.remove(page)
             residentRevision = Math.addExact(residentRevision, 1L)
         }
@@ -207,8 +186,7 @@ class OpenGlNearTerrainRegionRuntime private constructor(
         val byRegion = groupedPages(plan, material == TerrainMaterialClass.TRANSLUCENT)
         val fading = view == RenderViewId.MAIN && context.frameNumber < plan.revealEnds
         try {
-            for ((key, pages) in byRegion) {
-                val region = regions[key] ?: continue
+            for ((region, pages) in byRegion) {
                 TerrainLoadingDraw.runs(pages, { page ->
                     if (fading) TerrainLoadingTransition.step(plan.appearanceFrames[page] ?: -1L, context.frameNumber)
                     else TerrainLoadingTransition.STEPS
@@ -250,7 +228,7 @@ class OpenGlNearTerrainRegionRuntime private constructor(
     private fun groupedPages(
         plan: ViewPlan,
         backToFront: Boolean,
-    ): Map<TerrainRegionKey, List<TerrainPageKey>> {
+    ): List<Pair<Region, List<TerrainPageKey>>> {
         val cached = if (backToFront) plan.backToFront else plan.frontToBack
         if (cached != null) return cached
         val ordered = if (backToFront) {
@@ -258,10 +236,23 @@ class OpenGlNearTerrainRegionRuntime private constructor(
         } else {
             plan.source.sortedBy(ChunkMeshes::distance)
         }
-        val grouped = ordered.asSequence()
-            .mapNotNull { it.terrainIdentity?.page }
-            .filter(plan.activePages::contains)
-            .groupBy { TerrainRegionKey.containing(it, REGION_EXTENT) }
+        val grouped = ArrayList<Pair<Region, MutableList<TerrainPageKey>>>()
+        val opaqueGroups = LinkedHashMap<Region, MutableList<TerrainPageKey>>()
+        for (mesh in ordered) {
+            val page = mesh.terrainIdentity?.page ?: continue
+            if (page !in plan.activePages) continue
+            val region = regions[page]?.shard ?: continue
+            if (backToFront) {
+                // Preserve translucent distance order even when one spatial region
+                // spans several physical arenas: only batch contiguous owners.
+                val previous = grouped.lastOrNull()
+                if (previous?.first === region) previous.second += page
+                else grouped += region to arrayListOf(page)
+            } else {
+                opaqueGroups.getOrPut(region, ::ArrayList) += page
+            }
+        }
+        if (!backToFront) grouped += opaqueGroups.map { it.key to it.value }
         if (backToFront) plan.backToFront = grouped else plan.frontToBack = grouped
         return grouped
     }
@@ -283,18 +274,7 @@ class OpenGlNearTerrainRegionRuntime private constructor(
     /** Runs only at the context-current post-draw boundary. */
     private fun collectStorage() {
         completion?.collect()
-        val iterator = regions.iterator()
-        var removed = false
-        while (iterator.hasNext()) {
-            val region = iterator.next().value
-            region.storage.collectRetired()
-            val metrics = region.storage.metrics()
-            if (metrics.activePages != 0 || metrics.retiredPages != 0) continue
-            region.device.close()
-            iterator.remove()
-            removed = true
-        }
-        if (removed) frameSubmission.clearCache()
+        if (regions.collectRetired() > 0) frameSubmission.clearCache()
     }
 
     /** Advances prior-frame ownership at a context-current diagnostic boundary. */
@@ -314,7 +294,7 @@ class OpenGlNearTerrainRegionRuntime private constructor(
             frameSelectionViews.clear()
             frameViewPlans.clear()
             cachedViewPlans.clear()
-            regions.clear()
+            regions.clear(abandon = true)
             residentVersions.clear()
             residentRevision = 0L
             completion = null
@@ -337,14 +317,11 @@ class OpenGlNearTerrainRegionRuntime private constructor(
                 failure = combineCleanupFailure(failure, error)
             }
         }
-        for (region in regions.values) {
-            try {
-                region.device.close()
-            } catch (error: Throwable) {
-                failure = combineCleanupFailure(failure, error)
-            }
+        try {
+            regions.clear()
+        } catch (error: Throwable) {
+            failure = combineCleanupFailure(failure, error)
         }
-        regions.clear()
         try {
             completion?.close()
         } catch (error: Throwable) {
@@ -364,7 +341,7 @@ class OpenGlNearTerrainRegionRuntime private constructor(
     }
 
     fun metrics(): NearTerrainRegionMetrics {
-        val storage = regions.values.map { it.storage.metrics() }
+        val storage = regions.shards.map { it.storage.metrics() }
         val batches = frameSubmission.batchMetrics()
         val draws = frameSubmission.metrics()
         return NearTerrainRegionMetrics(
@@ -388,8 +365,9 @@ class OpenGlNearTerrainRegionRuntime private constructor(
             uploadedBytes = storage.sumOf { it.uploadedBytes },
             uploadNanos = storage.sumOf { it.uploadNanos },
             publications = storage.sumOf { it.publications },
-            allocationFailures = storage.sumOf { it.allocationFailures },
-            uploadFailures = storage.sumOf { it.uploadFailures },
+            allocationFailures = Math.addExact(regions.closedAllocationFailures, storage.sumOf { it.allocationFailures }),
+            allocationDeferrals = regions.admissionDeferrals,
+            uploadFailures = Math.addExact(regions.closedUploadFailures, storage.sumOf { it.uploadFailures }),
             cpuLeaseCount = storage.fold(0) { total, metrics -> Math.addExact(total, metrics.cpuLeaseCount) },
             pendingSubmissionCount = storage.fold(0) { total, metrics ->
                 Math.addExact(total, metrics.pendingSubmissionCount)
@@ -425,7 +403,7 @@ class OpenGlNearTerrainRegionRuntime private constructor(
     }
 
     fun publicationDiagnostics(): NearTerrainPublicationDiagnostics {
-        val storageGeneration = regions.values.fold(0L) { total, region ->
+        val storageGeneration = regions.shards.fold(0L) { total, region ->
             Math.addExact(total, region.storage.metrics().publicationGeneration)
         }
         return NearTerrainPublicationDiagnostics(
@@ -438,11 +416,11 @@ class OpenGlNearTerrainRegionRuntime private constructor(
     fun pagePublicationDiagnostics(): Map<TerrainPageKey, NearTerrainPagePublicationDiagnostic> {
         val views = listOf(TerrainViewKey(RenderViewId.MAIN.value), TerrainViewKey("minosoft:shadow"))
         val selected = views.associateWith(selectionPublication::active)
-        return regions.values.asSequence()
+        return regions.shards.asSequence()
             .flatMap { it.storage.snapshot().values.asSequence() }
             .associate { page ->
                 page.key to NearTerrainPagePublicationDiagnostic(
-                    publicationRevision = page.publicationId,
+                    publicationRevision = checkNotNull(residentVersions[page.key]),
                     artifactDigest = page.digest.encodedValue,
                     ranges = page.streams.map { stream ->
                         TerrainPageRangeDiagnosticSnapshot(
@@ -514,11 +492,9 @@ class OpenGlNearTerrainRegionRuntime private constructor(
     }
 
     companion object {
-        // Keep the same 320 MiB hard ceiling while giving one 8x32x8 region
-        // enough room for the ordinary surface-section population.  The old
-        // 8+2 MiB split exhausted an individual region after roughly forty
-        // pages even though the process-wide ceiling was mostly unused, so a
-        // completed page could remain at the head of the upload queue forever.
+        // Physical arenas share a 320 MiB hard ceiling. A spatial region can
+        // occupy several arenas, so transient replacement/retirement pressure
+        // can use spare global capacity without increasing this bound.
         private const val MAX_REGIONS = 16
         private const val VERTEX_CAPACITY_BYTES = 16 * 1024 * 1024
         private const val INDEX_CAPACITY_BYTES = 4 * 1024 * 1024

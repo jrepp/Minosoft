@@ -329,6 +329,7 @@ object TerrainProductionDiagnosticCapture {
                 capBytes = capBytes,
                 accounting = accounting,
                 highWaterMarkBytes = maxOf(highWaterBytes, checkedLongSum(stagingBytes, nearBytes, distantBytes, retiredBytes)),
+                deferralCount = near?.allocationDeferrals ?: 0L,
                 hardFailureCount = checkedLongSum(
                     near?.allocationFailures ?: 0L,
                     near?.uploadFailures ?: 0L,

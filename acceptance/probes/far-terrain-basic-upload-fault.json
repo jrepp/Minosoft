@@ -1,0 +1,138 @@
+{
+  "schema": 1,
+  "name": "far-terrain-basic-upload-fault",
+  "maxDurationMs": 120000,
+  "steps": [
+    {
+      "name": "profile",
+      "type": "query",
+      "operation": "mods.distanthorizons.presentation",
+      "body": {},
+      "assert": {
+        "/override": null,
+        "/enabled": true
+      }
+    },
+    {
+      "name": "distantOff",
+      "type": "request",
+      "operation": "mods.distanthorizons.presentation",
+      "body": {
+        "enabled": false
+      },
+      "restore": {
+        "operation": "mods.distanthorizons.presentation",
+        "body": {
+          "restore": true
+        }
+      },
+      "deadlineMs": 5000
+    },
+    {
+      "name": "idleBefore",
+      "type": "request",
+      "operation": "render.terrain.flush-idle",
+      "body": {
+        "condition": "ALL",
+        "timeoutMs": 29000
+      },
+      "restore": {
+        "operation": "core.ping"
+      },
+      "deadlineMs": 30000
+    },
+    {
+      "name": "before",
+      "type": "request",
+      "operation": "render.terrain.fault",
+      "body": {
+        "action": "STATUS"
+      },
+      "restore": {
+        "operation": "core.ping"
+      },
+      "deadlineMs": 5000,
+      "assert": {
+        "/active": false
+      }
+    },
+    {
+      "name": "armed",
+      "type": "request",
+      "operation": "render.terrain.fault",
+      "body": {
+        "action": "ARM",
+        "fault": "reject-next-near-upload"
+      },
+      "restore": {
+        "operation": "render.terrain.fault",
+        "body": {
+          "action": "RESTORE",
+          "restorationToken": {
+            "$ref": "/results/armed/restorationToken"
+          }
+        }
+      },
+      "deadlineMs": 5000,
+      "assert": {
+        "/active": true
+      }
+    },
+    {
+      "name": "sign",
+      "type": "request",
+      "operation": "render.prepare-sign-text",
+      "body": {
+        "enabled": true
+      },
+      "restore": {
+        "operation": "render.prepare-sign-text",
+        "body": {
+          "enabled": false
+        }
+      },
+      "deadlineMs": 5000,
+      "assert": {
+        "/enabled": true,
+        "/currentBlock": "minecraft:oak_sign"
+      }
+    },
+    {
+      "name": "idleAfter",
+      "type": "request",
+      "operation": "render.terrain.flush-idle",
+      "body": {
+        "condition": "ALL",
+        "timeoutMs": 29000
+      },
+      "restore": {
+        "operation": "core.ping"
+      },
+      "deadlineMs": 30000
+    },
+    {
+      "name": "consumed",
+      "type": "request",
+      "operation": "render.terrain.fault",
+      "body": {
+        "action": "STATUS"
+      },
+      "restore": {
+        "operation": "core.ping"
+      },
+      "deadlineMs": 5000,
+      "assert": {
+        "/active": false
+      }
+    },
+    {
+      "name": "coverage",
+      "type": "query",
+      "operation": "render.terrain.coverage",
+      "body": {},
+      "assert": {
+        "/publication/0/views/0/missingPageCount": 0
+      }
+    }
+  ]
+}

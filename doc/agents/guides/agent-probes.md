@@ -164,6 +164,23 @@ set an explicit smaller `region` in the checked plan for such a window.
 ./play.sh probe run acceptance/probes/bliss-semantic-buffers.json --trajectory small-survival --json
 ```
 
+The `far-terrain-basic-depth.json` plan captures native current/pre-hand depth,
+distant solid depth and the framebuffer at one scheduled frame. Its fixed
+`[800,250,64,64]` depth ROI requires a sufficiently large Iris target and visible
+geometry in that region. `dev/far-terrain-depth-verify.py` independently checks
+the probe digest, exact capture inventory, frame/generation/source correlation,
+PNG hashes/dimensions, finite nonempty raw samples and restoration. This is a
+capture-integrity control, not metric reconstruction or visual acceptance; see
+the [completed basic validation](../evidence/2026-12-08-far-terrain-basic-validation.md).
+
+`far-terrain-basic-upload-fault.json` uses the returned fault token for cleanup,
+mutates the production sign fixture, and drains the rejected replacement.
+`dev/far-terrain-fault-verify.py` checks consumption increased by exactly one,
+invalidation/generations did not change, and all compensations restored. Run
+with configured DH and no prior override/sign fixture. Unlike the legacy
+`terrain-diagnostics-and-upload-fault.json` scenario's first-token assumption,
+this probe supports repeated runs in one client process.
+
 The material plan targets the Bliss `SSS_TYPE` and `SWAMP_ENV` options; a different
 pack rejects unavailable options. Motion restoration uses the scheduled path's
 owned terminal pose. Movement or server/client skew that exceeds tolerance is a

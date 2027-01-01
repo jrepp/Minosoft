@@ -60,7 +60,7 @@ import kotlin.math.min
 
 internal class DistantTerrainRenderer(
     override val context: RenderContext,
-    source: DistantTerrainRenderSource,
+    private val source: DistantTerrainRenderSource,
     private val config: DistantTerrainRenderConfig,
 ) : WorldRenderer, DistantTerrainProvider {
     override val generation = NEXT_PROVIDER_GENERATION.getAndUpdate { Math.incrementExact(it) }
@@ -89,6 +89,10 @@ internal class DistantTerrainRenderer(
 
     internal val renderDistanceBlocks: Int
         get() = effectiveRenderDistanceBlocks
+    internal val configuredRenderDistanceBlocks: Int
+        get() = Math.multiplyExact(config.renderDistanceChunks, 16)
+    internal val presentationEnabled: Boolean
+        get() = !closed && source.presentationEnabled
 
     override fun registerPasses() {
         passes.addViews(
@@ -150,7 +154,11 @@ internal class DistantTerrainRenderer(
             view = context.camera.matrix.viewMatrix,
             near = context.camera.matrix.nearPlane,
             renderDistanceChunks = effectiveDistanceChunks,
+            separateDepth = context.shaderPipeline.plan() != null,
         )
+        val sharedFog = context.shaderPipeline.plan() == null
+        solidShader.sharedFog = sharedFog
+        waterShader.sharedFog = sharedFog
         solidShader.viewProjectionMatrix = viewProjection
         waterShader.viewProjectionMatrix = viewProjection
         val fogColor = context.camera.fog.state.color
@@ -178,10 +186,12 @@ internal class DistantTerrainRenderer(
         waterShader.nearFadeStart = seamDistance
         solidShader.nearFadeEnd = seamDistance + waterFadeSpan
         waterShader.nearFadeEnd = seamDistance + waterFadeSpan
-        solidShader.farFogStart = fogRange.start
-        waterShader.farFogStart = fogRange.start
-        solidShader.farFogEnd = fogRange.end
-        waterShader.farFogEnd = fogRange.end
+        val fogStart = if (sharedFog) context.camera.fog.state.start else fogRange.start
+        val fogEnd = if (sharedFog) context.camera.fog.state.end else fogRange.end
+        solidShader.farFogStart = fogStart
+        waterShader.farFogStart = fogStart
+        solidShader.farFogEnd = fogEnd
+        waterShader.farFogEnd = fogEnd
     }
 
     override fun postDraw() {
@@ -242,6 +252,7 @@ internal class DistantTerrainShader(
     override var viewProjectionMatrix: Mat4f by viewProjectionMatrix()
     var pageOffset: Vec3f by uniform("uPageOffset", Vec3f())
     var distantFogEnabled: Boolean by uniform("uDistantFogEnabled", false)
+    var sharedFog: Boolean by uniform("uDistantSharedFog", false)
     var environmentFog: Boolean by uniform("uDistantEnvironmentFog", false)
     var distantWater: Boolean by uniform("uDistantWater", family == SceneProgramFamily.DISTANT_WATER)
     var distantFogColor: RGBAColor by uniform("uDistantFogColor", RGBAColor(0, 0, 0))
@@ -299,9 +310,11 @@ internal fun distantViewProjection(
     view: Mat4f,
     near: Float,
     renderDistanceChunks: Int,
+    separateDepth: Boolean = true,
 ): Mat4f {
     require(renderDistanceChunks > 0) { "Distant LOD render distance must be positive" }
     val renderDistanceBlocks = Math.multiplyExact(renderDistanceChunks, 16)
+    if (!separateDepth) return hostProjection * view
     val projection = IrisDistantFrameState.create(
         hostProjection = hostProjection,
         near = near,

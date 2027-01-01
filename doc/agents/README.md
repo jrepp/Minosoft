@@ -74,6 +74,17 @@ instructions that differ from the root contract.
 
 ## Acceptance and evidence
 
+- [Far-terrain basic validation](evidence/2026-12-08-far-terrain-basic-validation.md)
+  records passing JVM/GPU controls, shared native depth/fog, bounded region
+  storage, repeated live recovery and verified depth/fault probes. It retains
+  the initial failures; full environmental acceptance remains incomplete.
+
+- [Environmental and far-terrain grounding](areas/05-environmental-rendering.md)
+  maps current source ownership, sky/lighting/atmosphere, distance/loading/batching
+  and whole-frame depth. Its [acceptance ledger](acceptance/environmental-rendering.md)
+  defines LANTERN-1–6 scene, geometry, environment and depth gates; this is a
+  specification, not a fresh runtime acceptance result.
+
 - [Wizard character laboratory](evidence/2026-10-07-wizard-character-lab.md)
   records the content-forge exporter, isolated server test mod, source/consumer
   gates, real spawn/animation/remove smoke, and remaining client visual gate.

@@ -15,6 +15,7 @@
 package de.bixilon.minosoft.local.generator
 
 import de.bixilon.minosoft.data.registries.biomes.Biome
+import de.bixilon.minosoft.data.registries.biomes.BiomePrecipitation
 import de.bixilon.minosoft.data.registries.blocks.state.BlockState
 import de.bixilon.minosoft.data.registries.identified.Namespaces.minecraft
 import de.bixilon.minosoft.data.text.formatting.color.RGBColor
@@ -136,13 +137,19 @@ class DebugGenerator(val session: PlaySession) : ChunkGenerator {
             minecraft("plains"),
             temperature = 0.8f,
             downfall = 0.4f,
+            skyColor = RGBColor(0x78A7FF),
+            fogColor = RGBColor(0xC0D8FF),
             waterColor = RGBColor(0x3F76E4),
+            precipitation = BiomePrecipitation.RAIN,
         )
         private val FALLBACK_SWAMP = Biome(
             minecraft("swamp"),
             temperature = 0.8f,
             downfall = 0.9f,
+            skyColor = RGBColor(0x78A7FF),
+            fogColor = RGBColor(0xC0D8FF),
             waterColor = RGBColor(0x617B64),
+            precipitation = BiomePrecipitation.RAIN,
         )
     }
 }

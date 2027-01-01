@@ -179,7 +179,44 @@ class OpenGlIrisRenderTargetsTest {
             ShaderDepthSnapshot.BEFORE_TRANSLUCENT,
             ShaderDepthSnapshot.BEFORE_HAND,
             ShaderDepthSnapshot.SHADOW_BEFORE_TRANSLUCENT,
-        ).forEach { snapshot -> assertTrue(targets.snapshotDepth(snapshot), "Depth snapshot failed: $snapshot") }
+        ).forEachIndexed { index, snapshot ->
+            val (source, destination) = IrisOpenGlRenderTargets.depthSnapshotBuffers(snapshot)
+            val expected = (index + 1) / 8.0f
+            glBindTexture(GL_TEXTURE_2D, targets.textureName(source))
+            val width = glGetTexLevelParameteri(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH)
+            val height = glGetTexLevelParameteri(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT)
+            val pixels = BufferUtils.createFloatBuffer(width * height)
+            repeat(width * height) { pixels.put(expected) }
+            pixels.flip()
+            glBindTexture(GL_TEXTURE_2D, targets.textureName(source))
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_DEPTH_COMPONENT, GL_FLOAT, pixels)
+            assertTrue(targets.snapshotDepth(snapshot), "Depth snapshot failed: $snapshot")
+            assertDepthTexture(targets, destination, expected)
+
+            // A snapshot must retain its contents after the live source changes.
+            pixels.clear()
+            repeat(width * height) { pixels.put(0.875f) }
+            pixels.flip()
+            glBindTexture(GL_TEXTURE_2D, targets.textureName(source))
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_DEPTH_COMPONENT, GL_FLOAT, pixels)
+            assertDepthTexture(targets, source, 0.875f)
+            assertDepthTexture(targets, destination, expected)
+        }
+        // The two native snapshots share a source but represent different phase boundaries.
+        assertDepthTexture(targets, ShaderBufferId(ShaderBufferKind.DEPTHTEX, 1), 0.25f)
+        assertDepthTexture(targets, ShaderBufferId(ShaderBufferKind.DEPTHTEX, 2), 0.375f)
+    }
+
+    private fun assertDepthTexture(targets: IrisOpenGlRenderTargets, id: ShaderBufferId, expected: Float) {
+        glBindTexture(GL_TEXTURE_2D, targets.textureName(id))
+        val count = glGetTexLevelParameteri(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH) *
+            glGetTexLevelParameteri(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT)
+        val pixels = BufferUtils.createFloatBuffer(count)
+        glGetTexImage(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT, GL_FLOAT, pixels)
+        repeat(count) { index ->
+            assertTrue(kotlin.math.abs(pixels[index] - expected) <= 2.0f / 16_777_215.0f,
+                "$id pixel $index: expected $expected, got ${pixels[index]}")
+        }
     }
 
     private fun assertRawAndComparisonOrder(

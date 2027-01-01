@@ -13,10 +13,13 @@
 in vec4 finColor;
 in float finHorizontalDistance;
 in float finDistance;
+in vec3 finFragmentPosition;
 flat in uint finSurfaceFlags;
 out vec4 foutColor;
 
 uniform bool uDistantFogEnabled;
+uniform bool uDistantSharedFog;
+uniform vec3 uCameraPosition;
 uniform bool uDistantEnvironmentFog;
 uniform bool uDistantWater;
 uniform vec4 uDistantFogColor;
@@ -49,6 +52,20 @@ void main() {
     }
     if (!uDistantFogEnabled) return;
 
+    if (uDistantSharedFog) {
+        // Native terrain, objects and distant geometry share one fog snapshot and
+        // the host's squared, vertically weighted metric. Use fragment position,
+        // rather than interpolating distances computed at coarse page vertices.
+        vec3 relative = finFragmentPosition - uCameraPosition;
+        relative.y *= 0.7;
+        float start2 = uDistantFarFogStart * uDistantFarFogStart;
+        float end2 = uDistantFarFogEnd * uDistantFarFogEnd;
+        float remain = 1.0 - clamp((dot(relative, relative) - start2) / max(end2 - start2, 0.000001), 0.0, 1.0);
+        float fog = 1.0 - remain * remain;
+        foutColor.rgb = mix(foutColor.rgb, uDistantFogColor.rgb, fog);
+        foutColor.a = mix(foutColor.a, 1.0, fog);
+        return;
+    }
     float fogDistance = uDistantEnvironmentFog ? finDistance : finHorizontalDistance;
     float farFog = smoothstep(uDistantFarFogStart, uDistantFarFogEnd, fogDistance);
     foutColor.rgb = mix(foutColor.rgb, uDistantFogColor.rgb, farFog);

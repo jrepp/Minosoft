@@ -26,7 +26,7 @@ program decides sequence and scope across them.
 - [Asset provenance map](../guides/asset-provenance.md): where each asset
   family is authored, generated, mounted and pinned today (FORGE-5).
 
-Established 2026-12-03. Statuses below are as of that date.
+Established 2026-12-03. Later status updates link dated evidence.
 
 ## Goal
 
@@ -62,7 +62,7 @@ gate is recorded as evidence, not when the code is merged.
 | M2 | One stack, one world | The capstone pack pair resolves and verifies; a fresh survival world runs on an isolated server instance; the client joins with every stack mod reporting its adapter | Not started |
 | M3 | Vanilla harvest loop | Scenario-proven in survival: break, drop, pickup, craft, tool tiers, smelt, farm, eat, sleep, die and respawn | Not started |
 | M4 | Modded harvest loop | Naturalist animals harvested, JEI consulted for a recipe and Inventory Management used on storage, all against the server | Not started |
-| M5 | Lighting and water | Chosen shader pack passes the water, lighting and Distant Horizons gates at 60 FPS, with options checked in | Not started |
+| M5 | Lighting and water | Chosen shader pack passes the water, lighting and Distant Horizons gates at 60 FPS, with options checked in | In progress ([basic acceptance](../evidence/2026-12-08-far-terrain-basic-validation.md)) |
 | M6 | Generated content in the loop | Generated blocks and items are obtainable, placeable, craftable and correctly rendered in the capstone world | Not started |
 | M7 | Capstone run | Scripted run passes twice, then a 60 to 90 minute human playthrough completes with a recorded evidence bundle | Not started |
 

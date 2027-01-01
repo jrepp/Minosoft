@@ -150,6 +150,15 @@ mode; survival scenarios need their own reference setup.
 | LANTERN-5 | Close the defects that affect a moving player: native-to-LOD band, cold-load gaps, terrain pop, camera-motion banding | Per-defect evidence |
 | LANTERN-6 | Native (shader-off) fallback is playable, including sky | Capstone scenario passes with shaders off |
 
+The [environmental and far-terrain acceptance specification](../acceptance/environmental-rendering.md)
+connects LANTERN-1–6 to current source grounding, whole-frame depth ownership,
+scene recipes and falsifiable geometry, atmosphere and performance gates.
+It is preparatory work for LANTERN-5, not defect closure or M5 acceptance.
+The [completed basic validation](../evidence/2026-12-08-far-terrain-basic-validation.md)
+records shared native depth/fog and bounded region storage corrections, passing
+GPU controls and repeated live recovery, with initial failures retained. The
+full environmental, continuous-motion and performance gates remain open.
+
 ## Fauna: entities and creatures (M4)
 
 | ID | Deliverable | Gate |

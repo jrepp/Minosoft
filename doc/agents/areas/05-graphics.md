@@ -12,6 +12,18 @@ a separate gate documented in `modpacks/character-lab/README.md`.
 
 The isolated [Blockbench Gecko skeletal render fixture](../evidence/2026-12-04-gecko-skeletal-render.md) exercises generated geometry, retained animation, native skeletal shaders and textured OpenGL pixels without mutating a running game (FORGE-4 / FORGE-12). Full game, shader-pack and upstream pixel comparisons remain open.
 
+## Environmental rendering
+
+The [environmental and far-terrain map](05-environmental-rendering.md) grounds
+current loading, selection, region batching, sky, light, fog, weather and native/
+DH/shadow/foreground depth ownership. The
+[LANTERN acceptance ledger](../acceptance/environmental-rendering.md) defines
+whole-scene and temporal gates, including independent depth reconstruction and
+snapshot-content checks. The [completed basic validation](../evidence/2026-12-08-far-terrain-basic-validation.md)
+records passing bounded GPU controls, shared native depth/fog and region storage
+changes, repeated live recovery and retained historical failures. Whole-system
+environmental acceptance remains incomplete.
+
 ## Boundary
 
 Graphics owns window/context integration, OpenGL resources, renderer lifecycle,
