@@ -1,6 +1,7 @@
 /*
  * Minosoft
  * Copyright (C) 2020-2026 Moritz Zwerger
+ * Copyright (C) 2026 Jacob Repp
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
  *
@@ -71,6 +72,16 @@ class VisibleMeshes(
 
     fun unsafeAddSorted(mesh: ChunkMeshes, frustum: FrustumResults) = add(mesh, frustum, maintainOrder = true)
 
+
+    fun addIndependent(renderers: List<BlockEntityRenderer>) {
+        if (renderers.isEmpty()) return
+        val seen = java.util.IdentityHashMap<BlockEntityRenderer, Boolean>()
+        entities.forEach { seen[it] = true }
+        for (renderer in renderers) if (seen.put(renderer,true) == null) {
+            entities += renderer
+            revision = Math.incrementExact(revision)
+        }
+    }
 
     fun sort() {
         for (mesh in meshes) mesh.sort()

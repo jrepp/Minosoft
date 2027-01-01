@@ -44,6 +44,7 @@ object ModelTestUtil {
         val instance = ModelLoader::class.java.allocate()
         instance::block.forceSet(BlockLoader::class.java.allocate())
         cache[instance.block] = HashMap<Any, Any>()
+        BlockLoader::class.java.getFieldOrNull("resolving")!!.field[instance.block] = ThreadLocal<Any>()
 
 
         return instance

@@ -18,6 +18,7 @@ import de.bixilon.minosoft.gui.rendering.RenderConstants
 import de.bixilon.minosoft.gui.rendering.system.base.buffer.GpuBufferStates
 import de.bixilon.minosoft.gui.rendering.system.opengl.OpenGlRenderSystem
 import de.bixilon.minosoft.gui.rendering.system.opengl.OpenGlRenderSystem.Companion.gl
+import de.bixilon.minosoft.gui.rendering.system.opengl.buffer.OpenGlGpuBuffer
 import de.bixilon.minosoft.gui.rendering.system.opengl.resource.OpenGlResourceType
 import de.bixilon.minosoft.gui.rendering.util.mesh.struct.MeshStruct
 import org.lwjgl.opengl.GL20.glEnableVertexAttribArray
@@ -78,6 +79,22 @@ class OpenGlVao(
     fun unbind() {
         assert(state == GpuBufferStates.INITIALIZED)
         unsafeUnbind()
+    }
+
+    internal fun hasExpectedDrawBindings(vertex: OpenGlGpuBuffer, index: OpenGlGpuBuffer?): Boolean {
+        check(state == GpuBufferStates.INITIALIZED)
+        val previous = gl { glGetInteger(GL_VERTEX_ARRAY_BINDING) }
+        try {
+            bind()
+            for (attribute in struct.attributes) {
+                val handle = gl { glGetVertexAttribi(attribute.index, GL_VERTEX_ATTRIB_ARRAY_BUFFER_BINDING) }
+                if (!vertex.hasHandle(handle)) return false
+            }
+            val element = gl { glGetInteger(GL_ELEMENT_ARRAY_BUFFER_BINDING) }
+            return index?.hasHandle(element) ?: (element == 0)
+        } finally {
+            system.bindVertexArray(previous)
+        }
     }
 
     fun unload() {

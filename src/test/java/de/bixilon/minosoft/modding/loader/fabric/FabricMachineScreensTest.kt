@@ -20,12 +20,35 @@ import kotlin.test.assertTrue
 
 class FabricMachineScreensTest {
     @Test
+    fun `native energy rates reject negative amounts and preserve zero output`() {
+        kotlin.test.assertFailsWith<IllegalArgumentException> { MachineScreenSnapshot(1, energyProductionPerTick = (-1L).toBigInteger()) }
+        kotlin.test.assertFailsWith<IllegalArgumentException> { MachineScreenSnapshot(1, maxEnergyOutputPerTick = (-1L).toBigInteger()) }
+        kotlin.test.assertFailsWith<IllegalArgumentException> { MachineScreenSnapshot(1, energyPotentialPerTick = (-1L).toBigInteger()) }
+        kotlin.test.assertFailsWith<IllegalArgumentException> { MachineScreenSnapshot(1, energyPotentialPerTick = java.math.BigInteger.ONE.shiftLeft(128)) }
+        assertEquals(7L.toBigInteger(), MachineScreenSnapshot(1, energyPotentialPerTick = 7L.toBigInteger()).energyPotentialPerTick)
+        assertEquals(0L.toBigInteger(), MachineScreenSnapshot(1, energyProductionPerTick = 0L.toBigInteger()).energyProductionPerTick)
+    }
+
+    @Test
+    fun `wide gauges preserve exact quantities and finite fractions across 128 bit bounds`() {
+        val maximum = java.math.BigInteger.ONE.shiftLeft(128) - java.math.BigInteger.ONE
+        val full = MachineGaugeState(maximum, maximum)
+        assertEquals(1f, full.progress)
+        assertTrue(MachineGaugeState(java.math.BigInteger.ONE, maximum).progress.isFinite())
+        val creative = java.math.BigInteger("184467440737095516159999")
+        assertEquals(creative, MachineScreenSnapshot(1, energy = MachineGaugeState(creative, creative), maxEnergyOutputPerTick = creative).energy?.capacity)
+        kotlin.test.assertFailsWith<IllegalArgumentException> { MachineGaugeState(creative + java.math.BigInteger.ONE, creative) }
+        kotlin.test.assertFailsWith<IllegalArgumentException> { MachineGaugeState(java.math.BigInteger.ZERO, maximum + java.math.BigInteger.ONE) }
+        kotlin.test.assertFailsWith<IllegalArgumentException> { MachineScreenSnapshot(1, energyInputPerTick = maximum + java.math.BigInteger.ONE) }
+    }
+
+    @Test
     fun `state accepts only newer synchronized revisions`() {
         val state = SynchronizedMachineScreenState(MachineScreenSnapshot(4, energy = MachineGaugeState(20, 100)))
         assertFalse(state.update(MachineScreenSnapshot(4, energy = MachineGaugeState(30, 100))))
         assertFalse(state.update(MachineScreenSnapshot(3, energy = MachineGaugeState(30, 100))))
         assertTrue(state.update(MachineScreenSnapshot(5, energy = MachineGaugeState(30, 100))))
-        assertEquals(30L, state.snapshot.energy?.value)
+        assertEquals(30L.toBigInteger(), state.snapshot.energy?.value)
     }
 
     @Test
@@ -48,4 +71,14 @@ class FabricMachineScreensTest {
             )
         }
     }
+    @Test
+    fun `machine energy metadata declares domain and raw quantum independently of display precision`() {
+        val units=de.bixilon.minosoft.modding.api.energy.EnergyUnits
+        val snapshot=MachineScreenSnapshot(1,energyUnit=units.JOULE,energyDecimalPlaces=4,energyDomain=units.ELECTRICAL)
+        assertEquals(units.jouleQuanta(4),snapshot.energyQuantityUnit)
+        assertEquals(null,MachineScreenSnapshot(1,energyUnit=units.JOULE,energyDecimalPlaces=4).energyQuantityUnit)
+        kotlin.test.assertFailsWith<IllegalArgumentException> { MachineScreenSnapshot(1,energyDomain=units.ELECTRICAL) }
+        kotlin.test.assertFailsWith<IllegalArgumentException> { MachineScreenSnapshot(1,energyUnit=units.JOULE,energyDomain=units.ELECTRICAL,energyDecimalPlaces=Int.MAX_VALUE) }
+    }
+
 }

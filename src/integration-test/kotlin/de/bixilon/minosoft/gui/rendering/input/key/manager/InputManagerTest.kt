@@ -1,6 +1,7 @@
 /*
  * Minosoft
  * Copyright (C) 2020-2025 Moritz Zwerger
+ * Copyright (C) 2026 Jacob Repp
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
  *
@@ -151,4 +152,33 @@ class InputManagerTest {
         input.handler.handler = null
         assertEquals(input.context.window.cursorMode, CursorModes.DISABLED)
     }
+    fun `GUI cursor warp is discarded once and the primed pointer reaches the intended key handler`() {
+        val input=create()
+        val pointer=de.bixilon.kmath.vec.vec2.f.Vec2f(818f,835f)
+        val moves=mutableListOf<de.bixilon.kmath.vec.vec2.f.Vec2f>()
+        val keys=mutableListOf<KeyCodes>()
+        val handler=object : InputHandler {
+            override fun onMouseMove(position: de.bixilon.kmath.vec.vec2.f.Vec2f): Boolean { moves+=position; return true }
+            override fun onKey(code: KeyCodes,change: KeyChangeTypes): Boolean { if(change==KeyChangeTypes.PRESS) keys+=code; return true }
+        }
+        input.handler.handler=handler
+        assertEquals(input.context.window.cursorMode,CursorModes.NORMAL)
+        assertTrue(input.handler.onMouse(pointer))
+        assertTrue(moves.isEmpty(),"Opening a GUI suppresses the cursor-mode warp")
+        assertTrue(input.handler.onMouse(pointer))
+        assertEquals(moves,listOf(pointer),"A checked GUI gesture must prime the transition before targeting a slot")
+        input.simulate(KeyCodes.KEY_3,KeyChangeTypes.PRESS)
+        input.simulate(KeyCodes.KEY_3,KeyChangeTypes.RELEASE)
+        assertEquals(keys,listOf(KeyCodes.KEY_3))
+        input.handler.handler=handler
+        input.handler.onMouse(pointer)
+        assertEquals(moves.size,2,"The same active handler must not rearm warp suppression")
+        input.handler.handler=null
+        input.handler.handler=handler
+        input.handler.onMouse(pointer)
+        assertEquals(moves.size,2)
+        input.handler.onMouse(pointer)
+        assertEquals(moves.size,3,"A later GUI open has its own single warp transition")
+    }
+
 }

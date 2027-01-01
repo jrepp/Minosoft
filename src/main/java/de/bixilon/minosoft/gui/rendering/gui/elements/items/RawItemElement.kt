@@ -13,6 +13,8 @@
 
 package de.bixilon.minosoft.gui.rendering.gui.elements.items
 
+import de.bixilon.minosoft.gui.rendering.models.item.AnimatedPartsItemRender
+
 import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.minosoft.data.container.stack.ItemStack
 import de.bixilon.minosoft.data.registries.item.stack.StackableItem
@@ -70,7 +72,7 @@ class RawItemElement(
     }
 
     override fun forceRender(offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
-        val stack = stack ?: return
+        val stack = stack ?: return guiRenderer.trackItemAnimation(this,null)
         val size = size
         val textureSize = size - 1
 
@@ -79,6 +81,8 @@ class RawItemElement(
             stack,
             ItemPredicateContext.of(guiRenderer.session.player, stack, context.itemPredicates),
         )
+
+        guiRenderer.trackItemAnimation(this,(model as? AnimatedPartsItemRender)?.takeIf { it.animates(stack) })
 
         if (stack.enchanting.enchantments.isNotEmpty()) {
             ImageElement(guiRenderer, context.textures.whiteTexture.texture, size = this.size, tint = ENCHANTED_COLOR).forceRender(offset, consumer, options)

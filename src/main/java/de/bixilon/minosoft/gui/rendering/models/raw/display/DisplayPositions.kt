@@ -28,6 +28,7 @@ enum class DisplayPositions(vararg names: String = arrayOf()) : AliasableEnum {
     GROUND,
     FIXED,
     WORLD,
+    NONE,
     ;
 
     override val names: Array<String> = names.unsafeCast()

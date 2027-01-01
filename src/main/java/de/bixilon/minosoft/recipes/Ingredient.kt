@@ -1,6 +1,7 @@
 /*
  * Minosoft
  * Copyright (C) 2020-2025 Moritz Zwerger
+ * Copyright (C) 2026 Jacob Repp
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
  *
@@ -14,14 +15,14 @@ package de.bixilon.minosoft.recipes
 
 import de.bixilon.minosoft.data.container.stack.ItemStack
 
-data class Ingredient(val stacks: Array<ItemStack?>) {
+data class Ingredient @JvmOverloads constructor(val stacks: Array<ItemStack?>, val nbtCondition: ItemNbtCondition? = null, val containedResource: ContainedResourceCondition? = null) {
 
     override fun equals(other: Any?) = when {
         other !is Ingredient -> false
-        else -> stacks.contentEquals(other.stacks)
+        else -> stacks.contentEquals(other.stacks) && nbtCondition == other.nbtCondition && containedResource == other.containedResource
     }
 
     override fun hashCode(): Int {
-        return stacks.contentHashCode()
+        return 31 * (31 * stacks.contentHashCode() + (nbtCondition?.hashCode() ?: 0)) + (containedResource?.hashCode() ?: 0)
     }
 }

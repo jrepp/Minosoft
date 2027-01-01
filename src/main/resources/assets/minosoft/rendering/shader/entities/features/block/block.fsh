@@ -21,6 +21,7 @@ uniform lowp vec4 uOutlineColor;
 #include "minosoft:tint"
 #include "minosoft:texture"
 #include "minosoft:alpha"
+#define MATERIAL_ALPHA_FOG
 #include "minosoft:fog"
 #include "minosoft:animation"
 

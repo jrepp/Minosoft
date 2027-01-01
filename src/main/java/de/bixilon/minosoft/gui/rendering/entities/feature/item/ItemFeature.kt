@@ -14,6 +14,12 @@
 
 package de.bixilon.minosoft.gui.rendering.entities.feature.item
 
+import de.bixilon.kmath.vec.vec3.f.Vec3f
+import de.bixilon.minosoft.gui.rendering.models.item.AnimatedPartsItemRender
+import de.bixilon.minosoft.gui.rendering.models.item.RetainedItemParts
+import de.bixilon.minosoft.gui.rendering.models.item.ItemPartBlend
+import de.bixilon.minosoft.gui.rendering.models.item.RetainedItemPartsOwner
+
 import de.bixilon.kmath.mat.mat4.f.MMat4f
 import de.bixilon.kmath.mat.mat4.f.Mat4f
 import de.bixilon.kmath.vec.vec3.f.MVec3f
@@ -73,6 +79,7 @@ open class ItemFeature(
     private var matrix = MMat4f()
     private var displayMatrix = Mat4f.EMPTY
     private var distance: ItemRenderDistance? = null
+    private val animated=RetainedItemPartsOwner { renderer.renderer.retirementQueue += it }
     private var resolvedModel: ItemRender? = null
     private var skeletal: SkeletalInstance? = null
     private var pendingAnimation: SkeletalAnimationSnapshot? = null
@@ -95,10 +102,16 @@ open class ItemFeature(
         updateDistance()
         super.update(delta)
 
-        if (this.mesh == null && this.skeletal == null) {
+        if (this.mesh == null && this.skeletal == null && animated.current==null) {
             stack ?: return unload()
             val model = resolvedModel
-            if (!createSkeletal(stack, model) && model != null) createMesh(stack, model)
+            if (!createSkeletal(stack, model) && model != null) {
+                if(model is AnimatedPartsItemRender) {
+                    displayMatrix=model.getDisplay(display,stack)?.matrix ?: Mat4f.EMPTY
+                    animated.install(RetainedItemParts(renderer.renderer.context,model,stack,renderer.renderer.context.tints.getItemTint(stack),partCopyOffsets(stack)))
+                    unload=false
+                } else createMesh(stack,model)
+            }
         }
         updateMatrix()
         updateSkeletal(delta)
@@ -109,6 +122,7 @@ open class ItemFeature(
         val model = stack?.item?.getModel(context.session)?.resolve(
             stack,
             ItemPredicateContext.of(renderer.entity, stack, context.itemPredicates),
+            display,
         )
         if (model === resolvedModel) return
         resolvedModel = model
@@ -120,6 +134,15 @@ open class ItemFeature(
         if (distance == this.distance) return
         unload = true
         this.distance = distance
+    }
+
+    private fun partCopyOffsets(stack: ItemStack): List<Vec3f> {
+        val count=if(many) distance?.getCount(stack.count) ?: 1 else 1
+        val spread=minOf(.1f,count/30f)
+        val random=Random(1234567890123456789L)
+        return List(count.coerceAtLeast(1)) { index ->
+            if(index==0) Vec3f.EMPTY else Vec3f(random.nextFloatPort(-spread,spread),random.nextFloatPort(-spread,spread),random.nextFloatPort(-spread,spread))
+        }
     }
 
     private fun createMesh(stack: ItemStack, model: ItemRender) {
@@ -212,11 +235,32 @@ open class ItemFeature(
 
     override fun prepare() {
         super<MeshedFeature>.prepare()
+        animated.current?.load()
         val skeletal = this.skeletal ?: return
         if (skeletal.state == SkeletalModelStates.PREPARING) skeletal.load()
     }
 
+    private fun drawAnimated(shader: BlockShader) {
+        val parts=animated.current ?: return
+        shader.withProgramFamily(SceneProgramFamily.ENTITY) {
+            shader.tint=renderer.light.value
+            val system=renderer.renderer.context.system
+            try {
+                for(translucent in listOf(false,true)) parts.drawMaterials(matrix.unsafe,translucent) { mesh,pose,blend ->
+                    system.reset(blending=translucent,depthMask=!translucent,sourceRGB=if(blend==ItemPartBlend.PREMULTIPLIED) BlendingFunctions.ONE else BlendingFunctions.SOURCE_ALPHA,destinationRGB=BlendingFunctions.ONE_MINUS_SOURCE_ALPHA,sourceAlpha=BlendingFunctions.ONE,destinationAlpha=BlendingFunctions.ONE_MINUS_SOURCE_ALPHA)
+                    shader.matrix=pose; mesh.draw()
+                }
+            } finally { system.set(layer.settings) }
+        }
+    }
+
     override fun draw() {
+        animated.current?.let { parts ->
+            stack?.let(parts::prepare)
+            renderer.renderer.context.system.set(layer.settings)
+            drawAnimated(renderer.renderer.features.block.shader)
+            return
+        }
         val skeletal = this.skeletal
         if (skeletal == null) {
             super.draw()
@@ -279,10 +323,9 @@ open class ItemFeature(
                     skeletal.drawMesh(shader, layer.mesh, visibleLayer.alphaCutoff)
                 }
             } else {
-                val mesh = this.mesh ?: return
                 val shader = renderer.renderer.features.block.shader
                 shader.outlineColor = color
-                draw(mesh, shader)
+                if(animated.current!=null) drawAnimated(shader) else this.mesh?.let { draw(it,shader) }
             }
         } finally {
             context.skeletal.shader.outlineColor = Colors.TRANSPARENT
@@ -293,14 +336,17 @@ open class ItemFeature(
 
     override fun unload() {
         this.displayMatrix = Mat4f.EMPTY
-        releaseSkeletal(enqueue = false)
-        super.unload()
+        var failure: Throwable?=null
+        for(close in listOf({ animated.close() },{ releaseSkeletal(enqueue=false) },{ super<MeshedFeature>.unload() })) {
+            try { close() } catch(error: Throwable) { failure?.addSuppressed(error) ?: run { failure=error } }
+        }
+        failure?.let { throw it }
     }
 
     override fun enqueueUnload() {
         val release = unload
         super.enqueueUnload()
-        if (release) releaseSkeletal(enqueue = true)
+        if (release) { animated.retire(); releaseSkeletal(enqueue = true) }
     }
 
     override fun reloadContentModel() {

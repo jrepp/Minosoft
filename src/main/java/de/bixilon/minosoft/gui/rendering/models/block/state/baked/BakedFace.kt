@@ -23,6 +23,7 @@ import de.bixilon.minosoft.gui.rendering.chunk.mesh.BlockVertexConsumer
 import de.bixilon.minosoft.gui.rendering.chunk.mesher.SolidSectionMesher.Companion.SELF_LIGHT_INDEX
 import de.bixilon.minosoft.gui.rendering.light.ao.AmbientOcclusionUtil
 import de.bixilon.minosoft.gui.rendering.light.terrain.TerrainQuadLight
+import de.bixilon.minosoft.gui.rendering.models.block.element.ModelLighting
 import de.bixilon.minosoft.gui.rendering.models.block.element.FaceVertexData
 import de.bixilon.minosoft.gui.rendering.models.block.state.baked.Shades.Companion.shade
 import de.bixilon.minosoft.gui.rendering.models.block.state.baked.cull.side.FaceProperties
@@ -40,6 +41,8 @@ class BakedFace(
     val properties: FaceProperties? = null,
     val cullFace: Directions? = null,
     val ambientOcclusion: Boolean = true,
+    private val materialColor: RGBColor = RGBColor(0xffffff),
+    val lightFloor: ModelLighting = ModelLighting.DEFAULT,
 ) {
     val packedUV = uv.pack()
     private val lightIndex = lightDirection?.ordinal ?: SELF_LIGHT_INDEX
@@ -55,6 +58,8 @@ class BakedFace(
         properties: FaceProperties?,
         cullFace: Directions? = null,
         ambientOcclusion: Boolean = true,
+        materialColor: RGBColor = RGBColor(0xffffff),
+        lightFloor: ModelLighting = ModelLighting.DEFAULT,
     ) : this(
         positions,
         uv,
@@ -65,19 +70,22 @@ class BakedFace(
         properties,
         cullFace,
         ambientOcclusion,
+        materialColor,
+        lightFloor,
     )
 
     private fun color(tint: RGBColor): RGBColor {
-        if (tint.rgb <= 0) return shade.color
-        return TintUtil.calculateTint(tint, shade)
+        val shaded=TintUtil.calculateTint(tint,shade)
+        if(materialColor.rgb==0xffffff) return shaded
+        return RGBColor(shaded.red*materialColor.red/255,shaded.green*materialColor.green/255,shaded.blue*materialColor.blue/255)
     }
 
-    fun baseTint(tints: RGBArray?): RGBColor = tints.getOr0(tintIndex)
+    fun baseTint(tints: RGBArray?): RGBColor = tints.getOrWhite(tintIndex)
 
-    fun light(light: ByteArray?): Int = light?.get(lightIndex)?.toInt()?.and(0xFF) ?: LightLevel.MAX_LEVEL
+    fun light(light: ByteArray?): Int = lightFloor.apply(light?.get(lightIndex)?.toInt()?.and(0xFF) ?: LightLevel.MAX_LEVEL)
 
     fun render(offset: Vec3f, consumer: BlockVertexConsumer, tints: RGBArray?, light: ByteArray?, ao: IntArray?) {
-        val tint = color(tints.getOr0(tintIndex))
+        val tint = color(tints.getOrWhite(tintIndex))
         val light = light(light)
 
         consumer.addQuad(offset, this.positions, packedUV, texture, light, tint, ao ?: AmbientOcclusionUtil.EMPTY)
@@ -96,12 +104,13 @@ class BakedFace(
             val base = color(vertexTints?.get(it) ?: fallback) * smooth.brightness[it]
             if (ground == 0) base.rgb else GroundBounce.apply(base, RGBColor(ground), positions[it * 3 + 1]).rgb
         }
-        consumer.addQuad(offset, positions, packedUV, texture, smooth.light, colors, smooth.flipDiagonal)
+        val light = if(lightFloor.hasMinimum) IntArray(4) { lightFloor.apply(smooth.light[it]) } else smooth.light
+        consumer.addQuad(offset, positions, packedUV, texture, light, colors, smooth.flipDiagonal)
     }
 
 
-    fun RGBArray?.getOr0(index: Int): RGBColor {
-        if (this == null) return RGBColor(0)
-        return if (index >= 0 && index < size) get(index) else RGBColor(0)
+    fun RGBArray?.getOrWhite(index: Int): RGBColor {
+        if (this == null) return RGBColor(0xffffff)
+        return if (index >= 0 && index < size) get(index) else RGBColor(0xffffff)
     }
 }

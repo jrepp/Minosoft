@@ -16,6 +16,7 @@ package de.bixilon.minosoft.gui.rendering.camera.arm
 import de.bixilon.kmath.mat.mat4.f.Mat4f
 import de.bixilon.kmath.mat.mat4.f.MMat4f
 import de.bixilon.kmath.vec.vec3.f.Vec3f
+import de.bixilon.kutil.primitive.FloatUtil.rad
 import de.bixilon.minosoft.data.entities.entities.player.Arms
 import de.bixilon.minosoft.gui.rendering.camera.CameraUtil
 import de.bixilon.minosoft.gui.rendering.models.raw.display.DisplayPositions
@@ -27,6 +28,52 @@ import kotlin.test.assertTrue
 import kotlin.math.abs
 
 class FirstPersonItemTransformTest {
+    @Test
+    fun `extruded sprite gets facing yaw without legacy quad rescaling`() {
+        for (arm in Arms.entries) {
+            val display=FirstPersonItemTransform.displayMatrix(ModelDisplay(scale=Vec3f(.68f)),arm)
+            val matrix=FirstPersonItemTransform.create(arm,display,false,null,sprite=true)
+            val center=matrix*Vec3f(.5f)
+            val edge=matrix*Vec3f(1.5f,.5f,.5f)
+            val dx=edge.x-center.x;val dy=edge.y-center.y;val dz=edge.z-center.z
+            assertEquals(.68f,kotlin.math.sqrt(dx*dx+dy*dy+dz*dz),.00001f)
+            assertTrue(abs(dx)>.1f && abs(dz)>.1f)
+            assertEquals(if(arm==Arms.RIGHT) .56f else -.56f,center.x,.00001f)
+        }
+    }
+
+    @Test
+    fun `item pose applies translation rotation scale before centering and mirrors authored left displays`() {
+        val authored = ModelDisplay(Vec3f(0f, 90f, 0f).rad, Vec3f(0.25f, -0.125f, 0.1875f), Vec3f(0.25f, 0.5f, 0.75f))
+        val point = Vec3f(0.3f, 0.4f, 0.2f)
+        val right = FirstPersonItemTransform.displayMatrix(authored, Arms.RIGHT) * point
+        val left = FirstPersonItemTransform.displayMatrix(authored, Arms.LEFT) * point
+        for ((actual, expected) in listOf(right to Vec3f(0.4f, 0.075f, 0.1125f), left to Vec3f(-0.4f, 0.075f, 0.2625f))) {
+            assertEquals(expected.x, actual.x, 0.00001f)
+            assertEquals(expected.y, actual.y, 0.00001f)
+            assertEquals(expected.z, actual.z, 0.00001f)
+        }
+    }
+
+    @Test
+    fun `tank authored display retains the arm origin without a second rotation pivot`() {
+        val authored = ModelDisplay(Vec3f(0f, 45f, 0f).rad, scale = Vec3f(0.4f))
+        for (arm in Arms.entries) {
+            val display = FirstPersonItemTransform.displayMatrix(authored, arm)
+            val center = FirstPersonItemTransform.create(arm, display, false, null) * Vec3f(0.5f)
+            assertEquals(if (arm == Arms.RIGHT) 0.56f else -0.56f, center.x, 0.00001f)
+            assertEquals(-0.52f, center.y, 0.00001f)
+            assertEquals(-0.72f, center.z, 0.00001f)
+        }
+    }
+
+    @Test
+    fun `standard hand perspective uses reference 70 degree field of view`() {
+        val projection = ArmRenderer.handPerspective(1928f / 1118f)
+        assertEquals(1.428148f, projection[1, 1], 0.00001f)
+        assertEquals(0.828148f, projection[0, 0], 0.00001f)
+    }
+
     @Test
     fun `hand projection keeps screen position while moving depth forward`() {
         val projection = CameraUtil.perspective(60.0f, 1.5f, 0.1f, 100.0f)
@@ -64,11 +111,12 @@ class FirstPersonItemTransformTest {
             Arms.RIGHT to Vec3f(0.0f, -90.0f, 25.0f),
             Arms.LEFT to Vec3f(0.0f, 90.0f, -25.0f),
         )) {
-            val display = ModelDisplay(
+            val authored = ModelDisplay(
                 rotation = rotation.rad,
                 translation = Vec3f(1.13f, 3.2f, 1.13f) / 16.0f,
                 scale = Vec3f(0.68f),
-            ).matrix
+            )
+            val display = FirstPersonItemTransform.displayMatrix(authored, arm)
             val transform = FirstPersonItemTransform.create(arm, display, true, null)
             val first = transform * Vec3f(0.3f, 0.0f, 0.5f)
             val second = transform * Vec3f(0.6f, 0.0f, 0.5f)

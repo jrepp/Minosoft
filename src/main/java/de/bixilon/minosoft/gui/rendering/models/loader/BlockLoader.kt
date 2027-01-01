@@ -1,6 +1,7 @@
 /*
  * Minosoft
  * Copyright (C) 2020-2026 Moritz Zwerger
+ * Copyright (C) 2026 Jacob Repp
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
  *
@@ -13,6 +14,8 @@
 
 package de.bixilon.minosoft.gui.rendering.models.loader
 
+import de.bixilon.minosoft.gui.rendering.models.loader.ModelLoader.Companion.model
+import de.bixilon.kutil.json.JsonObject
 import de.bixilon.kutil.cast.CastUtil.nullCast
 import de.bixilon.kutil.collections.iterator.AsyncIteration.async
 import de.bixilon.kutil.collections.map.LockMap
@@ -21,11 +24,11 @@ import de.bixilon.kutil.latch.AbstractLatch
 import de.bixilon.kutil.reflection.ReflectionUtil.forceSet
 import de.bixilon.minosoft.assets.audit.ContentAssetAudit
 import de.bixilon.minosoft.assets.minecraft.MinecraftPackFormat
-import de.bixilon.minosoft.assets.util.InputStreamUtil.readJsonObject
 import de.bixilon.minosoft.data.registries.blocks.types.Block
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.datafixer.rls.PreFlatteningModelFixer
 import de.bixilon.minosoft.gui.rendering.models.block.BlockModel
+import de.bixilon.minosoft.gui.rendering.models.block.BlockModelContributions
 import de.bixilon.minosoft.gui.rendering.models.block.BlockModelPrototype
 import de.bixilon.minosoft.gui.rendering.models.block.state.DirectBlockModel
 import de.bixilon.minosoft.gui.rendering.models.loader.ModelFixer.fixPrefix
@@ -41,33 +44,50 @@ class BlockLoader(private val loader: ModelLoader) {
     val assets = loader.context.session.assets
     val version = loader.context.session.version
 
-    fun loadBlock(name: ResourceLocation): BlockModel? {
-        val file = name.blockModel()
-        cache[file]?.let { return it }
-        val data = assets.getOrNull(file)?.readJsonObject()
-        if (data == null) {
-            loader.context.contentAssetAudit.missing(ContentAssetAudit.Kind.MODEL, file, name)
-            Log.log(LogMessageType.LOADING, LogLevels.WARN) { "Can not find block model $name" }
-            return null
-        }
+    private class Resolution { val path=hashSetOf<ResourceLocation>();var depth=0;var nodes=0 }
+    private val resolving=ThreadLocal<Resolution>()
 
-        val parent = data["parent"]?.toString()?.toResourceLocation()?.let { loadBlock(it) }
+    private fun <T> bounded(action: (Resolution)->T): T {
+        val previous=resolving.get();val state=previous ?: Resolution().also(resolving::set)
+        require(state.depth<32 && ++state.nodes<=4096) { "Model parent/component graph exceeds its budget." }
+        state.depth++
+        try { return action(state) } finally { state.depth--;if(previous==null) resolving.remove() }
+    }
 
+    fun loadBlock(name: ResourceLocation): BlockModel? = loadFile(name.blockModel(),name)
+    fun loadReference(name: ResourceLocation): BlockModel? = loadFile(name.model(),name)
 
-        val model = BlockModel.deserialize(parent, data)
-        cache[file] = model
-        return model
+    private fun loadFile(file: ResourceLocation,name: ResourceLocation): BlockModel? = bounded { resolution ->
+        cache[file]?.let { return@bounded it }
+        require(resolution.path.add(file)) { "Cyclic block model parent/component graph: $file" }
+        try {
+            val raw=assets.getOrNull(file)?.let(ModelData::read)
+            if(raw==null) {
+                loader.context.contentAssetAudit.missing(ContentAssetAudit.Kind.MODEL,file,name)
+                Log.log(LogMessageType.LOADING,LogLevels.WARN) { "Can not find block model $name" }
+                return@bounded null
+            }
+            val model=loadInline(raw,file)
+            cache[file]=model
+            model
+        } finally { resolution.path.remove(file) }
+    }
+
+    fun loadInline(raw: JsonObject, resource: ResourceLocation): BlockModel = bounded {
+        val data=BlockModelContributions.normalize({ version.name },assets,resource,raw)
+        val parent=data["parent"]?.toString()?.toResourceLocation()?.let { loadReference(it) }
+        BlockModel.deserialize(parent,data) { child -> loadInline(child,resource) }
     }
 
     fun loadState(block: Block, file: ResourceLocation): BlockModelPrototype? {
-        val data = assets.getOrNull(file)?.readJsonObject()
-        if (data == null) {
+        val raw = assets.getOrNull(file)?.let(ModelData::read)
+        if (raw == null) {
             loader.context.contentAssetAudit.missing(ContentAssetAudit.Kind.BLOCKSTATE, file, block.identifier)
             return null
         }
 
-        val model = DirectBlockModel.deserialize(this, block, data)
-        return model?.load(loader.context.textures)
+        val model = DirectBlockModel.deserialize(this, block, raw) ?: return null
+        return BlockModelContributions.prepare(loader.context, block, model).load(loader.context.textures)
     }
 
     fun loadState(block: Block): BlockModelPrototype? {

@@ -35,4 +35,7 @@ interface ItemRender {
     fun getDisplay(position: DisplayPositions, stack: ItemStack? = null): ModelDisplay? = null
 
     fun isFlat(stack: ItemStack): Boolean = this is FlatItemRender
+
+    /** Sprite-facing hand yaw is independent of the legacy flat mesh coordinate scale. */
+    fun isSprite(stack: ItemStack): Boolean = isFlat(stack)
 }

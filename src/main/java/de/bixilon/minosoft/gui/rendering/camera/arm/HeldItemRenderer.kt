@@ -13,6 +13,10 @@
 
 package de.bixilon.minosoft.gui.rendering.camera.arm
 
+import de.bixilon.minosoft.gui.rendering.models.item.AnimatedPartsItemRender
+import de.bixilon.minosoft.gui.rendering.models.item.ItemPartBlend
+import de.bixilon.minosoft.gui.rendering.models.item.RetainedItemParts
+
 import de.bixilon.kmath.mat.mat4.f.Mat4f
 import de.bixilon.kmath.vec.vec3.f.Vec3f
 import de.bixilon.kutil.time.TimeUtil
@@ -49,10 +53,12 @@ import kotlin.time.TimeSource.Monotonic.ValueTimeMark
 
 class HeldItemRenderer(private val context: RenderContext, private val geckoClockTicks: () -> Double = GeckoLibRenderClock::ticks) {
     private val shader = context.system.shader.create(minosoft("camera/held_item")) { HeldItemShader(it) }
+    private var animated: RetainedItemParts? = null
     private var meshes: HeldItemMeshes? = null
     private var key: MeshKey? = null
     private var display = Mat4f()
     private var flat = false
+    private var sprite = false
     private var skeletal: SkeletalInstance? = null
     private var skeletalKey: SkeletalKey? = null
     private var lastSkeletalDraw: ValueTimeMark = TimeUtil.NULL
@@ -72,6 +78,7 @@ class HeldItemRenderer(private val context: RenderContext, private val geckoCloc
         val model = stack.item.getModel(context.session)?.resolve(
             stack,
             ItemPredicateContext.of(entity, stack, context.itemPredicates),
+            FirstPersonItemTransform.displayPosition(arm),
         )
         val skeletalName = context.models.skeletal.contentModel(SkeletalModelTarget.ITEM, stack.item.identifier)
         val skeletalModel = skeletalName?.let(context.models.skeletal::get)
@@ -81,10 +88,15 @@ class HeldItemRenderer(private val context: RenderContext, private val geckoCloc
         }
         clearSkeletal()
         model ?: return clear()
+        if(model is AnimatedPartsItemRender) {
+            drawAnimated(entity,stack,arm,perspective,model,translucent)
+            return
+        }
+        if(animated!=null) clearMesh()
         ensureMesh(stack, arm, model)
         val meshes = this.meshes ?: return
 
-        val matrix = FirstPersonItemTransform.create(arm, display, flat, entity.armSwing.progress(arm))
+        val matrix = FirstPersonItemTransform.create(arm, display, flat, entity.armSwing.progress(arm), sprite)
         if (!translucent) {
             meshes.opaque?.let { drawMesh(it, SceneProgramFamily.HAND, perspective, matrix) }
             return
@@ -104,6 +116,26 @@ class HeldItemRenderer(private val context: RenderContext, private val geckoCloc
                 context.system.reset()
             }
         }
+    }
+
+    private fun drawAnimated(entity: PlayerEntity, stack: ItemStack, arm: Arms, perspective: Mat4f, model: AnimatedPartsItemRender, translucent: Boolean) {
+        val key=MeshKey(stack,arm,model)
+        if(this.key!=key || animated==null) {
+            clear()
+            val candidate=RetainedItemParts(context,model,stack,context.tints.getItemTint(stack))
+            candidate.load()
+            animated=candidate; this.key=key; display=display(model,stack,arm); flat=false
+        }
+        val parts=animated ?: return
+        if(!translucent) parts.prepare(stack)
+        val matrix=FirstPersonItemTransform.create(arm,display,false,entity.armSwing.progress(arm))
+        try {
+            if(translucent) context.system.reset(blending=true,depthMask=false,sourceRGB=BlendingFunctions.SOURCE_ALPHA,destinationRGB=BlendingFunctions.ONE_MINUS_SOURCE_ALPHA,sourceAlpha=BlendingFunctions.ONE,destinationAlpha=BlendingFunctions.ONE_MINUS_SOURCE_ALPHA)
+            parts.drawMaterials(matrix,translucent) { mesh,pose,blend ->
+                if(translucent) context.system.setBlendFunction(sourceRGB=if(blend==ItemPartBlend.PREMULTIPLIED) BlendingFunctions.ONE else BlendingFunctions.SOURCE_ALPHA,destinationRGB=BlendingFunctions.ONE_MINUS_SOURCE_ALPHA,sourceAlpha=BlendingFunctions.ONE,destinationAlpha=BlendingFunctions.ONE_MINUS_SOURCE_ALPHA)
+                drawMesh(mesh,if(translucent) SceneProgramFamily.HAND_WATER else SceneProgramFamily.HAND,perspective,pose)
+            }
+        } finally { if(translucent) context.system.reset() }
     }
 
     private fun drawSkeletal(
@@ -141,6 +173,7 @@ class HeldItemRenderer(private val context: RenderContext, private val geckoCloc
             skeletalKey = key
             display = display(vanilla, stack, arm)
             flat = vanilla?.isFlat(stack) == true
+            sprite = vanilla?.isSprite(stack) == true
         }
         val instance = skeletal ?: return
         val time = now()
@@ -164,7 +197,7 @@ class HeldItemRenderer(private val context: RenderContext, private val geckoCloc
         } else {
             instance.neutralAnimation.draw(delta)
         }
-        instance.matrix.set(FirstPersonItemTransform.create(arm, display, flat, entity.armSwing.progress(arm)))
+        instance.matrix.set(FirstPersonItemTransform.create(arm, display, flat, entity.armSwing.progress(arm), sprite))
         instance.transform.transform(instance.matrix.unsafe)
         if (instance.contentAnimation.active) {
             instance.contentAnimation.dispatchEvents()
@@ -201,6 +234,7 @@ class HeldItemRenderer(private val context: RenderContext, private val geckoCloc
         this.meshes = meshes
         this.display = display(model, stack, arm)
         this.flat = model.isFlat(stack)
+        this.sprite = model.isSprite(stack)
     }
 
     private fun BlockMeshBuilder.bakeIfPresent(): Mesh? {
@@ -216,19 +250,16 @@ class HeldItemRenderer(private val context: RenderContext, private val geckoCloc
             shader.viewProjectionMatrix = perspective
             shader.matrix = matrix
             shader.tint = ChatColors.WHITE.rgb()
-            mesh.draw()
+            HeldItemRasterState.draw(context.system, flat) { mesh.draw() }
         }
     }
 
     private fun display(model: ItemRender?, stack: ItemStack, arm: Arms): Mat4f {
         model ?: return Mat4f()
-        return when (arm) {
-            Arms.RIGHT -> model.getDisplay(FirstPersonItemTransform.displayPosition(arm), stack)?.matrix ?: Mat4f()
-            Arms.LEFT -> model.getDisplay(FirstPersonItemTransform.displayPosition(arm), stack)?.matrix
-                ?: model.getDisplay(FirstPersonItemTransform.displayPosition(Arms.RIGHT), stack)?.matrix
-                    ?.let(FirstPersonItemTransform::mirrorRightHandDisplay)
-                ?: Mat4f()
-        }
+        val display = model.getDisplay(FirstPersonItemTransform.displayPosition(arm), stack)
+            ?: model.getDisplay(FirstPersonItemTransform.displayPosition(Arms.RIGHT), stack)
+            ?: return Mat4f()
+        return FirstPersonItemTransform.displayMatrix(display, arm)
     }
 
     fun unload() {
@@ -243,9 +274,12 @@ class HeldItemRenderer(private val context: RenderContext, private val geckoCloc
     }
 
     private fun clearMesh() {
-        this.meshes?.unload()
-        this.meshes = null
-        this.key = null
+        val oldParts=animated; animated=null
+        val oldMeshes=meshes; meshes=null; key=null
+        var failure: Throwable?=null
+        try { oldParts?.close() } catch(error: Throwable) { failure=error }
+        try { oldMeshes?.unload() } catch(error: Throwable) { failure?.addSuppressed(error) ?: run { failure=error } }
+        failure?.let { throw it }
     }
 
     private fun clearSkeletal() {

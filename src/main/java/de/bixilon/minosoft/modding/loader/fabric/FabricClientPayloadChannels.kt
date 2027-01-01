@@ -9,19 +9,15 @@ package de.bixilon.minosoft.modding.loader.fabric
 
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.protocol.network.session.play.PlaySession
+import de.bixilon.minosoft.protocol.network.session.play.channel.ClientPayloadChannels
+import de.bixilon.minosoft.modding.api.contribution.ContributionPublication
+import de.bixilon.minosoft.util.logging.Log
+import de.bixilon.minosoft.util.logging.LogLevels
+import de.bixilon.minosoft.util.logging.LogMessageType
 import java.util.concurrent.atomic.AtomicBoolean
 
-class FabricClientPayloadContext internal constructor(
-    val session: PlaySession,
-    val channel: ResourceLocation,
-    payload: ByteArray,
-) {
-    private val payload = payload.copyOf()
-    val size: Int get() = payload.size
-
-    /** Every caller receives its own mutable copy; registered callbacks cannot alias network storage. */
-    fun copyPayload(): ByteArray = payload.copyOf()
-}
+class FabricClientPayloadContext internal constructor(session: PlaySession, channel: ResourceLocation, payload: ByteArray) :
+    de.bixilon.minosoft.protocol.network.session.play.channel.ClientPayloadContext(session, channel, payload)
 
 fun interface FabricClientPayloadCallback {
     fun receive(context: FabricClientPayloadContext)
@@ -32,39 +28,53 @@ object FabricClientPayloadChannels {
     const val MAX_PAYLOAD_BYTES = 1 shl 20
 
     private val capabilityProviders = FabricHookRegistry<Unit>("client-payload-channels")
-    private val channels = linkedMapOf<ResourceLocation, FabricOwnedEventRegistry<FabricClientPayloadContext>>()
+    private val receivers = ClientPayloadChannels.ReceiverGroup {
+        for (provider in capabilityProviders.snapshot()) {
+            val started = System.nanoTime()
+            FabricModDiagnostics.hookInvoked(provider.owner,"client-payload-channels",System.nanoTime()-started)
+        }
+    }
 
-    fun install(owner: String): AutoCloseable = capabilityProviders.register(owner, Unit)
+    fun install(owner: String): AutoCloseable = capabilityProviders.register(owner,Unit)
     fun providers(): List<String> = capabilityProviders.snapshot().map(FabricHostHook<Unit>::owner)
 
+    private val diagnosticOwners = hashMapOf<Pair<ResourceLocation,String>,Int>()
+
     fun register(owner: String, channel: ResourceLocation, callback: FabricClientPayloadCallback): AutoCloseable {
-        val registry = synchronized(channels) {
-            channels.getOrPut(channel) { FabricOwnedEventRegistry("client-payload:$channel") }
+        require(owner.isNotBlank() && owner.length <= 256) { "Invalid Fabric payload owner." }
+        val key = channel to owner
+        val kind = "client-payload:$channel"
+        synchronized(diagnosticOwners) {
+            val count = diagnosticOwners.getOrDefault(key,0) + 1
+            diagnosticOwners[key] = count
+            if (count == 1) FabricModDiagnostics.hookInstalled(owner,kind)
         }
-        val registration = registry.register(owner, callback::receive)
-        val closed = AtomicBoolean()
-        return AutoCloseable {
-            if (!closed.compareAndSet(false, true)) return@AutoCloseable
-            registration.close()
-            synchronized(channels) {
-                if (registry.owners().isEmpty()) channels.remove(channel, registry)
+        val released = AtomicBoolean()
+        fun release() {
+            if (!released.compareAndSet(false,true)) return
+            synchronized(diagnosticOwners) {
+                val count = diagnosticOwners.getValue(key) - 1
+                if (count == 0) { diagnosticOwners.remove(key);FabricModDiagnostics.hookUninstalled(owner,kind) }
+                else diagnosticOwners[key] = count
             }
         }
+        try {
+            return receivers.register(owner,channel,{ context ->
+                val started = System.nanoTime()
+                try { callback.receive(FabricClientPayloadContext(context.session,context.channel,context.copyPayload())) }
+                catch (error: Throwable) {
+                    Log.log(LogMessageType.MOD_LOADING,LogLevels.WARN) { "FABRIC_EVENT_FAILED owner=$owner event=$kind error=${error::class.java.simpleName}: ${error.message}" }
+                } finally { FabricModDiagnostics.hookInvoked(owner,kind,System.nanoTime()-started) }
+            },::release)
+        } catch (failure: Throwable) { release();throw failure }
     }
 
-    fun registrations(): Map<ResourceLocation, List<String>> = synchronized(channels) {
-        channels.mapValues { it.value.owners() }
-    }
+    fun registrations(): Map<ResourceLocation,List<String>> = receivers.registrations()
+    fun registrations(view: ContributionPublication.View): Map<ResourceLocation,List<String>> = receivers.registrations(view)
 
     fun dispatch(session: PlaySession, channel: ResourceLocation, payload: ByteArray): Boolean {
         if (payload.size > MAX_PAYLOAD_BYTES) return false
-        val registry = synchronized(channels) { channels[channel] } ?: return false
-        for (provider in capabilityProviders.snapshot()) {
-            val started = System.nanoTime()
-            FabricModDiagnostics.hookInvoked(provider.owner, "client-payload-channels", System.nanoTime() - started)
-        }
-        registry.dispatch(FabricClientPayloadContext(session, channel, payload))
-        return true
+        return receivers.dispatch(session,channel,payload)
     }
 
     fun send(session: PlaySession, channel: ResourceLocation, payload: ByteArray) {

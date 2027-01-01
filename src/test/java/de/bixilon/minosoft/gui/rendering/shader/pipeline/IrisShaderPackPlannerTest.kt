@@ -1993,7 +1993,7 @@ class IrisShaderPackPlannerTest {
         )
 
         assertEquals("iris-reference", plan.packName)
-        assertEquals("d668d7a8fe1442e454eb343a5b9260011fe1c01ea8a3a5a1e3935264d8879d91", plan.fingerprint)
+        assertEquals("d26ea12a9e5bf565b9902f9ed6c6076e7cde7c2ee5765e60b6f39c37377b5097", plan.fingerprint)
         assertEquals("default", plan.selectedProfile)
         assertEquals(18.0f, plan.sunPathRotation)
         assertEquals(IrisSmoothingDirectives(40.0f, 12.0f, 4.0f), plan.smoothingDirectives)

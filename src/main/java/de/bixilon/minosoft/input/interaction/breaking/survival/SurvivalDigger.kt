@@ -16,14 +16,13 @@ package de.bixilon.minosoft.input.interaction.breaking.survival
 import de.bixilon.kutil.observer.DataObserver.Companion.observed
 import de.bixilon.minosoft.camera.target.targets.BlockTarget
 import de.bixilon.minosoft.data.entities.entities.player.Hands
-import de.bixilon.minosoft.data.registries.blocks.types.pixlyzer.PixLyzerBlock
 import de.bixilon.minosoft.data.registries.blocks.types.properties.hardness.UnbreakableBlock
 import de.bixilon.minosoft.data.registries.effects.mining.MiningEffect
 import de.bixilon.minosoft.data.registries.enchantment.armor.ArmorEnchantment
 import de.bixilon.minosoft.data.registries.enchantment.tool.MiningEnchantment
 import de.bixilon.minosoft.data.registries.fluid.fluids.WaterFluid
 import de.bixilon.minosoft.data.registries.item.items.tool.MiningTool
-import de.bixilon.minosoft.data.registries.item.items.tool.properties.requirement.HandBreakable
+import de.bixilon.minosoft.data.registries.item.items.tool.properties.requirement.requiresToolForDrops
 import de.bixilon.minosoft.data.registries.item.items.tool.properties.requirement.ToolRequirement
 import de.bixilon.minosoft.data.world.audio.BlockHitAudio
 import de.bixilon.minosoft.input.interaction.breaking.BreakHandler
@@ -65,7 +64,7 @@ class SurvivalDigger(
         var speed = 1.0f
         var toolSpeed = 1.0f
         val block = target.state.block
-        val toolRequired = if (block is PixLyzerBlock) block.requiresTool else (block is ToolRequirement && block !is HandBreakable)
+        val toolRequired = (block as? ToolRequirement)?.requiresToolForDrops() == true
         var isBestTool = !toolRequired
 
         if (stack != null && stack.item is MiningTool) {

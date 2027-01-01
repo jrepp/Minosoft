@@ -61,6 +61,14 @@ class WorldEntities : Iterable<Entity> {
         get() = entities.size
 
 
+    /** Retain the login-assigned UUID when the world indexes acquire the local entity id. */
+    fun initializeLocal(session: PlaySession, entityId: Int) {
+        val player = session.player
+        val identity = player.uuid
+        clear(session, local = true)
+        add(entityId, identity, player)
+    }
+
     fun add(entityId: Int?, entityUUID: UUID?, entity: Entity) {
         var added = false
         try {

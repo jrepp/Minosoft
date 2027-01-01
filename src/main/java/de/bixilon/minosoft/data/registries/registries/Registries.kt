@@ -87,6 +87,10 @@ class Registries(
 ) : Parentable<Registries> {
     val registries: MutableMap<ResourceLocation, AbstractRegistry<*>> = mutableMapOf()
 
+    /** Published once with the remote palette on the join owner; never inherited from a parent. */
+    var remoteRegistryIds: de.bixilon.minosoft.modding.api.content.RemoteRegistryIds? = null
+        internal set
+
     val shape = ShapeRegistry()
 
     val motif: Registry<Motif> = register("motif", Registry(codec = Motif, fixer = MotifFixer))
@@ -103,6 +107,7 @@ class Registries(
     val fluid: FluidRegistry = register("fluid", FluidRegistry())
     val soundEvent: ResourceLocationRegistry = register("sound_event", ResourceLocationRegistry())
     val recipes = RecipeRegistry()
+    val structures = de.bixilon.minosoft.data.world.structure.BlockStructureCatalog()
 
     val villagerProfession: Registry<VillagerProfession> = register("villager_profession", Registry(codec = VillagerProfession))
     val villagerType: ResourceLocationRegistry = register("villager_type", ResourceLocationRegistry())

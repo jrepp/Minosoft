@@ -73,7 +73,7 @@ class BakedModel(
         for ((directionIndex, faces) in faces.withIndex()) {
             val direction = Directions.VALUES[directionIndex]
             if (direction.toMeshDetail() !in details) continue
-            if (cave && !darkCaveSurface && light[directionIndex] == 0.toByte() && neighbours[directionIndex] == null) continue
+            if (cave && !darkCaveSurface && light[directionIndex] == 0.toByte() && neighbours[directionIndex] == null && faces.none { it.lightFloor.hasMinimum }) continue
 
 
             for (face in faces) {

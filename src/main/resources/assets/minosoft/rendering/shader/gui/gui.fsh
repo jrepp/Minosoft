@@ -1,6 +1,7 @@
 /*
  * Minosoft
  * Copyright (C) 2020 Moritz Zwerger
+ * Copyright (C) 2026 Jacob Repp
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
  *
@@ -22,8 +23,12 @@ out lowp vec4 foutColor;
 #include "minosoft:alpha"
 #include "minosoft:animation"
 
+flat in uint finPremultiplied;
+
 void main() {
     applyDefaults();
     applyTint();
     applyTexel();
+    // One common premultiplied output convention permits mixed materials per mesh.
+    if (finPremultiplied == 0u) foutColor.rgb *= foutColor.a;
 }

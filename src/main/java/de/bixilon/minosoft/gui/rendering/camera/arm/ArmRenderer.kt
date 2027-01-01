@@ -188,9 +188,7 @@ class ArmRenderer(override val context: RenderContext) : WorldRenderer {
         mainHandItem.postInit()
         offHandItem.postInit()
         context.window::size.observe(this, true) {
-            perspective = handProjection(
-                CameraUtil.perspective(60.0f.rad, it.x.toFloat() / it.y, NEAR_PLANE, FALLBACK_FAR_PLANE),
-            )
+            perspective = handPerspective(it.x.toFloat() / it.y)
         }
     }
 
@@ -330,6 +328,10 @@ class ArmRenderer(override val context: RenderContext) : WorldRenderer {
 
         internal fun handProjection(projection: Mat4f): Mat4f =
             Mat4f(1.0f, 1.0f, HAND_DEPTH_SCALE, 1.0f) * projection
+
+        internal fun handPerspective(aspect: Float): Mat4f = handProjection(
+            CameraUtil.perspective(70.0f.rad, aspect, NEAR_PLANE, FALLBACK_FAR_PLANE),
+        )
     }
 
     private object HandLayer : RenderLayer {

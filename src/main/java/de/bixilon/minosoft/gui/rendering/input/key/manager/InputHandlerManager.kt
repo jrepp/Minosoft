@@ -35,6 +35,7 @@ class InputHandlerManager(
             if ((previous == null) == (value == null)) return
             context.window.cursorMode = CursorModes.forInput(RenderingOptions.cursorCatch, hasHandler = value != null)
             if (value != null) {
+                // Cursor-mode changes may warp the pointer. Checked GUI drivers must prime this transition.
                 skipMouse = true
                 input.clear()
             }

@@ -1,6 +1,7 @@
 /*
  * Minosoft
  * Copyright (C) 2020-2025 Moritz Zwerger
+ * Copyright (C) 2026 Jacob Repp
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
  *
@@ -24,6 +25,7 @@ import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
 import de.bixilon.minosoft.gui.rendering.models.raw.display.DisplayPositions
 import de.bixilon.minosoft.gui.rendering.models.raw.display.ModelDisplay
 import de.bixilon.minosoft.gui.rendering.system.base.texture.texture.Texture
+import de.bixilon.minosoft.gui.rendering.models.block.state.apply.BlockStateApply
 import de.bixilon.minosoft.gui.rendering.models.block.state.apply.SingleBlockStateApply
 
 class ItemModelPrototype(
@@ -31,7 +33,9 @@ class ItemModelPrototype(
     override val particle: Texture?,
     private val display: Map<DisplayPositions, ModelDisplay>?,
     private var overrides: List<ItemModelOverridePrototype> = emptyList(),
-    private val block: SingleBlockStateApply? = null,
+    private val block: BlockStateApply? = null,
+    private val decorate: ((ItemRender) -> ItemRender)? = null,
+    private val decorateBase: ((ItemRender) -> ItemRender)? = null,
 ) : ItemRender {
     constructor(block: SingleBlockStateApply) : this(
         layers = null,
@@ -39,6 +43,7 @@ class ItemModelPrototype(
         display = block.model.display,
         block = block,
     )
+    constructor(block: BlockStateApply, display: Map<DisplayPositions,ModelDisplay>?) : this(null,null,display,block=block)
     override fun render(gui: GUIRenderer, offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?, size: Vec2f, stack: ItemStack, tints: RGBArray?) = prototype()
     override fun render(offset: Vec3f, consumer: BlockVertexConsumer, stack: ItemStack, tints: RGBArray?) = prototype()
 
@@ -53,14 +58,21 @@ class ItemModelPrototype(
             this.particle,
             this.display,
         )
-        if (overrides.isEmpty()) return base
-        return PredicateItemRender(base, overrides.map { ItemModelOverrideRender(it.predicate, it.model.bake()) })
+        val prepared=decorateBase?.invoke(base) ?: base
+        val rendered = if (overrides.isEmpty()) prepared else PredicateItemRender(prepared, overrides.map { ItemModelOverrideRender(it.predicate, it.model.bake()) })
+        return decorate?.invoke(rendered) ?: rendered
     }
 
     fun withOverrides(overrides: List<ItemModelOverridePrototype>): ItemModelPrototype {
         this.overrides = overrides
         return this
     }
+
+    fun decorated(decorate: (ItemRender) -> ItemRender): ItemModelPrototype =
+        ItemModelPrototype(layers, particle, display, overrides, block, decorate, decorateBase)
+
+    fun decoratedBase(decorate: (ItemRender)->ItemRender): ItemModelPrototype =
+        ItemModelPrototype(layers,particle,display,overrides,block,this.decorate,decorate)
 }
 
 data class ItemModelOverridePrototype(

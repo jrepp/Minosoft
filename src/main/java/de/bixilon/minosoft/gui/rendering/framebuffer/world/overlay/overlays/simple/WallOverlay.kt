@@ -13,6 +13,7 @@
 
 package de.bixilon.minosoft.gui.rendering.framebuffer.world.overlay.overlays.simple
 
+import de.bixilon.minosoft.data.registries.blocks.types.properties.shape.BlockShapeResolver
 import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.kutil.cast.CastUtil.unsafeNull
 import de.bixilon.kutil.observer.DataObserver.Companion.observe
@@ -45,7 +46,7 @@ class WallOverlay(context: RenderContext) : SimpleOverlay(context) {
             }
             val camera = context.session.camera.entity
             val context = EntityCollisionContext.of(camera) ?: return false
-            val shape = blockState.block.getCollisionShape(this.context.session, context, position, blockState) ?: return false // TODO: block entity
+            val shape = BlockShapeResolver.collision(this.context.session,context,position,blockState,this.context.session.world.getBlockEntity(position)) ?: return false
             if (!shape.intersects(player.physics.aabb ?: return false)) {
                 return false
             }

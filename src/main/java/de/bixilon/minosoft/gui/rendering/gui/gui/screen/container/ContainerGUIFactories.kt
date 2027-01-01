@@ -19,6 +19,7 @@ import de.bixilon.minosoft.data.registries.factory.clazz.mapping.DefaultClassMap
 import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.container.enchanting.EnchantingContainerScreen
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.container.generic.GenericContainerScreen
+import de.bixilon.minosoft.gui.rendering.gui.gui.screen.container.processing.MachineContainerScreen
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.container.processing.smelting.BlastFurnaceContainerScreen
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.container.processing.smelting.FurnaceContainerScreen
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.container.processing.smelting.SmokerContainerScreen
@@ -31,6 +32,7 @@ object ContainerGUIFactories : DefaultClassMappingFactory<ContainerGUIFactory<*,
     FurnaceContainerScreen,
     SmokerContainerScreen,
     EnchantingContainerScreen,
+    MachineContainerScreen,
 ) {
 
     fun build(guiRenderer: GUIRenderer, container: Container): ContainerScreen<*>? {

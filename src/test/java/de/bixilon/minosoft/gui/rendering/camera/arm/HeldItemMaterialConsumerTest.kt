@@ -15,6 +15,7 @@ package de.bixilon.minosoft.gui.rendering.camera.arm
 import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.kmath.vec.vec3.f.Vec3f
 import de.bixilon.minosoft.data.text.formatting.color.ChatColors
+import de.bixilon.minosoft.data.text.formatting.color.RGBAColor
 import de.bixilon.minosoft.data.text.formatting.color.RGBColor
 import de.bixilon.minosoft.gui.rendering.chunk.mesh.BlockVertexConsumer
 import de.bixilon.minosoft.gui.rendering.models.block.element.FaceVertexData
@@ -51,8 +52,23 @@ class HeldItemMaterialConsumerTest {
         assertEquals(listOf(TextureTransparencies.TRANSLUCENT), translucent.transparencies)
     }
 
+    @Test
+    fun `material opacity routes an opaque texture to hand water without losing RGBA`() {
+        val opaque = RecordingConsumer()
+        val translucent = RecordingConsumer()
+        val color = RGBAColor(20,40,60,76)
+        HeldItemMaterialConsumer(opaque,translucent).addQuad(Vec3f.EMPTY,FaceVertexData(12),PackedUVArray(),texture(TextureTransparencies.OPAQUE),255,color,IntArray(4))
+        assertEquals(emptyList(),opaque.colors)
+        assertEquals(listOf(color),translucent.colors)
+    }
+
     private class RecordingConsumer : BlockVertexConsumer {
         val transparencies = mutableListOf<TextureTransparencies>()
+        val colors = mutableListOf<RGBAColor>()
+        override fun addQuad(offset: Vec3f, positions: FaceVertexData, uv: PackedUVArray, texture: ShaderTexture, light: Int, tint: RGBAColor, ao: IntArray) {
+            colors += tint
+            addQuad(offset,positions,uv,texture,light,tint.rgb(),ao)
+        }
 
         override fun addQuad(
             offset: Vec3f,

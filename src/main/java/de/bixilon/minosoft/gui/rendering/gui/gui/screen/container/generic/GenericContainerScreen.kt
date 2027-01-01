@@ -61,19 +61,19 @@ open class GenericContainerScreen(
         val centerOffset = MVec2f((size - containerSize) / 2)
         val initialOffset = centerOffset.final()
 
-        super.forceRender(centerOffset.unsafe, consumer, options)
+        super.forceRender(centerOffset.final(), consumer, options)
 
-        header.render(centerOffset.unsafe, consumer, options)
+        header.render(centerOffset.final(), consumer, options)
         if (container.title != null) {
-            title?.render(centerOffset.unsafe, consumer, options)
+            title?.render(centerOffset.final(), consumer, options)
         }
         centerOffset.y += header.size.y
         for (i in 0 until container.rows) {
-            slotRow.render(centerOffset.unsafe, consumer, options)
+            slotRow.render(centerOffset.final(), consumer, options)
             centerOffset.y += slotRow.size.y
         }
-        footer.render(centerOffset.unsafe, consumer, options)
-        inventoryTitle?.render(centerOffset.unsafe, consumer, options)
+        footer.render(centerOffset.final(), consumer, options)
+        inventoryTitle?.render(centerOffset.final(), consumer, options)
 
         forceRenderContainerScreen(initialOffset, consumer, options)
     }

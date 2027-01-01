@@ -1,6 +1,7 @@
 /*
  * Minosoft
  * Copyright (C) 2020-2026 Moritz Zwerger
+ * Copyright (C) 2026 Jacob Repp
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
  *
@@ -121,24 +122,38 @@ data class SingleBlockStateApply(
     }
 
     override fun load(textures: TextureManager) {
-        if (model.elements == null) return
+        if (model.elements == null && model.quads == null) return
         particle = model.getOrNullTexture("#particle", textures)
 
-        for (element in model.elements) {
+        for (element in model.elements.orEmpty()) {
             element.load(model, textures)
         }
+        for(quad in model.quads.orEmpty()) model.getTexture(quad.textureKey(),textures)
+        if(particle==null) particle=model.quads?.firstOrNull()?.let { model.getTexture(it.textureKey()) }
     }
 
 
     override fun bake(): BakedModel? {
         cache?.let { return it }
-        if (model.elements == null) return null
+        if (model.elements == null && model.quads == null) return null
 
         val bakedFaces: Array<MutableList<BakedFace>> = Array(Directions.SIZE) { mutableListOf() }
         val properties: Array<MutableList<FaceProperties>> = Array(Directions.SIZE) { mutableListOf() }
 
-        for (element in model.elements) {
+        for (element in model.elements.orEmpty()) {
             element.bake(bakedFaces, properties)
+        }
+
+        for(quad in model.quads.orEmpty()) {
+            val texture=model.getTexture(quad.textureKey()) ?: continue
+            val positions=quad.vertices.flatMap { listOf(it.x,it.y,it.z) }.toFloatArray()
+            model.orientation?.apply(positions)
+            positions.rotateX(x);rotation?.applyRotation(Axes.X,positions)
+            positions.rotateY(y);rotation?.applyRotation(Axes.Y,positions)
+            val direction=(model.orientation?.direction(quad.direction) ?: quad.direction).rotateX(x).rotateY(y)
+            val uv=quad.vertices.flatMap { corner -> texture.transformUV(Vec2f(corner.u,corner.v)).let { listOf(it.x,it.y) } }.toFloatArray()
+            bakedFaces[direction.ordinal]+=BakedFace(positions,UnpackedUVArray(uv),quad.shade,quad.tintIndex,texture,direction,null,
+                (if(model.orientation==null) quad.cullFace?.rotateX(x)?.rotateY(y) else null),model.ambientOcclusion,quad.color)
         }
 
         val baked = BakedModel(bakedFaces.compact(), properties.compactProperties(), model.display, this.particle)
@@ -161,6 +176,7 @@ data class SingleBlockStateApply(
 
 
             var positions = positions(direction)
+            model.orientation?.apply(positions)
 
             positions = positions.rotateX(direction)
             this@SingleBlockStateApply.rotation?.applyRotation(Axes.X, positions)
@@ -184,26 +200,29 @@ data class SingleBlockStateApply(
             }
 
 
-            val faceProperties = if (rotation == null && this@SingleBlockStateApply.rotation == null) positions.properties(rotatedXY, texture) else null
-            val cullFace = face.cullFace?.rotateX(x)?.rotateY(y)
+            val faceProperties = if (model.orientation == null && rotation == null && this@SingleBlockStateApply.rotation == null) positions.properties(rotatedXY, texture) else null
+            val cullFace = if(model.orientation==null) face.cullFace?.rotateX(x)?.rotateY(y) else null
+            val finalDirection=(model.orientation?.direction(direction) ?: direction).rotateX(x).rotateY(y)
             val bakedFace = BakedFace(
                 positions,
                 UnpackedUVArray(uv),
                 this.shade,
                 face.tintIndex,
                 texture,
-                rotatedXY,
+                finalDirection,
                 faceProperties,
                 cullFace,
-                model.ambientOcclusion,
+                model.ambientOcclusion && face.lighting.ambientOcclusion,
+                lightFloor = face.lighting,
             )
 
-            faces[rotatedXY.ordinal] += bakedFace
-            properties[rotatedXY.ordinal] += faceProperties ?: continue
+            faces[finalDirection.ordinal] += bakedFace
+            properties[finalDirection.ordinal] += faceProperties ?: continue
         }
     }
 
     private fun FaceVertexData.properties(direction: Directions, texture: Texture): FaceProperties? {
+        if(any { !it.isFinite() || it<0f || it>1f }) return null
         val axis = direction.axis
         val value = this[axis.ordinal]
 

@@ -13,6 +13,7 @@
 
 package de.bixilon.minosoft.data.registries.misc.event.world.handler
 
+import de.bixilon.minosoft.data.registries.blocks.types.properties.shape.BlockShapeResolver
 import de.bixilon.kmath.vec.vec3.d.MVec3d
 import de.bixilon.kutil.collections.iterator.EmptyIterator
 import de.bixilon.kutil.collections.iterator.SingleIterator
@@ -58,7 +59,7 @@ object BlockDestroyedHandler : WorldEventHandler {
         val particleRenderer = session.world.particle ?: return
         val type = session.registries.particleType[BlockDustParticle] ?: return
         if (BlockStateFlags.OUTLINE !in state.flags || state.block !is OutlinedBlock) return
-        val shape = state.block.getOutlineShape(session, position, state) ?: return // TODO: block entity
+        val shape = BlockShapeResolver.outline(session,position,state) ?: return
         val particleData = BlockParticleData(state, type)
 
         for (aabb in shape) {

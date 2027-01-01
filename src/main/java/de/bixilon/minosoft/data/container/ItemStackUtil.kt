@@ -1,6 +1,7 @@
 /*
  * Minosoft
  * Copyright (C) 2020-2025 Moritz Zwerger
+ * Copyright (C) 2026 Jacob Repp
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
  *
@@ -55,6 +56,7 @@ object ItemStackUtil {
 
         if (nbt == null || nbt.isEmpty()) return ItemStack(item, count, durability = durability)
 
+        val original = if(durability==null)de.bixilon.minosoft.data.nbt.ImmutableNbtCompound(nbt) else null
         val display = DisplayProperty.of(session.language, nbt)
         val durability = durability ?: DurabilityProperty.of(item, nbt)
         val enchanting = EnchantingProperty.of(session.registries.enchantment, nbt)
@@ -62,6 +64,9 @@ object ItemStackUtil {
 
         val nbt = NbtProperty.of(nbt)
 
-        return ItemStack(item, count, display, durability, enchanting, hide, nbt)
+        val stack = ItemStack(item, count, display, durability, enchanting, hide, nbt)
+        if(original==null)return stack
+        val decoded = de.bixilon.minosoft.data.nbt.ImmutableNbtCompound(stack.toNbt(session.version,session.registries))
+        return stack.copy(preservedMetadata=de.bixilon.minosoft.data.container.stack.PreservedStackMetadata(item.identifier,session.version.name,original,decoded))
     }
 }

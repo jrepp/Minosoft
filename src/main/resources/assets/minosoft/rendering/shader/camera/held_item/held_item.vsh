@@ -29,6 +29,6 @@ uniform vec4 uTintColor;
 
 void main() {
     gl_Position = uViewProjectionMatrix * uMatrix * vec4(vinPosition, 1.0f);
-    finTintColor = getRGBColor(floatBitsToUint(vinTint)) * uTintColor;
+    finTintColor = getRGBAColor(floatBitsToUint(vinTint)) * uTintColor;
     setTexture(uv_unpack(floatBitsToUint(vinUV)), vinTexture);
 }
