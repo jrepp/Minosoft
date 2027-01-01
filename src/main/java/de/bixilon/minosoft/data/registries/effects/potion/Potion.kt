@@ -28,6 +28,9 @@ class Potion(
     val effects: List<Effect>,
 ) : RegistryItem() {
 
+    /** Longer and stronger variants have the same name. */
+    val name: String get() = identifier.path.removePrefix("long_").removePrefix("strong_")
+
     override fun toString() = identifier.toString()
 
     data class Effect(val type: StatusEffectType, val amplifier: Int, val visible: Boolean = true)
