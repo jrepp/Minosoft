@@ -150,6 +150,8 @@ data class SkeletalModel(
             SkeletalPreview.EMPTY
         }
 
+        // Baking consumes the builder data. Record whether texture layers own every quad first.
+        val layeredOnly = excludedMaterials.isNotEmpty() && (mesh._data?.size ?: 0) == 0
         return BakedSkeletalModel(
             mesh.bake(),
             transform,
@@ -160,6 +162,7 @@ data class SkeletalModel(
             expressionAliases = expressionAliases,
             contentIdentity = contentIdentity,
             preview = preview,
+            layeredOnly = layeredOnly,
             geckoFaceNormalSources = mesh.geckoFaceNormalSources.toList(),
         )
     }

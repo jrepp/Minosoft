@@ -146,6 +146,7 @@ class SkeletalInstance(
 
     fun drawMesh(shader: Shader, mesh: Mesh, alphaCutoff: Float = 0f, preserveZeroAlpha: Boolean = false, unshaded: Boolean = false, eyesFog: Boolean = false, geckoBlockLighting: Boolean = false) {
         assert(state == SkeletalModelStates.LOADED) { "Model not loaded: $state" }
+        if (model.layeredOnly && mesh === model.mesh) return
         shader.use()
         val lightShader = shader as? GeckoFaceNormalShader
         val streamAvailable = lightShader != null && lightShader.uniformTarget().hasUniform("uGeckoFaceNormalBuffer") &&

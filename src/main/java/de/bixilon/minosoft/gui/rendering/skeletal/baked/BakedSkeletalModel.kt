@@ -53,6 +53,7 @@ data class BakedSkeletalModel(
     val geckoLocalPositionMesh: Mesh? = null,
     /** Generation-owned creator for the format runtime bound to this model. */
     val animationRuntimeFactory: SkeletalAnimationRuntimeFactory? = null,
+    val layeredOnly: Boolean = false,
 ) {
     val geckoRenderLayers: Map<String, BakedGeckoLibRenderLayer> by lazy {
         renderLayers.mapValues { (_, layer) -> legacyRenderLayer(layer) }
@@ -71,7 +72,9 @@ data class BakedSkeletalModel(
         if (state != SkeletalModelStates.PREPARING) throw IllegalStateException("Can not load model!")
         val meshes = meshes()
         try {
-            meshes.forEach(Mesh::load)
+            for (part in meshes) {
+                if (layeredOnly && part === mesh) part.drop() else part.load()
+            }
             state = SkeletalModelStates.LOADED
         } catch (throwable: Throwable) {
             for (loaded in meshes.asReversed()) {
