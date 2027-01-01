@@ -170,7 +170,10 @@ open class FabricContentBlock @JvmOverloads constructor(
             return BlockState(this, values, flags, definition.luminance, collisionShape = bounds, outlineShape = bounds)
         }
         val template = geometry ?: return BlockState(this, values, flags, luminance = definition.luminance)
-        val parsed = if (template.identifier == MinecraftBlocks.IRON_BARS) {
+        val parsed = if (template.identifier == MinecraftBlocks.WHITE_CARPET) {
+            // Belt direction and flipping select artwork. The thin collision template has one state.
+            emptyMap()
+        } else if (template.identifier == MinecraftBlocks.IRON_BARS) {
             val mask = values.values.single().toString().toInt()
             val directions = listOf("north", "east", "south", "west")
             val links = directions.mapIndexed { i, direction -> direction to ((mask and (1 shl i)) != 0).toString() }
