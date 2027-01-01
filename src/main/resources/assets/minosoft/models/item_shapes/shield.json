@@ -1,0 +1,6 @@
+{
+  "template": "shield",
+  "textures": {
+    "shield": "entity/shield_base_nopattern"
+  }
+}
