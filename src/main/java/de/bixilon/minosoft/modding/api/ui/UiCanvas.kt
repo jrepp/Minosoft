@@ -71,6 +71,32 @@ class UiCanvas(
         output.addQuad(Vec2f(x, y), Vec2f(x + width, y + height), texture, tint, options)
     }
 
+    /** The image must be known to [UiImages]. */
+    fun sprite(sprite: UiSprite, x: Float, y: Float, width: Float = sprite.width, height: Float = sprite.height, tint: RGBAColor = ChatColors.WHITE) {
+        if (width <= 0.0f || height <= 0.0f) return
+        val texture = gui.context.textures.static[sprite.image] ?: gui.context.textures.debugTexture
+        output.addQuad(
+            x, y, x + width, y + height, texture,
+            sprite.u / sprite.imageWidth, sprite.v / sprite.imageHeight,
+            (sprite.u + sprite.width) / sprite.imageWidth, (sprite.v + sprite.height) / sprite.imageHeight,
+            tint, options,
+        )
+    }
+
+    /** Stretches the middle of a sprite, and its edges in one direction. The corners stay as they are. */
+    fun frame(sprite: UiSprite, border: Float, x: Float, y: Float, width: Float, height: Float, tint: RGBAColor = ChatColors.WHITE) {
+        require(border >= 0.0f && border * 2 <= minOf(sprite.width, sprite.height)) { "The border does not fit in the sprite." }
+        val edge = minOf(border, width / 2, height / 2)
+        val columns = listOf(Slice(0.0f, border, 0.0f, edge), Slice(border, sprite.width - border * 2, edge, width - edge * 2), Slice(sprite.width - border, border, width - edge, edge))
+        val rows = listOf(Slice(0.0f, border, 0.0f, edge), Slice(border, sprite.height - border * 2, edge, height - edge * 2), Slice(sprite.height - border, border, height - edge, edge))
+        for (row in rows) for (column in columns) {
+            if (column.from <= 0.0f || row.from <= 0.0f) continue
+            sprite(sprite.part(column.source, row.source, column.from, row.from), x + column.target, y + row.target, column.to, row.to, tint)
+        }
+    }
+
+    private class Slice(val source: Float, val from: Float, val target: Float, val to: Float)
+
     fun text(text: Any, x: Float, y: Float, color: RGBAColor = ChatColors.WHITE, shadow: Boolean = true) {
         element(text, color, shadow).render(Vec2f(x, y), output, options)
     }

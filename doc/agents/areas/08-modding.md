@@ -8,8 +8,15 @@ rectangles, lines, textures, text, items, clipping and nested transforms; a
 view on screen while playing and switches off one that throws. Fabric adapters
 register through `FabricHudLayers`, which adds diagnostics, and call
 `FabricClientPayloadChannels.announce` so that a server's `canSend` is true.
-`ContentForgeJetpack` is the first user. Full screens, input inside views, mod
-art and container screens do not use the kit yet.
+`ContentForgeJetpack` is the first user.
+
+`UiScreens.open` shows a `UiScreen`, which covers the window and gets the
+pointer, keys and text. One that throws is closed. For larger contents there
+are `UiViewport` (drag and zoom), `UiScrollArea` and `UiTextField`; they hold
+state and draw through the canvas, and the screen passes them its input. Mod art
+is a `UiSprite`; its image has to be in `UiImages` before the window opens.
+Container screens do not use the kit yet. Tests: `UiScreenTest`,
+`UiControlsTest`, `UiCanvasTest`.
 
 The [shared menu routing checkpoint](../evidence/2026-12-11-neoforge-container-routes.md) adds bounded, owned ContentContainerFactories under existing contribution publication. Remote menu types resolve callbacks at build time; retirement closes surviving containers and prevents retained types from calling retired source callbacks. The pinned IE frontend registers the ordinary 27-slot crate route; the normal packet handler and engine UI have no new source-format branch.
 
