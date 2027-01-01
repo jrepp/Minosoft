@@ -20,6 +20,7 @@ import de.bixilon.minosoft.config.key.KeyCodes
 import de.bixilon.minosoft.config.profile.profiles.block.BlockProfile
 import de.bixilon.minosoft.config.profile.profiles.controls.ControlsProfile
 import de.bixilon.minosoft.config.profile.profiles.gui.GUIProfile
+import de.bixilon.minosoft.config.profile.profiles.session.SessionProfile
 import de.bixilon.minosoft.config.profile.profiles.rendering.RenderingProfile
 import de.bixilon.minosoft.config.settings.BooleanConfigControl
 import de.bixilon.minosoft.config.settings.ConfigEntry
@@ -48,7 +49,7 @@ import org.testng.annotations.Test
 class SettingsTest {
 
     private fun all(): List<Setting> {
-        val tabs = listOf(GameSettings.video(RenderingProfile(), BlockProfile()), GameSettings.userInterface(GUIProfile()))
+        val tabs = listOf(GameSettings.video(RenderingProfile(), BlockProfile()), GameSettings.userInterface(GUIProfile(), SessionProfile()))
         return tabs.flatMap { it.sections }.flatMap { it.settings } + GameSettings.mouse(ControlsProfile()).settings
     }
 

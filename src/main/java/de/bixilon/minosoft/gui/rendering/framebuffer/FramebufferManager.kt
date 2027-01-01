@@ -20,15 +20,22 @@ import de.bixilon.minosoft.gui.rendering.framebuffer.gui.GUIFramebuffer
 import de.bixilon.minosoft.gui.rendering.framebuffer.world.MainWorldTarget
 import de.bixilon.minosoft.gui.rendering.renderer.drawable.Drawable
 import de.bixilon.minosoft.gui.rendering.system.base.PolygonModes
+import java.util.concurrent.ConcurrentLinkedQueue
 
 class FramebufferManager(
     private val context: RenderContext,
 ) : Drawable {
     val main = MainWorldTarget(context)
     val gui = GUIFramebuffer(context)
+    private val views = ConcurrentLinkedQueue<() -> Unit>()
     private var mainInitialized = false
     private var guiInitialized = false
 
+
+    /** Runs [action] once, when the next frame has the finished world on the window and nothing of the interface yet. */
+    fun onView(action: () -> Unit) {
+        views += action
+    }
 
     fun init() {
         mainInitialized = true
@@ -85,6 +92,7 @@ class FramebufferManager(
         context.system.polygonMode = PolygonModes.FILL
 
         main.draw()
+        while (true) (views.poll() ?: break).invoke()
         gui.draw()
     }
 }
