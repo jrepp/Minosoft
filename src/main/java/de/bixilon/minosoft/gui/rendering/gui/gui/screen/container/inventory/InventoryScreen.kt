@@ -71,6 +71,12 @@ open class InventoryScreen(
     }
 
     override fun forceRenderContainerScreen(offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
+        // Only the visible host may own the extension's invalidation chain.
+        // A hidden creative tab stays dirty and cannot forward subsequent edits.
+        val host = if (creative) creativeCatalog else this
+        for (tab in creativeExtensionTabs) {
+            if (tab.element.parent !== host) tab.element.parent = host
+        }
         if (creative) {
             creativeCatalog.render(offset + CATALOG_OFFSET, consumer, options)
         }
