@@ -17,6 +17,15 @@ import kotlin.test.assertFailsWith
 
 class FabricLabRegistryTest {
     @Test
+    fun fixedShapesAcceptVisualBasesButRejectGeometryChanges() {
+        val slots = listOf("0", "1", "2", "3")
+        FabricLabRegistry.checkFixedProperties(emptyMap())
+        FabricLabRegistry.checkFixedProperties(mapOf("base" to slots))
+        assertFailsWith<IllegalArgumentException> { FabricLabRegistry.checkFixedProperties(mapOf("base" to slots.drop(1))) }
+        assertFailsWith<IllegalArgumentException> { FabricLabRegistry.checkFixedProperties(mapOf("base" to slots, "facing" to listOf("north"))) }
+    }
+
+    @Test
     fun itemLabelsRequireRegisteredStorageItems() {
         fun parse(key: String, registered: String = key) = FabricLabRegistry.itemSources(Jackson.MAPPER.readTree(
             """{"items":{"$registered":1},"itemSources":{"$key":{"source":{"id":"source:hammer","name":"Hammer"}}}}"""

@@ -45,6 +45,14 @@ internal class FabricLabRegistry private constructor(private val root: JsonNode)
     }
 
     companion object {
+        // The template supplies collision. Only the four visual base slots can vary independently.
+        internal fun checkFixedProperties(properties: Map<String, List<String>>) {
+            require(properties.isEmpty() || properties.keys == setOf("base") &&
+                properties.getValue("base").toSet() == setOf("0", "1", "2", "3")) {
+                "Fixed lab shapes only support the four saved material slots"
+            }
+        }
+
         private val fixedStairs = (0..7).map { "stair$it" }.toSet()
         private val token = Regex("[a-z0-9_-]{1,64}")
         private const val MAX_ENTRIES = 8192
@@ -153,7 +161,7 @@ internal class FabricLabRegistry private constructor(private val root: JsonNode)
                     }
                     else -> emptyMap()
                 }
-                require(fixed.isEmpty() || properties.isEmpty())
+                if (fixed.isNotEmpty()) checkFixedProperties(properties)
                 val template = when (shape) {
                     "generic", "passable" -> null
                     "door", "sliding" -> "minecraft:oak_door"
