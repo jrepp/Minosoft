@@ -39,7 +39,7 @@ final class NeoForgeServerPreparationTest {
             return fixture.artifact();
         }, (uri, path) -> { throw new AssertionError("Unexpected installer download"); });
         assertEquals(2, resolved.get());
-        assertEquals(List.of("@" + NeoForgeServerPreparation.argumentFile(fixture.server()).toAbsolutePath()), command);
+        assertEquals(List.of("@" + argumentFile(fixture.server(), "20.4.253").toAbsolutePath()), command);
         assertTrue(Files.isRegularFile(fixture.server().resolve("mods/both.jar")));
         assertTrue(Files.isRegularFile(fixture.server().resolve("mods/server.jar")));
         assertFalse(Files.exists(fixture.server().resolve("mods/client.jar")));
@@ -48,6 +48,37 @@ final class NeoForgeServerPreparationTest {
         assertFalse(NeoForgeServerPreparation.ownsCommand(fixture.server(), "java " + command.getFirst() + ".other"));
         assertFalse(NeoForgeServerPreparation.ownsCommand(fixture.server(), "java prefix" + command.getFirst()));
         assertFalse(NeoForgeServerPreparation.ownsCommand(temporary.resolve("other"), "java " + command.getFirst()));
+    }
+
+    @Test void selectsModernServerPinAndRejectsStaleArgumentVersions() throws Exception {
+        Fixture fixture = fixture();
+        Path manifest = fixture.definition().resolve("pack.toml");
+        Files.writeString(manifest, Files.readString(manifest).replace("1.20.4", "1.21.1").replace("20.4.253", "21.1.200"));
+        Path args = argumentFile(fixture.server(), "21.1.200");
+        Files.createDirectories(args.getParent());
+        String argumentText = "cpw.mods.bootstraplauncher.BootstrapLauncher\n--fml.neoForgeVersion 21.1.200\n--fml.mcVersion 1.21.1\n";
+        Files.writeString(args, argumentText);
+        Path receipt = fixture.server().resolve(".minosoft-neoforge-installer.sha256");
+        Files.writeString(receipt, "8f1413379067059acc0151444b17536cfad97756d99fc70e45587bf229c986fa\n");
+
+        assertThrows(IllegalArgumentException.class, () -> prepare(fixture, "1.21.1", (metadata, kind) -> fixture.artifact(),
+            (uri, path) -> {
+                assertEquals("https://maven.neoforged.net/releases/net/neoforged/neoforge/21.1.200/neoforge-21.1.200-installer.jar", uri.toString());
+                Files.writeString(path, "wrong installer");
+            }));
+        assertFalse(Files.exists(fixture.server().resolve("mods")));
+
+        Files.writeString(receipt, "3c4c909f6f6340ad77939d75e85d0e46323ea4bf1a8acdd7c85bfc0862c3492a\n");
+        List<String> command = prepare(fixture, "1.21.1", (metadata, kind) -> fixture.artifact(),
+            (uri, path) -> { throw new AssertionError("Unexpected installer download"); });
+        assertEquals(List.of("@" + args.toAbsolutePath()), command);
+        assertTrue(NeoForgeServerPreparation.ownsCommand(fixture.server(), "java " + command.getFirst() + " nogui"));
+        assertFalse(NeoForgeServerPreparation.ownsCommand(fixture.server(), "java " + command.getFirst().replace("21.1.200", "21.1.201")));
+        assertTrue(Files.isRegularFile(fixture.server().resolve("mods/both.jar")));
+
+        Files.writeString(args, argumentText.replace("1.21.1", "1.20.4"));
+        assertThrows(IllegalArgumentException.class, () -> prepare(fixture, "1.21.1", (metadata, kind) -> fixture.artifact(),
+            (uri, path) -> { throw new AssertionError("Unexpected installer download"); }));
     }
 
     @Test void loaderMismatchFailsBeforeResolvingOrCreatingServerState() throws Exception {
@@ -76,11 +107,11 @@ final class NeoForgeServerPreparationTest {
     @Test void malformedInstalledArgumentsAndChangedArtifactsCannotReplaceMods() throws Exception {
         Fixture fixture = fixture();
         installed(fixture.server());
-        Files.writeString(NeoForgeServerPreparation.argumentFile(fixture.server()), "wrong version");
+        Files.writeString(argumentFile(fixture.server(), "20.4.253"), "wrong version");
         assertThrows(IllegalArgumentException.class, () -> prepare(fixture, (metadata, kind) -> fixture.artifact(),
             (uri, path) -> { throw new AssertionError("Unexpected download"); }));
         installed(fixture.server());
-        Path args = NeoForgeServerPreparation.argumentFile(fixture.server());
+        Path args = argumentFile(fixture.server(), "20.4.253");
         Files.writeString(args, Files.readString(args).replace("20.4.253", "20.4.2530"));
         assertThrows(IllegalArgumentException.class, () -> prepare(fixture, (metadata, kind) -> fixture.artifact(),
             (uri, path) -> { throw new AssertionError("Unexpected download"); }));
@@ -104,16 +135,26 @@ final class NeoForgeServerPreparationTest {
 
     private List<String> prepare(Fixture fixture, NeoForgeServerPreparation.Resolver resolver,
                                  NeoForgeServerPreparation.Downloader downloader) throws Exception {
-        return NeoForgeServerPreparation.prepare(fixture.server(), fixture.definition().getParent(), "pack", "1.20.4",
+        return prepare(fixture, "1.20.4", resolver, downloader);
+    }
+
+    private List<String> prepare(Fixture fixture, String minecraft, NeoForgeServerPreparation.Resolver resolver,
+                                 NeoForgeServerPreparation.Downloader downloader) throws Exception {
+        return NeoForgeServerPreparation.prepare(fixture.server(), fixture.definition().getParent(), "pack", minecraft,
             fixture.store(), Path.of("java"), downloader,
             (command, directory) -> { throw new AssertionError("Unverified installer must not run"); }, resolver);
     }
 
+    private static Path argumentFile(Path server, String loader) {
+        String platform = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).startsWith("windows") ? "win" : "unix";
+        return server.resolve("libraries/net/neoforged/neoforge/" + loader + "/" + platform + "_args.txt");
+    }
+
     private void installed(Path server) throws Exception {
-        Path args = NeoForgeServerPreparation.argumentFile(server);
+        Path args = argumentFile(server, "20.4.253");
         Files.createDirectories(args.getParent());
         Files.writeString(args, "cpw.mods.bootstraplauncher.BootstrapLauncher\n--fml.neoForgeVersion 20.4.253\n--fml.mcVersion 1.20.4\n");
-        Files.writeString(server.resolve(".minosoft-neoforge-installer.sha256"), NeoForgeServerPreparation.INSTALLER_SHA256 + "\n");
+        Files.writeString(server.resolve(".minosoft-neoforge-installer.sha256"), "8f1413379067059acc0151444b17536cfad97756d99fc70e45587bf229c986fa\n");
     }
 
     private Fixture fixture() throws Exception {

@@ -13,7 +13,13 @@ identities while preserving native factories; unavailable factories do not imply
 implemented behavior. The [managed server checkpoint](../evidence/2026-12-10-neoforge-managed-server.md)
 now verifies explicit pinned NeoForge provisioning, normal client join, a native
 Solar-powered recipe and save/restart. Other menus/models and combined gameplay
-authority remain open.
+authority remain open. Play also accepts a matching Packwiz server pack for
+Minecraft 1.21.1 / [NeoForge 21.1.200](https://maven.neoforged.net/releases/net/neoforged/neoforge/21.1.200/neoforge-21.1.200-installer.jar.sha256).
+The installer pin and both platform argument templates were verified against the
+published artifact. The published [Mekanism 10.7.20.86](https://modrinth.com/mod/mekanism/version/FySlQ9qE)
+JAR declares Minecraft 1.21.1 and NeoForge 21.1.194 or newer. Focused launcher
+tests cover release selection, version checks and process ownership. Native
+client adaptation and a live 1.21.1 join remain open.
 
 The [shared activation ownership checkpoint](../evidence/2026-12-10-mod-activation-ownership.md)
 uses the same lifecycle owner for Fabric, NeoForge and their external bootstrap
