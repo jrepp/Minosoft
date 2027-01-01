@@ -62,6 +62,7 @@ class GUIRenderer(
     var halfSize: Vec2f = Vec2f()
         private set
     var resolutionUpdate = true
+    private var showHud = true
     override val framebuffer: IntegratedFramebuffer get() = context.framebuffer.gui
     val shader = context.system.shader.create(minosoft("gui")) { GUIShader(it) }
     val atlas = AtlasManager(context)
@@ -134,8 +135,9 @@ class GUIRenderer(
     }
 
     override fun prepareDrawAsync() {
+        showHud = hud.enabled && !gui.hidesHud
         itemAnimations?.poll()
-        if (hud.enabled) {
+        if (showHud) {
             hud.drawAsync()
         }
         gui.drawAsync()
@@ -147,7 +149,7 @@ class GUIRenderer(
         FabricClientEvents.dispatch(FabricClientEventPhase.BEFORE_HUD_RENDER, context)
         var hudFailure: Throwable? = null
         try {
-            if (hud.enabled) {
+            if (showHud) {
                 hud.draw()
             }
         } catch (throwable: Throwable) {

@@ -20,9 +20,9 @@ import de.bixilon.minosoft.config.key.KeyCodes
 import de.bixilon.minosoft.data.container.equipment.EquipmentSlots
 import de.bixilon.minosoft.data.container.stack.ItemStack
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
-import de.bixilon.minosoft.data.text.formatting.color.RGBAColor.Companion.rgba
 import de.bixilon.minosoft.gui.rendering.gui.elements.HorizontalAlignments
 import de.bixilon.minosoft.gui.rendering.gui.elements.VerticalAlignments
+import de.bixilon.minosoft.gui.rendering.gui.theme.GuiTheme
 import de.bixilon.minosoft.modding.api.ui.UiCanvas
 import de.bixilon.minosoft.modding.api.ui.UiPlacement
 import de.bixilon.minosoft.modding.api.ui.UiView
@@ -102,32 +102,23 @@ internal class JetpackView(
 
     override fun draw(canvas: UiCanvas) {
         val status = shown ?: return
-        canvas.fill(0.0f, 0.0f, SIZE.x, SIZE.y, BACKGROUND)
-        canvas.outline(0.0f, 0.0f, SIZE.x, SIZE.y, if (status.hover) HOVERING else BORDER)
+        canvas.fill(0.0f, 0.0f, SIZE.x, SIZE.y, GuiTheme.PANEL)
+        canvas.outline(0.0f, 0.0f, SIZE.x, SIZE.y, if (status.hover) GuiTheme.ACCENT else GuiTheme.BORDER)
         icon?.let { canvas.item(it, 4.0f, 5.0f) }
 
         val empty = status.ticks == 0
-        canvas.text(if (empty) "Empty" else status.seconds, TEXT_X, 4.0f, if (empty) LOW else TEXT)
+        canvas.text(if (empty) "Empty" else status.seconds, TEXT_X, 4.0f, if (empty) GuiTheme.DANGER else GuiTheme.TEXT)
         val mode = if (status.hover) "Hover" else "Thrust"
-        canvas.text(mode, SIZE.x - 4.0f - canvas.textSize(mode).x, 4.0f, if (status.hover) HOVERING else MUTED)
+        canvas.text(mode, SIZE.x - 4.0f - canvas.textSize(mode).x, 4.0f, if (status.hover) GuiTheme.ACCENT else GuiTheme.TEXT_MUTED)
 
         val width = SIZE.x - TEXT_X - 4.0f
-        canvas.fill(TEXT_X, 17.0f, width, 5.0f, TRACK)
-        canvas.fill(TEXT_X, 17.0f, width * status.fraction, 5.0f, if (status.fraction < LOW_FUEL) LOW else FUEL)
+        canvas.fill(TEXT_X, 17.0f, width, 5.0f, GuiTheme.TRACK)
+        canvas.fill(TEXT_X, 17.0f, width * status.fraction, 5.0f, if (status.fraction < LOW_FUEL) GuiTheme.DANGER else GuiTheme.INFO)
     }
 
     private companion object {
         val SIZE = Vec2f(112.0f, 26.0f)
         const val TEXT_X = 25.0f
         const val LOW_FUEL = 0.15f
-
-        val BACKGROUND = "#101820C0".rgba()
-        val BORDER = "#405060FF".rgba()
-        val TRACK = "#28323CFF".rgba()
-        val FUEL = "#4FB3FFFF".rgba()
-        val LOW = "#FF6B5EFF".rgba()
-        val HOVERING = "#7CE38BFF".rgba()
-        val TEXT = "#FFFFFFFF".rgba()
-        val MUTED = "#A8B4C0FF".rgba()
     }
 }
