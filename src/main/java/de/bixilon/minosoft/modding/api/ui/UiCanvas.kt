@@ -26,7 +26,10 @@ import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GuiClipRect
 import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.ClippedGuiVertexConsumer
 import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
+import de.bixilon.minosoft.gui.rendering.gui.theme.GuiTheme
+import de.bixilon.minosoft.gui.rendering.gui.theme.ThemePainter
 import de.bixilon.minosoft.gui.rendering.system.base.texture.TexturePart
+import de.bixilon.minosoft.gui.rendering.system.base.texture.shader.ShaderTexture
 import kotlin.math.hypot
 
 /**
@@ -69,6 +72,30 @@ class UiCanvas(
     fun texture(texture: TexturePart, x: Float, y: Float, width: Float, height: Float, tint: RGBAColor = ChatColors.WHITE) {
         if (width <= 0.0f || height <= 0.0f) return
         output.addQuad(Vec2f(x, y), Vec2f(x + width, y + height), texture, tint, options)
+    }
+
+    /** For images that are made while the game runs. [u] and [v] are parts of the image, from 0 to 1. */
+    fun image(texture: ShaderTexture, x: Float, y: Float, width: Float, height: Float, u: Float = 0.0f, v: Float = 0.0f, uWidth: Float = 1.0f, vHeight: Float = 1.0f, tint: RGBAColor = ChatColors.WHITE) {
+        if (width <= 0.0f || height <= 0.0f) return
+        output.addQuad(x, y, x + width, y + height, texture, u, v, u + uWidth, v + vHeight, tint, options)
+    }
+
+    /** A panel in the style of the menus. */
+    fun panel(x: Float, y: Float, width: Float, height: Float) {
+        if (width <= 2.0f || height <= 2.0f) return
+        ThemePainter(output, options).box(Vec2f(x, y), Vec2f(width, height), GuiTheme.PANEL_TOP, GuiTheme.PANEL_BOTTOM, GuiTheme.BORDER, 1.0f)
+    }
+
+    /** A button in the style of the menus. The screen draws what is on it. */
+    fun button(x: Float, y: Float, width: Float, height: Float, hovered: Boolean = false, selected: Boolean = false) {
+        if (width <= 2.0f || height <= 2.0f) return
+        ThemePainter(output, options).box(
+            Vec2f(x, y), Vec2f(width, height),
+            if (selected) GuiTheme.ACCENT_TOP else GuiTheme.CONTROL_TOP,
+            if (selected) GuiTheme.ACCENT_BOTTOM else GuiTheme.CONTROL_BOTTOM,
+            if (hovered || selected) GuiTheme.ACCENT else GuiTheme.BORDER,
+            2.0f,
+        )
     }
 
     /** The image must be known to [UiImages]. */
