@@ -22,11 +22,16 @@ import de.bixilon.minosoft.data.chat.signature.ChatSignatureProperties
 import de.bixilon.minosoft.data.chat.signature.MessageHeader
 import de.bixilon.minosoft.data.container.ItemStackUtil
 import de.bixilon.minosoft.data.container.stack.ItemStack
+import de.bixilon.minosoft.data.container.stack.components.ItemComponents
 import de.bixilon.minosoft.data.entities.entities.player.properties.PlayerProperties
 import de.bixilon.minosoft.data.entities.entities.player.properties.textures.PlayerTextures
+import de.bixilon.minosoft.data.registries.chat.ChatMessageType
 import de.bixilon.minosoft.data.registries.chat.ChatParameter
 import de.bixilon.minosoft.data.registries.particle.ParticleType
 import de.bixilon.minosoft.data.registries.particle.data.*
+import de.bixilon.minosoft.data.registries.particle.data.ColorParticleData
+import de.bixilon.minosoft.data.registries.particle.data.DustParticleData
+import de.bixilon.minosoft.data.registries.particle.data.ItemParticleData
 import de.bixilon.minosoft.data.registries.particle.data.vibration.VibrationSource
 import de.bixilon.minosoft.data.registries.particle.data.vibration.VibrationSources
 import de.bixilon.minosoft.data.registries.registries.registry.AbstractRegistry
@@ -35,6 +40,7 @@ import de.bixilon.minosoft.data.registries.registries.registry.RegistryItem
 import de.bixilon.minosoft.data.registries.registries.registry.enums.EnumRegistry
 import de.bixilon.minosoft.data.text.ChatComponent
 import de.bixilon.minosoft.data.text.TextComponent
+import de.bixilon.minosoft.data.text.formatting.color.RGBAColor
 import de.bixilon.minosoft.data.world.positions.BlockPosition
 import de.bixilon.minosoft.data.world.positions.ChunkPosition
 import de.bixilon.minosoft.protocol.PlayerPublicKey
@@ -50,6 +56,7 @@ import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_15W31A
 import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_17W45A
 import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_18W43A
 import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_1_13_2_PRE1
+import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_1_21_1
 import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_1_9_1_PRE1
 import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_23W31A
 import de.bixilon.minosoft.protocol.protocol.buffers.InByteBuffer
@@ -130,6 +137,17 @@ class PlayInByteBuffer : InByteBuffer {
     }
 
     fun readParticleData(type: ParticleType): ParticleData {
+        if (this.versionId >= V_1_21_1) when (type.identifier.toString()) {
+            "minecraft:block", "minecraft:dust_pillar" -> return BlockParticleData.read(this, type)
+            "minecraft:dust" -> return DustParticleData.read(this, type)
+            "minecraft:entity_effect" -> return ColorParticleData.read(this, type)
+            "minecraft:item" -> return ItemParticleData(readItemStack(), type)
+            "minecraft:dust_color_transition" -> {
+                val from = RGBAColor(readFloat(), readFloat(), readFloat())
+                readVec3f() // to, TODO
+                return DustParticleData(from, readFloat(), type)
+            }
+        }
         type.factory?.read(session, this, type)?.let { return it }
 
         // TODO: Implement those particles
@@ -175,6 +193,9 @@ class PlayInByteBuffer : InByteBuffer {
         if (versionId < V_1_13_2_PRE1) {
             return readLegacyItemStack(nbtReader)
         }
+        if (versionId >= V_1_21_1) {
+            return readComponentItemStack()
+        }
 
         return readOptional {
             val item = readRegistryItemOrNull(session.registries.item)
@@ -185,6 +206,22 @@ class PlayInByteBuffer : InByteBuffer {
 
             ItemStackUtil.of(item, count, session, nbt ?: mutableMapOf())
         }
+    }
+
+    private fun readComponentItemStack(): ItemStack? {
+        val count = readVarInt()
+        if (count <= 0) return null
+        val item = readRegistryItem(session.registries.item)
+        return ItemComponents.read(this, item, count, added = readVarInt(), removed = readVarInt())
+    }
+
+    /**
+     * The price of a trade: The components must be present, others don't matter.
+     */
+    fun readItemCost(): ItemStack {
+        val item = readRegistryItem(session.registries.item)
+        val count = readVarInt()
+        return ItemComponents.read(this, item, count, added = readVarInt(), removed = 0)
     }
 
     fun readEntityData(): Int2ObjectOpenHashMap<Any?> {
@@ -351,6 +388,13 @@ class PlayInByteBuffer : InByteBuffer {
         val set = universe.set()
         readEnumSet(bitset, set, values)
         return set
+    }
+
+    fun readChatMessageType(): ChatMessageType {
+        val id = readVarInt()
+        if (versionId < V_1_21_1) return session.registries.messageType[id]
+        if (id == 0) throw IllegalArgumentException("Chat types that are not in the registry are not supported!")
+        return session.registries.messageType[id - 1]
     }
 
     fun readChatMessageParameters(parameters: MutableMap<ChatParameter, ChatComponent>) {

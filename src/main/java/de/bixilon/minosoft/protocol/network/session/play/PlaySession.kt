@@ -46,6 +46,7 @@ import de.bixilon.minosoft.data.language.LanguageUtil
 import de.bixilon.minosoft.data.language.translate.Translator
 import de.bixilon.minosoft.data.registries.fallback.tags.FallbackTags
 import de.bixilon.minosoft.data.registries.fixer.RegistriesFixer
+import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.data.registries.registries.Registries
 import de.bixilon.minosoft.data.scoreboard.ScoreboardManager
 import de.bixilon.minosoft.data.text.ChatComponent
@@ -86,6 +87,7 @@ import de.bixilon.minosoft.util.KUtil.startInit
 import de.bixilon.minosoft.util.logging.Log
 import de.bixilon.minosoft.util.logging.LogLevels
 import de.bixilon.minosoft.util.logging.LogMessageType
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
@@ -110,6 +112,7 @@ class PlaySession(
     val channels = SessionChannelHandler(this)
     val serverInfo = ServerInfo()
     val sequence = AtomicInteger(1)
+    val cookies: MutableMap<ResourceLocation, ByteArray> = ConcurrentHashMap()
 
 
     lateinit var assets: SessionAssetsManager

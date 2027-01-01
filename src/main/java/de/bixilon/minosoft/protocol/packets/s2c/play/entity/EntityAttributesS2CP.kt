@@ -14,6 +14,7 @@ package de.bixilon.minosoft.protocol.packets.s2c.play.entity
 
 import de.bixilon.kutil.cast.CastUtil.nullCast
 import de.bixilon.minosoft.data.entities.entities.LivingEntity
+import de.bixilon.minosoft.data.registries.effects.attributes.AttributeIds
 import de.bixilon.minosoft.data.registries.effects.attributes.AttributeOperations
 import de.bixilon.minosoft.data.registries.effects.attributes.AttributeType
 import de.bixilon.minosoft.data.registries.effects.attributes.MinecraftAttributes
@@ -23,6 +24,7 @@ import de.bixilon.minosoft.datafixer.rls.EntityAttributeFixer.fixEntityAttribute
 import de.bixilon.minosoft.protocol.network.session.play.PlaySession
 import de.bixilon.minosoft.protocol.packets.s2c.PlayS2CPacket
 import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_14W04A
+import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_1_21_1
 import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_21W08A
 import de.bixilon.minosoft.protocol.protocol.buffers.play.PlayInByteBuffer
 import de.bixilon.minosoft.util.logging.Log
@@ -42,13 +44,14 @@ class EntityAttributesS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
             buffer.readVarInt()
         }
         for (i in 0 until attributeCount) {
-            val type = MinecraftAttributes[buffer.readResourceLocation().fixEntityAttribute()]
+            val name = if (buffer.versionId >= V_1_21_1) AttributeIds[buffer.readVarInt()] else buffer.readResourceLocation()
+            val type = MinecraftAttributes[name.fixEntityAttribute()]
             val baseValue: Double = buffer.readDouble()
             val update = AttributeContainerUpdate(base = baseValue)
             val modifierCount: Int = if (buffer.versionId < V_14W04A) buffer.readUnsignedShort() else buffer.readVarInt()
 
             for (ii in 0 until modifierCount) {
-                val uuid: UUID = buffer.readUUID()
+                val uuid: UUID = if (buffer.versionId >= V_1_21_1) AttributeModifier.uuid(buffer.readResourceLocation()) else buffer.readUUID()
                 val amount: Double = buffer.readDouble()
                 val operation = AttributeOperations[buffer.readUnsignedByte()]
                 update.modifier[uuid] = AttributeModifier(null, uuid, amount, operation)

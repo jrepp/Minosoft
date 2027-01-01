@@ -12,6 +12,7 @@
  */
 package de.bixilon.minosoft.protocol.packets.c2s.play.item
 
+import de.bixilon.minosoft.data.entities.EntityRotation
 import de.bixilon.minosoft.data.entities.entities.player.Hands
 import de.bixilon.minosoft.protocol.packets.c2s.PlayC2SPacket
 import de.bixilon.minosoft.protocol.protocol.ProtocolVersions
@@ -23,12 +24,17 @@ import de.bixilon.minosoft.util.logging.LogMessageType
 data class UseItemC2SP(
     val hand: Hands,
     val sequence: Int = 1,
+    val rotation: EntityRotation = EntityRotation.EMPTY,
 ) : PlayC2SPacket {
 
     override fun write(buffer: PlayOutByteBuffer) {
         buffer.writeVarInt(hand.ordinal)
         if (buffer.versionId >= ProtocolVersions.V_22W11A) {
             buffer.writeVarInt(sequence)
+        }
+        if (buffer.versionId >= ProtocolVersions.V_1_21_1) {
+            buffer.writeFloat(rotation.yaw)
+            buffer.writeFloat(rotation.pitch)
         }
     }
 

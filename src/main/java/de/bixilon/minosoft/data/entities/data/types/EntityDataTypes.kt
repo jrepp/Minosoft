@@ -17,6 +17,7 @@ import de.bixilon.kutil.enums.EnumUtil
 import de.bixilon.kutil.enums.ValuesEnum
 import de.bixilon.minosoft.data.entities.data.types.registry.MotifEntityDataType
 import de.bixilon.minosoft.data.entities.data.types.registry.VariantsEntityDataType
+import de.bixilon.minosoft.data.entities.data.types.registry.WolfVariantEntityDataType
 
 enum class EntityDataTypes(val type: EntityDataType<*>) {
     BYTE(ByteEntityDataType),
@@ -39,6 +40,7 @@ enum class EntityDataTypes(val type: EntityDataType<*>) {
     OPTIONAL_BLOCK_STATE(BlockStateEntityDataType),
     NBT(NbtEntityDataType),
     PARTICLE(ParticleDataEntityDataType),
+    PARTICLES(ParticlesEntityDataType),
     VILLAGER_DATA(VillagerDataEntityDataType),
     POSE(PoseEntityDataType),
     OPTIONAL_INTEGER(OptionalIntEntityDataType),
@@ -53,7 +55,9 @@ enum class EntityDataTypes(val type: EntityDataType<*>) {
     CAT_VARIANT(VariantsEntityDataType.CatVariantType),
     FROG_VARIANT(VariantsEntityDataType.FrogVariantType),
 
+    WOLF_VARIANT(WolfVariantEntityDataType),
     SNIFFER_STATE(SnifferStateEntityDataType),
+    ARMADILLO_STATE(ArmadilloStateEntityDataType),
     ;
 
     companion object : ValuesEnum<EntityDataTypes> {

@@ -14,6 +14,11 @@ package de.bixilon.minosoft.protocol.protocol
 
 @Suppress("UNUSED")
 object ProtocolVersions {
+    /**
+     * The next version after 1.20.4, every change in between is checked against this one.
+     * The gap leaves room for 1.20.5, 1.20.6 and the snapshots.
+     */
+    const val V_1_21_1 = 1000
     const val V_1_20_4 = 931
     const val V_1_20_4_RC1 = 930
     @Deprecated("Same PVN as 1.20.4", level = DeprecationLevel.ERROR) const val V_1_20_3 = 929

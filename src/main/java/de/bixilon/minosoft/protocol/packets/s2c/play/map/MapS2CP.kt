@@ -62,7 +62,7 @@ class MapS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
             val type = MapPinTypes[buffer.readVarInt()]
             val position = Vec2i(buffer.readByte().toInt(), buffer.readByte().toInt())
             val direction = buffer.readUnsignedByte()
-            val displayName = buffer.readOptional { buffer.readChatComponent() }
+            val displayName = buffer.readOptional { buffer.readNbtChatComponent() }
             pins[position] = MapPin(direction, type, displayName)
         }
 

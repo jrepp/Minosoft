@@ -147,6 +147,8 @@ object BlockProperties {
     val CRAFTING = BooleanProperty("crafting").register()
 
     val TRIAL_SPAWNER_STATE = EnumProperty("trial_spawner_state", TrialSpawnerStates).register()
+    val VAULT_STATE = EnumProperty("vault_state", VaultStates).register()
+    val OMINOUS = BooleanProperty("ominous").register()
 
 
     fun <T : BlockProperty<*>> T.register(): T {

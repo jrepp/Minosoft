@@ -26,9 +26,9 @@ import de.bixilon.minosoft.util.logging.LogMessageType
 class VillagerTradesS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
     val containerId: Int = buffer.readVarInt()
     val trades: List<Trade> = buffer.readArray(if (buffer.versionId >= ProtocolVersions.V_1_19) buffer.readVarInt() else buffer.readUnsignedByte()) {
-        val input1 = buffer.readItemStack()
+        val input1 = if (buffer.versionId >= ProtocolVersions.V_1_21_1) buffer.readItemCost() else buffer.readItemStack()
         val output = buffer.readItemStack()
-        val input2: ItemStack? = if (buffer.versionId >= ProtocolVersions.V_1_19) buffer.readItemStack() else buffer.readOptional { buffer.readItemStack() }
+        val input2: ItemStack? = if (buffer.versionId >= ProtocolVersions.V_1_21_1) buffer.readOptional { buffer.readItemCost() } else if (buffer.versionId >= ProtocolVersions.V_1_19) buffer.readItemStack() else buffer.readOptional { buffer.readItemStack() }
         val enabled = !buffer.readBoolean()
         val usages = buffer.readInt()
         val maxUsages = buffer.readInt()

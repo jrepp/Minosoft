@@ -14,11 +14,19 @@
 package de.bixilon.minosoft.data.entities.data.types.registry
 
 import de.bixilon.minosoft.data.registries.Motif
+import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_1_21_1
 import de.bixilon.minosoft.protocol.protocol.buffers.play.PlayInByteBuffer
 
 object MotifEntityDataType : RegistryEntityDataType<Motif> {
 
     override fun read(buffer: PlayInByteBuffer): Motif? {
-        return read(buffer, buffer.session.registries.motif)
+        if (buffer.versionId < V_1_21_1) {
+            return read(buffer, buffer.session.registries.motif)
+        }
+        val id = buffer.readVarInt()
+        if (id > 0) return buffer.session.registries.motif.getOrNull(id - 1)
+        val width = buffer.readVarInt() * Motif.DEFAULT_SIZE
+        val height = buffer.readVarInt() * Motif.DEFAULT_SIZE
+        return Motif(buffer.readResourceLocation(), width, height)
     }
 }

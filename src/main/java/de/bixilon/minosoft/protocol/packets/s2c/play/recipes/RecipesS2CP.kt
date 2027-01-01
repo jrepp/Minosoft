@@ -18,8 +18,10 @@ import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.protocol.network.session.play.PlaySession
 import de.bixilon.minosoft.protocol.packets.s2c.PlayS2CPacket
 import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_19W03A
+import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_1_21_1
 import de.bixilon.minosoft.protocol.protocol.buffers.play.PlayInByteBuffer
 import de.bixilon.minosoft.recipes.Recipe
+import de.bixilon.minosoft.recipes.RecipeSerializerIds
 import de.bixilon.minosoft.recipes.RecipeTreeBudget
 import de.bixilon.minosoft.recipes.ExternalRecipeDecoders
 import de.bixilon.minosoft.recipes.RecipeFactories
@@ -38,7 +40,10 @@ class RecipesS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
         for (i in 0 until count) {
             val id: ResourceLocation
             val type: ResourceLocation
-            if (buffer.versionId >= V_19W03A) {
+            if (buffer.versionId >= V_1_21_1) {
+                id = buffer.readResourceLocation()
+                type = RecipeSerializerIds[buffer.readVarInt()]
+            } else if (buffer.versionId >= V_19W03A) {
                 type = buffer.readResourceLocation()
                 id = buffer.readResourceLocation()
             } else {

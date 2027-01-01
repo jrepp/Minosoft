@@ -46,6 +46,14 @@ enum class MapPinTypes {
     RED_BANNER,
     BLACK_BANNER,
     TREASURE_MARKER,
+    DESERT_VILLAGE,
+    PLAINS_VILLAGE,
+    SAVANNA_VILLAGE,
+    SNOWY_VILLAGE,
+    TAIGA_VILLAGE,
+    JUNGLE_TEMPLE,
+    SWAMP_HUT,
+    TRIAL_CHAMBERS,
     ;
 
     companion object : ValuesEnum<MapPinTypes> {

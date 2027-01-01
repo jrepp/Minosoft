@@ -32,6 +32,7 @@ class CommandC2SP(
 
     override fun write(buffer: PlayOutByteBuffer) {
         buffer.writeString(command)
+        if (buffer.versionId >= ProtocolVersions.V_1_21_1) return // see SignedCommandC2SP
         buffer.writeInstant(time)
         buffer.writeLong(salt)
         buffer.writeVarInt(signature.size)

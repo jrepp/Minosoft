@@ -15,6 +15,10 @@ package de.bixilon.minosoft.data.registries.effects.attributes.container
 import de.bixilon.kutil.cast.CastUtil.unsafeCast
 import de.bixilon.kutil.uuid.UUIDUtil.toUUID
 import de.bixilon.minosoft.data.registries.effects.attributes.AttributeOperations
+import de.bixilon.minosoft.data.registries.effects.attributes.integrated.IntegratedAttributeModifiers
+import de.bixilon.minosoft.data.registries.identified.Namespaces.minecraft
+import de.bixilon.minosoft.data.registries.identified.ResourceLocation
+import de.bixilon.minosoft.util.KUtil.toResourceLocation
 import java.util.*
 
 data class AttributeModifier(
@@ -28,10 +32,21 @@ data class AttributeModifier(
     }
 
     companion object {
+        private val LEGACY_IDS = mapOf(
+            minecraft("sprinting") to IntegratedAttributeModifiers.SPRINT_SPEED_BOOST.modifier.uuid,
+            minecraft("powder_snow") to IntegratedAttributeModifiers.POWDER_SNOW_SLOW,
+        )
+
+        /**
+         * Modifiers have a name instead of an uuid since 1.21. The ones that the client predicts must keep theirs,
+         * otherwise they would apply twice.
+         */
+        fun uuid(id: ResourceLocation): UUID = LEGACY_IDS[id] ?: UUID.nameUUIDFromBytes(id.toString().encodeToByteArray())
+
         fun deserialize(data: Map<String, Any>): AttributeModifier {
             return AttributeModifier(
                 name = data["name"].unsafeCast(),
-                uuid = data["uuid"].toString().toUUID(),
+                uuid = data["uuid"]?.toString()?.toUUID() ?: uuid(data["id"].toResourceLocation()),
                 amount = data["amount"].unsafeCast(),
                 operation = AttributeOperations[data["operation"].unsafeCast<String>()],
             )

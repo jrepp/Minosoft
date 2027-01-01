@@ -33,6 +33,8 @@ class SuccessS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
     val name: String = buffer.readString()
     val properties: PlayerProperties? = if (buffer.versionId >= ProtocolVersions.V_22W17A) buffer.readPlayerProperties() else null
 
+    val strictErrorHandling = if (buffer.versionId >= ProtocolVersions.V_1_21_1) buffer.readBoolean() else false
+
     override fun handle(session: PlaySession) {
         if (session.version.hasConfigurationState) {
             session.connection.send(ConfigureC2SP())

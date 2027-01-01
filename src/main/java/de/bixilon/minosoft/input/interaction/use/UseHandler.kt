@@ -126,7 +126,7 @@ class UseHandler(
         if (session.version < V_15W31A) {
             session.connection.send(BlockInteractC2SP(null, null, null, stack, hand, false, 1))
         }
-        session.connection.send(UseItemC2SP(hand, interactions.session.sequence.getAndIncrement()))
+        session.connection.send(UseItemC2SP(hand, interactions.session.sequence.getAndIncrement(), session.player.physics.rotation))
     }
 
     private companion object {

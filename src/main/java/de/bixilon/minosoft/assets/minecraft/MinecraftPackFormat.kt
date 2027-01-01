@@ -20,6 +20,7 @@ import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_1_15_PRE1
 import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_1_16_2_RC1
 import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_1_19_4_PRE1
 import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_1_20_2_PRE2
+import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_1_21_1
 import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_20W45A
 import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_21W39A
 import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_22W11A
@@ -34,7 +35,7 @@ import de.bixilon.minosoft.protocol.versions.Version
 
 object MinecraftPackFormat {
     const val FLATTENING = 4
-    const val LATEST = 19
+    const val LATEST = 34
 
     val Version.packFormat: Int
         get() = when {
@@ -55,6 +56,7 @@ object MinecraftPackFormat {
             versionId < V_23W32A -> 16
             versionId < V_1_20_2_PRE2 -> 17
             versionId < V_23W42A -> 18
+            versionId < V_1_21_1 -> 19
             else -> LATEST
         }
 

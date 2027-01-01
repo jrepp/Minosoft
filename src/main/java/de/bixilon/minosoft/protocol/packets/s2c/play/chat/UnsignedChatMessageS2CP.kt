@@ -25,7 +25,7 @@ import de.bixilon.minosoft.util.logging.LogMessageType
 
 class UnsignedChatMessageS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
     val text: ChatComponent = buffer.readNbtChatComponent()
-    val type = buffer.readRegistryItem(buffer.session.registries.messageType)
+    val type = buffer.readChatMessageType()
     val parameters: Map<ChatParameter, ChatComponent> = mutableMapOf<ChatParameter, ChatComponent>().apply {
         buffer.readChatMessageParameters(this)
         this[ChatParameter.CONTENT] = text

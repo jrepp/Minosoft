@@ -35,7 +35,9 @@ import de.bixilon.minosoft.protocol.network.session.play.PlaySession
 import de.bixilon.minosoft.protocol.packets.c2s.play.chat.ChatMessageC2SP
 import de.bixilon.minosoft.protocol.packets.c2s.play.chat.CommandC2SP
 import de.bixilon.minosoft.protocol.packets.c2s.play.chat.SignedChatMessageC2SP
+import de.bixilon.minosoft.protocol.packets.c2s.play.chat.SignedCommandC2SP
 import de.bixilon.minosoft.protocol.packets.c2s.play.entity.player.ClientActionC2SP
+import de.bixilon.minosoft.protocol.protocol.ProtocolVersions
 import de.bixilon.minosoft.util.logging.Log
 import de.bixilon.minosoft.util.logging.LogLevels
 import de.bixilon.minosoft.util.logging.LogMessageType
@@ -131,7 +133,11 @@ class SessionUtil(
                 signature = stack.sign(signer, privateKey.private, salt, time)
             }
 
-            session.connection.send(CommandC2SP(trimmed, time, salt, signature, false, acknowledgement))
+            if (signature.isNotEmpty() && session.version >= ProtocolVersions.V_1_21_1) {
+                session.connection.send(SignedCommandC2SP(trimmed, time, salt, signature, acknowledgement))
+            } else {
+                session.connection.send(CommandC2SP(trimmed, time, salt, signature, false, acknowledgement))
+            }
         } finally {
             keyManagement.release()
         }

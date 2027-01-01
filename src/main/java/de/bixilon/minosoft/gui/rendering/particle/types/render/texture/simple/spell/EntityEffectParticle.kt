@@ -16,6 +16,7 @@ package de.bixilon.minosoft.gui.rendering.particle.types.render.texture.simple.s
 import de.bixilon.kmath.vec.vec3.d.MVec3d
 import de.bixilon.kmath.vec.vec3.d.Vec3d
 import de.bixilon.minosoft.data.registries.identified.Namespaces.minecraft
+import de.bixilon.minosoft.data.registries.particle.data.ColorParticleData
 import de.bixilon.minosoft.data.registries.particle.data.ParticleData
 import de.bixilon.minosoft.data.text.formatting.color.RGBAColor
 import de.bixilon.minosoft.gui.rendering.particle.ParticleFactory
@@ -31,6 +32,7 @@ class EntityEffectParticle(session: PlaySession, position: Vec3d, color: RGBACol
         override val identifier = minecraft("entity_effect")
 
         override fun build(session: PlaySession, position: Vec3d, velocity: MVec3d, data: ParticleData): EntityEffectParticle {
+            if (data is ColorParticleData) return EntityEffectParticle(session, position, data.color, data)
             return EntityEffectParticle(session, position, color = RGBAColor(velocity.x.toFloat(), velocity.y.toFloat(), velocity.z.toFloat()), data)
         }
     }

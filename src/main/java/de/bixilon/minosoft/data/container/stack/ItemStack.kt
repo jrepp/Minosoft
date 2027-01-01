@@ -13,6 +13,7 @@
  */
 package de.bixilon.minosoft.data.container.stack
 
+import de.bixilon.minosoft.data.container.stack.components.ItemComponents
 import de.bixilon.minosoft.data.registries.identified.displayLabel
 import de.bixilon.kutil.exception.Broken
 import de.bixilon.kutil.json.JsonObject
@@ -36,6 +37,7 @@ data class ItemStack(
     val hide: HideProperty = HideProperty.DEFAULT,
     val nbt: NbtProperty = NbtProperty.DEFAULT,
     val preservedMetadata: PreservedStackMetadata? = null,
+    val components: ItemComponents = ItemComponents.EMPTY,
 ) {
 
     init {
@@ -85,7 +87,7 @@ data class ItemStack(
 
     fun matches(other: ItemStack?): Boolean {
         if (other == null) return false
-        return item == other.item && display == other.display && durability == other.durability && enchanting == other.enchanting && hide == other.hide && nbt == other.nbt
+        return item == other.item && display == other.display && durability == other.durability && enchanting == other.enchanting && hide == other.hide && nbt == other.nbt && components == other.components
     }
 
     @Deprecated("final", level = DeprecationLevel.ERROR)

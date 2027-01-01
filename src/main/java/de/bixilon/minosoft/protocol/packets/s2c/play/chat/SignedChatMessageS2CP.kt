@@ -62,7 +62,7 @@ class SignedChatMessageS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
         parameters[ChatParameter.CONTENT] = TextComponent(message)
 
         val unsigned = if (versionId >= ProtocolVersions.V_22W19A) readOptional { readString() } else null
-        val type = readRegistryItem(session.registries.messageType)
+        val type = readChatMessageType()
         val sender = readSender()
 
         parameters[ChatParameter.SENDER] = sender.name
@@ -111,7 +111,7 @@ class SignedChatMessageS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
         if (versionId >= ProtocolVersions.V_1_19_1_RC3) {
             filter = ChatFilter[readVarInt()].reader.invoke(this)
         }
-        val type = readRegistryItem(session.registries.messageType)
+        val type = readChatMessageType()
 
         readChatMessageParameters(parameters)
 
