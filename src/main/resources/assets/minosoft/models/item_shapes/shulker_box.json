@@ -1,0 +1,6 @@
+{
+  "template": "shulker_box",
+  "textures": {
+    "shulker": "entity/shulker/shulker"
+  }
+}

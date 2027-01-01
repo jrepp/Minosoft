@@ -78,8 +78,7 @@ class UiCanvas(
     fun textSize(text: Any): Vec2f = element(text, ChatColors.WHITE, true).size
 
     fun item(stack: ItemStack, x: Float, y: Float, size: Float = ITEM_SIZE) {
-        // One pixel on the right and below belongs to the count.
-        RawItemElement(gui, Vec2f(size + 1.0f, size + 1.0f), stack, null).render(Vec2f(x, y), output, options)
+        RawItemElement(gui, Vec2f(size, size), stack, null).render(Vec2f(x, y), output, options)
     }
 
     fun clip(x: Float, y: Float, width: Float, height: Float, draw: (UiCanvas) -> Unit) {

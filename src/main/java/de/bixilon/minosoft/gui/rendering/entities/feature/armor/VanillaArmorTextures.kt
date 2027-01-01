@@ -13,8 +13,8 @@
 
 package de.bixilon.minosoft.gui.rendering.entities.feature.armor
 
-import de.bixilon.minosoft.data.container.equipment.EquipmentSlots
 import de.bixilon.minosoft.data.container.equipment.ArmorSlots
+import de.bixilon.minosoft.data.container.equipment.EquipmentSlots
 import de.bixilon.minosoft.data.container.stack.ItemStack
 import de.bixilon.minosoft.data.registries.identified.Namespaces.minecraft
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
@@ -25,6 +25,7 @@ import de.bixilon.minosoft.gui.rendering.entities.EntitiesRenderer
 import de.bixilon.minosoft.gui.rendering.system.base.texture.loader.PalettedTexturePermutationLoader
 import de.bixilon.minosoft.gui.rendering.system.base.texture.texture.Texture
 import de.bixilon.minosoft.gui.rendering.textures.TextureUtil.texture
+import de.bixilon.minosoft.gui.rendering.tint.tints.item.LeatherTint
 
 data class VanillaArmorMaterial(
     val base: Texture,
@@ -67,7 +68,7 @@ class VanillaArmorTextures(
             null
         }
         val tint = if (stack.item is DyeableItem) {
-            stack.display.dyeColor ?: DEFAULT_LEATHER_COLOR
+            stack.display.dyeColor ?: LeatherTint.DEFAULT
         } else {
             WHITE
         }
@@ -132,7 +133,6 @@ class VanillaArmorTextures(
 
     companion object {
         private val WHITE = RGBColor(0xFF, 0xFF, 0xFF)
-        private val DEFAULT_LEATHER_COLOR = RGBColor(0xA0, 0x65, 0x40)
         private val TRIM_PALETTE_KEY = minecraft("trims/color_palettes/trim_palette").texture()
         private val DARKER_TRIM_MATERIALS = setOf("iron", "gold", "diamond", "netherite")
         private val TRIM_PATTERNS = listOf(
