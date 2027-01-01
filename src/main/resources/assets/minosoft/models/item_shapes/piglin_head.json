@@ -1,0 +1,6 @@
+{
+  "template": "piglin_head",
+  "textures": {
+    "skin": "entity/piglin/piglin"
+  }
+}

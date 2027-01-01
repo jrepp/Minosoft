@@ -1,0 +1,6 @@
+{
+  "template": "head_hat",
+  "textures": {
+    "skin": "entity/player/wide/steve"
+  }
+}

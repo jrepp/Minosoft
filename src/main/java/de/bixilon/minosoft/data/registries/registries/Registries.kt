@@ -30,18 +30,19 @@ import de.bixilon.minosoft.data.entities.block.BlockDataDataType
 import de.bixilon.minosoft.data.entities.data.EntityDataField
 import de.bixilon.minosoft.data.entities.data.types.EntityDataTypes
 import de.bixilon.minosoft.data.registries.Motif
+import de.bixilon.minosoft.data.registries.armor.TrimMaterial
+import de.bixilon.minosoft.data.registries.armor.TrimPattern
 import de.bixilon.minosoft.data.registries.biomes.Biome
 import de.bixilon.minosoft.data.registries.blocks.entites.BlockEntityType
 import de.bixilon.minosoft.data.registries.blocks.registry.BlockRegistry
 import de.bixilon.minosoft.data.registries.blocks.registry.BlockStateRegistry
 import de.bixilon.minosoft.data.registries.chat.ChatMessageType
-import de.bixilon.minosoft.data.registries.armor.TrimMaterial
-import de.bixilon.minosoft.data.registries.armor.TrimPattern
 import de.bixilon.minosoft.data.registries.containers.ContainerType
 import de.bixilon.minosoft.data.registries.dimension.Dimension
 import de.bixilon.minosoft.data.registries.effects.IntegratedStatusEffects
 import de.bixilon.minosoft.data.registries.effects.PixlyzerStatusEffectType
 import de.bixilon.minosoft.data.registries.effects.StatusEffectType
+import de.bixilon.minosoft.data.registries.effects.potion.Potion
 import de.bixilon.minosoft.data.registries.enchantment.Enchantment
 import de.bixilon.minosoft.data.registries.enchantment.IntegratedEnchantments
 import de.bixilon.minosoft.data.registries.enchantment.PixLyzerEnchantment
@@ -101,6 +102,7 @@ class Registries(
     val enchantment: Registry<Enchantment> = register("enchantment", Registry(codec = PixLyzerEnchantment, integrated = IntegratedEnchantments))
     val particleType: Registry<ParticleType> = register("particle_type", Registry(codec = ParticleType))
     val statusEffect: Registry<StatusEffectType> = register("mob_effect", Registry(codec = PixlyzerStatusEffectType, integrated = IntegratedStatusEffects))
+    val potion: Registry<Potion> = register("potion", Registry(codec = Potion))
     val statistic: Registry<Statistic> = register("custom_stat", Registry(codec = Statistic))
     val biome: Registry<Biome> = register("biome", Registry(codec = Biome))
     val dimension: Registry<Dimension> = register("dimension", Registry(codec = Dimension))
@@ -200,6 +202,7 @@ class Registries(
         worker += TreeTask(this::material.i) { material.updatePixlyzer(pixlyzerData["materials"]?.toJsonObject(), version, this) }
         worker += TreeTask(this::enchantment.i) { enchantment.updatePixlyzer(pixlyzerData["enchantments"]?.toJsonObject(), version, this) }
         worker += TreeTask(this::statusEffect.i) { statusEffect.updatePixlyzer(pixlyzerData["status_effects"]?.toJsonObject(), version, this) }
+        worker += TreeTask(this::potion.i, dependencies = arrayOf(this::statusEffect.i)) { potion.updatePixlyzer(pixlyzerData["potions"]?.toJsonObject(), version, this) }
         worker += TreeTask(this::biome.i) { biome.updatePixlyzer(pixlyzerData["biomes"]?.toJsonObject(), version, this) }
         worker += TreeTask(this::dimension.i) { dimension.updatePixlyzer(pixlyzerData["dimensions"]?.toJsonObject(), version, this) }
         worker += TreeTask(this::fluid.i) { fluid.updatePixlyzer(pixlyzerData["fluids"]?.toJsonObject(), version, this) }

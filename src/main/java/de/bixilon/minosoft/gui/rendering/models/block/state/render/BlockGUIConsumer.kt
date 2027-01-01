@@ -18,8 +18,6 @@ import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.kmath.vec.vec3.f.Vec3f
 import de.bixilon.minosoft.data.text.formatting.color.RGBColor
 import de.bixilon.minosoft.data.text.formatting.color.RGBAColor
-import de.bixilon.minosoft.gui.rendering.camera.CameraDefinition
-import de.bixilon.minosoft.gui.rendering.camera.CameraUtil
 import de.bixilon.minosoft.gui.rendering.chunk.mesh.BlockVertexConsumer
 import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
@@ -39,7 +37,7 @@ class BlockGUIConsumer(
     val display: ModelDisplay,
     val size: Vec2f,
 ) : BlockVertexConsumer {
-    private val matrix = VIEW_MATRIX * display.matrix
+    private val matrix = display.matrix
     private val quads = mutableListOf<Quad>()
     private var bounds: List<Vec2f>? = null
 
@@ -51,7 +49,7 @@ class BlockGUIConsumer(
         } } }
     }
 
-    private fun transform(index: Int, offset: Vec3f, positions: FaceVertexData): Vec2f {
+    private fun transform(index: Int, offset: Vec3f, positions: FaceVertexData): Vec3f {
         val vertexOffset = index * Vec3f.LENGTH
         val xyz = Vec3f(
             offset.x + positions[vertexOffset + 0],
@@ -60,7 +58,7 @@ class BlockGUIConsumer(
         )
 
         val out = matrix * xyz
-        return Vec2f(out.x, -out.y)
+        return Vec3f(out.x, -out.y, out.z)
     }
 
     override fun addQuad(offset: Vec3f, positions: FaceVertexData, uv: PackedUVArray, texture: ShaderTexture, light: Int, tint: RGBColor, ao: IntArray) {
@@ -70,7 +68,8 @@ class BlockGUIConsumer(
     override fun addQuad(offset: Vec3f, positions: FaceVertexData, uv: PackedUVArray, texture: ShaderTexture, light: Int, tint: RGBAColor, ao: IntArray) {
         if (quads.size >= MAX_QUADS) return
         val projected = Array(PrimitiveTypes.QUAD.vertices) { transform(it, offset, positions) }
-        quads += Quad(projected, uv, texture, tint)
+        val depth = projected.sumOf { it.z.toDouble() }.toFloat() / projected.size
+        quads += Quad(Array(projected.size) { Vec2f(projected[it].x, projected[it].y) }, depth, uv, texture, tint)
     }
 
     fun flush() {
@@ -101,9 +100,22 @@ class BlockGUIConsumer(
             return
         }
 
-        val scale = min(size.x / width, size.y / height) * CONTENT_SCALE
-        val sourceCenter = Vec2f((minX + maxX) / 2.0f, (minY + maxY) / 2.0f)
-        val targetCenter = offset + size / 2.0f
+        val scale: Float
+        val sourceCenter: Vec2f
+        val targetCenter: Vec2f
+        if (display === ModelDisplay.DEFAULT || bounds != null) {
+            // Nothing says how large this should look, so fill the slot.
+            scale = min(size.x / width, size.y / height) * CONTENT_SCALE
+            sourceCenter = Vec2f((minX + maxX) / 2.0f, (minY + maxY) / 2.0f)
+            targetCenter = offset + size / 2.0f
+        } else {
+            scale = min(size.x, size.y)
+            sourceCenter = Vec2f(display.center.x, -display.center.y)
+            targetCenter = offset + size / 2.0f + Vec2f(display.translation.x, -display.translation.y) * scale
+        }
+
+        // The GUI has no depth buffer. The viewer looks along -z, so the nearest faces have to come last.
+        quads.sortBy { it.depth }
 
         for (quad in quads) {
             val positions = FloatArray(PrimitiveTypes.QUAD.vertices * Vec2f.LENGTH)
@@ -119,6 +131,7 @@ class BlockGUIConsumer(
 
     private data class Quad(
         val positions: Array<Vec2f>,
+        val depth: Float,
         val uv: PackedUVArray,
         val texture: ShaderTexture,
         val tint: RGBAColor,
@@ -127,6 +140,5 @@ class BlockGUIConsumer(
     companion object {
         const val CONTENT_SCALE = 0.9f
         const val MAX_QUADS = 65_536
-        val VIEW_MATRIX = CameraUtil.lookAt(Vec3f(0.0f, 2.5f, -1.0f), Vec3f(0.0f, 0.0f, 1.0f), CameraDefinition.CAMERA_UP_VEC3)
     }
 }
