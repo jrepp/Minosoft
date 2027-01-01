@@ -211,7 +211,6 @@ layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/gui/rendering/g
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/gui/rendering/gui/gui/screen/menu/options/mods/FabricModDiagnosticsMenu.kt	2
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/gui/rendering/gui/gui/screen/menu/options/mods/FabricModFunctionalityMenu.kt	4
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/gui/rendering/gui/gui/screen/menu/options/mods/FabricModSettingsMenu.kt	6
-layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/gui/rendering/gui/gui/screen/menu/pause/PauseMenu.kt	1
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/gui/rendering/gui/hud/HUDManager.kt	1
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/gui/rendering/input/key/manager/InputManager.kt	7
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/gui/rendering/particle/ParticleRenderer.kt	2
@@ -223,9 +222,7 @@ layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/local/LocalConn
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/local/datapack/LocalDisplayEntityFactory.kt	1
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/local/generator/TechRebornGenerator.kt	3
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/protocol/network/session/play/PlaySession.kt	7
-layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/protocol/network/session/play/channel/play/PlayChannelManager.kt	1
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/protocol/network/session/play/tick/SessionTicker.kt	2
-layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/protocol/packets/s2c/common/ChannelS2CP.kt	1
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/protocol/packets/s2c/play/InitializeS2CP.kt	2
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/protocol/packets/s2c/play/ReconfigureS2CP.kt	2
 layer.mod-adapters-at-the-edge	src/main/java/de/bixilon/minosoft/protocol/packets/s2c/play/RespawnS2CP.kt	2
@@ -351,14 +348,14 @@ size.main-source-file	render-contracts/src/main/kotlin/de/bixilon/minosoft/terra
 size.main-source-file	src/main/java/de/bixilon/minosoft/assets/datapack/LocalDataPackCommandAuthority.kt	1268
 size.main-source-file	src/main/java/de/bixilon/minosoft/assets/model/skeletal/gecko/runtime/GeckoLibControllerApi.kt	1093
 size.main-source-file	src/main/java/de/bixilon/minosoft/data/registries/blocks/MinecraftBlocks.kt	918
-size.main-source-file	src/main/java/de/bixilon/minosoft/debug/ClientDebugChannel.kt	5249
-size.main-source-file	src/main/java/de/bixilon/minosoft/debug/DebugRenderQueries.kt	930
+size.main-source-file	src/main/java/de/bixilon/minosoft/debug/ClientDebugChannel.kt	5227
+size.main-source-file	src/main/java/de/bixilon/minosoft/debug/DebugRenderQueries.kt	891
 size.main-source-file	src/main/java/de/bixilon/minosoft/gui/rendering/models/loader/SkeletalLoader.kt	874
 size.main-source-file	src/main/java/de/bixilon/minosoft/gui/rendering/shader/pipeline/IrisFrameState.kt	1337
-size.main-source-file	src/main/java/de/bixilon/minosoft/gui/rendering/shader/pipeline/IrisLegacyShaderTransformer.kt	4909
+size.main-source-file	src/main/java/de/bixilon/minosoft/gui/rendering/shader/pipeline/IrisLegacyShaderTransformer.kt	4876
 size.main-source-file	src/main/java/de/bixilon/minosoft/gui/rendering/shader/pipeline/IrisOpenGlRenderTargets.kt	1470
 size.main-source-file	src/main/java/de/bixilon/minosoft/gui/rendering/shader/pipeline/IrisShaderPackPlanner.kt	3723
-size.main-source-file	src/main/java/de/bixilon/minosoft/gui/rendering/shader/pipeline/IrisWorldShaderPipeline.kt	2125
+size.main-source-file	src/main/java/de/bixilon/minosoft/gui/rendering/shader/pipeline/IrisWorldShaderPipeline.kt	1958
 size.main-source-file	src/main/java/de/bixilon/minosoft/gui/rendering/shader/pipeline/ShaderPipelinePlan.kt	902
 size.main-source-file	src/main/java/de/bixilon/minosoft/gui/rendering/terrain/distant/DistantHierarchicalTerrainRuntime.kt	1941
 size.main-source-file	src/main/java/de/bixilon/minosoft/modding/loader/fabric/DistantHorizonsCompatibilityAdapter.kt	1240

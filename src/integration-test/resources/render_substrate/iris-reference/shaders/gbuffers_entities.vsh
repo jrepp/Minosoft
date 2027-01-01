@@ -10,6 +10,7 @@
 // minosoft:scene_bridge BILLBOARD_TEXT BILLBOARD_TEXT uTextures,uViewProjectionMatrix,uCameraPosition,fog,uMatrix,uTintColor,uOutlineColor
 // minosoft:scene_bridge POSITION_COLOR LIGHTNING uViewProjectionMatrix,uMatrix
 // minosoft:scene_bridge POSITION_TEXTURE ENTITY_FLAME uTextures,uViewProjectionMatrix,uCameraPosition,fog,uMatrix
+// minosoft:scene_bridge POSITION_TEXTURE TEXTURED_MODEL uTextures,uViewProjectionMatrix,uCameraPosition,fog,uMatrix,uOpacity
 // minosoft:scene_bridge BLOCK_FEATURE BLOCK uTextures,uViewProjectionMatrix,uCameraPosition,fog,uMatrix,uTintColor,uOutlineColor
 // minosoft:scene_bridge BLOCK_FEATURE FLASHING_BLOCK uTextures,uViewProjectionMatrix,uCameraPosition,fog,uMatrix,uTintColor,uOutlineColor,uFlashColor,uFlashProgress
 
@@ -41,7 +42,7 @@ void main() {
     gl_Position = uViewProjectionMatrix * uMatrix * vec4(vinPosition, 1.0);
     finTintColor = getRGBAColor(floatBitsToUint(vinTintColor));
 }
-#elif defined(MINOSOFT_STATE_ABI_ENTITY_FLAME)
+#elif defined(MINOSOFT_STATE_ABI_ENTITY_FLAME) || defined(MINOSOFT_STATE_ABI_TEXTURED_MODEL)
 layout (location = 0) in vec3 vinPosition;
 layout (location = 1) in vec2 vinUV;
 layout (location = 2) in float vinTexture;
@@ -49,6 +50,9 @@ layout (location = 3) in float vinTintColor;
 
 uniform mat4 uViewProjectionMatrix;
 uniform mat4 uMatrix;
+#ifdef MINOSOFT_STATE_ABI_TEXTURED_MODEL
+uniform float uOpacity;
+#endif
 out vec3 finFragmentPosition;
 
 #include "minosoft:tint"
@@ -59,7 +63,12 @@ void main() {
     vec4 position = uMatrix * vec4(vinPosition, 1.0);
     gl_Position = uViewProjectionMatrix * position;
     finFragmentPosition = position.xyz;
+#ifdef MINOSOFT_STATE_ABI_TEXTURED_MODEL
+    finTintColor = getRGBAColor(floatBitsToUint(vinTintColor));
+    finTintColor.a *= uOpacity;
+#else
     finTintColor = getRGBColor(floatBitsToUint(vinTintColor) & 0xFFFFFFu);
+#endif
     setTexture(vinUV, vinTexture);
     retainIrisDrawAbi();
 }

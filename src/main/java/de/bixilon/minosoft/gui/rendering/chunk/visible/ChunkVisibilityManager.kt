@@ -124,6 +124,7 @@ class ChunkVisibilityManager(
                     visibleSections++
                 }
 
+                meshes.addIndependent(snapshot.independentEntities)
                 meshes.sort()
                 if (!renderer.loaded.publishVisibility(snapshot, meshes)) {
                     continue
@@ -162,7 +163,6 @@ class ChunkVisibilityManager(
             renderer.loadingQueue.sort()
         }
 
-        renderer.culledQueue.enqueue()
     }
 
 
@@ -178,6 +178,12 @@ class ChunkVisibilityManager(
 
         if (VisibilityGraphInvalidReason.VISIBILITY_GRAPH in reasons) {
             onVisibilityChange()
+        }
+
+        // Deferred surface dependencies may arrive after the camera settles.
+        // Drain on work arrival too, without requiring a new camera graph.
+        if (VisibilityGraphInvalidReason.VISIBILITY_GRAPH in reasons || VisibilityGraphInvalidReason.CULLED_WORK in reasons) {
+            renderer.culledQueue.enqueue()
         }
 
 

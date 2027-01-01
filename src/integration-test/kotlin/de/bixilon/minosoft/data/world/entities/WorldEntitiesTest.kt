@@ -42,6 +42,23 @@ class WorldEntitiesTest {
         return LocalPlayerEntity::class.java.allocate()
     }
 
+    fun `world initialization retains login identity instead of the local account fallback`() {
+        de.bixilon.minosoft.test.IT.VERSION
+        val session = de.bixilon.minosoft.protocol.network.session.play.SessionTestUtil.createSession(version = "1.20.4")
+        val accepted = UUID.fromString("77968ab3-520b-3c2a-9755-edd1f016c269")
+        assertNotEquals(accepted, session.account.uuid)
+        session.world.entities.add(null, accepted, session.player)
+        // Match login: do not query/cache the local UUID before initializing the world.
+        session.world.entities.initializeLocal(session, 27)
+        assertEquals(session.player.uuid, accepted)
+        assertSame(session.world.entities[accepted], session.player)
+        assertSame(session.world.entities[27], session.player)
+        session.world.entities.initializeLocal(session, 28)
+        assertEquals(session.player.uuid, accepted)
+        assertSame(session.world.entities[accepted], session.player)
+        assertNull(session.world.entities[27])
+    }
+
     fun setup() {
         create()
     }

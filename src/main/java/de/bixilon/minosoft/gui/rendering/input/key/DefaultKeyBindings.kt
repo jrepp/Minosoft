@@ -13,6 +13,8 @@
 
 package de.bixilon.minosoft.gui.rendering.input.key
 
+import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
+import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.ItemModeMenu
 import de.bixilon.minosoft.config.key.KeyActions
 import de.bixilon.minosoft.config.key.KeyBinding
 import de.bixilon.minosoft.config.key.KeyCodes
@@ -22,12 +24,15 @@ import de.bixilon.minosoft.util.KUtil.format
 
 object DefaultKeyBindings {
     val SCREENSHOT = minosoft("take_screenshot")
+    val ITEM_MODES = minosoft("item_modes")
     val FULLSCREEN = minosoft("toggle_fullscreen")
 
     fun register(context: RenderContext) {
         val bindings = context.input.bindings
         val window = context.window
         val session = context.session
+
+        bindings.register(ITEM_MODES, KeyBinding(KeyActions.PRESS to setOf(KeyCodes.KEY_R))) { context.renderer[GUIRenderer]?.let { ItemModeMenu.open(it) } }
 
         bindings.register(SCREENSHOT, KeyBinding(
             KeyActions.PRESS to setOf(KeyCodes.KEY_F2),

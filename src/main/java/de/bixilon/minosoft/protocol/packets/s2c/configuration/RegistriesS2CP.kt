@@ -1,6 +1,7 @@
 /*
  * Minosoft
  * Copyright (C) 2020-2025 Moritz Zwerger
+ * Copyright (C) 2026 Jacob Repp
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
  *
@@ -26,7 +27,15 @@ class RegistriesS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
     val registries = buffer.readNBT().nullCast<JsonObject>()
 
     override fun handle(session: PlaySession) {
-        registries?.let { session.registries.updateNbt(session.version, it) }
+        registries?.let { data ->
+            require(data.size<=256) { "Too many synchronized registry documents" }
+            val unclaimed=data.filter { (name,value) ->
+                require(name.length<=256)
+                !de.bixilon.minosoft.protocol.network.session.play.channel.SyncedRegistryDataHandlers.handle(session,
+                    de.bixilon.minosoft.data.registries.identified.ResourceLocation.of(name),value)
+            }
+            session.registries.updateNbt(session.version,unclaimed)
+        }
     }
 
     override fun log(reducedLog: Boolean) {

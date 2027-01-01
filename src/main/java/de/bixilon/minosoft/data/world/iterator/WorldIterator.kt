@@ -13,6 +13,7 @@
 
 package de.bixilon.minosoft.data.world.iterator
 
+import de.bixilon.minosoft.data.registries.blocks.types.properties.shape.BlockShapeResolver
 import de.bixilon.kutil.exception.Broken
 import de.bixilon.minosoft.data.entities.entities.Entity
 import de.bixilon.minosoft.data.registries.blocks.shapes.collision.CollisionPredicate
@@ -119,10 +120,7 @@ class WorldIterator(
             val entity = chunk?.getBlockEntity(position.inChunkPosition)
 
             val block = state.block
-            val shape = when {
-                BlockStateFlags.FULL_COLLISION in state.flags -> Shape.FULL
-                else -> block.collisionShape ?: block.getCollisionShape(state) ?: context?.let { block.getCollisionShape(world.session, context, position, state) ?: entity?.let { block.getCollisionShape(world.session, context, position, state, it) } }
-            } ?: continue
+            val shape = BlockShapeResolver.collision(world.session, context, position, state, entity) ?: continue
 
             if (aabb == null) return true
 

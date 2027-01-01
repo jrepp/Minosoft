@@ -57,6 +57,9 @@ import org.lwjgl.opengl.GL11.glReadPixels
 import org.lwjgl.opengl.GL11.glViewport
 import org.lwjgl.opengl.GL11C.GL_VENDOR
 import org.lwjgl.system.MemoryUtil.NULL
+import org.lwjgl.opengl.GL11.glGetInteger
+import org.lwjgl.opengl.GL31.GL_COPY_READ_BUFFER
+import org.testng.Assert.expectThrows
 import org.testng.Assert.assertEquals
 import org.testng.Assert.assertTrue
 import org.testng.SkipException
@@ -137,7 +140,7 @@ class OpenGlTessellationPixelIT {
             PositionOnlyMeshStruct,
             vertices,
             PrimitiveTypes.TRIANGLE,
-            index = null,
+            index = BufferUtils.createIntBuffer(3).put(intArrayOf(0, 1, 2)).flip(),
             reused = true,
         )
 
@@ -149,6 +152,14 @@ class OpenGlTessellationPixelIT {
             system.shader.shader = shader
             vertexBuffer.init()
             bufferLoaded = true
+            assertTrue(vertexBuffer.hasExpectedDrawBindings())
+            val copyBinding = glGetInteger(GL_COPY_READ_BUFFER)
+            assertEquals(vertexBuffer.readBackWords(4096), IntArray(9) { vertices[it].toRawBits() })
+            assertEquals(vertexBuffer.readBackWords(3), IntArray(3) { vertices[it].toRawBits() })
+            assertEquals(vertexBuffer.readBackIndices(4096), intArrayOf(0, 1, 2))
+            expectThrows(IllegalArgumentException::class.java) { vertexBuffer.readBackWords(0) }
+            expectThrows(IllegalArgumentException::class.java) { vertexBuffer.readBackIndices(4097) }
+            assertEquals(glGetInteger(GL_COPY_READ_BUFFER), copyBinding, "Readback changed a live binding")
 
             glViewport(0, 0, WINDOW_SIZE, WINDOW_SIZE)
             glClearColor(0.0f, 0.0f, 0.0f, 1.0f)

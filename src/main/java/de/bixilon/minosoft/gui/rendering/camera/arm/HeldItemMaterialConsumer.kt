@@ -14,6 +14,7 @@ package de.bixilon.minosoft.gui.rendering.camera.arm
 
 import de.bixilon.kmath.vec.vec3.f.Vec3f
 import de.bixilon.minosoft.data.text.formatting.color.RGBColor
+import de.bixilon.minosoft.data.text.formatting.color.RGBAColor
 import de.bixilon.minosoft.gui.rendering.chunk.mesh.BlockVertexConsumer
 import de.bixilon.minosoft.gui.rendering.models.block.element.FaceVertexData
 import de.bixilon.minosoft.gui.rendering.system.base.texture.TextureTransparencies
@@ -42,7 +43,11 @@ internal class HeldItemMaterialConsumer(
         tint: RGBColor,
         ao: IntArray,
     ) {
-        val consumer = if (texture.transparency == TextureTransparencies.TRANSLUCENT) {
+        addQuad(offset, positions, uv, texture, light, tint.rgba(), ao)
+    }
+
+    override fun addQuad(offset: Vec3f, positions: FaceVertexData, uv: PackedUVArray, texture: ShaderTexture, light: Int, tint: RGBAColor, ao: IntArray) {
+        val consumer = if (tint.alpha < 255 || texture.transparency == TextureTransparencies.TRANSLUCENT) {
             translucent
         } else {
             opaque

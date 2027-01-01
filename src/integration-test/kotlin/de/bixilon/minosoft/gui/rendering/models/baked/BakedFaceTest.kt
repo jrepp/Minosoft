@@ -20,6 +20,9 @@ import de.bixilon.kutil.reflection.ReflectionUtil.getFieldOrNull
 import de.bixilon.minosoft.data.text.formatting.color.RGBArray
 import de.bixilon.minosoft.data.text.formatting.color.RGBColor
 import de.bixilon.minosoft.gui.rendering.RenderContext
+import de.bixilon.minosoft.gui.rendering.chunk.mesh.BlockVertexConsumer
+import de.bixilon.minosoft.gui.rendering.system.base.texture.shader.ShaderTexture
+import de.bixilon.minosoft.gui.rendering.util.mesh.uv.array.PackedUVArray
 import de.bixilon.minosoft.gui.rendering.chunk.mesh.ChunkMeshBuilder
 import de.bixilon.minosoft.gui.rendering.chunk.mesh.ChunkMeshesBuilder
 import de.bixilon.minosoft.gui.rendering.light.ao.AmbientOcclusionUtil
@@ -222,4 +225,38 @@ class BakedFaceTest {
             data[vertex * stride + component]
         }
     }
+    fun `surface light minima survive both flat and smooth vertex emission`() {
+        val floor = de.bixilon.minosoft.gui.rendering.models.block.element.ModelLighting(11,7)
+        val face = BakedFace(FloatArray(12),UnpackedUVArray(FloatArray(8)),Shades.NONE,-1,null,texture(),lightFloor = floor)
+        val values = mutableListOf<IntArray>()
+        val consumer = object : de.bixilon.minosoft.gui.rendering.chunk.mesh.BlockVertexConsumer {
+            override fun addQuad(offset: Vec3f,positions: de.bixilon.minosoft.gui.rendering.models.block.element.FaceVertexData,uv: de.bixilon.minosoft.gui.rendering.util.mesh.uv.array.PackedUVArray,texture: de.bixilon.minosoft.gui.rendering.system.base.texture.shader.ShaderTexture,light: Int,tint: RGBColor,ao: IntArray) { values += IntArray(4) { light } }
+            override fun addQuad(offset: Vec3f,positions: de.bixilon.minosoft.gui.rendering.models.block.element.FaceVertexData,uv: de.bixilon.minosoft.gui.rendering.util.mesh.uv.array.PackedUVArray,texture: de.bixilon.minosoft.gui.rendering.system.base.texture.shader.ShaderTexture,light: IntArray,tint: IntArray,flipDiagonal: Boolean) { values += light.copyOf() }
+        }
+        face.render(Vec3f.EMPTY,consumer,null,ByteArray(7) { 0x32 },null)
+        assertEquals(values.removeAt(0),IntArray(4) { 0x7b })
+        val lights = intArrayOf(0,0x90,0x0f,0xff)
+        face.render(Vec3f.EMPTY,consumer,null,TerrainQuadLight(lights,FloatArray(4) { 1f },false),null)
+        assertEquals(values.removeAt(0),intArrayOf(0x7b,0x9b,0x7f,0xff))
+        assertEquals(lights,intArrayOf(0,0x90,0x0f,0xff),"The source lighting sample must remain immutable")
+    }
+
+    fun `explicit black differs from absent tint in flat and smooth shading`() {
+        val results = mutableListOf<IntArray>()
+        val consumer = object : BlockVertexConsumer {
+            override fun addQuad(offset: Vec3f, positions: FloatArray, uv: PackedUVArray, texture: ShaderTexture, light: Int, tint: RGBColor, ao: IntArray) { results += IntArray(4) { tint.rgb } }
+            override fun addQuad(offset: Vec3f, positions: FloatArray, uv: PackedUVArray, texture: ShaderTexture, light: IntArray, tint: IntArray, flipDiagonal: Boolean) { results += tint.copyOf() }
+        }
+        for (shade in Shades.entries) {
+            val face = BakedFace(FloatArray(12), UnpackedUVArray(FloatArray(8)), shade, 0, null, texture())
+            val black = RGBArray(intArrayOf(0))
+            face.render(Vec3f.EMPTY, consumer, black, ByteArray(7) { -1 }, null)
+            assertEquals(results.removeAt(0), IntArray(4))
+            face.render(Vec3f.EMPTY, consumer, null, ByteArray(7) { -1 }, null)
+            assertEquals(results.removeAt(0), IntArray(4) { shade.color.rgb })
+            face.render(Vec3f.EMPTY, consumer, black, TerrainQuadLight(IntArray(4) { 255 }, FloatArray(4) { 1f }, false), null)
+            assertEquals(results.removeAt(0), IntArray(4))
+        }
+    }
+
 }

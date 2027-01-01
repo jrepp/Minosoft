@@ -146,10 +146,7 @@ abstract class Element(val guiRenderer: GUIRenderer, estimate: Int = 32) : Input
      */
     open fun render(offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
         val offset = offset
-        var direct = false
-        if (consumer is GuiMeshBuilder && consumer.data == cache.data) {
-            direct = true
-        }
+        val direct = consumer === cache || (consumer is GuiMeshBuilder && consumer.data === cache.data)
 
         if (RenderConstants.DISABLE_GUI_CACHE || !cacheEnabled || consumer !is CachedGuiVertexConsumer) {
             if (direct) {

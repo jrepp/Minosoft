@@ -28,6 +28,8 @@ import de.bixilon.minosoft.gui.rendering.gui.elements.text.TextElement
 import de.bixilon.minosoft.gui.rendering.gui.gui.elements.input.TextInputElement
 import de.bixilon.minosoft.gui.rendering.gui.gui.popper.text.TextPopper
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.Menu
+import de.bixilon.minosoft.modding.api.ModPackInventory
+import de.bixilon.minosoft.modding.api.ModPackInventorySnapshot
 import de.bixilon.minosoft.modding.loader.fabric.FabricModProbe
 import de.bixilon.minosoft.modding.loader.fabric.FabricFunctionalitySummary
 import de.bixilon.minosoft.modding.loader.fabric.FabricDependency
@@ -39,6 +41,8 @@ class FabricModSettingsMenu(guiRenderer: GUIRenderer) : Menu(guiRenderer, prefer
     private val activation = FabricPackLoader.current()
     private val search = TextInputElement(guiRenderer, maxLength = 128).apply {
         prefMaxSize = Vec2f(WIDTH, 14.0f)
+        prefSize = Vec2f(WIDTH, 14.0f)
+        forceApply()
     }
     private val filter = CycleSelectorElement(
         guiRenderer,
@@ -52,14 +56,27 @@ class FabricModSettingsMenu(guiRenderer: GUIRenderer) : Menu(guiRenderer, prefer
         background = null,
         properties = TextRenderProperties(HorizontalAlignments.CENTER),
     )
-    private val panel = ClippedScrollPanelElement(guiRenderer, Vec2f(WIDTH, VIEWPORT_HEIGHT))
+    private val panel = ClippedScrollPanelElement(guiRenderer, Vec2f(WIDTH,
+        if (activation == null) minOf(VIEWPORT_HEIGHT, (guiRenderer.scaledSize.y - 150.0f).coerceAtLeast(40.0f)) else VIEWPORT_HEIGHT,
+    ))
 
     init {
         this += TextElement(guiRenderer, "menu.mods.title".i18n(), background = null, properties = TextRenderProperties(HorizontalAlignments.CENTER, scale = 2.0f))
         this += SpacerElement(guiRenderer, Vec2f(0, 10))
 
         if (activation == null) {
-            this += TextElement(guiRenderer, "menu.mods.none".i18n(), background = null, properties = TextRenderProperties(HorizontalAlignments.CENTER))
+            val pack = ModPackInventory.current()
+            if (pack == null) {
+                this += TextElement(guiRenderer, "menu.mods.none".i18n(), background = null, properties = TextRenderProperties(HorizontalAlignments.CENTER))
+            } else {
+                this += TextElement(guiRenderer, pack.name, background = null)
+                this += TextElement(guiRenderer, "Search installed mods", background = null)
+                search.onChangeCallback = { refreshExternalMods(pack) }
+                this += search
+                this += results
+                this += panel
+                refreshExternalMods(pack)
+            }
         } else {
             this += TextElement(guiRenderer, activation.report.pack.name, background = null, properties = TextRenderProperties(HorizontalAlignments.CENTER))
             this += ButtonElement(guiRenderer, "menu.mods.diagnostics.open".i18n()) {
@@ -75,6 +92,17 @@ class FabricModSettingsMenu(guiRenderer: GUIRenderer) : Menu(guiRenderer, prefer
         }
 
         this += ButtonElement(guiRenderer, "menu.mods.back".i18n()) { guiRenderer.gui.pop() }
+    }
+
+    private fun refreshExternalMods(pack: ModPackInventorySnapshot) {
+        val term = search.value.trim().lowercase()
+        val matches = pack.mods.filter { term in "${it.id} ${it.name} ${it.version}".lowercase() }
+        val visible = matches.take(128)
+        panel.setRows(visible.flatMap { entry ->
+            listOf(TextElement(guiRenderer, "${entry.name} ${entry.version} · ${entry.availability.name.lowercase()}", background = null)) +
+                entry.notes.map { TextElement(guiRenderer, it, background = null) }
+        })
+        results.text = "${visible.size}/${matches.size} matches · ${pack.mods.size} installed mods"
     }
 
     private fun refreshMods() {

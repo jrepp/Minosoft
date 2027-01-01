@@ -22,13 +22,14 @@ import de.bixilon.minosoft.recipes.RecipeCategories
 import de.bixilon.minosoft.recipes.RecipeFactory
 import de.bixilon.minosoft.util.KUtil.toResourceLocation
 
-class ShapedRecipe(
+class ShapedRecipe @JvmOverloads constructor(
     val width: Int,
     val height: Int,
     val group: String,
     override val category: RecipeCategories?,
     val ingredients: Array<Ingredient>,
     val result: ItemStack?,
+    val showNotification: Boolean = true,
 ) : CraftingRecipe {
 
 
@@ -60,7 +61,8 @@ class ShapedRecipe(
                 group = group,
                 category = category,
                 ingredients = ingredients,
-                result = result
+                result = result,
+                showNotification = notification,
             )
         }
     }

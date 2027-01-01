@@ -86,6 +86,7 @@ enum class SceneStateAbi {
     ENTITY_SHADOW,
     GENERIC_TEXTURE_2D,
     ENTITY_FLAME,
+    TEXTURED_MODEL,
     BLOCK,
     FLASHING_BLOCK,
     BILLBOARD_TEXT,

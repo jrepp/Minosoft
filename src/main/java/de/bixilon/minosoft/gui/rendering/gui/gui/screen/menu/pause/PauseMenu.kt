@@ -33,7 +33,7 @@ import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.debug.DebugMenu
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.options.audio.AudioMenu
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.options.lighting.LightingMenu
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.options.mods.FabricModSettingsMenu
-import de.bixilon.minosoft.modding.loader.fabric.FabricPackLoader
+import de.bixilon.minosoft.modding.api.ModPackInventory
 import de.bixilon.minosoft.terminal.RunConfiguration
 
 class PauseMenu(guiRenderer: GUIRenderer) : Menu(guiRenderer) {
@@ -41,8 +41,8 @@ class PauseMenu(guiRenderer: GUIRenderer) : Menu(guiRenderer) {
     init {
         val applicationTitle = RunConfiguration.APPLICATION_NAME.substringBefore(' ')
         this += TextElement(guiRenderer, applicationTitle, background = null, properties = TextRenderProperties(HorizontalAlignments.CENTER, scale = 3.0f))
-        FabricPackLoader.current()?.report?.let { report ->
-            this += TextElement(guiRenderer, "Fabric · ${report.stackModCount} mods · ${report.stackFingerprint.take(12)}", background = null, properties = TextRenderProperties(HorizontalAlignments.CENTER))
+        ModPackInventory.current()?.let { pack ->
+            this += TextElement(guiRenderer, "${pack.sourceName} · ${pack.mods.size} ${if (pack.mods.size == 1) "mod" else "mods"} · ${pack.fingerprint.take(12)}", background = null, properties = TextRenderProperties(HorizontalAlignments.CENTER))
         }
         this += SpacerElement(guiRenderer, Vec2f(0, 20))
 

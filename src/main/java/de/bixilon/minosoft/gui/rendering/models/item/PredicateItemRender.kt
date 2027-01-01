@@ -49,7 +49,17 @@ class PredicateItemRender(
         stack?.let { select(it).getDisplay(position, it) } ?: base.getDisplay(position)
 
     override fun isFlat(stack: ItemStack) = select(stack).isFlat(stack)
+    override fun isSprite(stack: ItemStack) = select(stack).isSprite(stack)
 }
 
-fun ItemRender.resolve(stack: ItemStack, context: ItemPredicateContext = ItemPredicateContext.EMPTY): ItemRender =
-    (this as? PredicateItemRender)?.select(stack, context) ?: this
+fun ItemRender.resolve(stack: ItemStack, context: ItemPredicateContext = ItemPredicateContext.EMPTY, display: DisplayPositions?=null): ItemRender {
+    var model=this
+    repeat(65) {
+        model=when(val current=model) {
+            is PredicateItemRender -> current.select(stack,context)
+            is ContextItemRender -> current.select(display ?: DisplayPositions.NONE)
+            else -> return current
+        }
+    }
+    throw IllegalArgumentException("Item selection exceeds its predicate/context depth budget.")
+}

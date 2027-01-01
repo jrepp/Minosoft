@@ -22,6 +22,10 @@ import de.bixilon.minosoft.gui.rendering.gui.gui.popper.text.TextPopper
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
 import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
 
+import java.math.BigInteger
+import java.math.BigDecimal
+import java.math.MathContext
+
 enum class GaugeDirection {
     LEFT_TO_RIGHT,
     BOTTOM_TO_TOP,
@@ -30,31 +34,32 @@ enum class GaugeDirection {
 class GaugeElement(
     guiRenderer: GUIRenderer,
     gaugeSize: Vec2f,
-    value: Long = 0L,
-    maximum: Long = 1L,
+    value: BigInteger = BigInteger.ZERO,
+    maximum: BigInteger = BigInteger.ONE,
     val direction: GaugeDirection = GaugeDirection.LEFT_TO_RIGHT,
     emptyColor: RGBAColor = RGBAColor(35, 35, 40, 255),
     fullColor: RGBAColor = RGBAColor(70, 180, 230, 255),
-    private val tooltip: (Long, Long) -> Any = { current, max -> "$current / $max" },
+    private val tooltip: (BigInteger, BigInteger) -> Any = { current, max -> "$current / $max" },
 ) : Element(guiRenderer) {
     private val empty = ColorElement(guiRenderer, gaugeSize, emptyColor)
     private val full = ColorElement(guiRenderer, Vec2f.EMPTY, fullColor)
     private var popper: TextPopper? = null
 
-    var value: Long = value
+    var value: BigInteger = value
         set(value) {
-            field = value.coerceAtLeast(0L)
+            require(value.bitLength() <= 128)
+            field = value.max(BigInteger.ZERO)
             forceApply()
         }
-    var maximum: Long = maximum
+    var maximum: BigInteger = maximum
         set(value) {
-            require(value > 0L) { "Gauge maximum must be positive." }
+            require(value.signum() >= 0 && value.bitLength() <= 128) { "Gauge maximum must be nonnegative." }
             field = value
             forceApply()
         }
 
     init {
-        require(maximum > 0L) { "Gauge maximum must be positive." }
+        require(maximum.signum() >= 0 && maximum.bitLength() <= 128) { "Gauge maximum must be nonnegative." }
         _size = gaugeSize
         this.value = value
         forceSilentApply()
@@ -62,7 +67,7 @@ class GaugeElement(
 
     override fun forceSilentApply() {
         empty.size = size
-        val progress = (value.toDouble() / maximum).coerceIn(0.0, 1.0).toFloat()
+        val progress = if (maximum.signum() == 0) 0f else BigDecimal(value).divide(BigDecimal(maximum), MathContext.DECIMAL64).coerceIn(BigDecimal.ZERO, BigDecimal.ONE).toFloat()
         full.size = when (direction) {
             GaugeDirection.LEFT_TO_RIGHT -> Vec2f(size.x * progress, size.y)
             GaugeDirection.BOTTOM_TO_TOP -> Vec2f(size.x, size.y * progress)

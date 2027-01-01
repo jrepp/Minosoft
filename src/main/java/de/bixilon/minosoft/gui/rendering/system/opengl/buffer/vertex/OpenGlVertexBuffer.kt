@@ -113,6 +113,11 @@ class OpenGlVertexBuffer(
         vao.unbind()
     }
 
+    override fun hasExpectedDrawBindings(): Boolean = vao.hasExpectedDrawBindings(data, index)
+
+    override fun readBackWords(maxWords: Int): IntArray = data.readBackWords(maxWords)
+    override fun readBackIndices(maxWords: Int): IntArray? = index?.readBackWords(maxWords)
+
     override fun updateVertices(data: FloatBuffer) {
         check(state == GpuBufferStates.INITIALIZED) { "Vertex buffer is not uploaded: $state" }
         this.data.update(data)

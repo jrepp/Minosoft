@@ -17,6 +17,7 @@ package de.bixilon.minosoft.gui.rendering.models.block.state.render
 import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.kmath.vec.vec3.f.Vec3f
 import de.bixilon.minosoft.data.text.formatting.color.RGBColor
+import de.bixilon.minosoft.data.text.formatting.color.RGBAColor
 import de.bixilon.minosoft.gui.rendering.camera.CameraDefinition
 import de.bixilon.minosoft.gui.rendering.camera.CameraUtil
 import de.bixilon.minosoft.gui.rendering.chunk.mesh.BlockVertexConsumer
@@ -40,6 +41,15 @@ class BlockGUIConsumer(
 ) : BlockVertexConsumer {
     private val matrix = VIEW_MATRIX * display.matrix
     private val quads = mutableListOf<Quad>()
+    private var bounds: List<Vec2f>? = null
+
+    fun fixedBounds(from: Vec3f, to: Vec3f) {
+        require(listOf(from.x,from.y,from.z,to.x,to.y,to.z).all { it.isFinite() && it in -256f..256f })
+        require(from.x<to.x && from.y<to.y && from.z<to.z)
+        bounds = listOf(from.x,to.x).flatMap { x -> listOf(from.y,to.y).flatMap { y -> listOf(from.z,to.z).map { z ->
+            val p=matrix*Vec3f(x,y,z); Vec2f(p.x,-p.y)
+        } } }
+    }
 
     private fun transform(index: Int, offset: Vec3f, positions: FaceVertexData): Vec2f {
         val vertexOffset = index * Vec3f.LENGTH
@@ -54,6 +64,10 @@ class BlockGUIConsumer(
     }
 
     override fun addQuad(offset: Vec3f, positions: FaceVertexData, uv: PackedUVArray, texture: ShaderTexture, light: Int, tint: RGBColor, ao: IntArray) {
+        addQuad(offset, positions, uv, texture, light, tint.rgba(), ao)
+    }
+
+    override fun addQuad(offset: Vec3f, positions: FaceVertexData, uv: PackedUVArray, texture: ShaderTexture, light: Int, tint: RGBAColor, ao: IntArray) {
         if (quads.size >= MAX_QUADS) return
         val projected = Array(PrimitiveTypes.QUAD.vertices) { transform(it, offset, positions) }
         quads += Quad(projected, uv, texture, tint)
@@ -74,6 +88,10 @@ class BlockGUIConsumer(
                 maxX = maxOf(maxX, position.x)
                 maxY = maxOf(maxY, position.y)
             }
+        }
+        bounds?.let { extent ->
+            minX=extent.minOf { it.x }; minY=extent.minOf { it.y }
+            maxX=extent.maxOf { it.x }; maxY=extent.maxOf { it.y }
         }
 
         val width = maxX - minX
@@ -103,7 +121,7 @@ class BlockGUIConsumer(
         val positions: Array<Vec2f>,
         val uv: PackedUVArray,
         val texture: ShaderTexture,
-        val tint: RGBColor,
+        val tint: RGBAColor,
     )
 
     companion object {

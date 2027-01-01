@@ -10,6 +10,9 @@ uniform vec4 entityColor;
 /* RENDERTARGETS: 0 */
 
 #define FOG
+#ifdef MINOSOFT_STATE_ABI_TEXTURED_MODEL
+#define MATERIAL_ALPHA_FOG
+#endif
 
 #if defined(MINOSOFT_STATE_ABI_LIGHTNING)
 in vec4 finTintColor;
@@ -18,7 +21,7 @@ out vec4 foutColor;
 void main() {
     foutColor = finTintColor;
 }
-#elif defined(MINOSOFT_STATE_ABI_ENTITY_FLAME)
+#elif defined(MINOSOFT_STATE_ABI_ENTITY_FLAME) || defined(MINOSOFT_STATE_ABI_TEXTURED_MODEL)
 out lowp vec4 foutColor;
 
 #include "minosoft:tint"
@@ -31,7 +34,9 @@ void main() {
     applyDefaults();
     applyTint();
     applyTexel();
+#ifndef MINOSOFT_STATE_ABI_TEXTURED_MODEL
     fog_set();
+#endif
 }
 #elif defined(MINOSOFT_STATE_ABI_BLOCK) || defined(MINOSOFT_STATE_ABI_FLASHING_BLOCK)
 out lowp vec4 foutColor;

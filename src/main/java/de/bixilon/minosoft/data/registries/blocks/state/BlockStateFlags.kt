@@ -13,6 +13,7 @@
 
 package de.bixilon.minosoft.data.registries.blocks.state
 
+import de.bixilon.minosoft.data.registries.blocks.types.properties.shape.ContextualBlockShape
 import de.bixilon.kutil.enums.inline.IntInlineSet
 import de.bixilon.kutil.primitive.BooleanUtil.toBoolean
 import de.bixilon.kutil.reflection.ReflectionUtil.getFieldOrNull
@@ -70,13 +71,13 @@ object BlockStateFlags {
 
         if (block is CollidableBlock) {
             flags += COLLISIONS
-            if (block.collisionShape == AABB.BLOCK && OFFSET !in flags) {
+            if ((block !is ContextualBlockShape || block.contextualShapeFallback == null) && block.collisionShape == AABB.BLOCK && OFFSET !in flags) {
                 flags += FULL_COLLISION
             }
         }
         if (block is OutlinedBlock) {
             flags += OUTLINE
-            if (block.outlineShape == AABB.BLOCK && OFFSET !in flags) {
+            if ((block !is ContextualBlockShape || block.contextualShapeFallback == null) && block.outlineShape == AABB.BLOCK && OFFSET !in flags) {
                 flags += FULL_OUTLINE
             }
         }

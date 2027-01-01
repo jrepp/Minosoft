@@ -19,12 +19,14 @@ import de.bixilon.kutil.latch.AbstractLatch
 import de.bixilon.kutil.reflection.ReflectionUtil.forceSet
 import de.bixilon.minosoft.assets.audit.ContentAssetAudit
 import de.bixilon.minosoft.assets.minecraft.MinecraftPackFormat
-import de.bixilon.minosoft.assets.util.InputStreamUtil.readJsonObject
+import de.bixilon.minosoft.gui.rendering.models.block.BlockModelContributions
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.data.registries.item.items.Item
 import de.bixilon.minosoft.data.registries.item.items.block.BlockItem
 import de.bixilon.minosoft.data.registries.item.items.block.legacy.PixLyzerBlockItem
 import de.bixilon.minosoft.gui.rendering.models.item.ItemModel
+import de.bixilon.minosoft.gui.rendering.models.raw.light.GUILights
+import de.bixilon.minosoft.gui.rendering.models.item.ItemModelContributions
 import de.bixilon.minosoft.gui.rendering.models.item.ItemModelPrototype
 import de.bixilon.minosoft.gui.rendering.models.item.ItemModelOverridePrototype
 import de.bixilon.minosoft.gui.rendering.models.loader.ModelFixer.fixPrefix
@@ -47,9 +49,20 @@ class ItemLoader(private val loader: ModelLoader) {
     val assets = loader.context.session.assets
     val version = loader.context.session.version
 
+    private var resolutionDepth=0
+    private var resolutionNodes=0
+    private inline fun <T> bounded(action: ()->T): T {
+        if(resolutionDepth==0) resolutionNodes=0
+        require(resolutionDepth<128 && ++resolutionNodes<=4096) { "Item model resolution exceeds its graph budget." }
+        resolutionDepth++
+        try { return action() } finally { resolutionDepth-- }
+    }
+
     fun loadItem(name: ResourceLocation): ItemModel? = loadItem(name, 0, name)
 
-    private fun loadItem(name: ResourceLocation, depth: Int, consumer: ResourceLocation): ItemModel? {
+    private fun loadItem(name: ResourceLocation, depth: Int, consumer: ResourceLocation): ItemModel? = bounded { loadItemFile(name,depth,consumer) }
+
+    private fun loadItemFile(name: ResourceLocation, depth: Int, consumer: ResourceLocation): ItemModel? {
         builtin(name)?.let { return it }
         if (depth > MAX_MODEL_DEPTH) {
             Log.log(LogMessageType.LOADING, LogLevels.WARN) { "Item model parent graph exceeds $MAX_MODEL_DEPTH levels at $name" }
@@ -62,21 +75,26 @@ class ItemLoader(private val loader: ModelLoader) {
             return null
         }
         try {
-            val data = assets.getOrNull(file)?.readJsonObject()
-            if (data == null) {
+            val raw = assets.getOrNull(file)?.let(ModelData::read)
+            if (raw == null) {
                 loader.context.contentAssetAudit.missing(ContentAssetAudit.Kind.MODEL, file, consumer)
                 Log.log(LogMessageType.LOADING, LogLevels.WARN) { "Can not find item model $name" }
                 return null
             }
 
-            val parent = data["parent"]?.toString()?.let { loadItem(it.toResourceLocation(), depth + 1, file) }
-
-            val model = ItemModel.deserialize(parent, data)
+            val model=loadInline(raw,depth,file)
             cache[file] = model
             return model
         } finally {
             loadingModels.remove(file)
         }
+    }
+
+    private fun loadInline(raw: de.bixilon.kutil.json.JsonObject,depth: Int,resource: ResourceLocation): ItemModel = bounded {
+        require(depth<=64)
+        val data=BlockModelContributions.normalize({ version.name },assets,resource,raw)
+        val parent=data["parent"]?.toString()?.let { loadItem(it.toResourceLocation(),depth+1,resource) }
+        ItemModel.deserialize(parent,data,{ child -> loader.block.loadInline(child,resource) },{ child -> loadInline(child,depth+1,resource) })
     }
 
     private fun loadItem(item: Item): ItemModel? {
@@ -94,9 +112,10 @@ class ItemLoader(private val loader: ModelLoader) {
             if (model.builtinEntity) {
                 entityItems += item.identifier
             }
-            val prototype = loadPrototype(model, useParticleFallback = model.builtinEntity) ?: continue
+            val contribution = ItemModelContributions.prepare(model.contribution ?: item.identifier, loader.context, model)
+            val prototype = contribution?.prototype ?: prepare(model, useParticleFallback = model.builtinEntity) ?: continue
             item.model = prototype
-            if (model.builtinEntity) {
+            if (model.builtinEntity && contribution?.complete != true) {
                 entityFallbacks[item.identifier] = prototype
             }
         }
@@ -106,6 +125,8 @@ class ItemLoader(private val loader: ModelLoader) {
             }
         }
     }
+
+    fun prepare(model: ItemModel,useParticleFallback: Boolean=false): ItemModelPrototype? = loadPrototype(model,useParticleFallback)
 
     private fun loadPrototype(
         model: ItemModel,
@@ -122,7 +143,7 @@ class ItemLoader(private val loader: ModelLoader) {
             return null
         }
         try {
-            val prototype = model.load(loader.context.textures, useParticleFallback) ?: return null
+            val prototype = model.load(loader.context.textures, useParticleFallback) { child -> loadPrototype(child,useParticleFallback,loading,depth+1) } ?: return null
             val overrides = model.overrides.mapNotNull { override ->
                 val target = loadItem(override.model) ?: return@mapNotNull null
                 val targetPrototype = loadPrototype(target, false, loading, depth + 1) ?: return@mapNotNull null
@@ -215,7 +236,7 @@ class ItemLoader(private val loader: ModelLoader) {
 
         // Generated sprites get their layers from the child. Neither parent has a JSON asset.
         fun builtin(name: ResourceLocation): ItemModel? = when (name) {
-            BUILTIN_GENERATED -> ItemModel(textures = null)
+            BUILTIN_GENERATED -> ItemModel(textures = null, guiLight = GUILights.FRONT)
             BUILTIN_ENTITY -> ItemModel(textures = null, builtinEntity = true)
             else -> null
         }

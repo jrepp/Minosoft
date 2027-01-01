@@ -7,33 +7,20 @@
 
 package de.bixilon.minosoft.modding.loader.fabric
 
-class FabricEnergyStorage(
-    val capacity: Long,
-    initialAmount: Long = 0L,
-) {
-    init {
-        require(capacity >= 0L) { "Energy capacity must not be negative." }
-        require(initialAmount in 0L..capacity) { "Initial energy must fit in capacity." }
-    }
+import de.bixilon.minosoft.modding.api.energy.BoundedEnergyStorage
+import de.bixilon.minosoft.modding.api.energy.EnergyStorage
+import de.bixilon.minosoft.modding.api.energy.EnergyUnit
 
-    var amount: Long = initialAmount
-        private set
-
-    @Synchronized
-    fun insert(maxAmount: Long, simulate: Boolean = false): Long {
-        require(maxAmount >= 0L) { "Inserted energy must not be negative." }
-        val accepted = minOf(maxAmount, capacity - amount)
-        if (!simulate) amount += accepted
-        return accepted
-    }
-
-    @Synchronized
-    fun extract(maxAmount: Long, simulate: Boolean = false): Long {
-        require(maxAmount >= 0L) { "Extracted energy must not be negative." }
-        val extracted = minOf(maxAmount, amount)
-        if (!simulate) amount -= extracted
-        return extracted
-    }
+/** Compatibility facade; storage semantics belong to the shared host API. */
+class FabricEnergyStorage private constructor(private val storage: BoundedEnergyStorage) {
+    constructor(capacity: Long, initialAmount: Long = 0L) : this(BoundedEnergyStorage(capacity,initialAmount))
+    constructor(unit: EnergyUnit, capacity: Long, initialAmount: Long = 0L) : this(BoundedEnergyStorage(unit,capacity,initialAmount))
+    val hostStorage: EnergyStorage get() = storage
+    val atomicStorage get() = storage.atomicStorage
+    val capacity: Long get() = storage.capacity
+    val amount: Long get() = storage.amount
+    fun insert(maxAmount: Long, simulate: Boolean = false): Long = storage.insert(maxAmount,simulate)
+    fun extract(maxAmount: Long, simulate: Boolean = false): Long = storage.extract(maxAmount,simulate)
 }
 
 data class FabricEnergyCapability(
@@ -41,6 +28,7 @@ data class FabricEnergyCapability(
     val apiVersion: String,
 ) {
     fun createStorage(capacity: Long, initialAmount: Long = 0L) = FabricEnergyStorage(capacity, initialAmount)
+    fun createStorage(unit: EnergyUnit, capacity: Long, initialAmount: Long = 0L) = FabricEnergyStorage(unit,capacity,initialAmount)
 }
 
 object FabricEnergyCapabilities {

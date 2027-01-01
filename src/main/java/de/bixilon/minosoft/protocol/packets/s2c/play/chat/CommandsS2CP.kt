@@ -21,6 +21,7 @@ import de.bixilon.minosoft.commands.nodes.NamedNode
 import de.bixilon.minosoft.commands.nodes.SessionNode
 import de.bixilon.minosoft.commands.nodes.builder.ArgumentNodes
 import de.bixilon.minosoft.commands.nodes.builder.CommandNodeBuilder
+import de.bixilon.minosoft.commands.parser.factory.ExternalArgumentDecoders
 import de.bixilon.minosoft.commands.parser.factory.ArgumentParserFactories
 import de.bixilon.minosoft.commands.parser.minosoft.dummy.DummyParser
 import de.bixilon.minosoft.commands.suggestion.factory.SuggestionFactories
@@ -77,7 +78,10 @@ class CommandsS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
         if (type == ArgumentNodes.ARGUMENT) {
             val parserName = if (versionId >= ProtocolVersions.V_22W12A) session.registries.argumentType[readVarInt()] else readResourceLocation()
             val parser = ArgumentParserFactories[parserName]
-            if (parser == null) {
+            val external = if (parser == null) ExternalArgumentDecoders.registry.decode(parserName, this) else null
+            if (external != null) {
+                builder.parser = external
+            } else if (parser == null) {
                 Log.log(LogMessageType.NETWORK_IN, LogLevels.VERBOSE) { "Can not find parser: $parserName" }
                 builder.parser = DummyParser
             } else {

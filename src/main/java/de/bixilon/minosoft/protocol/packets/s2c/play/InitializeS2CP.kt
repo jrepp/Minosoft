@@ -186,8 +186,7 @@ class InitializeS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
                 if (session.version >= ProtocolVersions.V_19W36A) "seed-hash:$hashedSeed" else null,
             )
         }
-        session.world.entities.clear(session, local = true)
-        session.world.entities.add(entityId, null, playerEntity)
+        session.world.entities.initializeLocal(session, entityId)
         playerEntity.id = entityId
         session.world.biomes.updateNoise(hashedSeed)
         session.world.border.reset()

@@ -1,6 +1,7 @@
 /*
  * Minosoft
  * Copyright (C) 2020-2026 Moritz Zwerger
+ * Copyright (C) 2026 Jacob Repp
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
  *
@@ -12,6 +13,10 @@
  */
 
 package de.bixilon.minosoft.gui.rendering.gui
+
+import de.bixilon.minosoft.gui.rendering.models.item.AnimatedPartsItemRender
+import de.bixilon.minosoft.gui.rendering.gui.elements.Element
+import de.bixilon.minosoft.gui.rendering.gui.elements.items.GUIItemAnimations
 
 import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.kutil.latch.AbstractLatch
@@ -41,6 +46,13 @@ class GUIRenderer(
     val session: PlaySession,
     override val context: RenderContext,
 ) : AsyncRenderer, InputHandler, Drawable {
+    private var itemAnimations: GUIItemAnimations? = null
+    fun trackItemAnimation(element: Element, model: AnimatedPartsItemRender?) {
+        if(model==null) { itemAnimations?.track(element,null); return }
+        val animations=synchronized(this) { itemAnimations ?: GUIItemAnimations().also { itemAnimations=it } }
+        animations.track(element,model)
+    }
+
     private val profile = session.profiles.gui
     var scaledSize: Vec2f by observed(Vec2f(context.window.size))
     val gui = GUIManager(this)
@@ -94,7 +106,7 @@ class GUIRenderer(
         context.system.reset(
             blending = true,
             depthTest = false,
-            sourceRGB = BlendingFunctions.SOURCE_ALPHA,
+            sourceRGB = BlendingFunctions.ONE,
             destinationRGB = BlendingFunctions.ONE_MINUS_SOURCE_ALPHA,
             sourceAlpha = BlendingFunctions.ONE,
             destinationAlpha = BlendingFunctions.ONE_MINUS_SOURCE_ALPHA,
@@ -122,6 +134,7 @@ class GUIRenderer(
     }
 
     override fun prepareDrawAsync() {
+        itemAnimations?.poll()
         if (hud.enabled) {
             hud.drawAsync()
         }
