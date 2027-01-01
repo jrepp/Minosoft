@@ -41,7 +41,7 @@ class ItemElement(
     val slotId: Int = 0,
     val itemsElement: ContainerItemsElement,
 ) : Element(guiRenderer) {
-    private val raw = RawItemElement(guiRenderer, size, item, this)
+    private val raw = RawItemElement(guiRenderer, RawItemElement.DEFAULT_SIZE, item, this)
     private var popper: ItemInfoPopper? = null
     private var hovered = false
 
@@ -56,8 +56,10 @@ class ItemElement(
     }
 
     override fun forceRender(offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
-        raw.render(offset, consumer, options)
-        if (hovered) ThemePainter(consumer, options).fill(offset, RawItemElement.DEFAULT_SIZE, GuiTheme.SLOT_LIGHT)
+        // Result slots are larger than an item, which stays in their middle at its own size.
+        val start = offset + (size - raw.size) / 2.0f
+        raw.render(start, consumer, options)
+        if (hovered) ThemePainter(consumer, options).fill(start, RawItemElement.DEFAULT_SIZE, GuiTheme.SLOT_LIGHT)
     }
 
     override fun forceSilentApply() {

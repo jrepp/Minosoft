@@ -113,12 +113,38 @@ class ItemComponentDecoder(
             nbt["LodestoneDimension"] = dimension.toString()
             nbt["LodestonePos"] = mapOf("X" to position.x, "Y" to position.y, "Z" to position.z)
         }
+        get(ItemComponentTypes.POTION_CONTENTS) { readPotion() }?.let { nbt += it }
         get(ItemComponentTypes.TRIM) { readTrim() }?.let { nbt["Trim"] = it }
         return nbt
     }
 
     private fun PlayInByteBuffer.readStacks(): List<JsonObject> = readArray { readItemStack() }.filterNotNull().map {
         mapOf("id" to it.item.identifier.toString(), "Count" to it.count, "tag" to it.nbt.nbt)
+    }
+
+    private fun PlayInByteBuffer.readPotion(): JsonObject {
+        val nbt: MutableMap<String, Any> = mutableMapOf()
+        if (readBoolean()) session.registries.potion.getOrNull(readVarInt())?.let { nbt["Potion"] = it.identifier.toString() }
+        if (readBoolean()) nbt["CustomPotionColor"] = readInt()
+        val effects = readArray { readEffect() }.filterNotNull()
+        if (effects.isNotEmpty()) nbt["custom_potion_effects"] = effects
+        return nbt
+    }
+
+    private fun PlayInByteBuffer.readEffect(): JsonObject? {
+        val type = session.registries.statusEffect.getOrNull(readVarInt())
+        var effect: JsonObject? = null
+        do {
+            val amplifier = readVarInt()
+            val duration = readVarInt()
+            val ambient = readBoolean()
+            val particles = readBoolean()
+            val icon = readBoolean()
+            if (effect == null && type != null) {
+                effect = mapOf("id" to type.identifier.toString(), "amplifier" to amplifier, "duration" to duration, "ambient" to ambient, "show_particles" to particles, "show_icon" to icon)
+            }
+        } while (readBoolean()) // weaker ones that are hidden by it
+        return effect
     }
 
     private fun PlayInByteBuffer.readTrim(): JsonObject? {

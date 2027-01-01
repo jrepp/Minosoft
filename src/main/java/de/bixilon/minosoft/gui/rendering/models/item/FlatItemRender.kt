@@ -41,14 +41,14 @@ class FlatItemRender(
 
     override fun render(gui: GUIRenderer, offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?, size: Vec2f, stack: ItemStack, tints: RGBArray?) {
         for ((index, layer) in layers.withIndex()) {
-            val tint = tints?.get(index)?.rgba() ?: ChatColors.WHITE
+            val tint = tints?.getOrNull(index)?.rgba() ?: ChatColors.WHITE
             ImageElement(gui, layer, size = size, tint = tint).render(offset, consumer, options)
         }
     }
 
     override fun render(offset: Vec3f, consumer: BlockVertexConsumer, stack: ItemStack, tints: RGBArray?) {
         for ((index, layer) in layers.withIndex()) {
-            val tint = tints?.get(index) ?: Colors.WHITE_RGB
+            val tint = tints?.getOrNull(index) ?: Colors.WHITE_RGB
             // Static material arrays place diffuse, normal and specular planes vertically.
             val uv = PackedUVArray()
             for (vertex in 0 until PackedUVArray.COMPONENTS) {
