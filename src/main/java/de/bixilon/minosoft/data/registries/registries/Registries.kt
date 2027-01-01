@@ -35,6 +35,8 @@ import de.bixilon.minosoft.data.registries.blocks.entites.BlockEntityType
 import de.bixilon.minosoft.data.registries.blocks.registry.BlockRegistry
 import de.bixilon.minosoft.data.registries.blocks.registry.BlockStateRegistry
 import de.bixilon.minosoft.data.registries.chat.ChatMessageType
+import de.bixilon.minosoft.data.registries.armor.TrimMaterial
+import de.bixilon.minosoft.data.registries.armor.TrimPattern
 import de.bixilon.minosoft.data.registries.containers.ContainerType
 import de.bixilon.minosoft.data.registries.dimension.Dimension
 import de.bixilon.minosoft.data.registries.effects.IntegratedStatusEffects
@@ -131,6 +133,8 @@ class Registries(
     val entityDataIndexMap: MutableMap<EntityDataField, Int> = mutableMapOf()
     val entityType: Registry<EntityType> = register("entity_type", Registry(codec = EntityType, fixer = EntityTypeFixer))
     val entityObjectType: Registry<EntityObjectType> = register("entity_object_type", Registry(codec = EntityObjectType))
+    val trimPattern: Registry<TrimPattern> = register("trim_pattern", Registry(codec = TrimPattern))
+    val trimMaterial: Registry<TrimMaterial> = register("trim_material", Registry(codec = TrimMaterial))
     val damageType: Registry<DamageType> = register("damage_type", Registry(codec = DamageType))
 
     val blockEntityType: Registry<BlockEntityType<*>> = Registry(codec = BlockEntityType, fixer = BlockEntityFixer)

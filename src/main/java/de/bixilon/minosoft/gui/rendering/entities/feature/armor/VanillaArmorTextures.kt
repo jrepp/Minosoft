@@ -37,6 +37,7 @@ data class VanillaArmorMaterial(
 class VanillaArmorTextures(
     renderer: EntitiesRenderer,
 ) {
+    private val registries = renderer.session.registries
     private val direct = linkedMapOf<ResourceLocation, Texture>()
     private val trims = linkedMapOf<TrimKey, Texture>()
     private val static = renderer.context.textures.static
@@ -81,14 +82,17 @@ class VanillaArmorTextures(
 
     private fun trim(stack: ItemStack, slot: EquipmentSlots, armorMaterial: String): Texture? {
         val raw = stack.nbt.nbt["Trim"] as? Map<*, *> ?: return null
-        val pattern = raw["pattern"]?.toString()?.resourcePath() ?: return null
-        val material = raw["material"]?.toString()?.resourcePath() ?: return null
-        val palette = if (material == armorMaterial && material in DARKER_TRIM_MATERIALS) {
+        val patternId = raw["pattern"] as? String ?: return null
+        val materialId = raw["material"] as? String ?: return null
+        val pattern = registries.trimPattern[patternId]?.asset?.toString() ?: patternId
+        val synced = registries.trimMaterial[materialId]
+        val material = synced?.assetName ?: materialId.removePrefix("minecraft:")
+        val palette = synced?.overrides?.get(armorMaterial) ?: if (synced == null && material == armorMaterial && material in DARKER_TRIM_MATERIALS) {
             "${material}_darker"
         } else {
             material
         }
-        return trims[TrimKey(pattern, palette, slot == EquipmentSlots.LEGS)]
+        return trims[TrimKey(pattern.removePrefix("minecraft:"), palette, slot == EquipmentSlots.LEGS)]
     }
 
     private fun declare(name: ResourceLocation) {
@@ -166,8 +170,6 @@ class VanillaArmorTextures(
 
         private fun trimPalette(palette: String) =
             minecraft("trims/color_palettes/$palette").texture()
-
-        private fun String.resourcePath() = substringAfter(':')
 
         private val SLOT_SUFFIXES = arrayOf("_helmet", "_chestplate", "_leggings", "_boots")
     }
