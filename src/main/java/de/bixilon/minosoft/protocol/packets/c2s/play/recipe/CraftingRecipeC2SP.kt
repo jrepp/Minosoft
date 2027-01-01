@@ -13,22 +13,31 @@
 package de.bixilon.minosoft.protocol.packets.c2s.play.recipe
 
 import de.bixilon.minosoft.protocol.packets.c2s.PlayC2SPacket
+import de.bixilon.minosoft.protocol.protocol.ProtocolVersions
 import de.bixilon.minosoft.protocol.protocol.buffers.play.PlayOutByteBuffer
+import de.bixilon.minosoft.recipes.Recipe
 import de.bixilon.minosoft.util.logging.Log
 import de.bixilon.minosoft.util.logging.LogLevels
 import de.bixilon.minosoft.util.logging.LogMessageType
 
 class CraftingRecipeC2SP(
-    val containerId: Byte,
-    val recipeId: Int,
+    val containerId: Int,
+    val recipe: Recipe,
+    val all: Boolean = false,
 ) : PlayC2SPacket {
 
     override fun write(buffer: PlayOutByteBuffer) {
+        val recipes = buffer.session.registries.recipes
         buffer.writeByte(containerId)
-        buffer.writeVarInt(recipeId)
+        if (buffer.versionId < ProtocolVersions.V_17W47A) {
+            buffer.writeVarInt(recipes.getId(recipe))
+        } else {
+            buffer.writeResourceLocation(recipes.getResourceLocation(recipe)!!)
+        }
+        buffer.writeBoolean(all)
     }
 
     override fun log(reducedLog: Boolean) {
-        Log.log(LogMessageType.NETWORK_OUT, LogLevels.VERBOSE) { "Crafting recipe request (containerId=$containerId, recipeId=$recipeId)" }
+        Log.log(LogMessageType.NETWORK_OUT, LogLevels.VERBOSE) { "Crafting recipe request (containerId=$containerId, recipe=$recipe, all=$all)" }
     }
 }

@@ -13,6 +13,7 @@
 package de.bixilon.minosoft.protocol.packets.c2s.play.container
 
 import de.bixilon.minosoft.protocol.packets.c2s.PlayC2SPacket
+import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_1_21_1
 import de.bixilon.minosoft.protocol.protocol.buffers.play.PlayOutByteBuffer
 import de.bixilon.minosoft.util.logging.Log
 import de.bixilon.minosoft.util.logging.LogLevels
@@ -24,6 +25,11 @@ class ContainerButtonC2SP(
 ) : PlayC2SPacket {
 
     override fun write(buffer: PlayOutByteBuffer) {
+        if (buffer.versionId >= V_1_21_1) {
+            buffer.writeVarInt(containerId)
+            buffer.writeVarInt(buttonId)
+            return
+        }
         buffer.writeByte(containerId)
         buffer.writeByte(buttonId)
     }

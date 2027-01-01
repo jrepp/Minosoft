@@ -20,7 +20,7 @@ Don't expect too much from me. I am still happy to receive feedback and contribu
 ## Feature overview
 
 - Rendering
-- Connect with any version to any server  (1.7 - 1.20.4)
+- Connect with any version to any server  (1.7 - 1.20.4, 1.21.1)
 - [Bleeding edge performance (e.g. incredible start time)](/doc/Performance.md)
 - Free (as far as we consider original minecraft as free) and open source
 - Easy use of multiple accounts
@@ -87,7 +87,7 @@ Some screenshots are **years** old, try the latest version to see how it actuall
 
 ## Version support
 
-Almost all versions (and snapshots!) between 1.7 and the latest one (1.20.4 as of writing this) are supported.
+Almost all versions (and snapshots!) between 1.7 and the latest one (1.20.4 as of writing this) are supported, and so is 1.21.1. 1.21.1 needs [data that is not published](doc/MinecraftVersions.md#where-the-data-is).
 My initial goal was to support up to 1.20, that is done. 1.21.X is not supported at the moment, see the [issue](https://gitlab.bixilon.de/bixilon/minosoft/-/issues/127).
 See [Version support](/doc/VersionSupport.md) for more details.
 

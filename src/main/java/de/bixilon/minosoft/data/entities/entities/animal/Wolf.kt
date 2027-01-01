@@ -21,6 +21,7 @@ import de.bixilon.minosoft.data.entities.entities.TamableAnimal
 import de.bixilon.minosoft.data.registries.entities.EntityFactory
 import de.bixilon.minosoft.data.registries.entities.EntityType
 import de.bixilon.minosoft.data.registries.identified.Namespaces.minecraft
+import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.data.text.formatting.color.ChatColors
 import de.bixilon.minosoft.data.text.formatting.color.RGBColor
 import de.bixilon.minosoft.protocol.network.session.play.PlaySession
@@ -54,12 +55,17 @@ class Wolf(session: PlaySession, entityType: EntityType, data: EntityData, posit
             data.get<Number>(HEALTH_DATA, 0.0f).toDouble()
         }
 
+    @get:SynchronizedEntityData
+    val variant: ResourceLocation?
+        get() = data.get<ResourceLocation?>(VARIANT, null)
+
     companion object : EntityFactory<Wolf> {
         override val identifier = minecraft("wolf")
         private val IS_BEGGING_DATA = EntityDataField("WOLF_IS_BEGGING")
         private val COLLAR_COLOR_DATA = EntityDataField("WOLF_COLLAR_COLOR")
         private val ANGER_TIME_DATA = EntityDataField("WOLF_ANGER_TIME")
         private val HEALTH_DATA = EntityDataField("WOLF_HEALTH")
+        private val VARIANT = EntityDataField("WOLF_VARIANT")
 
         override fun build(session: PlaySession, entityType: EntityType, data: EntityData, position: Vec3d, rotation: EntityRotation): Wolf {
             return Wolf(session, entityType, data, position, rotation)

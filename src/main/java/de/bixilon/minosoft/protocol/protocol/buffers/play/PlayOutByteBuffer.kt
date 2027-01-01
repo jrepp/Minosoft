@@ -17,6 +17,7 @@ import de.bixilon.minosoft.data.chat.signature.ChatSignatureProperties
 import de.bixilon.minosoft.data.chat.signature.LastSeenMessageList
 import de.bixilon.minosoft.data.chat.signature.lastSeen.MessageSignatureData
 import de.bixilon.minosoft.data.container.stack.ItemStack
+import de.bixilon.minosoft.data.container.stack.components.ItemComponents
 import de.bixilon.minosoft.data.registries.item.items.legacy.ItemWithMeta
 import de.bixilon.minosoft.data.registries.registries.registry.MetaTypes
 import de.bixilon.minosoft.data.world.positions.BlockPosition
@@ -67,12 +68,25 @@ class PlayOutByteBuffer(val session: PlaySession) : OutByteBuffer() {
         if (versionId < ProtocolVersions.V_1_13_2_PRE1) {
             return writeLegacyItemStack(stack)
         }
+        if (versionId >= ProtocolVersions.V_1_21_1) {
+            return writeComponentItemStack(stack)
+        }
         val valid = stack != null
         writeBoolean(valid)
         if (!valid) return
         writeVarInt(session.registries.item.getId(stack.item))
         writeByte(stack.count)
         writeNBT(stack.toNbt(session.version, session.registries))
+    }
+
+    private fun writeComponentItemStack(stack: ItemStack?) {
+        if (stack == null) {
+            writeVarInt(0)
+            return
+        }
+        writeVarInt(stack.count)
+        writeVarInt(session.registries.item.getId(stack.item))
+        ItemComponents.write(this, stack)
     }
 
     fun writeEntityId(entityId: Int) {

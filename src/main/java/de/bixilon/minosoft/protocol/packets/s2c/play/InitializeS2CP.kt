@@ -48,6 +48,8 @@ class InitializeS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
         private set
     var dimensionName: ResourceLocation? = null
         private set
+    var dimensionId: Int? = null
+        private set
     var difficulty: Difficulties = Difficulties.NORMAL
         private set
     var viewDistance = 0
@@ -143,7 +145,11 @@ class InitializeS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
                 buffer.readBoolean() // limited crafting
             }
             if (buffer.versionId >= V_23W31A) {
-                dimensionName = buffer.readResourceLocation()
+                if (buffer.versionId >= ProtocolVersions.V_1_21_1) {
+                    dimensionId = buffer.readVarInt()
+                } else {
+                    dimensionName = buffer.readResourceLocation()
+                }
                 world = buffer.readResourceLocation()
                 hashedSeed = buffer.readLong()
                 gamemode = Gamemodes[buffer.readUnsignedByte()]
@@ -156,6 +162,9 @@ class InitializeS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
             }
             if (buffer.versionId >= ProtocolVersions.V_1_20_PRE1) {
                 portalCooldown = buffer.readVarInt()
+            }
+            if (buffer.versionId >= ProtocolVersions.V_1_21_1) {
+                buffer.readBoolean() // enforces secure chat
             }
         }
     }
@@ -177,7 +186,7 @@ class InitializeS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
         }
 
         registries?.let { session.registries.updateNbt(session.version, it) }
-        val nextDimension = dimension ?: session.registries.dimension[dimensionName]?.properties ?: throw NullPointerException("Can not find dimension: $dimensionName")
+        val nextDimension = dimension ?: (dimensionId?.let { session.registries.dimension.getOrNull(it) } ?: session.registries.dimension[dimensionName])?.properties ?: throw NullPointerException("Can not find dimension: ${dimensionName ?: dimensionId}")
         FabricWorldEvents.change(session, FabricWorldChangeCause.INITIALIZE, nextDimension, world) {
             session.util.resetWorld()
             session.world.dimension = nextDimension

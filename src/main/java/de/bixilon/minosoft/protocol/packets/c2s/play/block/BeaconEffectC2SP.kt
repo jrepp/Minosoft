@@ -33,12 +33,8 @@ class BeaconEffectC2SP(
             buffer.writeVarInt(primaryEffect ?: -1)
             buffer.writeVarInt(secondaryEffect ?: -1)
         } else {
-            if (primaryEffect != null) {
-                buffer.writeVarInt(primaryEffect)
-            }
-            if (secondaryEffect != null) {
-                buffer.writeVarInt(secondaryEffect)
-            }
+            buffer.writeOptional(primaryEffect) { buffer.writeVarInt(it) }
+            buffer.writeOptional(secondaryEffect) { buffer.writeVarInt(it) }
         }
     }
 

@@ -12,6 +12,7 @@
  */
 package de.bixilon.minosoft.protocol.protocol
 
+import de.bixilon.minosoft.protocol.packets.c2s.common.CookieResponseC2SP
 import de.bixilon.minosoft.protocol.packets.c2s.handshake.HandshakeC2SP
 import de.bixilon.minosoft.protocol.packets.c2s.login.ChannelC2SP
 import de.bixilon.minosoft.protocol.packets.c2s.login.ConfigureC2SP
@@ -21,6 +22,7 @@ import de.bixilon.minosoft.protocol.packets.c2s.status.PingC2SP
 import de.bixilon.minosoft.protocol.packets.c2s.status.StatusRequestC2SP
 import de.bixilon.minosoft.protocol.packets.registry.PacketMapping
 import de.bixilon.minosoft.protocol.packets.s2c.common.CompressionS2CP
+import de.bixilon.minosoft.protocol.packets.s2c.common.CookieRequestS2CP
 import de.bixilon.minosoft.protocol.packets.s2c.common.KickS2CP
 import de.bixilon.minosoft.protocol.packets.s2c.login.ChannelS2CP
 import de.bixilon.minosoft.protocol.packets.s2c.login.EncryptionS2CP
@@ -39,6 +41,7 @@ object DefaultPacketMapping {
         register(ProtocolStates.LOGIN, EncryptionC2SP::class, 0x01)
         register(ProtocolStates.LOGIN, ChannelC2SP::class, 0x02)
         register(ProtocolStates.LOGIN, ConfigureC2SP::class, 0x03)
+        register(ProtocolStates.LOGIN, CookieResponseC2SP::class, 0x04)
     }
     val S2C_PACKET_MAPPING = PacketMapping(PacketDirections.SERVER_TO_CLIENT).apply {
         register(ProtocolStates.STATUS, StatusS2CP::class, 0x00)
@@ -49,5 +52,6 @@ object DefaultPacketMapping {
         register(ProtocolStates.LOGIN, SuccessS2CP::class, 0x02)
         register(ProtocolStates.LOGIN, CompressionS2CP::class, 0x03)
         register(ProtocolStates.LOGIN, ChannelS2CP::class, 0x04)
+        register(ProtocolStates.LOGIN, CookieRequestS2CP::class, 0x05)
     }
 }

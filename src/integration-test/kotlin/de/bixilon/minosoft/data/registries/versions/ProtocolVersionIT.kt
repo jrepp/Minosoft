@@ -190,4 +190,11 @@ internal class ProtocolVersionIT {
     fun `1_20_1`() {
         assertEquals(ProtocolVersions.V_1_20_1, Versions["1.20.1"]!!.versionId)
     }
+
+    @Test
+    fun `1_21_1`() {
+        val version = Versions["1.21.1"]!!
+        assertEquals(ProtocolVersions.V_1_21_1, version.versionId)
+        assertEquals(767, version.protocolId)
+    }
 }

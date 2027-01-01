@@ -70,6 +70,30 @@ it makes no sense to do so. Names are just decided on what it actually does, not
 ---
 Note: Do not check for `protocol_id` (especially in entity data or packets), this data is not reliable (because snapshot ids are that much higher)! Use version ids.
 
+## Where the data is
+
+PixLyzer's data for a version has one name everywhere: the SHA-1 of its `.mbf` file. `pixlyzer_hash` in
+[assets_properties.json](/src/main/resources/assets/minosoft/mapping/assets_properties.json) pins it, so every checkout uses the same data.
+Minosoft looks for a pinned hash in this order:
+
+1. The local store, `~/.local/share/pixlyzer`, or the folder in the environment variable `PIXLYZER_DATA`. PixLyzer writes it:
+
+   | Path | Content |
+   |---|---|
+   | `index.json` | The hash of every version that was generated here |
+   | `hash/<first two digits>/<hash>.mbf` | The data that Minosoft reads |
+   | `json/<version>/` | The same data to read for people |
+
+2. Minosoft's own cache.
+3. The download from PixLyzer's published data.
+
+Files are checked against their hash. A damaged file is reported and skipped.
+
+The data for 1.21.1 is **not published**. Generate it with the `jrepp/PixLyzer` fork; the result must have the pinned hash.
+Without it, 1.21.1 can't be joined and the integration tests for it are skipped. To use new data, change the pin.
+
+The client jar is never downloaded either, see [Assets](Assets.md).
+
 ## How to support newer protocol versions
 
 There are quite some steps to make a new minecraft version/snapshot work:

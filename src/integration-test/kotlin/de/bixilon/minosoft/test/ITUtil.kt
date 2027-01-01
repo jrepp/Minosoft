@@ -14,11 +14,14 @@
 package de.bixilon.minosoft.test
 
 import de.bixilon.kutil.latch.SimpleLatch
+import de.bixilon.minosoft.assets.properties.version.AssetsVersionProperties
 import de.bixilon.minosoft.assets.properties.version.PreFlattening
 import de.bixilon.minosoft.config.profile.profiles.resources.ResourcesProfile
+import de.bixilon.minosoft.data.registries.registries.PixLyzerStore
 import de.bixilon.minosoft.data.registries.registries.PixLyzerUtil
 import de.bixilon.minosoft.data.registries.registries.Registries
 import de.bixilon.minosoft.protocol.versions.Version
+import de.bixilon.minosoft.protocol.versions.Versions
 import org.objenesis.ObjenesisStd
 import org.testng.SkipException
 
@@ -53,6 +56,12 @@ object ITUtil {
     /** For tests against reference files that are not in the repository. A run that sets the property has to have all of them. */
     fun skipWithout(property: String) {
         if (System.getProperty(property) == null) throw SkipException("$property is not configured")
+    }
+
+    /** The data of some versions is not published, only computers that generated it can run the tests. */
+    fun skipWithoutData(version: String) {
+        val hash = AssetsVersionProperties[Versions[version]!!]!!.pixlyzerHash!!
+        if (PixLyzerStore.read(hash) == null) throw SkipException("The pixlyzer data of $version is not in ${PixLyzerStore.path}")
     }
 
     fun <T> Class<T>.allocate(): T {

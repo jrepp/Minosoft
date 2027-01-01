@@ -13,11 +13,13 @@
 
 package de.bixilon.minosoft.protocol.packets.registry
 
+import de.bixilon.minosoft.protocol.packets.c2s.common.CookieResponseC2SP
 import de.bixilon.minosoft.protocol.packets.c2s.common.HeartbeatC2SP
 import de.bixilon.minosoft.protocol.packets.c2s.common.PongC2SP
 import de.bixilon.minosoft.protocol.packets.c2s.common.ResourcepackC2SP
 import de.bixilon.minosoft.protocol.packets.c2s.common.SettingsC2SP
 import de.bixilon.minosoft.protocol.packets.c2s.configuration.ReadyC2SP
+import de.bixilon.minosoft.protocol.packets.c2s.configuration.SelectKnownPacksC2SP
 import de.bixilon.minosoft.protocol.packets.c2s.handshake.HandshakeC2SP
 import de.bixilon.minosoft.protocol.packets.c2s.login.ChannelC2SP
 import de.bixilon.minosoft.protocol.packets.c2s.login.ConfigureC2SP
@@ -64,10 +66,13 @@ import de.bixilon.minosoft.protocol.packets.s2c.common.resourcepack.RemoveResour
 import de.bixilon.minosoft.protocol.packets.s2c.common.resourcepack.ResourcepackS2CP
 import de.bixilon.minosoft.protocol.packets.s2c.configuration.ReadyS2CP
 import de.bixilon.minosoft.protocol.packets.s2c.configuration.RegistriesS2CP
+import de.bixilon.minosoft.protocol.packets.s2c.configuration.ResetChatS2CP
+import de.bixilon.minosoft.protocol.packets.s2c.configuration.SelectKnownPacksS2CP
 import de.bixilon.minosoft.protocol.packets.s2c.login.ChannelS2CP
 import de.bixilon.minosoft.protocol.packets.s2c.login.EncryptionS2CP
 import de.bixilon.minosoft.protocol.packets.s2c.login.SuccessS2CP
 import de.bixilon.minosoft.protocol.packets.s2c.play.*
+import de.bixilon.minosoft.protocol.packets.s2c.play.DebugSampleS2CP
 import de.bixilon.minosoft.protocol.packets.s2c.play.advancement.AdvancementTabS2CP
 import de.bixilon.minosoft.protocol.packets.s2c.play.advancement.AdvancementsS2CP
 import de.bixilon.minosoft.protocol.packets.s2c.play.block.*
@@ -84,6 +89,7 @@ import de.bixilon.minosoft.protocol.packets.s2c.play.combat.EnterCombatEventS2CP
 import de.bixilon.minosoft.protocol.packets.s2c.play.combat.KillCombatEventS2CP
 import de.bixilon.minosoft.protocol.packets.s2c.play.container.*
 import de.bixilon.minosoft.protocol.packets.s2c.play.entity.*
+import de.bixilon.minosoft.protocol.packets.s2c.play.entity.ProjectilePowerS2CP
 import de.bixilon.minosoft.protocol.packets.s2c.play.entity.effect.EntityEffectS2CP
 import de.bixilon.minosoft.protocol.packets.s2c.play.entity.effect.EntityRemoveEffectS2CP
 import de.bixilon.minosoft.protocol.packets.s2c.play.entity.move.*
@@ -140,6 +146,7 @@ object DefaultPackets {
             register("enter_configuration", ConfigureC2SP::class)
             register("start", StartC2SP::class)
             register("configure", ConfigureC2SP::class)
+            register("cookie_response", CookieResponseC2SP::class)
         },
         ProtocolStates.CONFIGURATION to PacketRegistry(threadSafe = false, extra = PacketExtraHandler.Disconnect).apply {
             register("channel", de.bixilon.minosoft.protocol.packets.c2s.common.ChannelC2SP::class)
@@ -149,6 +156,8 @@ object DefaultPackets {
             register("settings", SettingsC2SP::class)
 
             register("ready", ReadyC2SP::class)
+            register("cookie_response", CookieResponseC2SP::class)
+            register("select_known_packs", SelectKnownPacksC2SP::class)
         },
         ProtocolStates.PLAY to PacketRegistry(threadSafe = true).apply {
             register("channel", de.bixilon.minosoft.protocol.packets.c2s.common.ChannelC2SP::class, threadSafe = false)
@@ -174,6 +183,7 @@ object DefaultPackets {
             register("chat_message", ChatMessageC2SP::class, threadSafe = false)
             register("chat_preview", ChatPreviewC2SP::class, threadSafe = false)
             register("command", CommandC2SP::class, threadSafe = false)
+            register("signed_command", SignedCommandC2SP::class, threadSafe = false)
             register("command_suggestions", CommandSuggestionsC2SP::class, threadSafe = false)
             register("legacy_message_acknowledgement", LegacyMessageAcknowledgementC2SP::class, threadSafe = false)
             register("message_acknowledgement", MessageAcknowledgementC2SP::class, threadSafe = false)
@@ -229,6 +239,7 @@ object DefaultPackets {
             register("reconfigure", ReconfigureC2SP::class)
             register("session_data", SessionDataC2SP::class)
             register("trade", TradeC2SP::class)
+            register("cookie_response", CookieResponseC2SP::class)
         },
     )
 
@@ -243,6 +254,7 @@ object DefaultPackets {
             registerPlay("encryption", ::EncryptionS2CP, EncryptionS2CP::class)
             registerPlay("kick", ::KickS2CP, KickS2CP::class)
             registerPlay("success", ::SuccessS2CP, SuccessS2CP::class)
+            registerPlay("cookie_request", ::CookieRequestS2CP, CookieRequestS2CP::class)
         },
         ProtocolStates.CONFIGURATION to PacketRegistry(threadSafe = false, extra = PacketExtraHandler.Disconnect).apply {
             registerPlay("channel", { de.bixilon.minosoft.protocol.packets.s2c.common.ChannelS2CP(it) })
@@ -257,6 +269,13 @@ object DefaultPackets {
 
             registerPlay("ready", ::ReadyS2CP)
             registerPlay("registries", ::RegistriesS2CP)
+            registerPlay("reset_chat", ::ResetChatS2CP)
+            registerPlay("select_known_packs", ::SelectKnownPacksS2CP)
+            registerPlay("cookie_request", ::CookieRequestS2CP)
+            registerPlay("store_cookie", ::StoreCookieS2CP)
+            registerPlay("transfer", ::TransferS2CP)
+            registerPlay("custom_report_details", ::CustomReportDetailsS2CP)
+            registerPlay("server_links", ::ServerLinksS2CP)
         },
         ProtocolStates.PLAY to PacketRegistry(threadSafe = true).apply {
             registerPlay("channel", { de.bixilon.minosoft.protocol.packets.s2c.common.ChannelS2CP(it) }, threadSafe = false)
@@ -425,6 +444,14 @@ object DefaultPackets {
             registerPlay("reconfigure", ::ReconfigureS2CP, threadSafe = false)
             registerPlay("respawn", ::RespawnS2CP, threadSafe = false, extra = PacketExtraHandler.Disconnect)
             registerPlay("statistics", ::StatisticsS2CP)
+            registerPlay("debug_sample", ::DebugSampleS2CP)
+            registerPlay("projectile_power", ::ProjectilePowerS2CP)
+
+            registerPlay("cookie_request", ::CookieRequestS2CP, threadSafe = false)
+            registerPlay("store_cookie", ::StoreCookieS2CP, threadSafe = false)
+            registerPlay("transfer", ::TransferS2CP, threadSafe = false)
+            registerPlay("custom_report_details", ::CustomReportDetailsS2CP)
+            registerPlay("server_links", ::ServerLinksS2CP)
 
         },
     )

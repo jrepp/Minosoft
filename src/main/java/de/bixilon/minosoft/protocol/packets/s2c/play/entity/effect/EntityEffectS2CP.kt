@@ -26,6 +26,7 @@ import de.bixilon.minosoft.protocol.protocol.ProtocolVersions
 import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_14W04A
 import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_14W06B
 import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_1_18_2_PRE1
+import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_1_21_1
 import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_1_9_4
 import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_22W12A
 import de.bixilon.minosoft.protocol.protocol.buffers.play.PlayInByteBuffer
@@ -62,7 +63,7 @@ class EntityEffectS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
         this.isAmbient = isAmbient
         this.hideParticles = hideParticles
         this.showIcon = showIcon
-        if (buffer.versionId >= V_22W12A) {
+        if (buffer.versionId >= V_22W12A && buffer.versionId < V_1_21_1) {
             factorCalculationData = buffer.readOptional { buffer.readNBT().toJsonObject() }
             effect.setFactorCalculationData(
                 factorCalculationData?.let(StatusEffectFactorCalculationData::fromJson),
@@ -72,7 +73,7 @@ class EntityEffectS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
 
     private fun PlayInByteBuffer.readStatusEffectInstance(): StatusEffectInstance {
         val effectId = if (versionId < V_1_18_2_PRE1) readUnsignedByte() else readVarInt()
-        val amplifier = readUnsignedByte()
+        val amplifier = if (versionId >= V_1_21_1) readVarInt() else readUnsignedByte()
         val duration = Ticks(if (versionId < V_14W04A) readUnsignedShort() else readVarInt())
 
         return StatusEffectInstance(session.registries.statusEffect[effectId], amplifier, duration)

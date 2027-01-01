@@ -94,7 +94,10 @@ class PacketRecorderTest {
         assertEquals("bundle", names[RecordedState.PLAY, true, 0])
         assertEquals("ready", names[RecordedState.CONFIGURATION, true, 2])
         assertEquals("settings", names[RecordedState.CONFIGURATION, false, 0])
-        assertNull(PacketNames.ofVersions(versions, 767))
+        assertEquals("select_known_packs", PacketNames.ofVersions(versions, 767)!![RecordedState.CONFIGURATION, true, 14])
+        assertEquals("recipe_book", names[RecordedState.PLAY, false, 0x25])
+        assertEquals("recipe_book", PacketNames.ofVersions(versions, 767)!![RecordedState.PLAY, false, 0x28])
+        assertNull(PacketNames.ofVersions(versions, 768))
     }
 
     private fun record(directory: Path, toServer: List<ByteArray>, toClient: List<ByteArray>) {

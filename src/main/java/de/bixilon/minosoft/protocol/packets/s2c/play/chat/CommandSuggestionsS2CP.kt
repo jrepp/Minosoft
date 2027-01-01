@@ -20,6 +20,9 @@ import de.bixilon.minosoft.util.logging.LogLevels
 import de.bixilon.minosoft.util.logging.LogMessageType
 
 class CommandSuggestionsS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
+    val transactionId = if (buffer.versionId >= ProtocolVersions.V_17W45A) buffer.readVarInt() else 0
+    val start = if (buffer.versionId >= ProtocolVersions.V_17W45A) buffer.readVarInt() else 0
+    val length = if (buffer.versionId >= ProtocolVersions.V_17W45A) buffer.readVarInt() else 0
     var matches: Array<String> = when {
         buffer.versionId < ProtocolVersions.V_14W33A -> {
             buffer.readVarInt() // ToDo:  count?
@@ -28,10 +31,12 @@ class CommandSuggestionsS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
         buffer.versionId < ProtocolVersions.V_17W45A -> {
             buffer.readArray { buffer.readString() }
         }
-        else -> TODO()
+        else -> {
+            buffer.readArray { buffer.readString().also { buffer.readOptional { buffer.readNbtChatComponent() } } } // TODO: tooltip
+        }
     }
 
     override fun log(reducedLog: Boolean) {
-        Log.log(LogMessageType.NETWORK_IN, level = LogLevels.VERBOSE) { "Command suggestions (matches=$matches)" }
+        Log.log(LogMessageType.NETWORK_IN, level = LogLevels.VERBOSE) { "Command suggestions (matches=${matches.contentToString()})" }
     }
 }

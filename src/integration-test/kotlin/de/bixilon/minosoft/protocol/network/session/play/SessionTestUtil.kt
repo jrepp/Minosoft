@@ -70,6 +70,7 @@ object SessionTestUtil {
     private val TICKER = PlaySession::ticker.field
     private val SERVER_INFO = PlaySession::serverInfo.field
     private val TAB_LIST = PlaySession::tabList.field
+    private val COOKIES = PlaySession::cookies.field
 
     private val language = LanguageManager()
     private val signature = SignatureKeyManagement::class.java.allocate()
@@ -84,6 +85,7 @@ object SessionTestUtil {
         ACCOUNT.set(session, TestAccount)
         VERSION.set(session, version)
         REGISTRIES.set(session, Registries(version = version))
+        COOKIES.set(session, java.util.concurrent.ConcurrentHashMap<Any, Any>())
         session.registries.parent = ITUtil.loadRegistries(version)
         WORLD.set(session, createWorld(session, light, (worldSize * 2 + 1).pow(2), dimension))
         PLAYER.set(session, LocalPlayerEntity(session.account, session, signature))

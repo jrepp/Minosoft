@@ -57,6 +57,7 @@ class RespawnS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
                 buffer.session.registries.dimension[id].properties
             }
 
+            buffer.versionId >= ProtocolVersions.V_1_21_1 -> buffer.readRegistryItem(buffer.session.registries.dimension).properties
             buffer.versionId < ProtocolVersions.V_1_16_2_PRE3 || buffer.versionId >= ProtocolVersions.V_22W19A -> {
                 buffer.readLegacyRegistryItem(buffer.session.registries.dimension)!!.properties
             }

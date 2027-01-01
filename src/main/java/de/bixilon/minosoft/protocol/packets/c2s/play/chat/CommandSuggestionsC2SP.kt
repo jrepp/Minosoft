@@ -24,9 +24,15 @@ class CommandSuggestionsC2SP(
     val text: String,
     val assumeCommand: Boolean,
     val position: BlockPosition? = null,
+    val transactionId: Int = 0,
 ) : PlayC2SPacket {
 
     override fun write(buffer: PlayOutByteBuffer) {
+        if (buffer.versionId >= ProtocolVersions.V_17W45A) {
+            buffer.writeVarInt(transactionId)
+            buffer.writeString(text)
+            return
+        }
         buffer.writeString(text)
         if (buffer.versionId >= ProtocolVersions.V_15W31A) {
             buffer.writeBoolean(assumeCommand)

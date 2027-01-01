@@ -30,10 +30,11 @@ data class Motif(
         const val DEFAULT_SIZE = 16
 
         override fun deserialize(registries: Registries?, identifier: ResourceLocation, data: Map<String, Any>): Motif {
+            val unit = if ("asset_id" in data) DEFAULT_SIZE else 1 // the registry of the server counts in blocks, not pixels
             return Motif(
                 identifier = identifier,
-                width = data["width"]?.toInt() ?: DEFAULT_SIZE,
-                height = data["height"]?.toInt() ?: DEFAULT_SIZE,
+                width = data["width"]?.toInt()?.let { it * unit } ?: DEFAULT_SIZE,
+                height = data["height"]?.toInt()?.let { it * unit } ?: DEFAULT_SIZE,
             )
         }
     }

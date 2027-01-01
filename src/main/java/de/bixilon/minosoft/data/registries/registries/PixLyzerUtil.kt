@@ -54,6 +54,7 @@ object PixLyzerUtil {
     }
 
     private fun load(urls: List<String>, hash: String): JsonObject {
+        PixLyzerStore.read(hash)?.let { return it.read() }
         FileAssetsUtil.readOrNull(hash, type = FileAssetsTypes.PIXLYZER, compress = false)?.let { return it.read() }
 
         return DownloadUtil.retry(urls) { load(it, hash) }
@@ -62,7 +63,11 @@ object PixLyzerUtil {
     fun load(profile: ResourcesProfile, version: Version): JsonObject {
         val pixlyzerHash = AssetsVersionProperties[version]?.pixlyzerHash ?: throw IllegalStateException("$version has no pixlyzer data available!")
 
-        return load(profile.source.pixlyzer, pixlyzerHash)
+        try {
+            return load(profile.source.pixlyzer, pixlyzerHash)
+        } catch (error: Throwable) {
+            throw IllegalStateException("Can not get pixlyzer data of $version (hash=$pixlyzerHash)! If it is not published, generate it with PixLyzer, it is read from ${PixLyzerStore.path}", error)
+        }
     }
 
     fun loadRegistry(version: Version, profile: ResourcesProfile, latch: AbstractLatch): Registries {

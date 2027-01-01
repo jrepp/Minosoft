@@ -20,6 +20,7 @@ import de.bixilon.minosoft.protocol.network.NetworkConnection
 import de.bixilon.minosoft.protocol.network.session.play.PlaySession
 import de.bixilon.minosoft.protocol.packets.c2s.login.EncryptionC2SP
 import de.bixilon.minosoft.protocol.packets.s2c.PlayS2CPacket
+import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_1_21_1
 import de.bixilon.minosoft.protocol.protocol.buffers.play.PlayInByteBuffer
 import de.bixilon.minosoft.protocol.protocol.encryption.CryptManager
 import de.bixilon.minosoft.protocol.protocol.encryption.EncryptionSignatureData
@@ -36,15 +37,19 @@ class EncryptionS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
     val publicKey: ByteArray = buffer.readByteArray()
     val nonce: ByteArray = buffer.readByteArray()
 
+    val authenticate: Boolean = if (buffer.versionId >= V_1_21_1) buffer.readBoolean() else true
+
     override fun handle(session: PlaySession) {
-        if (AccountCapabilities.ENCRYPTION !in session.account.capabilities && !session.profiles.account.ignoreNotEncryptedAccount) {
+        if (authenticate && AccountCapabilities.ENCRYPTION !in session.account.capabilities && !session.profiles.account.ignoreNotEncryptedAccount) {
             throw IllegalAccessError("Account does not support encryption, but the server requested it!\nMaybe you try to join with an offline account on an online server?")
         }
 
         val secretKey = CryptManager.createNewSharedKey()
         val publicKey = CryptManager.decodePublicKey(publicKey)
         val serverHash = BigInteger(CryptManager.getServerHash(serverId, publicKey, secretKey)).toString(16)
-        session.account.join(serverHash)
+        if (authenticate) {
+            session.account.join(serverHash)
+        }
 
         val encryptCipher = CryptManager.createNetCipherInstance(Cipher.ENCRYPT_MODE, secretKey)
         val decryptCipher = CryptManager.createNetCipherInstance(Cipher.DECRYPT_MODE, secretKey)

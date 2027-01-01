@@ -29,7 +29,7 @@ class BlockDataS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
         buffer.readBlockPosition()
     }
     val type = if (buffer.versionId >= V_21W37A) {
-        buffer.readRegistryItem(buffer.session.registries.blockEntityType).identifier
+        buffer.readRegistryItemOrNull(buffer.session.registries.blockEntityType)?.identifier // not every type has a class
     } else {
         buffer.session.registries.blockDataType.getOrNull(buffer.readUnsignedByte())?.identifier
     }

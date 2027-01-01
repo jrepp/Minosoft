@@ -1,5 +1,6 @@
 {
   "dimension_type": "dimension",
   "motive": "motif",
+  "painting_variant": "motif",
   "worldgen/biome": "biome"
 }

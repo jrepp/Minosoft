@@ -29,7 +29,7 @@ class GenerateStructureC2SP(
     override fun write(buffer: PlayOutByteBuffer) {
         buffer.writeBlockPosition(position)
         buffer.writeVarInt(levels)
-        if (buffer.versionId <= ProtocolVersions.V_20W22A) {
+        if (buffer.versionId >= ProtocolVersions.V_20W22A) {
             buffer.writeBoolean(keepJigsaw)
         }
     }

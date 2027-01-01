@@ -42,13 +42,18 @@ class EntityEquipmentS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
         } else {
             while (true) {
                 val slotId = buffer.readByte().toInt()
-                equipment[buffer.session.registries.equipmentSlot[slotId and 0x7F]!!] = buffer.readItemStack()
+                equipment[buffer.getSlot(slotId and 0x7F)] = buffer.readItemStack()
                 if (slotId >= 0) {
                     break
                 }
             }
         }
         this.equipment = equipment
+    }
+
+    private fun PlayInByteBuffer.getSlot(id: Int): EquipmentSlots {
+        if (id == BODY_SLOT && versionId >= ProtocolVersions.V_1_21_1) return EquipmentSlots.CHEST // animal armor was there before it got its own slot
+        return session.registries.equipmentSlot[id]!!
     }
 
     override fun handle(session: PlaySession) {
@@ -65,5 +70,9 @@ class EntityEquipmentS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
 
     override fun log(reducedLog: Boolean) {
         Log.log(LogMessageType.NETWORK_IN, LogLevels.VERBOSE) { "Entity equipment (entityId=$entityId, equipment=$equipment)" }
+    }
+
+    private companion object {
+        const val BODY_SLOT = 6
     }
 }

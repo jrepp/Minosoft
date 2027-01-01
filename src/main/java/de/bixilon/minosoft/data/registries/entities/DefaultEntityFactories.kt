@@ -34,6 +34,7 @@ import de.bixilon.minosoft.data.entities.entities.display.ItemDisplayEntity
 import de.bixilon.minosoft.data.entities.entities.display.TextDisplayEntity
 import de.bixilon.minosoft.data.entities.entities.item.FallingBlockEntity
 import de.bixilon.minosoft.data.entities.entities.item.ItemEntity
+import de.bixilon.minosoft.data.entities.entities.item.OminousItemSpawner
 import de.bixilon.minosoft.data.entities.entities.item.PrimedTNT
 import de.bixilon.minosoft.data.entities.entities.monster.*
 import de.bixilon.minosoft.data.entities.entities.monster.piglin.AbstractPiglin
@@ -185,6 +186,8 @@ object DefaultEntityFactories : DefaultFactory<EntityFactory<*>>(
 
     Sniffer,
     Breeze, WindCharge,
+
+    Armadillo, Bogged, BreezeWindCharge, OminousItemSpawner,
 ) {
 
     fun buildEntity(factory: EntityFactory<out Entity>, session: PlaySession, position: Vec3d, rotation: EntityRotation, data: EntityData?, uuid: UUID?, versionId: Int): Entity? {

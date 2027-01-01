@@ -18,13 +18,31 @@ import de.bixilon.kutil.cast.CastUtil.nullCast
 import de.bixilon.kutil.json.JsonObject
 import de.bixilon.minosoft.protocol.network.session.play.PlaySession
 import de.bixilon.minosoft.protocol.packets.s2c.PlayS2CPacket
+import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_1_21_1
 import de.bixilon.minosoft.protocol.protocol.buffers.play.PlayInByteBuffer
 import de.bixilon.minosoft.util.logging.Log
 import de.bixilon.minosoft.util.logging.LogLevels
 import de.bixilon.minosoft.util.logging.LogMessageType
 
 class RegistriesS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
-    val registries = buffer.readNBT().nullCast<JsonObject>()
+    val registries = if (buffer.versionId >= V_1_21_1) buffer.readSingleRegistry() else buffer.readNBT().nullCast<JsonObject>()
+
+    /**
+     * Since 1.20.5 there is one packet per registry. The document has the form of the older, combined one.
+     */
+    private fun PlayInByteBuffer.readSingleRegistry(): JsonObject {
+        val registry = readResourceLocation().toString()
+        val count = readVarInt()
+        require(count in 0..65_536) { "Invalid registry size: $count" }
+        val entries = (0 until count).map { id ->
+            val entry: MutableMap<String, Any> = mutableMapOf("name" to readResourceLocation().toString(), "id" to id)
+            if (readBoolean()) {
+                readNBT()?.let { entry["element"] = it }
+            }
+            entry
+        }
+        return mapOf(registry to mapOf("type" to registry, "value" to entries))
+    }
 
     override fun handle(session: PlaySession) {
         registries?.let { data ->

@@ -39,7 +39,7 @@ class ExplosionS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
     val destruct = if (buffer.versionId >= V_23W45A) buffer.readEnum(DestructionTypes) else DestructionTypes.DESTROY
     val particle = if (buffer.versionId >= V_23W45A) buffer.readParticleData() else null
     val emitter = if (buffer.versionId >= V_23W45A) buffer.readParticleData() else null
-    val sound = if (buffer.versionId >= V_23W45A) buffer.readNamedSound() else null
+    val sound = if (buffer.versionId >= V_23W45A) (if (buffer.versionId >= ProtocolVersions.V_1_21_1) buffer.readSound() else buffer.readNamedSound()) else null
 
     override fun check(session: PlaySession) {
         require(power <= 100.0f) {
