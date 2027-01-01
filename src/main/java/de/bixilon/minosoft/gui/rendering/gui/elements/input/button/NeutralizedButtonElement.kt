@@ -20,7 +20,7 @@ open class NeutralizedButtonElement(
     val neutralizedText: Any,
     val confirmText: Any = "§cAre you sure?",
     disabled: Boolean = false,
-    style: ButtonStyles? = null,
+    style: ButtonStyles = ButtonStyles.NORMAL,
     onSubmit: () -> Unit,
 ) : ButtonElement(guiRenderer, neutralizedText, disabled, style, onSubmit) {
     private var neutrealized = true

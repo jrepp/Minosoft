@@ -9,11 +9,10 @@ package de.bixilon.minosoft.gui.rendering.gui.gui.screen.container.processing
 
 import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.minosoft.data.container.machine.MachineChemicalState
-import de.bixilon.minosoft.data.text.formatting.color.RGBAColor
 import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
 import de.bixilon.minosoft.gui.rendering.gui.elements.Element
 import de.bixilon.minosoft.gui.rendering.gui.elements.gauge.GaugeElement
-import de.bixilon.minosoft.gui.rendering.gui.elements.primitive.ColorElement
+import de.bixilon.minosoft.gui.rendering.gui.elements.primitive.BoxElement
 import de.bixilon.minosoft.gui.rendering.gui.elements.text.TextElement
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
 import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
@@ -24,7 +23,7 @@ class MachineChemicalPanel(gui: GUIRenderer) : Element(gui) {
     private data class Row(val name: TextElement,val amount: TextElement,val gauge: GaugeElement)
     private val rows=mutableListOf<Row>()
     private var states: List<MachineChemicalState> = emptyList()
-    private val background=ColorElement(gui,Vec2f.EMPTY,RGBAColor(28,31,39,255)).also { it.parent=this }
+    private val background=BoxElement(gui,Vec2f.EMPTY).also { it.parent=this }
 
     fun update(chemicals: List<MachineChemicalState>) {
         require(chemicals.size<=de.bixilon.minosoft.data.container.machine.MachineScreenSnapshot.MAX_CHEMICALS)

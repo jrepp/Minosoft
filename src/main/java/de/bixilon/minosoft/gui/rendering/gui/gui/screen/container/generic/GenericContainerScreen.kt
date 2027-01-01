@@ -29,6 +29,8 @@ import de.bixilon.minosoft.gui.rendering.gui.gui.screen.container.ContainerScree
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.container.text.ContainerText
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
 import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
+import de.bixilon.minosoft.gui.rendering.gui.theme.GuiTheme
+import de.bixilon.minosoft.gui.rendering.gui.theme.ThemePainter
 import de.bixilon.minosoft.gui.rendering.util.vec.vec2.Vec2Util.isSmaller
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap
 import kotlin.reflect.KClass
@@ -45,9 +47,9 @@ open class GenericContainerScreen(
     private val headerAtlas = atlas["header"]
     private val slotRowAtlas = atlas["row"]
     private val footerAtlas = atlas["footer"]
-    private val header = AtlasImageElement(guiRenderer, headerAtlas)
-    private val slotRow = AtlasImageElement(guiRenderer, slotRowAtlas)
-    private val footer = AtlasImageElement(guiRenderer, footerAtlas)
+    private val header = AtlasImageElement(guiRenderer, headerAtlas, tint = GuiTheme.CONTAINER_TINT)
+    private val slotRow = AtlasImageElement(guiRenderer, slotRowAtlas, tint = GuiTheme.CONTAINER_TINT)
+    private val footer = AtlasImageElement(guiRenderer, footerAtlas, tint = GuiTheme.CONTAINER_TINT)
 
     override val containerElement = ContainerItemsElement(guiRenderer, container, calculateSlots()).apply { parent = this@GenericContainerScreen }
     override val customRenderer: Boolean get() = true
@@ -64,15 +66,17 @@ open class GenericContainerScreen(
         super.forceRender(centerOffset.final(), consumer, options)
 
         header.render(centerOffset.final(), consumer, options)
-        if (container.title != null) {
-            title?.render(centerOffset.final(), consumer, options)
-        }
         centerOffset.y += header.size.y
         for (i in 0 until container.rows) {
             slotRow.render(centerOffset.final(), consumer, options)
             centerOffset.y += slotRow.size.y
         }
         footer.render(centerOffset.final(), consumer, options)
+
+        val painter = ThemePainter(consumer, options)
+        painter.container(initialOffset, containerSize)
+        for (slot in containerElement.slots.values) painter.slot(initialOffset + slot.start, slot.size)
+        if (container.title != null) title?.render(initialOffset, consumer, options)
         inventoryTitle?.render(centerOffset.final(), consumer, options)
 
         forceRenderContainerScreen(initialOffset, consumer, options)

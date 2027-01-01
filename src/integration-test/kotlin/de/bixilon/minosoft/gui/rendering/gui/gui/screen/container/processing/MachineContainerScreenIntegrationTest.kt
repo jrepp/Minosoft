@@ -150,15 +150,15 @@ class MachineContainerScreenIntegrationTest {
                 }
                 val retained = mesh.mesh; mesh.prepareAsync(); assertTrue(mesh.mesh === retained)
                 assertTrue(screen.cache.data.size > 2000)
-                val borderColor = de.bixilon.minosoft.data.text.formatting.color.RGBAColor(58, 64, 77, 255).rgba
+                val borderColor = de.bixilon.minosoft.gui.rendering.gui.theme.GuiTheme.BORDER.rgba
                 val borders = (0 until screen.cache.data.size step 24).filter { screen.cache.data[it + 5].toRawBits() == borderColor }.map {
                     Vec2f((screen.cache.data[it] + 1f) * gui.halfSize.x, (1f - screen.cache.data[it + 1]) * gui.halfSize.y)
                 }
-                assertEquals(borders.size, 54, "Every machine and player slot must emit its border")
-                repeat(36) { index ->
-                    val x = origin.x + 26f + index % 9 * 18f - 1f
-                    val y = origin.y + 123f + (if (index < 27) index / 9 * 18f else 58f) - 1f
-                    assertTrue(borders.any { kotlin.math.abs(it.x - x) < 0.01f && kotlin.math.abs(it.y - y) < 0.01f }, "Missing player slot $index at $x,$y: $borders")
+                val expected = slots.map { Vec2f(it.x.toFloat(), it.y.toFloat()) } + List(36) { Vec2f(26f + it % 9 * 18f, 123f + (if (it < 27) it / 9 * 18f else 58f)) }
+                assertEquals(expected.size, 54)
+                for (slot in expected) { // the corners are open, so the upper edge starts one pixel in
+                    val edge = origin + slot - Vec2f(0f, 1f)
+                    assertTrue(borders.any { kotlin.math.abs(it.x - edge.x) < 0.01f && kotlin.math.abs(it.y - edge.y) < 0.01f }, "No frame around the slot at $slot: $borders")
                 }
             }
         } finally { mesh.unload() }

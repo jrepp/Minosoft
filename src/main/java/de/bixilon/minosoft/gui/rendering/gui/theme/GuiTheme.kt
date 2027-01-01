@@ -35,9 +35,23 @@ object GuiTheme {
     val INFO = "#4FB3FFFF".rgba()
     val DANGER = "#FF6B5EFF".rgba()
 
+    /** Inventories hold many small things, so nothing shows through them. */
+    val CONTAINER_TOP = "#223140FF".rgba()
+    val CONTAINER_BOTTOM = "#141D26FF".rgba()
+    /** The hotbar lies over the world, which should still show a little. */
+    val HOTBAR_TOP = "#223140D0".rgba()
+    val HOTBAR_BOTTOM = "#141D26D0".rgba()
+    val HOTBAR_SLOT = "#0B111790".rgba()
+
+    val SLOT_TOP = "#0B1117FF".rgba()
+    val SLOT_BOTTOM = "#18222CFF".rgba()
+    /** Turns the light gray of a container's picture into the colors above, and keeps its arrows and symbols. */
+    val CONTAINER_TINT = "#2C3A48FF".rgba()
+
     /** Behind an entry of a list. */
     val ROW = "#FFFFFF14".rgba()
 
+    val NOTHING = "#00000000".rgba()
     val SHINE = "#FFFFFF22".rgba()
     val SHADE = "#00000048".rgba()
     val GLINT = "#FFFFFF30".rgba()

@@ -10,19 +10,19 @@ package de.bixilon.minosoft.gui.rendering.gui.gui.screen.container.processing
 import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.minosoft.data.container.machine.MachineContainer
 import de.bixilon.minosoft.data.container.machine.MachineRedstoneMode
-import de.bixilon.minosoft.gui.rendering.gui.elements.input.button.ButtonElement
-import de.bixilon.minosoft.data.text.formatting.color.RGBAColor
 import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
 import de.bixilon.minosoft.gui.rendering.gui.atlas.AtlasArea
 import de.bixilon.minosoft.gui.rendering.gui.elements.Element
 import de.bixilon.minosoft.gui.rendering.gui.elements.Pollable
 import de.bixilon.minosoft.gui.rendering.gui.elements.gauge.GaugeElement
-import de.bixilon.minosoft.gui.rendering.gui.elements.primitive.ColorElement
+import de.bixilon.minosoft.gui.rendering.gui.elements.input.button.ButtonElement
+import de.bixilon.minosoft.gui.rendering.gui.elements.primitive.BoxElement
 import de.bixilon.minosoft.gui.rendering.gui.elements.text.TextElement
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.container.ContainerGUIFactory
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.container.ContainerScreen
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
 import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
+import de.bixilon.minosoft.gui.rendering.gui.theme.ThemePainter
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap
 import java.math.BigDecimal
 import java.math.BigInteger
@@ -31,15 +31,12 @@ import java.math.BigInteger
 class MachineContainerScreen(gui: GUIRenderer, container: MachineContainer) : ContainerScreen<MachineContainer>(gui, container, slots(container)), Pollable {
     override val customRenderer = true
     private val panelSize = Vec2f(container.layout.panelWidth.toFloat(), container.layout.panelHeight.toFloat())
-    private val panel = ColorElement(gui, panelSize, RGBAColor(28, 31, 39, 255))
-    private val slotBackground = ColorElement(gui, Vec2f(18.0f, 18.0f), RGBAColor(58, 64, 77, 255))
-    private val slotInterior = ColorElement(gui, Vec2f(16.0f, 16.0f), RGBAColor(18, 22, 30, 255))
+    private val panel = BoxElement(gui, panelSize)
     private val equipmentOrigin = container.layout.equipmentSlots.takeIf { it.isNotEmpty() }?.let { slots ->
         Vec2f(slots.minOf { it.x }.toFloat() - 4f, slots.minOf { it.y }.toFloat() - 4f)
     }
-    private val equipmentPanel = equipmentOrigin?.let { origin -> ColorElement(gui,
-        Vec2f(container.layout.equipmentSlots.maxOf { it.x } + 20f, container.layout.equipmentSlots.maxOf { it.y } + 20f) - origin,
-        RGBAColor(28, 31, 39, 255)) }
+    private val equipmentPanel = equipmentOrigin?.let { origin -> BoxElement(gui,
+        Vec2f(container.layout.equipmentSlots.maxOf { it.x } + 20f, container.layout.equipmentSlots.maxOf { it.y } + 20f) - origin) }
     private val heading = TextElement(gui, container.title ?: container.type.identifier.toString(), background = null)
     private val inventoryHeading = TextElement(gui, "Inventory", background = null)
     private val energy = GaugeElement(gui, Vec2f(144.0f, 5.0f), tooltip = { value, capacity ->
@@ -102,7 +99,7 @@ class MachineContainerScreen(gui: GUIRenderer, container: MachineContainer) : Co
 
     init {
         equipmentPanel?.parent = this
-        for (element in listOf(panel, slotBackground, slotInterior, heading, inventoryHeading, energy, progress, energyText, outputText, maximumOutputText)) element.parent = this
+        for (element in listOf(panel, heading, inventoryHeading, energy, progress, energyText, outputText, maximumOutputText)) element.parent = this
     }
 
     override fun forceSilentApply() {
@@ -163,10 +160,8 @@ class MachineContainerScreen(gui: GUIRenderer, container: MachineContainer) : Co
         for (placement in container.layout.processes) processGauges.getValue(placement.id).render(origin + Vec2f(placement.x.toFloat(), placement.y.toFloat()), consumer, options)
         heading.render(origin + Vec2f(8.0f, 6.0f), consumer, options)
         if(container.layout.playerSlots>0)inventoryHeading.render(origin + Vec2f(container.layout.inventoryX.toFloat(), container.layout.inventoryY - 12f), consumer, options)
-        for (area in containerElement.slots.values) {
-            slotBackground.render(origin + area.start - Vec2f(1.0f, 1.0f), consumer, options)
-            slotInterior.render(origin + area.start, consumer, options)
-        }
+        val painter = ThemePainter(consumer, options)
+        for (area in containerElement.slots.values) painter.slot(origin + area.start, Vec2f(17.0f))
         containerElement.render(origin, consumer, options)
         if (container.machineState.snapshot.progress != null) progress.render(origin + Vec2f(76.0f, 37.0f), consumer, options)
         if (processGauges.isEmpty()) outputText.render(origin + Vec2f(32.0f, 29.0f), consumer, options)

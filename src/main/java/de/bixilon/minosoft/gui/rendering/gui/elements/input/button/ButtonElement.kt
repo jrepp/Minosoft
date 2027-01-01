@@ -26,10 +26,16 @@ open class ButtonElement(
     guiRenderer: GUIRenderer,
     text: Any,
     disabled: Boolean = false,
-    private val style: ButtonStyles? = null,
+    style: ButtonStyles = ButtonStyles.NORMAL,
     var onSubmit: () -> Unit,
 ) : AbstractButtonElement(guiRenderer, text, disabled), AsyncDrawable {
     private val light = HoverLight()
+    var style = style
+        set(value) {
+            if (field == value) return
+            field = value
+            cacheUpToDate = false
+        }
 
     private val atlas = guiRenderer.atlas[ATLAS]
     override val disabledAtlas = atlas?.get("disabled")
@@ -37,14 +43,13 @@ open class ButtonElement(
     override val hoveredAtlas = atlas?.get("hovered")
 
     override fun renderBackground(offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
-        val style = style ?: return super.renderBackground(offset, consumer, options)
         val painter = ThemePainter(consumer, options)
         painter.box(offset, size, style.top, style.bottom, style.border.mix(style.hoveredBorder, light.level), LIP)
         painter.light(offset, size, light, style.hoveredBorder)
     }
 
     override fun drawAsync() {
-        if (style != null && light.advance()) cacheUpToDate = false
+        if (light.advance()) cacheUpToDate = false
     }
 
     override fun onMouseEnter(position: Vec2f, absolute: Vec2f): Boolean {
@@ -55,7 +60,7 @@ open class ButtonElement(
 
     override fun onMouseMove(position: Vec2f, absolute: Vec2f): Boolean {
         light.move(position.x)
-        if (style != null) cacheUpToDate = false
+        cacheUpToDate = false
         return super.onMouseMove(position, absolute)
     }
 

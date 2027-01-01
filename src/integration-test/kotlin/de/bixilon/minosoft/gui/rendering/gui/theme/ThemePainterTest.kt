@@ -69,6 +69,15 @@ class ThemePainterTest {
         assertInside(recorder)
     }
 
+    fun `slot frames the item with one pixel`() {
+        val recorder = Recorder()
+        ThemePainter(recorder, null).slot(Vec2f(8.0f, 84.0f), Vec2f(17.0f))
+        assertEquals(recorder.quads.minOf { it.first.x }, 7.0f)
+        assertEquals(recorder.quads.minOf { it.first.y }, 83.0f)
+        assertEquals(recorder.quads.maxOf { it.second.x }, 25.0f)
+        assertEquals(recorder.quads.maxOf { it.second.y }, 101.0f)
+    }
+
     fun `gradient has a bounded number of bands`() {
         assertEquals(ThemePainter.bands(0.0f), 1)
         assertEquals(ThemePainter.bands(15.0f), 8)

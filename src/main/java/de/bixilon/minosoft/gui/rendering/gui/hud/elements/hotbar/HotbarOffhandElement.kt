@@ -21,9 +21,10 @@ import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
 import de.bixilon.minosoft.gui.rendering.gui.atlas.Atlas.Companion.get
 import de.bixilon.minosoft.gui.rendering.gui.elements.Element
 import de.bixilon.minosoft.gui.rendering.gui.elements.items.ContainerItemsElement
-import de.bixilon.minosoft.gui.rendering.gui.elements.primitive.AtlasImageElement
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
 import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
+import de.bixilon.minosoft.gui.rendering.gui.theme.GuiTheme
+import de.bixilon.minosoft.gui.rendering.gui.theme.ThemePainter
 import de.bixilon.minosoft.gui.rendering.util.vec.vec4.Vec4fUtil.marginOf
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap
 
@@ -37,7 +38,6 @@ class HotbarOffhandElement(guiRenderer: GUIRenderer) : Element(guiRenderer) {
     val offArm = guiRenderer.context.session.player.mainArm.opposite // ToDo: Support arm change
     private val frame = frames[offArm.ordinal]
 
-    private var frameImage = AtlasImageElement(guiRenderer, frame)
     private val containerElement = ContainerItemsElement(guiRenderer, guiRenderer.context.session.player.items.inventory, frame?.slots ?: Int2ObjectOpenHashMap())
 
     init {
@@ -53,7 +53,11 @@ class HotbarOffhandElement(guiRenderer: GUIRenderer) : Element(guiRenderer) {
 
 
     override fun forceRender(offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
-        frameImage.render(offset, consumer, options)
+        val painter = ThemePainter(consumer, options)
+        frame?.slots?.values?.firstOrNull()?.let {
+            painter.box(offset + it.start - 3.0f, Vec2f(22.0f), GuiTheme.HOTBAR_TOP, GuiTheme.HOTBAR_BOTTOM, GuiTheme.BORDER, 1.0f)
+            painter.slot(offset + it.start, Vec2f(17.0f), GuiTheme.HOTBAR_SLOT)
+        }
         containerElement.render(offset, consumer, options)
     }
 

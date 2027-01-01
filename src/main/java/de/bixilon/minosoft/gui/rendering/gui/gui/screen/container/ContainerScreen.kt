@@ -24,6 +24,7 @@ import de.bixilon.minosoft.gui.rendering.gui.gui.AbstractLayout
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.Screen
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
 import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
+import de.bixilon.minosoft.gui.rendering.renderer.drawable.AsyncDrawable
 import de.bixilon.minosoft.gui.rendering.util.vec.vec2.Vec2Util.isGreater
 import de.bixilon.minosoft.gui.rendering.util.vec.vec2.Vec2Util.isSmaller
 import de.bixilon.minosoft.modding.loader.fabric.FabricContainerScreenExtensionBinding
@@ -35,7 +36,10 @@ abstract class ContainerScreen<C : Container>(
     guiRenderer: GUIRenderer,
     val container: C,
     items: Int2ObjectMap<AtlasArea>,
-) : Screen(guiRenderer), AbstractLayout<Element> {
+) : Screen(guiRenderer), AbstractLayout<Element>, AsyncDrawable {
+    /** What the pointer was on, as its light fades after it has left. */
+    private val lit = LinkedHashSet<AsyncDrawable>()
+
     protected open val containerElement = ContainerItemsElement(guiRenderer, container, items).apply { parent = this@ContainerScreen }
     override var activeElement: Element? = null
     override var activeDragElement: Element? = null
@@ -70,6 +74,13 @@ abstract class ContainerScreen<C : Container>(
     override fun forceSilentApply() {
         super.forceSilentApply()
         containerElement.apply()
+    }
+
+    override fun drawAsync() {
+        var active: Element? = activeElement
+        while (active is AbstractLayout<*>) active = active.activeElement
+        if (active is AsyncDrawable) lit += active
+        for (element in lit) element.drawAsync()
     }
 
     override fun getAt(position: Vec2f): Pair<Element, Vec2f>? {

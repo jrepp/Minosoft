@@ -18,6 +18,7 @@
 package de.bixilon.minosoft.gui.rendering.gui.gui.elements.input
 
 import de.bixilon.kmath.vec.vec2.f.Vec2f
+import de.bixilon.minosoft.gui.rendering.gui.gui.screen.container.inventory.CreativeItemCatalogElement
 import de.bixilon.minosoft.gui.rendering.gui.test.GuiRenderTestUtil
 import org.testng.Assert.assertEquals
 import org.testng.Assert.assertTrue
@@ -36,6 +37,14 @@ class TextInputSizingIntegrationTest {
         input.value = ""
         assertEquals(input.size, Vec2f(160.0f, 14.0f))
         assertEquals(input.value, "")
+    }
+
+    @Test
+    fun `creative search keeps what is typed`() {
+        val gui = GuiRenderTestUtil.create(Vec2f(482.0f, 279.5f))
+        val search = CreativeItemCatalogElement.CatalogSearchElement(gui, Vec2f(158.0f, CreativeItemCatalogElement.SEARCH_HEIGHT)) {}
+        for (char in "iron") search.onCharPress(char.code)
+        assertEquals(search.value, "iron")
     }
 
     @Test

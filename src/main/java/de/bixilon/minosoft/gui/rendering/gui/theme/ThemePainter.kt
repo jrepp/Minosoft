@@ -34,7 +34,7 @@ class ThemePainter(
     fun fill(start: Vec2f, size: Vec2f, color: RGBAColor) = rect(start.x, start.y, size.x, size.y, color)
 
     /** A raised box with cut corners, lit from above. [lip] is the height of its dark lower edge. */
-    fun box(start: Vec2f, size: Vec2f, top: RGBAColor, bottom: RGBAColor, border: RGBAColor, lip: Float) {
+    fun box(start: Vec2f, size: Vec2f, top: RGBAColor, bottom: RGBAColor, border: RGBAColor, lip: Float, shine: Boolean = true) {
         val width = size.x - 2.0f
         val height = size.y - 2.0f
         val bands = bands(height)
@@ -42,7 +42,7 @@ class ThemePainter(
         for (band in 0 until bands) {
             rect(start.x + 1.0f, start.y + 1.0f + band * step, width, step, top.mix(bottom, band / maxOf(bands - 1.0f, 1.0f)))
         }
-        rect(start.x + 1.0f, start.y + 1.0f, width, 1.0f, GuiTheme.SHINE)
+        if (shine) rect(start.x + 1.0f, start.y + 1.0f, width, 1.0f, GuiTheme.SHINE)
         rect(start.x + 1.0f, start.y + size.y - 1.0f - lip, width, lip, GuiTheme.SHADE)
 
         rect(start.x + 1.0f, start.y, width, 1.0f, border)
@@ -50,6 +50,20 @@ class ThemePainter(
         rect(start.x, start.y + 1.0f, 1.0f, height, border)
         rect(start.x + size.x - 1.0f, start.y + 1.0f, 1.0f, height, border)
     }
+
+    /** What holds an item at [start]. Items stand one pixel inside. */
+    fun slot(start: Vec2f, size: Vec2f) = box(start - 1.0f, size + 1.0f, GuiTheme.SLOT_TOP, GuiTheme.SLOT_BOTTOM, GuiTheme.BORDER, 0.0f, shine = false)
+
+    fun slot(start: Vec2f, size: Vec2f, color: RGBAColor) = fill(start - 1.0f, size + 1.0f, color)
+
+    /** Around the chosen one of several slots. */
+    fun selected(start: Vec2f, size: Vec2f) {
+        box(start, size, GuiTheme.ACCENT.with(alpha = 0x48), GuiTheme.ACCENT.with(alpha = 0x18), GuiTheme.ACCENT, 0.0f, shine = false)
+        box(start - 1.0f, size + 2.0f, GuiTheme.NOTHING, GuiTheme.NOTHING, GuiTheme.ACCENT.with(alpha = 0x50), 0.0f, shine = false)
+    }
+
+    /** Over the tinted picture of a container: light from above and a border. */
+    fun container(start: Vec2f, size: Vec2f) = box(start, size, GuiTheme.NOTHING, GuiTheme.SHADE.with(alpha = 0x70), GuiTheme.BORDER, 1.0f)
 
     /** The light around the pointer and the passing glint, inside a [box] of the same place and size. */
     fun light(start: Vec2f, size: Vec2f, light: HoverLight, color: RGBAColor) {

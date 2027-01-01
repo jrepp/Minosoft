@@ -12,14 +12,13 @@ import de.bixilon.minosoft.data.container.machine.MachineContainer
 import de.bixilon.minosoft.data.container.machine.MachinePortAction
 import de.bixilon.minosoft.data.container.machine.MachinePortConfiguration
 import de.bixilon.minosoft.data.container.machine.MachinePortMode
-import de.bixilon.minosoft.data.container.machine.MachinePortSide
 import de.bixilon.minosoft.data.container.machine.MachinePortRole
+import de.bixilon.minosoft.data.container.machine.MachinePortSide
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
-import de.bixilon.minosoft.data.text.formatting.color.RGBAColor
 import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
 import de.bixilon.minosoft.gui.rendering.gui.elements.Element
 import de.bixilon.minosoft.gui.rendering.gui.elements.input.button.ButtonElement
-import de.bixilon.minosoft.gui.rendering.gui.elements.primitive.ColorElement
+import de.bixilon.minosoft.gui.rendering.gui.elements.primitive.BoxElement
 import de.bixilon.minosoft.gui.rendering.gui.elements.text.TextElement
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
 import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
@@ -27,7 +26,7 @@ import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
 /** Relative port names and replicated modes; all requests go through the owning container. */
 class MachinePortPanel(gui: GUIRenderer, private val container: MachineContainer) : Element(gui) {
     private data class Button(val element: ButtonElement, val offset: Vec2f)
-    private val background = ColorElement(gui, Vec2f(144f, 110f), RGBAColor(28,31,39,255)).also { it.parent = this }
+    private val background = BoxElement(gui, Vec2f(144f, 110f)).also { it.parent = this }
     private val heading = TextElement(gui, "Ports: waiting", background = null).also { it.parent = this }
     private var available: List<MachinePortConfiguration> = emptyList()
     private var selectedDomain: ResourceLocation? = null

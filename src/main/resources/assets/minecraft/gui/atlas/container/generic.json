@@ -6,7 +6,7 @@
       "texture": "gui/container/generic_54",
       "areas": {
         "text": {
-          "start": [4, 4],
+          "start": [8, 4],
           "end": [172, 15]
         }
       }
@@ -210,7 +210,7 @@
       },
       "areas": {
         "text": {
-          "start": [3, 0],
+          "start": [8, 0],
           "end": [172, 13]
         }
       }
