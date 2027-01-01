@@ -49,6 +49,10 @@ class BindingsManager(
         }
     }
 
+    /** Everything that can be bound, and the keys it has without a configuration */
+    val defaults: Map<ResourceLocation, KeyBinding>
+        get() = synchronized(bindings) { bindings.mapValues { it.value.default } }
+
     fun clear() {
         for ((name, pair) in bindings) {
             val down = name in pressed

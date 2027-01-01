@@ -20,8 +20,8 @@ import de.bixilon.minosoft.data.registries.identified.Namespaces.minosoft
 import de.bixilon.minosoft.gui.rendering.font.renderer.element.TextRenderProperties
 import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
 import de.bixilon.minosoft.gui.rendering.gui.elements.HorizontalAlignments
-import de.bixilon.minosoft.gui.rendering.gui.elements.input.cycle.CycleSelectorElement
 import de.bixilon.minosoft.gui.rendering.gui.elements.input.button.ButtonElement
+import de.bixilon.minosoft.gui.rendering.gui.elements.input.cycle.CycleSelectorElement
 import de.bixilon.minosoft.gui.rendering.gui.elements.scroll.ClippedScrollPanelElement
 import de.bixilon.minosoft.gui.rendering.gui.elements.spacer.SpacerElement
 import de.bixilon.minosoft.gui.rendering.gui.elements.text.TextElement
@@ -30,9 +30,9 @@ import de.bixilon.minosoft.gui.rendering.gui.gui.popper.text.TextPopper
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.Menu
 import de.bixilon.minosoft.modding.api.ModPackInventory
 import de.bixilon.minosoft.modding.api.ModPackInventorySnapshot
-import de.bixilon.minosoft.modding.loader.fabric.FabricModProbe
-import de.bixilon.minosoft.modding.loader.fabric.FabricFunctionalitySummary
 import de.bixilon.minosoft.modding.loader.fabric.FabricDependency
+import de.bixilon.minosoft.modding.loader.fabric.FabricFunctionalitySummary
+import de.bixilon.minosoft.modding.loader.fabric.FabricModProbe
 import de.bixilon.minosoft.modding.loader.fabric.FabricPackLoader
 import de.bixilon.minosoft.modding.loader.fabric.FabricScreens
 import de.bixilon.minosoft.modding.loader.fabric.FabricSettings
@@ -160,9 +160,14 @@ class FabricModSettingsMenu(guiRenderer: GUIRenderer) : Menu(guiRenderer, prefer
         BLOCKED("Blocked"),
     }
 
-    private companion object {
-        const val WIDTH = 300.0f
-        const val VIEWPORT_HEIGHT = 210.0f
+    companion object {
+        private const val WIDTH = 300.0f
+        private const val VIEWPORT_HEIGHT = 210.0f
+
+        /** The settings that mods bring themselves, and how to open them */
+        fun configurable(guiRenderer: GUIRenderer): List<Pair<String, () -> Unit>> {
+            return FabricSettings.registrations().map { settings -> settings.title to { FabricScreens.open(guiRenderer, settings.id) } }
+        }
     }
 }
 

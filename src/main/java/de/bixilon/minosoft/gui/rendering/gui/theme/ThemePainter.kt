@@ -31,6 +31,8 @@ class ThemePainter(
         consumer.addQuad(Vec2f(x, y), Vec2f(x + width, y + height), color, options)
     }
 
+    fun fill(start: Vec2f, size: Vec2f, color: RGBAColor) = rect(start.x, start.y, size.x, size.y, color)
+
     /** A raised box with cut corners, lit from above. [lip] is the height of its dark lower edge. */
     fun box(start: Vec2f, size: Vec2f, top: RGBAColor, bottom: RGBAColor, border: RGBAColor, lip: Float) {
         val width = size.x - 2.0f
