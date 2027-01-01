@@ -32,9 +32,7 @@ import de.bixilon.minosoft.gui.rendering.gui.gui.GUIBuilder
 import de.bixilon.minosoft.gui.rendering.gui.gui.LayoutedGUIElement
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.Menu
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.debug.DebugMenu
-import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.options.audio.AudioMenu
-import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.options.lighting.LightingMenu
-import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.options.mods.FabricModSettingsMenu
+import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.settings.SettingsScreen
 import de.bixilon.minosoft.gui.rendering.gui.theme.GuiTheme
 import de.bixilon.minosoft.modding.api.ModPackInventory
 import de.bixilon.minosoft.terminal.RunConfiguration
@@ -52,11 +50,7 @@ class PauseMenu(guiRenderer: GUIRenderer) : Menu(guiRenderer, preferredElementWi
 
         this += ButtonElement(guiRenderer, "menu.pause.back_to_game".i18n(), style = ButtonStyles.PRIMARY) { guiRenderer.gui.popOrPause() }
         this += ButtonRowElement(guiRenderer, listOf(
-            ButtonElement(guiRenderer, "menu.pause.options.lighting".i18n(), style = ButtonStyles.NORMAL) { guiRenderer.gui.push(LightingMenu) },
-            ButtonElement(guiRenderer, "menu.pause.options.audio".i18n(), style = ButtonStyles.NORMAL) { guiRenderer.gui.push(AudioMenu) },
-        ))
-        this += ButtonRowElement(guiRenderer, listOf(
-            ButtonElement(guiRenderer, "menu.pause.options.mods".i18n(), style = ButtonStyles.NORMAL) { guiRenderer.gui.push(FabricModSettingsMenu(guiRenderer)) },
+            ButtonElement(guiRenderer, "menu.pause.options.settings".i18n(), style = ButtonStyles.NORMAL) { guiRenderer.gui.push(SettingsScreen(guiRenderer)) },
             ButtonElement(guiRenderer, "menu.pause.options.debug".i18n(), style = ButtonStyles.NORMAL) { guiRenderer.gui.push(DebugMenu) },
         ))
         this += SpacerElement(guiRenderer, Vec2f(0, 4))

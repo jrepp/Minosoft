@@ -24,7 +24,8 @@ import de.bixilon.minosoft.gui.rendering.gui.elements.input.button.ButtonElement
 import de.bixilon.minosoft.gui.rendering.gui.elements.spacer.SpacerElement
 import de.bixilon.minosoft.gui.rendering.gui.elements.text.TextElement
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.Menu
-import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.options.lighting.LightingMenu
+import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.settings.GameSettings
+import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.settings.SettingsScreen
 import de.bixilon.minosoft.modding.loader.fabric.FabricFunctionality
 import de.bixilon.minosoft.modding.loader.fabric.FabricFunctionalityStatus
 import de.bixilon.minosoft.modding.loader.fabric.FabricFunctionalitySummary
@@ -77,7 +78,7 @@ class FabricModFunctionalityMenu(
     }
 
     private fun openMenu(guiRenderer: GUIRenderer, menu: FabricHostMenu) = when (menu) {
-        FabricHostMenu.LIGHTING -> guiRenderer.gui.push(LightingMenu)
+        FabricHostMenu.LIGHTING -> guiRenderer.gui.push(SettingsScreen(guiRenderer, GameSettings.VIDEO))
     }
 
     private companion object {

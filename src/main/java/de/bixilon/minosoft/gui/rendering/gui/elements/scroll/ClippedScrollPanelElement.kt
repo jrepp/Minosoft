@@ -68,7 +68,10 @@ class ClippedScrollPanelElement(
 
     fun setRows(rows: List<Element>) {
         require(rows.size <= MAX_ROWS) { "A scroll panel may contain at most $MAX_ROWS rows." }
-        for (row in this.rows) row.parent = null
+        for (row in this.rows) {
+            row.parent = null
+            row.cacheUpToDate = false
+        }
         this.rows.clear()
         for (row in rows) {
             row.parent = this
@@ -128,6 +131,9 @@ class ClippedScrollPanelElement(
                 clipped,
                 options,
             )
+            // Clipped rows are drawn without their own cache. Mark them nevertheless, only an element that is up to date
+            // tells its parent when it changes, and this panel (and what it is in) has to be drawn again then.
+            row.element.cacheUpToDate = true
         }
     }
 
