@@ -190,6 +190,7 @@ internal class FabricLabRegistry private constructor(private val root: JsonNode)
                 require(session.registries.item[id] == null && session.registries.item.getOrNull(raw) == null)
                 val alias = aliases[id]
                 lab.items[id] = lab.blocks[id]?.let { FabricContentBlockItem(id, it) }
+                    ?: alias?.let { RecoveredMiningTool.create(id, it) }
                     ?: if (alias == null) FabricContentItem(id) else object : FabricContentItem(id), SourceIdentified {
                         override val sourceIdentity = alias
                     }

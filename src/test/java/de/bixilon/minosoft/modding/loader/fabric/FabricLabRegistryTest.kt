@@ -11,11 +11,33 @@ package de.bixilon.minosoft.modding.loader.fabric
 
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.util.json.Jackson
+import de.bixilon.minosoft.data.registries.identified.SourceIdentity
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class FabricLabRegistryTest {
+    @Test
+    fun recoveredToolSpeedFollowsSourceStatsAndCurrentWear() {
+        val id = ResourceLocation.of("forge_unification:stored_tconstruct_hammer")
+        val alias = SourceIdentity(ResourceLocation.of("tconstruct:hammer"), "Hammer")
+        val tool = requireNotNull(RecoveredMiningTool.create(id, alias))
+        val stats = mutableMapOf<String, Any>("Durability" to 8, "Attack" to 2f, "AttackSpeedMultiplier" to 1f,
+            "MiningSpeed" to 10f, "HarvestLevel" to 2)
+        val original = mapOf("Count" to 1.toByte(), "Damage" to 2.toShort(), "id" to "tconstruct:hammer",
+            "tag" to mapOf("Stats" to stats, "TinkerData" to emptyMap<String, Any>()))
+        fun read(wear: Int) = tool.stats(mapOf("ContentForgeWear" to wear, "ContentForgeArchive" to original))
+        assertEquals(RecoveredMiningTool.Stats(4f, 2), read(2))
+        assertEquals(null, read(1))
+        assertEquals(null, read(8))
+        stats["Broken"] = 1.toByte()
+        assertEquals(null, read(2))
+        stats.remove("Broken")
+        stats["MiningSpeed"] = Float.NaN
+        assertEquals(null, read(2))
+        assertEquals(null, RecoveredMiningTool.create(ResourceLocation.of("forge_unification:stored_archive_tconstruct_hammer"), alias))
+    }
+
     @Test
     fun fixedShapesAcceptVisualBasesButRejectGeometryChanges() {
         val slots = listOf("0", "1", "2", "3")
