@@ -52,6 +52,7 @@ class MesherTaskManager(
     fun interruptIf(requeue: Boolean, predicate: (SectionPosition) -> Boolean) = lock.acquired {
         for (task in tasks) {
             if (!predicate.invoke(task.position)) continue
+            if (requeue && renderer.visibility.needsBuild(task.section)) continue
 
             task.cancel()
             if (requeue) {

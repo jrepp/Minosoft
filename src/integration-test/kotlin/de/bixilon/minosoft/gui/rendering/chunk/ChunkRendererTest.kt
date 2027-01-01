@@ -23,6 +23,7 @@ import de.bixilon.minosoft.camera.SessionCamera
 import de.bixilon.minosoft.config.profile.ProfileTestUtil.createProfiles
 import de.bixilon.minosoft.data.entities.entities.player.local.LocalPlayerEntity
 import de.bixilon.minosoft.data.registries.blocks.state.TestBlockStates
+import de.bixilon.minosoft.data.registries.dimension.DimensionProperties
 import de.bixilon.minosoft.data.registries.effects.attributes.EntityAttributes
 import de.bixilon.minosoft.data.registries.registries.Registries
 import de.bixilon.minosoft.data.world.World
@@ -30,6 +31,7 @@ import de.bixilon.minosoft.data.world.chunk.ChunkSection
 import de.bixilon.minosoft.data.world.chunk.chunk.Chunk
 import de.bixilon.minosoft.data.world.chunk.chunk.ChunkData
 import de.bixilon.minosoft.data.world.chunk.heightmap.FixedHeightmap
+import de.bixilon.minosoft.data.world.chunk.heightmap.Heightmap
 import de.bixilon.minosoft.data.world.positions.ChunkPosition
 import de.bixilon.minosoft.data.world.positions.SectionPosition
 import de.bixilon.minosoft.debug.DebugNativeSectionEvidence
@@ -231,6 +233,35 @@ class ChunkRendererTest {
         renderer.upload(lower)
         assert(chunk.position in renderer.loaded.ownershipSnapshot().chunks)
         assert(renderer.loaded.visibilitySnapshot().candidates.single().first.section === lower)
+    }
+
+    fun `high platform keeps required ground resident beyond vertical draw range`() {
+        val renderer = create()
+        renderer.world.dimension = DimensionProperties(minY = -64, height = 384)
+        renderer.visibility::sectionPosition.forceSet(SectionPosition(0, 17, 0).raw)
+        val camera = renderer.create(ChunkPosition(0, 0), true, false)
+        camera.light::heightmap.forceSet(FixedHeightmap(Int.MIN_VALUE))
+        val chunk = renderer.create(ChunkPosition(2, 2), false, true)
+        chunk.light::heightmap.forceSet(object : Heightmap by FixedHeightmap(65) {
+            override fun get(index: Int) = if (index == 0) 281 else 65
+        })
+        val platform = chunk.sections.create(17)!!.apply { blocks[0, 8, 0] = TestBlockStates.MODEL1 }
+        val ground = chunk.sections.create(4)!!.apply { blocks[1, 0, 3] = TestBlockStates.MODEL1 }
+        val cave = chunk.sections.create(3)!!.apply { blocks[1, 2, 3] = TestBlockStates.MODEL1 }
+        val visible = SectionPositionSet(ChunkPosition(0, 0), 5, 4, 19)
+        visible += SectionPosition.of(platform)
+        OCCLUSION[renderer.context.camera.occlusion] = visible
+
+        assert(!renderer.visibility.isInViewDistance(SectionPosition.of(ground)))
+        renderer.invalidate(cave)
+        assert(!renderer.isMeshing(cave))
+        renderer.upload(platform)
+        assert(renderer.loaded.visibilitySnapshot().candidates.isEmpty())
+        renderer.upload(ground)
+        renderer.loaded.update()
+        assert(renderer.isLoaded(ground))
+        assert(chunk.position in renderer.loaded.ownershipSnapshot().chunks)
+        assert(renderer.loaded.visibilitySnapshot().candidates.single().first.section === platform)
     }
 
     fun `outdoor columns publish their lower geometry only with the surface`() {

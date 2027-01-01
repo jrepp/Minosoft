@@ -280,11 +280,16 @@ class LoadedMeshes(
                     continue
                 }
 
+                // Keep surface uploads for the lifetime of the horizontally resident column.
+                // Dropping one at the vertical draw boundary would hide the entire column.
+                var required: Set<Int>? = null
                 val sections = meshes.values.iterator()
                 while (sections.hasNext()) {
                     val mesh = sections.next() ?: continue
 
                     if (!renderer.visibility.isInViewDistance(mesh.position)) {
+                        val surface = required ?: NearSurfaceCoverage.requiredSections(mesh.section.chunk).also { required = it }
+                        if (mesh.position.y in surface) continue
                         sections.remove()
                         changed = true
                         renderer.culledQueue += mesh.section
