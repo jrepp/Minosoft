@@ -75,7 +75,7 @@ class VanillaArmorTextures(
             overlay = overlay,
             trim = trim(stack, slot, material),
             tint = tint,
-            enchanted = stack.enchanting.enchantments.isNotEmpty(),
+            enchanted = stack.enchanting.hasGlint,
         )
     }
 

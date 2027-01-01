@@ -49,7 +49,7 @@ data class ItemStack(
     val rarity: Rarities
         get() {
             val rarity = item.rarity
-            if (enchanting.enchantments.isEmpty()) {
+            if (!enchanting.hasGlint) {
                 return rarity
             }
 

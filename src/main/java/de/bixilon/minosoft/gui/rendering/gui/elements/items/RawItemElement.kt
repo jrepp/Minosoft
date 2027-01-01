@@ -84,7 +84,7 @@ class RawItemElement(
 
         guiRenderer.trackItemAnimation(this,(model as? AnimatedPartsItemRender)?.takeIf { it.animates(stack) })
 
-        if (stack.enchanting.enchantments.isNotEmpty()) {
+        if (stack.enchanting.hasGlint) {
             ImageElement(guiRenderer, context.textures.whiteTexture.texture, size = this.size, tint = ENCHANTED_COLOR).forceRender(offset, consumer, options)
         }
 
