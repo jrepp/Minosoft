@@ -30,10 +30,20 @@ import java.util.regex.Pattern;
 
 /** Loader-owned provisioning edge; the client still receives normalized native content. */
 final class NeoForgeServerPreparation {
-    static final String MINECRAFT = "1.20.4";
-    static final String LOADER = "20.4.253";
-    static final String INSTALLER_SHA256 = "8f1413379067059acc0151444b17536cfad97756d99fc70e45587bf229c986fa";
-    private static final String INSTALLER = "neoforge-" + LOADER + "-installer.jar";
+    private record Release(String minecraft, String loader, String installerSha256) {
+        String installerName() {
+            return "neoforge-" + loader + "-installer.jar";
+        }
+
+        String libraryPath() {
+            return "net/neoforged/neoforge/" + loader + "/";
+        }
+    }
+
+    private static final List<Release> RELEASES = List.of(
+        new Release("1.20.4", "20.4.253", "8f1413379067059acc0151444b17536cfad97756d99fc70e45587bf229c986fa"),
+        new Release("1.21.1", "21.1.200", "3c4c909f6f6340ad77939d75e85d0e46323ea4bf1a8acdd7c85bfc0862c3492a")
+    );
     private static final long MAX_MOD_BYTES = 1024L * 1024 * 1024;
     private static final long MAX_PACK_BYTES = 4 * MAX_MOD_BYTES;
     private static final int MAX_ARGUMENT_BYTES = 256 * 1024;
@@ -49,24 +59,26 @@ final class NeoForgeServerPreparation {
                                 Downloader download, Runner runner, Resolver resolver) throws Exception {
         PackwizManifest.Pack pack = PackwizManifest.readPack(definitions, name);
         require(pack.loader().equals("neoforge"), "The selected server pack must declare NeoForge");
-        require(minecraft.equals(MINECRAFT) && pack.minecraft().equals(MINECRAFT) && pack.neoforge().equals(LOADER),
-            "Managed NeoForge servers currently require Minecraft " + MINECRAFT + " / NeoForge " + LOADER);
+        require(minecraft.equals(pack.minecraft()), "The selected NeoForge server pack must target Minecraft " + minecraft);
+        Release release = RELEASES.stream().filter(pin -> pin.minecraft().equals(minecraft) && pin.loader().equals(pack.neoforge()))
+            .findFirst().orElseThrow(() -> new IllegalArgumentException(
+                "Unsupported managed NeoForge server pair: Minecraft " + minecraft + " / NeoForge " + pack.neoforge()));
         Map<String, ManagedServerMods.Artifact> mods = resolveMods(definitions.resolve(name), pack, resolver);
         require(pack.equals(PackwizManifest.readPack(definitions, name)), "Server pack changed during artifact resolution");
         Files.createDirectories(server);
-        Path arguments = argumentFile(server);
+        Path arguments = argumentFile(server, release);
         Path receipt = server.resolve(INSTALL_RECEIPT);
         if (!Files.isRegularFile(receipt) || Files.size(receipt) > 128
-            || !Files.readString(receipt).trim().equals(INSTALLER_SHA256) || !Files.isRegularFile(arguments)) {
-            Path installer = installer(store, download);
+            || !Files.readString(receipt).trim().equals(release.installerSha256()) || !Files.isRegularFile(arguments)) {
+            Path installer = installer(store, download, release);
             runner.run(List.of(java.toString(), "-jar", installer.toString(), "--installServer"), server);
-            validateArguments(arguments);
-            Files.writeString(receipt, INSTALLER_SHA256 + "\n", StandardCharsets.US_ASCII);
+            validateArguments(arguments, release);
+            Files.writeString(receipt, release.installerSha256() + "\n", StandardCharsets.US_ASCII);
         }
-        validateArguments(arguments);
+        validateArguments(arguments, release);
         require(pack.equals(PackwizManifest.readPack(definitions, name)), "Server pack changed during loader installation");
         ManagedServerMods.publish(server, mods);
-        System.out.printf("Prepared NeoForge %s server with %d managed mod(s).%n", LOADER, mods.size());
+        System.out.printf("Prepared NeoForge %s server with %d managed mod(s).%n", release.loader(), mods.size());
         return List.of("@" + arguments.toAbsolutePath().normalize());
     }
 
@@ -87,38 +99,36 @@ final class NeoForgeServerPreparation {
         return mods;
     }
 
-    static URI installerUri() {
-        return URI.create("https://maven.neoforged.net/releases/net/neoforged/neoforge/" + LOADER + "/" + INSTALLER);
-    }
-
-    private static Path installer(Path store, Downloader download) throws Exception {
-        Path target = store.resolve("artifacts/sha256").resolve(INSTALLER_SHA256).resolve(INSTALLER);
+    private static Path installer(Path store, Downloader download, Release release) throws Exception {
+        String filename = release.installerName();
+        Path target = store.resolve("artifacts/sha256").resolve(release.installerSha256()).resolve(filename);
         if (!Files.isRegularFile(target)) {
             Files.createDirectories(target.getParent());
-            Path candidate = target.resolveSibling("." + INSTALLER + ".part." + UUID.randomUUID());
+            Path candidate = target.resolveSibling("." + filename + ".part." + UUID.randomUUID());
             try {
-                download.download(installerUri(), candidate);
-                require(ManagedServerMods.hash(candidate, "sha256", 64L * 1024 * 1024).equals(INSTALLER_SHA256), "NeoForge installer hash mismatch");
+                URI source = URI.create("https://maven.neoforged.net/releases/" + release.libraryPath() + filename);
+                download.download(source, candidate);
+                require(ManagedServerMods.hash(candidate, "sha256", 64L * 1024 * 1024).equals(release.installerSha256()), "NeoForge installer hash mismatch");
                 Files.move(candidate, target, StandardCopyOption.REPLACE_EXISTING);
             } finally {
                 Files.deleteIfExists(candidate);
             }
         }
-        require(ManagedServerMods.hash(target, "sha256", 64L * 1024 * 1024).equals(INSTALLER_SHA256), "Cached NeoForge installer hash mismatch");
+        require(ManagedServerMods.hash(target, "sha256", 64L * 1024 * 1024).equals(release.installerSha256()), "Cached NeoForge installer hash mismatch");
         return target;
     }
 
-    static Path argumentFile(Path server) {
+    private static Path argumentFile(Path server, Release release) {
         String platform = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows") ? "win" : "unix";
-        return server.resolve("libraries/net/neoforged/neoforge/" + LOADER + "/" + platform + "_args.txt");
+        return server.resolve("libraries/" + release.libraryPath() + platform + "_args.txt");
     }
 
-    private static void validateArguments(Path path) throws IOException {
+    private static void validateArguments(Path path, Release release) throws IOException {
         require(Files.isRegularFile(path) && Files.size(path) > 0 && Files.size(path) <= MAX_ARGUMENT_BYTES,
             "NeoForge installation did not produce a bounded server argument file: " + path);
         String text = Files.readString(path, StandardCharsets.UTF_8);
         require(hasLine(text, "cpw.mods.bootstraplauncher.BootstrapLauncher")
-            && hasLine(text, "--fml.neoForgeVersion " + LOADER) && hasLine(text, "--fml.mcVersion " + MINECRAFT),
+            && hasLine(text, "--fml.neoForgeVersion " + release.loader()) && hasLine(text, "--fml.mcVersion " + release.minecraft()),
             "NeoForge server argument file does not match the pinned loader and Minecraft versions");
     }
 
@@ -127,8 +137,10 @@ final class NeoForgeServerPreparation {
     }
 
     static boolean ownsCommand(Path server, String command) {
-        String argument = "@" + argumentFile(server).toAbsolutePath().normalize();
-        return Pattern.compile("(?:^|\\s|[\"'])" + Pattern.quote(argument) + "(?:$|\\s|[\"'])").matcher(command).find();
+        return RELEASES.stream().anyMatch(release -> {
+            String argument = "@" + argumentFile(server, release).toAbsolutePath().normalize();
+            return Pattern.compile("(?:^|\\s|[\"'])" + Pattern.quote(argument) + "(?:$|\\s|[\"'])").matcher(command).find();
+        });
     }
 
     /** The installer has a finite budget and never leaves an owned child after failure/interruption. */
