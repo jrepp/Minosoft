@@ -340,6 +340,9 @@ class GlfwWindow(
     private fun onFocusChange(window: Long, focused: Boolean) {
         log { "Focus (window=$window, focused=$focused)" }
         if (window != this.window) return
+        // GLFW releases and restores disabled cursors across focus changes.
+        // The first position belongs to a new coordinate sequence.
+        skipMouse = true
         this.focused = focused
     }
 

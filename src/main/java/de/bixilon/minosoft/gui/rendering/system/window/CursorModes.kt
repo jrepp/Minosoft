@@ -18,4 +18,10 @@ enum class CursorModes {
     HIDDEN,
     DISABLED,
     ;
+
+    companion object {
+        fun forInput(cursorCatch: Boolean, hasHandler: Boolean): CursorModes {
+            return if (cursorCatch && !hasHandler) DISABLED else NORMAL
+        }
+    }
 }
