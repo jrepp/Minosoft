@@ -17,6 +17,18 @@ import kotlin.test.assertFailsWith
 
 class FabricLabRegistryTest {
     @Test
+    fun cableVariantsKeepTheirSixWayLinkMasksWithinThePerBlockLimit() {
+        fun parse(size: Int) = FabricLabRegistry.order(Jackson.MAPPER.readTree(
+            (0 until size).joinToString(prefix = "[", postfix = "]") { """{"wire":"${it / 64}","links":"${it % 64}"}""" }
+        ))
+        assertEquals(mapOf("wire" to "6", "links" to "63"), parse(448).last())
+        assertEquals(512, parse(512).size)
+        assertFailsWith<IllegalArgumentException> { parse(447) }
+        val oversized = (0..512).joinToString(prefix = "[", postfix = "]") { """{"index":"$it"}""" }
+        assertFailsWith<IllegalArgumentException> { FabricLabRegistry.order(Jackson.MAPPER.readTree(oversized)) }
+    }
+
+    @Test
     fun ingredientIndexIncludesOriginalNamespaceLabelAndExactRuntimeKey() {
         val runtime = ResourceLocation.of("sample:recovered_legacy_a")
         val text = ingredientSearchText(runtime, ResourceLocation.of("old_pack:cut_stone"), "Carved Marble")
