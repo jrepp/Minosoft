@@ -39,7 +39,13 @@ class ImmersiveEngineeringRecipesIntegrationTest {
         val catalog=RemoteRegistryCatalogReader.read(Path.of(path))
         val bytes=Files.newInputStream(Path.of(packetPath)).use { it.readNBytes(16*1024*1024+1) };require(bytes.size<=16*1024*1024)
         val hash=MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-        assertEquals(hash,"3464ee4e19338daea4a3dae9283e5918c97a03778da4725b96a5a06900698aa9")
+        val packets = mapOf(
+            "793765769ac76352f20286edf3b551a81677b076a0e85ccb985105c3360752eb" to
+                "3464ee4e19338daea4a3dae9283e5918c97a03778da4725b96a5a06900698aa9",
+            "0f24f31e1c4114a7c56acb6ef0c2c925cede6e35b7cb7293d3bf719438ec259c" to
+                "23b7043ebe945ae9d96af99e4513341ee3b2d5677a272601c7c77b4b48e15900",
+        )
+        assertEquals(hash, packets.getValue(catalog.fingerprint))
         IT.VERSION
         val session=createSession(version="1.20.4")
         SessionContentBridge.register("test:ie-recipe-content",catalog.externalContent()) { it===session }.use {

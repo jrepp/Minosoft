@@ -21,9 +21,8 @@ class MekanismBlockMiningIntegrationTest {
         val root = Path.of(System.getenv("MINOSOFT_NEOFORGE_GENERATORS_PACK") ?: throw SkipException("Set exact two-module pack"))
         val target = NeoForgePackPreflight.inspect(root)
         val selected = target.content.content.filter { it.mining != null }
-        assertEquals(selected.size,9)
-        assertEquals(selected.map { it.id }.toSet(), (listOf("energized_smelter","crusher","enrichment_chamber").map { "mekanism:$it" } +
-            listOf("basic","advanced","elite","ultimate","creative").map { "mekanism:${it}_energy_cube" } + "mekanismgenerators:solar_generator").toSet())
+        assertEquals(selected.size, 88)
+        assertEquals(selected.map { it.id }.toSet(), expectedMachineBlocks)
         for (source in target.sources) ZipFile(source.path.toFile()).use { zip ->
             fun tags(name: String): Set<String> {
                 val entry = zip.getEntry("data/minecraft/tags/blocks/$name.json") ?: return emptySet()
@@ -42,8 +41,27 @@ class MekanismBlockMiningIntegrationTest {
                 assertEquals(mining.hardness,if (definition.id.endsWith("_energy_cube")) 2f else 3.5f)
             }
         }
-        for (id in listOf("mekanism:basic_fluid_tank","test:basic_energy_cube","mekanism:unrecognized_energy_cube")) {
+        for (id in listOf("mekanism:unrecognized_fluid_tank","test:basic_energy_cube","mekanism:unrecognized_energy_cube")) {
             assertNull(MekanismBlockMining.properties(ResourceLocation.of(id)),"Unsupported mining behavior remains unqualified")
         }
     }
+}
+
+// Independent inventory of the machine families in the two-module reference pack.
+internal val expectedMachineBlocks = buildSet {
+    for (tier in listOf("basic", "advanced", "elite", "ultimate", "creative")) {
+        for (type in listOf("energy_cube", "chemical_tank", "fluid_tank")) add("mekanism:${tier}_$type")
+        if (tier == "creative") continue
+        for (type in listOf("combining", "compressing", "crushing", "enriching", "infusing", "injecting",
+            "purifying", "sawing", "smelting")) add("mekanism:${tier}_${type}_factory")
+    }
+    for (type in listOf("chemical_crystallizer", "chemical_dissolution_chamber", "chemical_infuser",
+        "chemical_injection_chamber", "chemical_oxidizer", "chemical_washer", "combiner", "crusher", "electric_pump",
+        "electrolytic_separator", "energized_smelter", "enrichment_chamber", "fluidic_plenisher", "fuelwood_heater",
+        "isotopic_centrifuge", "metallurgic_infuser", "nutritional_liquifier", "osmium_compressor", "painting_machine",
+        "pigment_extractor", "pigment_mixer", "precision_sawmill", "pressurized_reaction_chamber", "purification_chamber",
+        "qio_drive_array", "qio_exporter", "qio_importer", "resistive_heater", "rotary_condensentrator", "security_desk",
+        "solar_neutron_activator")) add("mekanism:$type")
+    for (type in listOf("advanced_solar", "bio", "gas_burning", "heat", "solar", "wind"))
+        add("mekanismgenerators:${type}_generator")
 }

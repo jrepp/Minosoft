@@ -30,7 +30,10 @@ class ImmersiveEngineeringStructuresIntegrationTest {
         val catalogPath=System.getenv("MINOSOFT_IE_STRUCTURE_CATALOG") ?: throw SkipException("Set original structure catalog")
         val packetPath=System.getenv("MINOSOFT_IE_STRUCTURE_PACKET") ?: throw SkipException("Set original structure login payload")
         val catalog=RemoteRegistryCatalogReader.read(Path.of(catalogPath))
-        assertEquals(catalog.fingerprint,"d987fa99564cfa9019b1bca1d8dc1c2b63f95b361c79fa22538f24a999c736b4")
+        assertTrue(catalog.fingerprint in setOf(
+            "d987fa99564cfa9019b1bca1d8dc1c2b63f95b361c79fa22538f24a999c736b4",
+            "0f24f31e1c4114a7c56acb6ef0c2c925cede6e35b7cb7293d3bf719438ec259c",
+        ))
         val bytes=Files.readAllBytes(Path.of(packetPath))
         assertEquals(MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) },
             "66144ff141e801823826f343137c5808b914e76784991613b6bd848b04bc0adf")

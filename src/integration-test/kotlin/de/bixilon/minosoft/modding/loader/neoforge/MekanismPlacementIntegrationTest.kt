@@ -44,10 +44,7 @@ class MekanismPlacementIntegrationTest {
             session.world[origin] = stone
             val ids = source.content.blocks.filter { it.mining!=null }.map { ResourceLocation.of(it.id) }
             MekanismPlacement.register("test:placement",source.catalog).use {
-                val machines = setOf("mekanism:energized_smelter", "mekanism:crusher", "mekanism:enrichment_chamber",
-                    "mekanism:metallurgic_infuser", "mekanismgenerators:solar_generator","mekanismgenerators:advanced_solar_generator","mekanismgenerators:wind_generator","mekanismgenerators:heat_generator") +
-                    listOf("basic", "advanced", "elite", "ultimate", "creative").map { "mekanism:${it}_energy_cube" }
-                assertEquals(ids.map { it.toString() }.toSet(), machines)
+                assertEquals(ids.map { it.toString() }.toSet(), expectedMachineBlocks)
                 for (id in ids) {
                     assertTrue(ContentPlacementRules.contains(id))
                     val item = session.registries.item[id] as ContentBlockItem
@@ -55,12 +52,19 @@ class MekanismPlacementIntegrationTest {
                     for ((yaw,expected) in listOf(0f to "north",90f to "east",180f to "south",270f to "west")) {
                         session.player.forceRotate(EntityRotation(yaw,0f))
                         val state = item.getPlacementState(session,target,stack)
-                        assertEquals(state.properties.entries.single { it.key.name=="facing" }.value.toString(),expected)
+                        val facing = state.properties.entries.singleOrNull { it.key.name == "facing" }
+                        assertEquals(facing?.value?.toString(), if (id.path.endsWith("_fluid_tank")) null else expected, id.toString())
                         assertNull(session.world[position]); assertEquals(stack.count,1)
                     }
                     session.player.forceRotate(EntityRotation(90f,64.5f))
                     val up = item.getPlacementState(session,target,stack)
-                    assertEquals(up.properties.entries.single { it.key.name=="facing" }.value.toString(),if(id.path.endsWith("_energy_cube")) "up" else "east")
+                    val facing = up.properties.entries.singleOrNull { it.key.name == "facing" }
+                    val expectedFacing = when {
+                        id.path.endsWith("_fluid_tank") -> null
+                        id.path.endsWith("_energy_cube") -> "up"
+                        else -> "east"
+                    }
+                    assertEquals(facing?.value?.toString(), expectedFacing, id.toString())
                 }
                 for (id in listOf("mekanism:basic_energy_cube","mekanismgenerators:heat_generator")) {
                     val cube = session.registries.item[ResourceLocation.of(id)] as ContentBlockItem
