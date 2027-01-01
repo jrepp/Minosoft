@@ -40,6 +40,7 @@ import de.bixilon.minosoft.gui.rendering.system.window.KeyChangeTypes
 import de.bixilon.minosoft.protocol.network.session.play.PlaySession
 import de.bixilon.minosoft.modding.loader.fabric.FabricClientEventPhase
 import de.bixilon.minosoft.modding.loader.fabric.FabricClientEvents
+import de.bixilon.minosoft.modding.api.ui.UiImages
 import de.bixilon.minosoft.util.delegate.RenderingDelegate.observeRendering
 
 class GUIRenderer(
@@ -75,6 +76,7 @@ class GUIRenderer(
         hud.init()
         popper.init()
         atlas.load()
+        UiImages.load(context)
     }
 
     override fun postInit(latch: AbstractLatch) {
