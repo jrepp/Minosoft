@@ -75,4 +75,18 @@ class EnchantingPropertyTest {
 
         assertEquals(actual, expected)
     }
+
+    fun `equipment retains glint and unknown tags alongside known enchantments`() {
+        val known = mapOf<String, Any>("id" to "minecraft:sharpness", "lvl" to 3.toShort())
+        val unknown = mapOf<String, Any>("id" to "example:unknown", "lvl" to 2.toShort())
+        for (tags in listOf(listOf(emptyMap<String, Any>()), listOf(known, emptyMap(), unknown))) {
+            val input: MutableJsonObject = mutableMapOf("Enchantments" to tags)
+            val property = EnchantingProperty.of(IT.REGISTRIES.enchantment, input)
+            assertEquals(property.hasGlint, true)
+            assertEquals(property.enchantments.size, if (known in tags) 1 else 0)
+            val output: MutableJsonObject = mutableMapOf()
+            property.writeNbt(TestItem1, IT.VERSION, IT.REGISTRIES, output)
+            assertEquals(output["Enchantments"], tags)
+        }
+    }
 }

@@ -2162,7 +2162,7 @@ object ClientDebugChannel : AutoCloseable {
                     val stack = entity.equipment[slot]
                     putObject(slot.name.lowercase()).apply {
                         put("item", stack?.item?.identifier?.toString())
-                        put("enchanted", stack?.enchanting?.enchantments?.isNotEmpty() == true)
+                        put("enchanted", stack?.enchanting?.hasGlint == true)
                         put("trimTag", stack?.nbt?.nbt?.containsKey("Trim") == true)
                         val material = stack?.let { textures?.resolve(it, slot) }
                         put("baseResolved", material != null)

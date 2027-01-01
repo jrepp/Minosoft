@@ -27,7 +27,11 @@ import de.bixilon.minosoft.util.nbt.tag.NBTUtil.remove
 data class EnchantingProperty(
     val enchantments: Map<Enchantment, Int> = emptyMap(),
     val repairCost: Int = 0,
+    // Empty compounds supply a cosmetic glint. Unknown mod enchantments have no local effects.
+    val unresolved: List<JsonObject> = emptyList(),
 ) : Property {
+
+    val hasGlint: Boolean get() = enchantments.isNotEmpty() || unresolved.isNotEmpty()
 
     init {
         assert(repairCost >= 0) { "Repair cost can not be negative" }
@@ -38,12 +42,12 @@ data class EnchantingProperty(
             nbt[REPAIR_COST_TAG] = repairCost
         }
 
-        if (enchantments.isEmpty()) return
+        if (!hasGlint) return
 
         if (!version.flattened) {
-            nbt[ENCHANTMENTS_LEGACY_TAG] = this.enchantments.map { mapOf<String, Any>(ENCHANTMENT_ID_TAG to registries.enchantment.getId(it.key), ENCHANTMENT_LEVEL_TAG to it.value.toShort()) }
+            nbt[ENCHANTMENTS_LEGACY_TAG] = this.enchantments.map { mapOf<String, Any>(ENCHANTMENT_ID_TAG to registries.enchantment.getId(it.key), ENCHANTMENT_LEVEL_TAG to it.value.toShort()) } + unresolved
         } else {
-            nbt[ENCHANTMENTS_TAG] = this.enchantments.map { mapOf(ENCHANTMENT_ID_TAG to it.key.identifier.toString(), ENCHANTMENT_LEVEL_TAG to it.value.toShort()) }
+            nbt[ENCHANTMENTS_TAG] = this.enchantments.map { mapOf(ENCHANTMENT_ID_TAG to it.key.identifier.toString(), ENCHANTMENT_LEVEL_TAG to it.value.toShort()) } + unresolved
         }
     }
 
@@ -73,11 +77,16 @@ data class EnchantingProperty(
         fun of(registry: Registry<Enchantment>, nbt: MutableJsonObject): EnchantingProperty {
             val repairCost = nbt.remove(REPAIR_COST_TAG)?.toInt() ?: 0
 
+            val unresolved = mutableListOf<JsonObject>()
             val enchantments = nbt.remove(*ENCHANTMENTS_TAG_LIST)?.listCast<JsonObject>()?.takeIf { it.isNotEmpty() }?.let {
                 val enchantments = HashMap<Enchantment, Int>(it.size)
                 for (tag in it) {
                     val name = tag[ENCHANTMENT_ID_TAG]
-                    val enchantment = registry[name] ?: throw IllegalArgumentException("Unknown enchantment: $name")
+                    val enchantment = registry[name]
+                    if (enchantment == null) {
+                        unresolved.add(tag.toMap())
+                        continue
+                    }
                     val level = tag[ENCHANTMENT_LEVEL_TAG]?.toInt() ?: 1
                     if (level <= 0) continue
 
@@ -86,9 +95,9 @@ data class EnchantingProperty(
                 return@let enchantments
             }
 
-            if ((enchantments == null || enchantments.isEmpty()) && repairCost == 0) return DEFAULT
+            if ((enchantments == null || enchantments.isEmpty()) && repairCost == 0 && unresolved.isEmpty()) return DEFAULT
 
-            return EnchantingProperty(enchantments ?: emptyMap(), repairCost)
+            return EnchantingProperty(enchantments ?: emptyMap(), repairCost, unresolved)
         }
     }
 }
