@@ -50,7 +50,7 @@ class ItemInfoPopper(
 
     override fun forceSilentApply() {
         val text = BaseComponent(
-            stack.getDisplayName(context.session.language),
+            PotionText.name(stack, context.session.registries, context.session.language) ?: stack.getDisplayName(context.session.language),
         )
         stack.durability?.durability?.let {
             if (stack.item !is DurableItem) return@let
@@ -58,6 +58,10 @@ class ItemInfoPopper(
             if (it in 0 until max) {
                 text += TextComponent(" (${it}/${max})", color = ChatColors.DARK_GRAY)
             }
+        }
+        for (effect in PotionText.effects(stack, context.session.registries, context.session.language)) {
+            text += "\n"
+            text += effect
         }
         for (line in stack.display.lore) {
             text += "\n"
