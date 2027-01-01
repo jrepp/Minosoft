@@ -1,0 +1,70 @@
+/*
+ * Minosoft
+ * Copyright (C) 2026 Jacob Repp
+ *
+ * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+ *
+ * This software is not affiliated with Mojang AB, the original developer of Minecraft.
+ */
+
+package de.bixilon.minosoft.modding.loader.fabric
+
+import de.bixilon.minosoft.data.registries.identified.ResourceLocation
+import de.bixilon.minosoft.util.json.Jackson
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+
+class FabricLabRegistryTest {
+    @Test
+    fun ingredientIndexIncludesOriginalNamespaceLabelAndExactRuntimeKey() {
+        val runtime = ResourceLocation.of("sample:recovered_legacy_a")
+        val text = ingredientSearchText(runtime, ResourceLocation.of("old_pack:cut_stone"), "Carved Marble")
+        for (term in listOf("@old_pack", "old_pack:cut_stone", "cut stone", "carved marble", runtime.toString())) {
+            assertEquals(true, term in text)
+        }
+        assertEquals(true, "recovered legacy" in ingredientSearchText(runtime, runtime, null))
+    }
+
+    @Test
+    fun displayIdentityIsOptionalAndRejectsInvalidNames() {
+        fun source(json: String) = FabricLabRegistry.sourceIdentity(Jackson.MAPPER.readTree(json))
+        assertEquals(null, source("{}"))
+        val alias = requireNotNull(source("""{"source":{"id":"sample:marble","name":"Marble #2"}}"""))
+        assertEquals(ResourceLocation.of("sample:marble"), alias.id)
+        assertEquals("Marble #2", alias.name)
+        assertFailsWith<IllegalArgumentException> { source("""{"source":{"id":"sample:marble","name":"§cAlias"}}""") }
+        assertFailsWith<IllegalArgumentException> { source("""{"source":{"id":"invalid","name":"Alias"}}""") }
+    }
+
+    @Test
+    fun acceptsLargeRecoveredRegistriesWithinTheLimit() {
+        val nodes = Jackson.MAPPER.createObjectNode()
+        val remote = mutableMapOf<ResourceLocation, Int>()
+        for (raw in 0..8192) {
+            val id = "lab:material_$raw"
+            nodes.put(id, raw)
+            remote[ResourceLocation.of(id)] = raw
+            if (raw == 8191) FabricLabRegistry.validateIds(nodes, remote, item = true)
+        }
+        assertFailsWith<IllegalArgumentException> { FabricLabRegistry.validateIds(nodes, remote, item = true) }
+    }
+
+    @Test
+    fun rejectsMismatchedRegistry() {
+        val nodes = Jackson.MAPPER.readTree("""{"lab:bench":{"raw":1058}}""")
+        val bench = ResourceLocation.of("lab:bench")
+        FabricLabRegistry.validateIds(nodes, mapOf(bench to 1058))
+        assertFailsWith<IllegalArgumentException> { FabricLabRegistry.validateIds(nodes, mapOf(bench to 1059)) }
+        assertFailsWith<IllegalArgumentException> { FabricLabRegistry.validateIds(nodes, emptyMap()) }
+    }
+
+    @Test
+    fun preservesOrderAndRejectsInvalidPalettes() {
+        fun parse(text: String) = FabricLabRegistry.order(Jackson.MAPPER.readTree(text))
+        assertEquals(listOf("west", "east"), parse("""[{"facing":"west"},{"facing":"east"}]""").map { it["facing"] })
+        assertFailsWith<IllegalArgumentException> { parse("[{},{}]") }
+        assertFailsWith<IllegalArgumentException> { parse("""[{"a":"1","b":"0"},{"a":"0","b":"1"}]""") }
+        assertFailsWith<IllegalArgumentException> { parse("""[{"a":"1"},{}]""") }
+    }
+}

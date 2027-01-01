@@ -926,13 +926,15 @@ class IrisFrameStateTest {
             blockEntityId = 41,
             currentRenderedItemId = 12,
             entityColor = color,
+            skeletalLight = 0xF0,
         ).uploadTo(native, IrisResolvedDrawState.SUPPORTED_UNIFORMS + "unrelated")
 
-        assertEquals(5, uploads)
+        assertEquals(6, uploads)
         assertEquals(7, native.ints["entityId"])
         assertEquals(41, native.ints["blockEntityId"])
         assertEquals(12, native.ints["currentRenderedItemId"])
         assertEquals(color, native.vectors4["entityColor"])
+        assertEquals(0xF0, native.ints["minosoftSkeletalPackedLight"])
         assertEquals(IrisBlendFunction.EMPTY, native.integerVectors4["blendFunc"])
         assertEquals(null, native.ints["unrelated"])
     }
@@ -948,7 +950,7 @@ class IrisFrameStateTest {
             entityColor = Vec4f.EMPTY,
         ).uploadTo(native, IrisResolvedDrawState.SUPPORTED_UNIFORMS)
 
-        assertEquals(4, uploads)
+        assertEquals(5, uploads)
         assertEquals(-1, native.ints["entityId"])
         assertEquals(null, native.ints["blockEntityId"])
         assertEquals(0, native.ints["currentRenderedItemId"])

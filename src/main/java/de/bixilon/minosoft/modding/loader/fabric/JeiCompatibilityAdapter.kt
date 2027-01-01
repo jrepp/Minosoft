@@ -16,6 +16,8 @@ import de.bixilon.minosoft.data.container.stack.ItemStack
 import de.bixilon.minosoft.data.registries.item.items.Item
 import de.bixilon.minosoft.data.registries.identified.Namespaces.minosoft
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
+import de.bixilon.minosoft.data.registries.identified.displayIdentifier
+import de.bixilon.minosoft.data.registries.identified.displayLabel
 import de.bixilon.minosoft.data.text.formatting.color.RGBAColor
 import de.bixilon.minosoft.gui.rendering.font.renderer.element.TextRenderProperties
 import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
@@ -230,6 +232,17 @@ internal class JeiRecipeMenu(
     }
 }
 
+// Search by original mod, human label or runtime ID. Selection and bookmarks keep the exact registered item.
+internal fun ingredientSearchText(runtime: ResourceLocation, source: ResourceLocation, label: String?): String =
+    buildString {
+        append(runtime).append(' ').append(runtime.path.replace('_', ' '))
+        append(" @").append(source.namespace).append(' ').append(source)
+        append(' ').append(source.path.replace('_', ' '))
+        if (label != null) append(' ').append(label)
+    }.lowercase()
+
+private fun Item.ingredientText() = ingredientSearchText(identifier, displayIdentifier, displayLabel)
+
 private class JeiIngredientOverlayElement(
     guiRenderer: GUIRenderer,
 ) : Element(guiRenderer), AbstractLayout<Element> {
@@ -237,6 +250,7 @@ private class JeiIngredientOverlayElement(
         .distinctBy { it.identifier }
         .filterNot { it.identifier.namespace == "minecraft" && it.identifier.path == "air" }
         .sortedBy { it.identifier.toString() }
+    private val searchIndex = allItems.associateWith { it.ingredientText() }
     private val recipes = ButtonElement(guiRenderer, "Recipes") {
         guiRenderer.gui.push(JeiRecipeMenu(guiRenderer))
     }.apply {
@@ -279,8 +293,7 @@ private class JeiIngredientOverlayElement(
     private fun refresh() {
         val terms = search.value.trim().lowercase().split(Regex("\\s+")).filter(String::isNotEmpty)
         val filtered = allItems.filter { item ->
-            val text = "${item.identifier} ${item.identifier.path.replace('_', ' ')}".lowercase()
-            terms.all(text::contains)
+            terms.all(searchIndex.getValue(item)::contains)
         }.sortedWith(compareByDescending<Item> { JeiOptions.ingredientBookmarked(it.identifier) }.thenBy { it.identifier.toString() })
         grid.setItems(filtered)
         cacheUpToDate = false
@@ -420,11 +433,11 @@ private data class RecipeDisplay(
         append(category)
         for (ingredient in ingredients) {
             append(' ')
-            append(ingredient.item.identifier)
+            append(ingredient.item.ingredientText())
         }
         result?.let {
             append(' ')
-            append(it.item.identifier)
+            append(it.item.ingredientText())
         }
     }.lowercase()
 

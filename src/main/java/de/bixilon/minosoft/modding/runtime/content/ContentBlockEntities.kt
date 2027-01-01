@@ -54,7 +54,7 @@ object ContentBlockEntities {
 }
 
 class EntityContentBlock(identifier: ResourceLocation, session: PlaySession, definition: ContentDefinition) :
-    ContentBlock(identifier, session, definition, ContentBlockEntities.shapeFallback(identifier)), BlockWithEntity<BlockEntity> {
+    ContentBlock(identifier, session, definition, contextualShapeFallback = ContentBlockEntities.shapeFallback(identifier)), BlockWithEntity<BlockEntity> {
     override fun createBlockEntity(session: PlaySession, position: BlockPosition, state: BlockState) = ContentBlockEntities.build(session, position, state)
 
     override fun interact(session: PlaySession, target: BlockTarget,

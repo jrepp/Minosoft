@@ -32,12 +32,23 @@ data class IrisDrawState(
     val blockEntity: BlockState? = null,
     val item: ResourceLocation? = null,
     val entityColor: Vec4f = Vec4f.EMPTY,
+    val skeletalLight: Int? = null,
 ) {
+    internal fun resolve(entityId: Int, blockEntityId: Int, itemId: Int, blend: IrisResolvedBlendMode) = IrisResolvedDrawState(
+        entityId = entityId,
+        blockEntityId = blockEntityId,
+        currentRenderedItemId = itemId,
+        entityColor = entityColor,
+        skeletalLight = skeletalLight ?: 255,
+        blendFunc = IrisResolvedDrawState.blend(blend.enabled, blend.function),
+    )
+
     fun over(parent: IrisDrawState): IrisDrawState = IrisDrawState(
         entity = entity ?: parent.entity,
         blockEntity = blockEntity ?: parent.blockEntity,
         item = item ?: parent.item,
         entityColor = if (entityColor == Vec4f.EMPTY) parent.entityColor else entityColor,
+        skeletalLight = skeletalLight ?: parent.skeletalLight,
     )
 
     companion object {
@@ -51,6 +62,7 @@ internal data class IrisResolvedDrawState(
     val currentRenderedItemId: Int,
     val entityColor: Vec4f,
     val blendFunc: IrisBlendFunction = IrisBlendFunction.EMPTY,
+    val skeletalLight: Int = 255,
 ) {
     fun uploadTo(native: NativeShader, declaredUniforms: Set<String>): Int {
         var uploads = 0
@@ -61,6 +73,7 @@ internal data class IrisResolvedDrawState(
                 "blockEntityId" -> native.setInt(uniform, blockEntityId)
                 "currentRenderedItemId" -> native.setInt(uniform, currentRenderedItemId)
                 "entityColor" -> native.setVec4f(uniform, entityColor)
+                "minosoftSkeletalPackedLight" -> native.setInt(uniform, skeletalLight)
                 "blendFunc" -> native.setVec4i(
                     uniform,
                     blendFunc.sourceRGB,
@@ -80,6 +93,7 @@ internal data class IrisResolvedDrawState(
             "blockEntityId",
             "currentRenderedItemId",
             "entityColor",
+            "minosoftSkeletalPackedLight",
             "blendFunc",
         )
 

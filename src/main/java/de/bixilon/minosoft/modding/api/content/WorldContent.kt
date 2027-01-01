@@ -28,7 +28,7 @@ data class ContentDefinition(
         require(mining == null || hasBlockState) { "Only blocks may declare mining properties." }
         require(luminance in 0..15) { "Content block luminance must be in 0..15." }
         require(blockProperties.size <= 32 && blockProperties.all { (name, values) ->
-            name.length in 1..64 && values.size in 1..64 && values.distinct().size == values.size && values.all { it.length in 1..64 }
+            name.length in 1..64 && values.size in 1..256 && values.distinct().size == values.size && values.all { it.length in 1..64 }
         }) { "Invalid content block property schema." }
         require(defaultProperties == null || defaultProperties.keys == blockProperties.keys &&
             defaultProperties.all { (name, value) -> value in blockProperties.getValue(name) }) { "Invalid default content block state." }

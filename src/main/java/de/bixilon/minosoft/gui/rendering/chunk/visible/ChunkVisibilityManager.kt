@@ -26,7 +26,7 @@ import de.bixilon.minosoft.data.world.positions.SectionPosition
 import de.bixilon.minosoft.gui.rendering.camera.frustum.FrustumResults
 import de.bixilon.minosoft.gui.rendering.chunk.ChunkRenderer
 import de.bixilon.minosoft.gui.rendering.chunk.mesh.ChunkMeshes
-import de.bixilon.minosoft.gui.rendering.terrain.runtime.TerrainDirectionalVisibility
+import de.bixilon.minosoft.gui.rendering.terrain.near.NearSurfaceCoverage
 import de.bixilon.minosoft.gui.rendering.terrain.runtime.TerrainProductionPhase
 import de.bixilon.minosoft.gui.rendering.terrain.runtime.TerrainVisibilityNode
 import de.bixilon.minosoft.gui.rendering.terrain.runtime.TerrainVisibilityTraversal
@@ -73,7 +73,17 @@ class ChunkVisibilityManager(
 
     operator fun contains(position: ChunkPosition) = visibility.isChunkVisible(position)
     operator fun contains(position: SectionPosition) = visibility.isSectionVisible(position, full = false) >= FrustumResults.PARTLY_INSIDE
+
     operator fun contains(section: ChunkSection) = visibility.isSectionVisible(section)
+
+    internal fun surfaceDependencies(section: ChunkSection): Set<Int> =
+        if (section.chunk.position in this) NearSurfaceCoverage.requiredSections(section.chunk) else emptySet()
+
+    internal fun needsBuild(section: ChunkSection, dependencies: Set<Int>? = null): Boolean =
+        NearSurfaceCoverage.needsBuild(section.height, section in this) {
+            if (!isInViewDistance(SectionPosition.of(section))) emptySet()
+            else dependencies ?: surfaceDependencies(section)
+        }
 
     fun contains(position: SectionPosition, min: InSectionPosition, max: InSectionPosition) = visibility.isSectionVisible(position, min, max, true)
 

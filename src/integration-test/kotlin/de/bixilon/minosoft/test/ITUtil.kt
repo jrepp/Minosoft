@@ -50,6 +50,11 @@ object ITUtil {
         throw SkipException("Not yet implemented!")
     }
 
+    /** For tests against reference files that are not in the repository. A run that sets the property has to have all of them. */
+    fun skipWithout(property: String) {
+        if (System.getProperty(property) == null) throw SkipException("$property is not configured")
+    }
+
     fun <T> Class<T>.allocate(): T {
         return objenesis.newInstance(this)
     }

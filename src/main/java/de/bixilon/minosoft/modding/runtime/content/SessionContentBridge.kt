@@ -7,6 +7,13 @@
 
 package de.bixilon.minosoft.modding.runtime.content
 
+import de.bixilon.minosoft.data.registries.identified.SourceIdentity
+import de.bixilon.minosoft.data.registries.identified.SourceIdentified
+import de.bixilon.minosoft.data.registries.blocks.MinecraftBlocks
+import de.bixilon.minosoft.data.registries.blocks.properties.BlockProperties
+import de.bixilon.minosoft.data.registries.blocks.types.properties.shape.collision.CollidableBlock
+import de.bixilon.minosoft.data.registries.blocks.types.properties.shape.outline.OutlinedBlock
+import de.bixilon.minosoft.data.registries.shapes.aabb.AABB
 import de.bixilon.minosoft.data.registries.blocks.types.properties.shape.BlockShapeSnapshot
 import de.bixilon.minosoft.data.registries.blocks.types.properties.shape.ContextualBlockShape
 import de.bixilon.minosoft.modding.api.content.ContentDefinition
@@ -29,7 +36,6 @@ import de.bixilon.minosoft.data.registries.blocks.state.BlockState
 import de.bixilon.minosoft.data.registries.blocks.state.manager.PropertyStateManager
 import de.bixilon.minosoft.data.registries.blocks.state.manager.SingleStateManager
 import de.bixilon.minosoft.data.registries.blocks.types.Block
-import de.bixilon.minosoft.data.registries.blocks.types.properties.FullBlock
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.data.registries.item.items.Item
 import de.bixilon.minosoft.data.registries.item.items.block.PlaceableItem
@@ -130,13 +136,26 @@ private class ContentPropertyList(definition: ContentDefinition) : BlockProperty
     }
 }
 
-open class ContentBlock(
+private val panelBounds = listOf(
+    AABB(0.25, 0.0, 0.25, 0.75, 0.125, 0.75), AABB(0.25, 0.875, 0.25, 0.75, 1.0, 0.75),
+    AABB(0.25, 0.25, 0.0, 0.75, 0.75, 0.125), AABB(0.25, 0.25, 0.875, 0.75, 0.75, 1.0),
+    AABB(0.0, 0.25, 0.25, 0.125, 0.75, 0.75), AABB(0.875, 0.25, 0.25, 1.0, 0.75, 0.75),
+)
+
+open class ContentBlock @JvmOverloads constructor(
     identifier: ResourceLocation,
     session: PlaySession,
     val definition: ContentDefinition,
-    override val contextualShapeFallback: BlockShapeSnapshot?,
-) : Block(identifier, BlockSettings(session.version)), FullBlock, ContextualBlockShape, InteractBlockHandler, ToolDropRequirement {
-    constructor(identifier: ResourceLocation, session: PlaySession, definition: ContentDefinition) : this(identifier,session,definition,null)
+    private val geometry: Block? = null,
+    private val passable: Boolean = false,
+    private val fixed: Map<String, String> = emptyMap(),
+    override val sourceIdentity: SourceIdentity? = null,
+    private val mountedPanel: Boolean = false,
+    private val sliding: Boolean = false,
+    override val contextualShapeFallback: BlockShapeSnapshot? = null,
+) : Block(identifier, BlockSettings(session.version)), CollidableBlock, OutlinedBlock, SourceIdentified, ContextualBlockShape, InteractBlockHandler, ToolDropRequirement {
+    override val collisionShape get() = if (geometry == null && !passable && !mountedPanel) AABB.BLOCK else null
+    override val outlineShape get() = if (passable) AABB.BLOCK else collisionShape
 
     override val translationKey = ResourceLocation.of("minecraft:${super.translationKey.path}")
     override val hardness = definition.mining?.hardness ?: 3.0f
@@ -144,18 +163,64 @@ open class ContentBlock(
     // Explicit mining metadata uses ordinary synchronized tool/tier tags. Preserve
     // legacy content's permissive behavior when no mining contract was supplied.
     override fun isCorrectTool(item: Item) = definition.mining == null
-    override val lightProperties get() = if (definition.nonOpaque)
+    override val lightProperties get() = if (geometry != null) null else if (definition.nonOpaque)
         de.bixilon.minosoft.data.registries.blocks.light.TransparentProperty else de.bixilon.minosoft.data.registries.blocks.light.OpaqueProperty
     private val contentProperties = ContentPropertyList(definition)
     override val properties: BlockPropertyList = contentProperties
 
+    // A retracted sliding leaf occupies just the three-pixel jamb on its hinge side.
+    private fun slidingJamb(facing: String, hinge: String): AABB {
+        val left = hinge == "left"
+        val edge = 13.0 / 16.0
+        val width = 3.0 / 16.0
+        val x = if (facing == "west" || (facing == "south" && left) || (facing == "north" && !left)) edge else 0.0
+        val z = if (facing == "north" || (facing == "west" && left) || (facing == "east" && !left)) edge else 0.0
+        return AABB(x, 0.0, z, x + width, 1.0, z + width)
+    }
+
+    // Use the session's vanilla shapes while keeping content IDs, string properties and models.
+    private fun createState(values: Map<BlockProperty<*>, Any>): BlockState {
+        if (mountedPanel) {
+            val side = values.values.single().toString().toInt() / 16
+            val bounds = panelBounds[side]
+            return BlockState(this, values, flags, definition.luminance, collisionShape = bounds, outlineShape = bounds)
+        }
+        val template = geometry ?: return BlockState(this, values, flags, luminance = definition.luminance)
+        val parsed = if (template.identifier == MinecraftBlocks.WHITE_CARPET) {
+            // Belt direction and flipping select artwork. The thin collision template has one state.
+            emptyMap()
+        } else if (template.identifier == MinecraftBlocks.IRON_BARS) {
+            val mask = values.values.single().toString().toInt()
+            val directions = listOf("north", "east", "south", "west")
+            val links = directions.mapIndexed { i, direction -> direction to ((mask and (1 shl i)) != 0).toString() }
+            (links + ("waterlogged" to "false")).associate { (key, value) -> BlockProperties.parseProperty(template, key, value) }
+        } else if (fixed.isEmpty()) {
+            values.map { (key, value) -> BlockProperties.parseProperty(template, key.name, value) }.toMap()
+        } else {
+            fixed.map { (key, value) -> BlockProperties.parseProperty(template, key, value) }.toMap()
+        }
+        val native = template.states.single { it.properties == parsed }
+        if (sliding) {
+            val parts = values.entries.associate { it.key.name to it.value.toString() }
+            if (parts["open"] == "true") {
+                val bounds = slidingJamb(parts.getValue("facing"), parts.getValue("hinge"))
+                return BlockState(this, values, flags, definition.luminance,
+                    collisionShape = bounds, outlineShape = bounds, lightProperties = template.getLightProperties(native))
+            }
+        }
+        return BlockState(this, values, flags, definition.luminance,
+            collisionShape = (template as CollidableBlock).getCollisionShape(native),
+            outlineShape = (template as OutlinedBlock).getOutlineShape(native),
+            lightProperties = template.getLightProperties(native))
+    }
+
     init {
         val stateProperties = properties.unpack()
         if (stateProperties.size == 1 && stateProperties.single().isEmpty()) {
-            val state = BlockState(this, emptyMap(), flags, luminance = definition.luminance)
+            val state = createState(emptyMap())
             this::states.forceSet(SingleStateManager(state))
         } else {
-            val states = stateProperties.mapTo(linkedSetOf()) { BlockState(this, it, flags, luminance = definition.luminance) }
+            val states = stateProperties.mapTo(linkedSetOf()) { createState(it) }
             val values: Map<BlockProperty<*>, Array<Any>> = contentProperties.entries.values.associate { property ->
                 (property as BlockProperty<*>) to property.map { it as Any }.toTypedArray()
             }
@@ -204,7 +269,8 @@ open class ContentItem(identifier: ResourceLocation) : Item(identifier), Stackab
 class ContentBlockItem(
     identifier: ResourceLocation,
     private val contentBlock: ContentBlock,
-) : ContentItem(identifier), PlaceableItem {
+) : ContentItem(identifier), PlaceableItem, SourceIdentified {
+    override val sourceIdentity get() = contentBlock.sourceIdentity
     override val translationKey get() = contentBlock.translationKey
     override fun getPlacementState(session: PlaySession, target: BlockTarget, stack: ItemStack): BlockState =
         ContentPlacementRules.predict(session, contentBlock, target, stack)
@@ -251,6 +317,21 @@ object SessionContentBridge {
     }
 
     fun session(session: PlaySession): SessionContent? = sessions[session]
+
+    /** Explicit local authoring only. Never infer registered blocks from arbitrary resource packs. */
+    internal fun installLocalPreview(session: PlaySession) {
+        val path = System.getenv("MINOSOFT_LOCAL_BLOCKS")?.takeIf { it.isNotBlank() } ?: return
+        require(session.connection is de.bixilon.minosoft.local.LocalConnection)
+        val content = de.bixilon.minosoft.modding.loader.fabric.FabricWorldContentReader.readLocalPreview(java.nio.file.Path.of(path))
+        for (definition in content.blocks) {
+            require(session.registries.block[ResourceLocation.of(definition.id)] == null) {
+                "Local preview cannot replace registered block ${definition.id}"
+            }
+        }
+        val snapshot = ContentRegistrySnapshot.of(content)
+        snapshot.validate(content)
+        install("local-preview", session, content, snapshot)
+    }
 
     private fun install(owner: String, session: PlaySession, content: WorldContent, snapshot: ContentRegistrySnapshot) {
         check(sessions[session] == null) { "Content ${content.namespace} is already installed in this session." }

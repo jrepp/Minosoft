@@ -55,7 +55,14 @@ internal class SkeletalAssetResources(
         return texture
     }
 
-    fun findEntityTexture(entity: ResourceLocation): ResourceLocation? {
+    fun findContentTexture(source: ResourceLocation, entity: ResourceLocation): ResourceLocation? {
+        val candidate = ContentSkeletalModelNames.texture(source)?.takeIf { it in context.session.assets }
+        // An unqualified geo file can also be an ordinary entity with the same name.
+        if (candidate != null && '/' in source.path.removePrefix("geo/")) return candidate
+        return findEntityTexture(entity) ?: candidate
+    }
+
+    private fun findEntityTexture(entity: ResourceLocation): ResourceLocation? {
         val candidates = listOf(
             ResourceLocation(entity.namespace, "textures/entity/${entity.path}/${entity.path}.png"),
             ResourceLocation(entity.namespace, "textures/entity/${entity.path}.png"),

@@ -50,6 +50,8 @@ abstract class EntityRenderer<E : Entity>(
     val hitbox = HitboxFeature(this).register()
     val name = EntityNameFeature(this).register()
     val flame = EntityFlameFeature(this).register()
+    var packedLight: LightLevel = LightLevel.MAX
+        private set
     val light = Interpolator(ChatColors.WHITE.rgb(), ColorInterpolation::interpolateRGB)
     val matrix = MMat4f()
     var visibility = EntityVisibilityLevels.OUT_OF_VIEW_DISTANCE
@@ -120,7 +122,8 @@ abstract class EntityRenderer<E : Entity>(
 
     protected open fun updateLight(delta: Duration) {
         if (this.light.delta >= 1.0f) {
-            val rgb = renderer.context.light.map.buffer[getCurrentLight().index]
+            packedLight = getCurrentLight()
+            val rgb = renderer.context.light.map.buffer[packedLight.index]
             this.light.push(rgb)
         }
         light.add((delta / 1.seconds).toFloat(), 0.1f) // TODO: 1 second?

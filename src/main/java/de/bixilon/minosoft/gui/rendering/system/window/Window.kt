@@ -49,10 +49,7 @@ interface Window {
         resizable = true
         profile.advanced::swapInterval.observeRendering(this, true) { swapInterval = it }
 
-        cursorMode = CursorModes.NORMAL
-        if (!RenderingOptions.cursorCatch) {
-            cursorMode = CursorModes.DISABLED
-        }
+        cursorMode = CursorModes.forInput(RenderingOptions.cursorCatch, hasHandler = false)
         size = DEFAULT_WINDOW_SIZE
         minSize = DEFAULT_MINIMUM_WINDOW_SIZE
         maxSize = DEFAULT_MAXIMUM_WINDOW_SIZE

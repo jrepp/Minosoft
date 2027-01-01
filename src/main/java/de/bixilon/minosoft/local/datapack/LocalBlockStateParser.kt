@@ -35,7 +35,10 @@ internal fun PlaySession.parseLocalBlockState(raw: Any?): BlockState? {
         require(properties is Map<*, *>) { "Block state Properties must be a compound" }
         properties.entries.associate { entry -> entry.key.toString() to requireNotNull(entry.value) }
             .map { (propertyName, value) ->
+                // PixLyzer also decodes properties from the version palette that have
+                // no explicit factory registration. Only accept keys on this block.
                 val property = block.properties[propertyName]
+                    ?: block.states.default.properties.keys.singleOrNull { it.name == propertyName }
                     ?: throw IllegalArgumentException("Unknown property $propertyName for ${block.identifier}")
                 property to requireNotNull(property.parse(value))
             }

@@ -1469,6 +1469,8 @@ tasks.register<Test>("geckoScaleLadderRenderTest") {
 }
 
 tasks.register<Test>("geckoCandidateRenderTest") {
+    providers.gradleProperty("geckoSheetFront").orNull?.let { systemProperty("gecko.sheetFront", it) }
+    providers.gradleProperty("geckoSheetKeys").orNull?.let { systemProperty("gecko.sheetKeys", it) }
     group = "verification"
     description = "Captures neutral candidate views with the native skeletal shader."
     dependsOn(tasks.named("integrationTestClasses"))
@@ -1818,9 +1820,11 @@ fun executeGit(vararg args: String): String? {
         .directory(project.rootDir)
         .redirectOutput(ProcessBuilder.Redirect.PIPE)
         .start()
+    // Read first: git blocks once its output fills the pipe.
+    val output = process.inputStream.readAsString()
     if (process.waitFor() != 0) return null
 
-    return process.inputStream.readAsString()
+    return output
         .trimWhitespaces()
         .trim { it == '\n' || it == '\r' }
         .removeMultipleWhitespaces()
@@ -1961,6 +1965,8 @@ val fatJar = tasks.register("fatJar", fun Jar.() {
     }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     exclude("META-INF/maven/**")
+    // A dependency's signature does not match the combined jar, and Java refuses to start it.
+    exclude("META-INF/*.SF", "META-INF/*.RSA", "META-INF/*.DSA", "META-INF/*.EC")
 
 
     exclude("com/sun/jna/*sparc*/**")
@@ -1969,7 +1975,8 @@ val fatJar = tasks.register("fatJar", fun Jar.() {
     exclude("com/sun/jna/*riscv*/**")
     exclude("com/sun/jna/*s390x*/**")
 
-    if (PlatformInfo.OS != OSTypes.WINDOWS) {
+    // By the platform that is packaged, not the one that builds: one machine packages for all.
+    if (os != OSTypes.WINDOWS) {
         exclude("com/sun/jna/win32*/**")
         exclude("com/sun/jna/platform/win32/**")
         exclude("com/sun/jna/platform/wince/**")
@@ -1978,7 +1985,7 @@ val fatJar = tasks.register("fatJar", fun Jar.() {
         exclude("oshi/hardware/platform/windows/**")
         exclude("oshi/driver/windows/**")
     }
-    if (PlatformInfo.OS != OSTypes.MAC) {
+    if (os != OSTypes.MAC) {
         exclude("com/sun/jna/darwin*/**")
         exclude("com/sun/jna/platform/mac/**")
         exclude("org/lwjgl/system/macosx/**")
@@ -1986,7 +1993,7 @@ val fatJar = tasks.register("fatJar", fun Jar.() {
         exclude("oshi/hardware/platform/mac/**")
         exclude("oshi/driver/mac/**")
     }
-    if (PlatformInfo.OS != OSTypes.UNIX) {
+    if (os != OSTypes.UNIX) {
         exclude("com/sun/jna/aix*/**")
         exclude("com/sun/jna/sunos*/**")
         exclude("com/sun/jna/freebsd*/**")
@@ -1998,10 +2005,10 @@ val fatJar = tasks.register("fatJar", fun Jar.() {
         exclude("oshi/driver/unix/**")
         exclude("org/lwjgl/system/freebsd/**")
     }
-    if (PlatformInfo.OS != OSTypes.MAC && PlatformInfo.OS != OSTypes.UNIX) {
+    if (os != OSTypes.MAC && os != OSTypes.UNIX) {
         exclude("com/sun/jna/platform/unix/**")
     }
-    if (PlatformInfo.OS != OSTypes.LINUX) {
+    if (os != OSTypes.LINUX) {
         exclude("com/sun/jna/platform/linux/**")
         exclude("com/sun/jna/linux*/**")
         exclude("org/lwjgl/system/linux/**")
@@ -2012,16 +2019,16 @@ val fatJar = tasks.register("fatJar", fun Jar.() {
 
     exclude("com/sun/jna/*loongarch64/**")
     exclude("com/sun/jna/*armel/**")
-    if (PlatformInfo.ARCHITECTURE != Architectures.AMD64) {
+    if (architecture != Architectures.AMD64) {
         exclude("com/sun/jna/*x86-64/**")
     }
-    if (PlatformInfo.ARCHITECTURE != Architectures.X86) {
+    if (architecture != Architectures.X86) {
         exclude("com/sun/jna/*x86/**")
     }
-    if (PlatformInfo.ARCHITECTURE != Architectures.ARM) {
+    if (architecture != Architectures.ARM) {
         exclude("com/sun/jna/*arm/**")
     }
-    if (PlatformInfo.ARCHITECTURE != Architectures.AARCH64) {
+    if (architecture != Architectures.AARCH64) {
         exclude("com/sun/jna/*aarch64/**")
     }
 
@@ -2132,5 +2139,19 @@ tasks.register<JavaExec>("geckoLiveAcceptanceClient") {
         systemProperty("gecko.live.args", providers.gradleProperty("geckoLiveArgs").get())
         systemProperty("gecko.live.geckoJar", providers.gradleProperty("geckoLiveGeckoJar").get())
         systemProperty("gecko.live.commandArguments", providers.gradleProperty("geckoLiveCommandArguments").get())
+    }
+}
+
+tasks.register<JavaExec>("sevenKettlesDojoClient") {
+    group = "verification"
+    description = "Runs Content Forge's opt-in Seven Kettles dojo in an isolated loopback client."
+    dependsOn(tasks.named("integrationTestClasses"))
+    classpath = standardIntegrationTest.get().classpath
+    mainClass.set("de.bixilon.minosoft.gui.rendering.skeletal.gecko.SevenKettlesDojoBootstrap")
+    jvmArgs("--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow")
+    doFirst {
+        systemProperty("sevenKettles.native.args", providers.gradleProperty("sevenKettlesNativeArgs").get())
+        systemProperty("sevenKettles.native.jar", providers.gradleProperty("sevenKettlesNativeJar").get())
+        systemProperty("sevenKettles.native.sha256", providers.gradleProperty("sevenKettlesNativeSha256").get())
     }
 }

@@ -146,7 +146,6 @@ object ClientDebugChannel : AutoCloseable {
     private const val MAX_PIXEL_SAMPLES = 4096
     private const val MAX_REGION_PIXELS = 65536
     private const val NEAR_BLACK_LUMINANCE = 5.1
-    private const val MAX_BLOCKS = 32768
     private const val MAX_PLACE_BLOCKS = 512
     private const val MAX_PLACE_BLOCKS_CHUNKS = 64
     private const val MAX_FUNCTION_ARGUMENTS = 16
@@ -449,9 +448,10 @@ object ClientDebugChannel : AutoCloseable {
         server.operations().register("client", "render.shader-source", DebugRenderQueries.SHADER_SOURCE_DESCRIPTOR) { request, body ->
             onRender { DebugRenderQueries.shaderSource(it, request, body) }
         }
-        server.operations().register("client", "world.blocks.sample") { _, body -> completed(sampleBlocks(body)) }
+        server.operations().register("client", "world.blocks.sample") { _, body -> completed(WorldBlockSample.sample(selectedPlayingSession(), body)) }
         server.operations().register("client", "world.block-entity.sample") { _, body -> onRender { BlockEntityDebugCapture.sample(it, body) } }
-        server.operations().register("client", "world.aoi") { _, body -> completed(sampleBlocks(body)) }
+        server.operations().register("client", "world.aoi") { _, body -> completed(WorldBlockSample.sample(selectedPlayingSession(), body)) }
+        WorldInteractionOperations.register(server.operations(), ::selectedPlayingSession)
         server.operations().register("client", "mods.debug") { _, _ -> completed(modDiagnostics()) }
         server.operations().register("client", "content.audit") { _, _ -> onRender(::contentAudit) }
         server.operations().register("client", "render.substrate") { _, _ -> onRender(::renderSubstrate) }
@@ -3841,65 +3841,6 @@ object ClientDebugChannel : AutoCloseable {
         return value
     }
 
-    private fun sampleBlocks(body: JsonNode): DebugOperationResult {
-        val session = selectedPlayingSession()
-        val minNode = body.path("min")
-        val maxNode = body.path("max")
-        if (!minNode.isObject || !maxNode.isObject) throw DebugOperationException("invalid_request", "min and max block coordinates are required")
-        val min = BlockPositionDebugJson.parse(minNode)
-        val max = BlockPositionDebugJson.parse(maxNode)
-        val sx = max.x.toLong() - min.x + 1
-        val sy = max.y.toLong() - min.y + 1
-        val sz = max.z.toLong() - min.z + 1
-        val volume = checkedBlockVolume(sx, sy, sz)
-
-        val palette = linkedMapOf<String, Int>()
-        val indices = ArrayList<Int>(volume)
-        val blockLight = ArrayList<Int>(volume)
-        val skyLight = ArrayList<Int>(volume)
-        var notLoaded = 0
-        session.world.lock.acquired {
-            for (y in min.y..max.y) for (z in min.z..max.z) for (x in min.x..max.x) {
-                val position = BlockPosition(x, y, z)
-                val chunk = session.world.chunks[position.chunkPosition]
-                val state = chunk?.get(position.inChunkPosition)
-                val name = if (chunk == null) {
-                    notLoaded++; "minosoft:not_loaded"
-                } else if (state == null) {
-                    "minecraft:air"
-                } else buildString {
-                    append(state.block.identifier)
-                    if (state.properties.isNotEmpty()) append(state.properties.entries.sortedBy { it.key.toString() }.joinToString(",", "[", "]") {
-                        "${it.key.toString().lowercase()}=${it.value.toString().lowercase()}"
-                    })
-                }
-                val light = chunk?.light?.get(position.inChunkPosition)
-                blockLight += light?.block ?: 0
-                skyLight += light?.sky ?: 0
-                indices += palette.getOrPut(name) { palette.size }
-            }
-        }
-        val result = DebugJson.MAPPER.createObjectNode()
-        result.set<ObjectNode>("min", BlockPositionDebugJson.toJson(min)); result.set<ObjectNode>("max", BlockPositionDebugJson.toJson(max))
-        result.put("order", "y,z,x"); result.put("volume", volume); result.put("notLoaded", notLoaded)
-        val paletteJson = result.putArray("palette")
-        palette.keys.forEach(paletteJson::add)
-        val runs = result.putArray("runs")
-        var index = 0
-        while (index < indices.size) {
-            val value = indices[index]
-            var count = 1
-            while (index + count < indices.size && indices[index + count] == value) count++
-            runs.addArray().add(value).add(count)
-            index += count
-        }
-        val blockLightJson = result.putArray("blockLight")
-        blockLight.forEach(blockLightJson::add)
-        val skyLightJson = result.putArray("skyLight")
-        skyLight.forEach(skyLightJson::add)
-        return DebugOperationResult.json(result)
-    }
-
     private fun modDiagnostics(): DebugOperationResult {
         val snapshot = FabricModDiagnostics.snapshot()
             ?: return DebugOperationResult.json(DebugJson.MAPPER.createObjectNode().put("active", false).set<ArrayNode>("mods", DebugJson.MAPPER.createArrayNode()))
@@ -5189,18 +5130,6 @@ object ClientDebugChannel : AutoCloseable {
 
     private fun validatePixel(x: Int, y: Int, size: Vec2i) {
         if (x !in 0 until size.x || y !in 0 until size.y) throw DebugOperationException("invalid_request", "pixel is outside framebuffer")
-    }
-
-    private fun checkedBlockVolume(sx: Long, sy: Long, sz: Long): Int {
-        val maximum = MAX_BLOCKS.toLong()
-        if (sx !in 1..maximum || sy !in 1..maximum || sz !in 1..maximum) {
-            throw DebugOperationException("limit_exceeded", "block sample must contain 1..$MAX_BLOCKS blocks")
-        }
-        val area = sx * sy
-        if (area > maximum || sz > maximum / area) {
-            throw DebugOperationException("limit_exceeded", "block sample must contain 1..$MAX_BLOCKS blocks")
-        }
-        return (area * sz).toInt()
     }
 
     private fun ObjectNode.putOpenGlWork(

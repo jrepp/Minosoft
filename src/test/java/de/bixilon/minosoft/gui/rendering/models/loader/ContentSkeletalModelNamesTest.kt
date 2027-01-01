@@ -23,6 +23,16 @@ import kotlin.test.assertEquals
 class ContentSkeletalModelNamesTest {
 
     @Test
+    fun `non entity geometry retains namespace and material folder`() {
+        fun texture(path: String) = ContentSkeletalModelNames.texture(ResourceLocation.of("sample:$path"))
+        assertEquals(ResourceLocation.of("sample:textures/gear/tool.png"), texture("geo/tool.geo.json"))
+        assertEquals(ResourceLocation.of("sample:textures/item/armor/suit.png"), texture("geo/item/armor/suit.geo.json"))
+        assertEquals(ResourceLocation.of("sample:textures/block/tank.png"), texture("geo/block/tank.geo.json"))
+        assertEquals(null, texture("geo/entity/animal.geo.json"))
+        assertEquals(null, texture("optifine/cem/animal.jem"))
+    }
+
+    @Test
     fun `CEM filename maps to entity id and stable internal model id`() {
         val source = ResourceLocation.of("minecraft:optifine/cem/cow.jem")
         val content = SkeletalContent(

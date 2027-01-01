@@ -33,15 +33,11 @@ class InputHandlerManager(
             val previous = field
             field = value
             if ((previous == null) == (value == null)) return
-            if (previous == null) {
+            context.window.cursorMode = CursorModes.forInput(RenderingOptions.cursorCatch, hasHandler = value != null)
+            if (value != null) {
                 // Cursor-mode changes may warp the pointer. Checked GUI drivers must prime this transition.
                 skipMouse = true
-            }
-
-            if (value == null) {
-                disable()
-            } else {
-                enable()
+                input.clear()
             }
         }
     private var skipChar = false
@@ -85,17 +81,6 @@ class InputHandlerManager(
         return true
     }
 
-
-    private fun enable() {
-        context.window.cursorMode = CursorModes.NORMAL
-        input.clear()
-    }
-
-    private fun disable() {
-        if (RenderingOptions.cursorCatch) {
-            context.window.cursorMode = CursorModes.DISABLED
-        }
-    }
 
     fun checkSkip(code: KeyCodes, pressed: Boolean, previous: InputHandler?) {
         val next = handler

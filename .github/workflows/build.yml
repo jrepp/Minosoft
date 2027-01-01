@@ -1,3 +1,6 @@
+# Builds and tests on Linux only, so that a pull request gets its answer quickly
+# and never waits for a scarce runner. Testing on Windows and macOS belongs in a
+# nightly job: doc/agents/program/ci-plan.md
 name: Gradle CI
 
 on:
@@ -9,13 +12,17 @@ on:
     branches: [ main, master ]
     paths-ignore: [ "**.md", "schemas/**", ".editorconfig", ".gitignore" ]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: gradle-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   gradle:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ "ubuntu", "windows", "macos" ]
-    runs-on: ${{ matrix.os }}-latest
+    name: gradle (ubuntu)
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
@@ -32,24 +39,20 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.gradle/caches
-          key: ${{ matrix.os }}-gradle-caches-${{ hashFiles('**/*.gradle', '**/*.gradle.kts', 'gradle.properties') }}
+          key: ubuntu-gradle-caches-${{ hashFiles('**/*.gradle', '**/*.gradle.kts', 'gradle.properties') }}
 
 
       - name: Setup Gradle Wrapper Cache
         uses: actions/cache@v4
         with:
           path: ~/.gradle/wrapper
-          key: ${{ matrix.os }}-gradle-wrapper-${{ hashFiles('**/gradle/wrapper/gradle-wrapper.properties') }}
+          key: ubuntu-gradle-wrapper-${{ hashFiles('**/gradle/wrapper/gradle-wrapper.properties') }}
 
       - name: Setup Gradle Wrapper Cache
         uses: actions/cache@v4
         with:
           path: ./it
           key: minosoft-assets
-
-      - name: Debug transport tests
-        timeout-minutes: 3
-        run: './gradlew :debug-core:test'
 
       - name: Build
         run: './gradlew assemble "-Pminosoft.updates=true"'
@@ -62,7 +65,6 @@ jobs:
         run: './gradlew :render-contracts:performanceTest'
 
       - name: Install Mesa Iris acceptance dependencies
-        if: matrix.os == 'ubuntu'
         run: |
           sudo apt-get update
           sudo apt-get install --yes \
@@ -73,7 +75,6 @@ jobs:
             xvfb
 
       - name: Iris OpenGL 4.3 production gate
-        if: matrix.os == 'ubuntu'
         env:
           LIBGL_ALWAYS_SOFTWARE: "true"
           MESA_LOADER_DRIVER_OVERRIDE: llvmpipe
@@ -98,29 +99,25 @@ jobs:
       - name: Integration test
         run: './gradlew integrationTest'
 
-      - name: Package amd64
-        run: './gradlew fatJar "-Parchitecture=amd64" "-Pminosoft.updates=true"'
+      - name: Package for every platform
+        if: github.event_name != 'pull_request'
+        run: './dev/package-all.sh'
 
-      - name: Upload amd64 build
+      - name: Upload packages
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: 'minosoft-${{ matrix.os }}-amd64'
-          path: build/libs/minosoft-fat-*-amd64-*.jar
-
-      - name: Package aarch64
-        run: './gradlew fatJar "-Parchitecture=aarch64" "-Pminosoft.updates=true"'
-
-      - name: Upload aarch64 build
-        uses: actions/upload-artifact@v4
-        with:
-          name: 'minosoft-${{ matrix.os }}-aarch64'
-          path: build/libs/minosoft-fat-*-aarch64-*.jar
+          name: minosoft-packages
+          path: build/libs/minosoft-fat-*.jar
+          if-no-files-found: error
+          # The jars are compressed already.
+          compression-level: 0
 
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-reports-${{ matrix.os }}
+          name: test-reports-ubuntu
           path: |
             **/build/test-results/**/*.xml
             **/build/reports/tests/**

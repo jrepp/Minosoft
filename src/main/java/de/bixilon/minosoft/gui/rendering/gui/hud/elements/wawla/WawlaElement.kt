@@ -13,6 +13,7 @@
 
 package de.bixilon.minosoft.gui.rendering.gui.hud.elements.wawla
 
+import de.bixilon.minosoft.data.registries.identified.displayIdentifier
 import de.bixilon.kmath.vec.vec2.f.MVec2f
 import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.minosoft.data.registries.identified.Identified
@@ -64,6 +65,6 @@ abstract class WawlaElement(protected val wawla: WawlaHUDElement) : Element(wawl
         if (!wawla.profile.identifier) {
             return null
         }
-        return TextElement(guiRenderer, item.identifier.format(), background = null, properties = TextRenderProperties(scale = 1.2f))
+        return TextElement(guiRenderer, item.displayIdentifier.format(), background = null, properties = TextRenderProperties(scale = 1.2f))
     }
 }

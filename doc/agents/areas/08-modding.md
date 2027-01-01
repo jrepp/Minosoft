@@ -371,6 +371,17 @@ overrides; source marker opacity remains independent of charge opacity. Original
 assets, all-five item checks and native override/normal-stack pixel controls
 pass. Same-session reload and broader palette/rendering parity remain open.
 
+## Seven Kettles dojo
+
+The opt-in `sevenKettlesDojoClient` acceptance task mounts the Content Forge
+dojo artifact and installs its seven Fabric remote living factories, model
+routes and numeric action predicates in a loopback-only trajectory
+(FORGE-4, FORGE-12). The startup verifies the local JAR hash. The join payload
+checks the synchronized registry and the server's tracked-data layout and
+resource provenance digest. Run instructions and capture state live in
+Content Forge's `docs/seven-kettles-dojo.md`. The adapter does not load the
+Minecraft/Fabric mod binary and does not establish gameplay or shader parity.
+
 ## Boundary
 
 This layer owns mod discovery, metadata and dependency resolution, isolated code
@@ -978,3 +989,29 @@ LOADOUT-7 [QIO world-model checkpoint](../evidence/2026-12-11-mekanism-qio-world
 LOADOUT-7 [QIO Drive Array checkpoint](../evidence/2026-12-11-mekanism-qio-drive-array.md): Pinned QIO frequency records and exact commands normalize into common named storage-group contracts. Drive Array has twelve physical slots and no fabricated upgrades, energy or progress. Native three-mode controls, restart and cleanup pass; all 304 integration checks pass. The broader deliverable remains partial.
 
 LOADOUT-7 [QIO transfer checkpoint](../evidence/2026-12-11-mekanism-qio-transfer.md): Importer and Exporter now translate into shared immutable item rules, frequency controls and upgrade state. Source codecs/enums stay at the edge; 43 exact original requests and native transfer/restart/cleanup pass. Generation 39 adopts; 325 integration checks pass. The broader deliverable remains partial.
+
+### Content Forge loopback lab (FORGE-6)
+
+Observed in the 1.20.4 Fabric lab. PlaySession calls FabricLabRegistry.preload
+before model baking. Both MINOSOFT_LAB_REGISTRY (a local file) and
+MINOSOFT_LAB_ADDRESS (the exact 127.0.0.1 endpoint) must be set. The lab
+preloads local block and item instances and checks custom registry IDs and
+block-state offsets against the handshake before installing the network
+palette. Generic entity types supply dimensions and a living or nonliving
+factory. This does not activate the original mod code or verify entity models.
+
+Verified with FabricLabRegistryTest, FabricRemoteRegistrySyncTest and
+content-forge's e2-runtime.mjs check-gallery. The latter checked 72 placed
+block states against Minecraft after reconnect. Inspect a client framebuffer
+as well because a late registration can pass state checks with invisible blocks.
+
+The 1.20.4 loopback lab accepts up to 8,192 entries per registry for recovered worlds. The input limit is 4 MiB and the block state limit is 16,384. Content Forge checks these bounds before launching the client.
+
+The optional local registry geometry field selects native 1.20.4 brick stair
+or slab state geometry for the corresponding Fabric blocks. The screen geometry
+maps the four bits in `links` to dry iron bars in north, east, south, west order. Older exports and
+generic blocks retain their original cube behavior. Fabric IDs, model lookups
+and property strings stay in the custom palette. The integration test in
+FabricRemoteRegistrySyncIntegrationTest compares collision, outline and light
+properties for 80 stair states and six slab states. It also checks collision and outline for all 16 screen masks. This covers state geometry
+only. Water flow, placement prediction and rendered pixels need separate checks.

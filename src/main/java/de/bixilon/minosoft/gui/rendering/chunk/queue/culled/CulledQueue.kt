@@ -20,7 +20,6 @@ import de.bixilon.minosoft.data.world.chunk.ChunkSection
 import de.bixilon.minosoft.data.world.chunk.chunk.Chunk
 import de.bixilon.minosoft.data.world.positions.ChunkPosition
 import de.bixilon.minosoft.data.world.positions.SectionPosition
-import de.bixilon.minosoft.gui.rendering.terrain.near.NearSurfaceCoverage
 import de.bixilon.minosoft.gui.rendering.chunk.ChunkRenderer
 import de.bixilon.minosoft.gui.rendering.chunk.visible.VisibilityGraphInvalidReason
 import de.bixilon.minosoft.gui.rendering.terrain.runtime.TerrainBuildCause
@@ -116,18 +115,15 @@ class CulledQueue(
                 val (position, sections) = iterator.next()
                 if (position !in frustum) continue
 
-                val chunk = sections.firstOrNull()?.chunk ?: continue
-                val visible = HashSet<ChunkSection>()
-                chunk.sections.forEach { if (it in renderer.visibility) visible += it }
-                if (visible.isEmpty()) continue
-                // Outdoor publication waits for the whole heightmap surface. Build
-                // those dependencies even when the visible platform lies above them.
-                val required = NearSurfaceCoverage.requiredSections(chunk)
+                if (sections.isEmpty()) {
+                    iterator.remove()
+                    continue
+                }
+                val dependencies = renderer.visibility.surfaceDependencies(sections.first())
                 val sectionIterator = sections.iterator()
                 while (sectionIterator.hasNext()) {
                     val section = sectionIterator.next()
-                    if (section !in visible && section.height !in required) continue
-                    if (!renderer.visibility.isInViewDistance(SectionPosition.of(section))) continue
+                    if (!renderer.visibility.needsBuild(section, dependencies)) continue
 
                     sectionIterator.remove()
 

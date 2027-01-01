@@ -65,6 +65,9 @@ class BakedModel(
         val light = props.light
         val ao = props.ao
         val neighbours = props.neighbours
+        val bounce = if (GroundBounce.enabled && props.smoothLight != null) {
+            GroundBounce.source(state, neighbours[Directions.DOWN.ordinal], position, props.tintCache)
+        } else 0
 
 
         for ((directionIndex, faces) in faces.withIndex()) {
@@ -101,7 +104,7 @@ class BakedModel(
                     } else {
                         null
                     }
-                    face.render(offset, mesh, tints, smooth, vertexTints)
+                    face.render(offset, mesh, tints, smooth, vertexTints, if (direction.y == 0 && face.tintIndex < 0) bounce else 0)
                 }
 
                 rendered = true

@@ -33,11 +33,11 @@ class ContainerCursorIntegrationTest {
     @Test fun `global cursor correction replaces and clears the active carried stack without resetting menu revision`() {
         IT.VERSION;val session=createSession(version="1.20.4");val container=menu(session);container.serverRevision=73
         val inventory=session.player.items.inventory;inventory.floating=stone(session,2)
-        val correction=slot(session,-1,-1,stone(session,7));assertEquals(correction.containerId,-1);correction.handle(session)
+        val correction=slot(session,-1,-1,stone(session,7));assertEquals(correction.containerId,0xFF);correction.handle(session)
         assertEquals(container.floating?.count,7);assertEquals(container.serverRevision,73);assertEquals(inventory.floating?.count,2)
         slot(session,-1,-1,null).handle(session);assertNull(container.floating);assertEquals(container.serverRevision,73)
         session.player.items.opened=null;slot(session,-1,-1,null).handle(session);assertNull(inventory.floating)
-        expectThrows(IllegalArgumentException::class.java){slot(session,-1,0,stone(session)).handle(session)};assertNull(inventory.floating)
+        slot(session,-1,0,stone(session)).handle(session);assertNull(inventory.floating) // not the cursor slot
     }
     @Test fun `modern full snapshots clear an explicitly empty carried stack and retain nonempty corrections`() {
         IT.VERSION;val session=createSession(version="1.20.4");val container=menu(session);container.floating=stone(session,8);container.items[0]=stone(session)

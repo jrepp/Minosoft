@@ -55,6 +55,14 @@ object NearSurfaceCoverage {
         return required
     }
 
+    // Section culling is a draw decision. A visible column still needs every
+    // surface upload before it can take ownership from the distant provider.
+    internal inline fun needsBuild(
+        height: Int,
+        sectionVisible: Boolean,
+        surfaceSections: () -> Set<Int>,
+    ): Boolean = sectionVisible || height in surfaceSections()
+
     fun isReady(requiredSections: Set<Int>, uploadedSections: Set<Int>): Boolean =
         requiredSections.isNotEmpty() && uploadedSections.containsAll(requiredSections)
 }

@@ -97,10 +97,12 @@ class BakedFace(
         tints: RGBArray?,
         smooth: TerrainQuadLight,
         vertexTints: Array<RGBColor>?,
+        ground: Int = 0,
     ) {
         val fallback = baseTint(tints)
         val colors = IntArray(4) {
-            (color(vertexTints?.get(it) ?: fallback) * smooth.brightness[it]).rgb
+            val base = color(vertexTints?.get(it) ?: fallback) * smooth.brightness[it]
+            if (ground == 0) base.rgb else GroundBounce.apply(base, RGBColor(ground), positions[it * 3 + 1]).rgb
         }
         val light = if(lightFloor.hasMinimum) IntArray(4) { lightFloor.apply(smooth.light[it]) } else smooth.light
         consumer.addQuad(offset, positions, packedUV, texture, light, colors, smooth.flipDiagonal)

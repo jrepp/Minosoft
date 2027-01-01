@@ -19,7 +19,14 @@ import de.bixilon.minosoft.gui.rendering.skeletal.baked.BakedSkeletalModel
 import java.nio.file.Files
 import java.nio.file.Path
 
-internal data class GeckoCaptureView(val file: String, val label: String, val yaw: Int, val clip: String? = null, val seconds: Float = 0.0f)
+internal data class GeckoCaptureView(
+    val file: String,
+    val label: String,
+    val yaw: Int,
+    val clip: String? = null,
+    val seconds: Float = 0.0f,
+    val authoredSeconds: Double? = null,
+)
 internal data class GeckoCaptureSampleProbe(val quad: Int, val x: Int, val y: Int, val native: FloatArray, val upstream: FloatArray)
 internal data class GeckoCaptureNormalProbeSample(val view: String, val quad: Int, val referenceQuad: Int, val transform: Int, val local: FloatArray, val upstream: FloatArray, val inputNormal: FloatArray, val inputTransform: FloatArray, val inputUpstream: FloatArray, val mask: Int)
 

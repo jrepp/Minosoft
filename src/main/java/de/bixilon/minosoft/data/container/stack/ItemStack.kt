@@ -13,6 +13,7 @@
  */
 package de.bixilon.minosoft.data.container.stack
 
+import de.bixilon.minosoft.data.registries.identified.displayLabel
 import de.bixilon.kutil.exception.Broken
 import de.bixilon.kutil.json.JsonObject
 import de.bixilon.kutil.json.MutableJsonObject
@@ -60,6 +61,7 @@ data class ItemStack(
 
     fun getDisplayName(language: Translator?): ChatComponent {
         display.displayName?.let { return it }
+        item.displayLabel?.let { return ChatComponent.of(it).apply { setFallbackColor(rarity.color) } }
         if (language != null) {
             val translated = language.forceTranslate(item.translationKey)
             rarity.color.let { color -> translated.setFallbackColor(color) }

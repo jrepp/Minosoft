@@ -52,4 +52,8 @@ if [[ "$needs_build" == true ]]; then
     JAVA_HOME="$java_home_dir" PATH="$java_home_dir/bin:$PATH" "$project_dir/gradlew" -q :play-util:installDist >&2
 fi
 
+if [[ "${1:-}" == serve ]]; then
+    shift
+    exec "$java_bin" -Dminosoft.project="$project_dir" -cp "$project_dir/util/play/build/install/play-util/lib/*" Serve "$@"
+fi
 exec "$java_bin" -Dminosoft.project="$project_dir" -cp "$project_dir/util/play/build/install/play-util/lib/*" Play "$@"

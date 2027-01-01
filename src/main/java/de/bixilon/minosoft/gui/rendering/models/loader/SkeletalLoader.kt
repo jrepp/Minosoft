@@ -213,7 +213,7 @@ class SkeletalLoader(private val loader: ModelLoader) {
                     val name = ContentSkeletalModelNames.model(source, content.identifier)
                     val override = model.textures[binding.defaultMaterial]
                         ?.takeIf { it.source == null }
-                        ?.let { assetResources.findEntityTexture(ContentSkeletalModelNames.entity(content)) }
+                        ?.let { assetResources.findContentTexture(source, entity) }
                         ?.let { mapOf(binding.defaultMaterial to assetResources.initialContentTexture(it)) }
                         ?: emptyMap()
                     register(name, model, override, contentFidelity = true)
@@ -638,7 +638,7 @@ class SkeletalLoader(private val loader: ModelLoader) {
                     }
                     val override = model.textures[binding.defaultMaterial]
                         ?.takeIf { it.source == null }
-                        ?.let { assetResources.findEntityTexture(entity) }
+                        ?.let { assetResources.findContentTexture(source, entity) }
                         ?.let { mapOf(binding.defaultMaterial to candidateTexture(it)) }
                         ?: emptyMap()
                     val registered = RegisteredModel(
@@ -870,22 +870,5 @@ class SkeletalLoader(private val loader: ModelLoader) {
         fun ResourceLocation.sModel(): ResourceLocation {
             return this.extend(prefix = "models/", suffix = ".smodel")
         }
-    }
-}
-
-internal object ContentSkeletalModelNames {
-    fun model(source: ResourceLocation, identifier: String): ResourceLocation {
-        val safeSource = source.path.lowercase().replace(Regex("[^a-z0-9/._-]"), "_")
-        val safeIdentifier = identifier.lowercase().replace(Regex("[^a-z0-9/._-]"), "_")
-        return ResourceLocation("minosoft", "content/${source.namespace}/$safeSource/$safeIdentifier.smodel")
-    }
-
-    fun entity(content: de.bixilon.minosoft.assets.model.skeletal.SkeletalContent): ResourceLocation {
-        val file = content.source.path.substringAfterLast('/')
-        val path = when {
-            file.endsWith(".geo.json", ignoreCase = true) -> file.dropLast(".geo.json".length)
-            else -> file.substringBeforeLast('.')
-        }
-        return ResourceLocation(content.source.namespace, path)
     }
 }

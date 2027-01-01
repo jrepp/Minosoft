@@ -59,6 +59,8 @@ object CLI {
     }
 
     private fun startLoop() {
+        // first, because a session may start while the terminal is set up
+        this::session.observe(this) { register() }
         register()
         val builder = TerminalBuilder.builder()
 
@@ -68,8 +70,6 @@ object CLI {
             .terminal(terminal)
             .completer(NodeCompleter)
             .build()
-
-        this::session.observe(this) { register() }
 
         MinosoftBoot.LATCH.await()
 

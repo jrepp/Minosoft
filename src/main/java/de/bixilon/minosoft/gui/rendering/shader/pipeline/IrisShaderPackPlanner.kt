@@ -364,7 +364,7 @@ object IrisShaderPackPlanner {
                 programPhase,
                 // Keep source-native presentation corrections ahead of the
                 // retained producer ABI bridge.
-                blissHandStable,
+                IrisBlissSnowTransformer.transform(name, programPhase, blissHandStable),
             )
             val bridged = if (
                 (name == "gbuffers_clouds" && vanillaCloudsDisabled) ||

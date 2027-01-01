@@ -164,10 +164,7 @@ class GeckoUpstreamControllerTest : GeckoUpstreamControllerTestBase() {
 
     @Test
     fun naturalistAlligatorGlowMaskReference() {
-        val names = listOf("geckoReferenceJar", "geckoMinecraftJar", "geckoDfuJar", "geckoCommonsJar", "geckoAuthlibJar", "geckoJomlJar", "geckoGuavaJar", "geckoFastutilJar", "geckoLoggingJar")
-        assumeTrue(names.all { System.getProperty("gecko.$it") != null }
-            && System.getProperty("gecko.candidateGeometry") != null && System.getProperty("gecko.glowReferenceOutput") != null,
-            "Use :geckoNaturalistAlligatorGlowReferenceTest with configured reference artifacts")
+        assumeTrue(System.getProperty("gecko.glowReferenceOutput") != null, "Reference artifacts not configured")
         val root = Path.of(requireNotNull(System.getProperty("gecko.candidateGeometry")))
         val output = Path.of(requireNotNull(System.getProperty("gecko.glowReferenceOutput")))
         val verifier = GeckoBakedGeometryReferenceTest()
@@ -197,6 +194,7 @@ class GeckoUpstreamControllerTest : GeckoUpstreamControllerTestBase() {
             assets.unload()
             Files.walk(directory).use { it.sorted(Comparator.reverseOrder()).forEach(Files::delete) }
         }
+        val names = listOf("geckoReferenceJar", "geckoMinecraftJar", "geckoDfuJar", "geckoCommonsJar", "geckoAuthlibJar", "geckoJomlJar", "geckoGuavaJar", "geckoFastutilJar", "geckoLoggingJar")
         val jars = names.map { Path.of(requireNotNull(System.getProperty("gecko.$it"))).toAbsolutePath().normalize() }
         jars.forEachIndexed { index, path -> assertEquals(UPSTREAM_HASHES[index], digest(path, if (index == 0) "SHA-512" else "SHA-256")) }
         URLClassLoader(jars.map { it.toUri().toURL() }.toTypedArray(), javaClass.classLoader).use { loader ->

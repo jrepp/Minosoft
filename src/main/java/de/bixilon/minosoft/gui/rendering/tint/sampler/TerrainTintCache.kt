@@ -63,7 +63,7 @@ class TerrainTintCache(
     private val blocks = IdentityHashMap<BlockState, BlockEntries>()
     private val fluids = IdentityHashMap<Fluid, Long2IntOpenHashMap>()
 
-    private fun block(state: BlockState, position: BlockPosition, tintIndex: Int, fallback: RGBColor): RGBColor {
+    internal fun block(state: BlockState, position: BlockPosition, tintIndex: Int, fallback: RGBColor): RGBColor {
         val entries = blocks.getOrPut(state, ::BlockEntries)
         val key = position.raw
         var colors = entries.colors[key]

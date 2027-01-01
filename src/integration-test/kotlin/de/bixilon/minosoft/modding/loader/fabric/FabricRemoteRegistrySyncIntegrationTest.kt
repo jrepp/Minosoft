@@ -12,6 +12,8 @@ package de.bixilon.minosoft.modding.loader.fabric
 import de.bixilon.kmath.vec.vec3.d.Vec3d
 import de.bixilon.minosoft.data.entities.EntityRotation
 import de.bixilon.minosoft.data.entities.entities.LivingEntity
+import de.bixilon.minosoft.data.registries.blocks.types.properties.shape.collision.CollidableBlock
+import de.bixilon.minosoft.data.registries.blocks.types.properties.shape.outline.OutlinedBlock
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.protocol.network.session.play.PacketTestUtil.assertPacket
 import de.bixilon.minosoft.protocol.network.session.play.PacketTestUtil.assertNoPacket
@@ -31,6 +33,105 @@ import java.util.UUID
 
 @Test(groups = ["fabric", "entities"])
 class FabricRemoteRegistrySyncIntegrationTest {
+    fun `lab passable surfaces remain selectable without obstructing movement`() {
+        IT.VERSION
+        val session = createSession(version = "1.20.4")
+        val block = FabricContentBlock(ResourceLocation.of("test:reeds"), session,
+            FabricContentDefinition("test:reeds", true, true, emptyMap(), true, 0), passable = true)
+        val state = block.states.single()
+        assertNull(block.getCollisionShape(state))
+        assertTrue(block.getOutlineShape(state) != null)
+    }
+
+    fun `belt render states preserve carpet collision while ramps remain passable`() {
+        IT.VERSION
+        val session = createSession(version = "1.20.4")
+        val carpet = requireNotNull(session.registries.block[ResourceLocation.of("minecraft:white_carpet")])
+        val properties = mapOf("facing" to listOf("north", "east", "south", "west"), "flipped" to listOf("false", "true"))
+        for (ramp in listOf(false, true)) {
+            val id = if (ramp) "test:ramp" else "test:corner"
+            val block = FabricContentBlock(ResourceLocation.of(id), session,
+                FabricContentDefinition(id, true, true, properties, true, 0), if (ramp) null else carpet, passable = ramp)
+            assertEquals(block.states.map { it.properties }.distinct().size, 8)
+            for (state in block.states) {
+                if (ramp) {
+                    assertNull(block.getCollisionShape(state))
+                    assertTrue(block.getOutlineShape(state) != null)
+                } else {
+                    assertEquals(block.getCollisionShape(state), (carpet as CollidableBlock).getCollisionShape(carpet.states.single()))
+                    assertEquals(block.getOutlineShape(state), (carpet as OutlinedBlock).getOutlineShape(carpet.states.single()))
+                }
+            }
+        }
+    }
+
+    fun `glow panel shape follows its mount and preserves block light across dye changes`() {
+        IT.VERSION
+        val session = createSession(version = "1.20.4")
+        val props = mapOf("panel" to (0..95).map(Int::toString))
+        val block = FabricContentBlock(ResourceLocation.of("test:panel"), session,
+            FabricContentDefinition("test:panel", true, true, props, true, 15), mountedPanel = true)
+        val shapes = block.states.map { state ->
+            assertEquals(state.luminance, 15)
+            assertEquals(block.getCollisionShape(state), block.getOutlineShape(state))
+            requireNotNull(block.getOutlineShape(state))
+        }
+        assertEquals(shapes.size, 96)
+        assertEquals(shapes.distinct().size, 6)
+    }
+
+    fun `lab screen masks match iron bar collision and outline in every direction`() {
+        IT.VERSION
+        val session = createSession(version = "1.20.4")
+        val template = requireNotNull(session.registries.block[ResourceLocation.of("minecraft:iron_bars")])
+        val properties = mapOf("links" to (0..15).map { it.toString() })
+        val block = FabricContentBlock(ResourceLocation.of("test:lattice"), session,
+            FabricContentDefinition("test:lattice", true, true, properties, true, 0), template)
+        assertEquals(block.states.count(), 16)
+        for (state in block.states) {
+            val mask = state.properties.values.single().toString().toInt()
+            val expected = template.states.single { candidate ->
+                candidate.properties.all { (key, value) ->
+                    val bit = mapOf("north" to 1, "east" to 2, "south" to 4, "west" to 8, "waterlogged" to 0).getValue(key.name)
+                    value == key.parse(((mask and bit) != 0).toString())
+                }
+            }
+            assertEquals(block.getCollisionShape(state), (template as CollidableBlock).getCollisionShape(expected))
+            assertEquals(block.getOutlineShape(state), (template as OutlinedBlock).getOutlineShape(expected))
+        }
+    }
+
+    fun `lab stair and slab state shapes match native geometry`() {
+        IT.VERSION
+        val session = createSession(version = "1.20.4")
+        val water = listOf("true", "false")
+        for ((kind, properties) in mapOf(
+            "stairs" to mapOf("facing" to listOf("north", "south", "east", "west"), "half" to listOf("top", "bottom"),
+                "shape" to listOf("straight", "inner_left", "inner_right", "outer_left", "outer_right"), "waterlogged" to water),
+            "slab" to mapOf("type" to listOf("top", "bottom", "double"), "waterlogged" to water),
+        )) {
+            val template = requireNotNull(session.registries.block[ResourceLocation.of("minecraft:brick_$kind")])
+            val block = FabricContentBlock(ResourceLocation.of("test:roof_$kind"), session,
+                FabricContentDefinition("test:roof_$kind", true, true, properties), template)
+            assertEquals(block.states.count(), if (kind == "stairs") 80 else 6)
+            for (state in block.states) {
+                val expected = template.states.single { candidate ->
+                    state.properties.all { (k, v) ->
+                        val property = candidate.properties.keys.single { it.name == k.name }
+                        candidate.properties[property] == property.parse(v)
+                    }
+                }
+                assertEquals(block.getCollisionShape(state), (template as CollidableBlock).getCollisionShape(expected))
+                assertEquals(block.getOutlineShape(state), (template as OutlinedBlock).getOutlineShape(expected))
+                assertEquals(block.getLightProperties(state), template.getLightProperties(expected))
+                val fixed = FabricContentBlock(ResourceLocation.of("test:fixed_$kind"), session,
+                    FabricContentDefinition("test:fixed_$kind", true, true, emptyMap()), template,
+                    fixed = state.properties.entries.associate { it.key.name to it.value.toString() })
+                assertEquals(fixed.getCollisionShape(fixed.states.single()), block.getCollisionShape(state))
+            }
+        }
+    }
+
     fun `duplicate remote block ids fail before registry state or completion`() {
         IT.VERSION
         val session = createSession(version = "1.20.4")
