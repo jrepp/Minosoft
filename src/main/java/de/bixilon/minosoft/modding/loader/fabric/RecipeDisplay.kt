@@ -10,6 +10,8 @@ package de.bixilon.minosoft.modding.loader.fabric
 import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.minosoft.data.container.stack.ItemStack
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
+import de.bixilon.minosoft.modding.api.recipe.RecipePages
+import de.bixilon.minosoft.modding.api.recipe.RecipePage
 import de.bixilon.minosoft.recipes.Ingredient
 import de.bixilon.minosoft.recipes.Recipe
 import de.bixilon.minosoft.recipes.StoneCuttingRecipe
@@ -24,7 +26,8 @@ internal data class RecipeDisplay(
     val identifier: ResourceLocation,
     val category: String,
     val alternatives: List<Ingredient>,
-    val result: ItemStack?,
+    val outputs: List<ItemStack>,
+    private val page: RecipePage? = null,
     val recipe: Recipe,
 ) {
     // An empty ingredient is a real cell in the wire format.
@@ -33,7 +36,9 @@ internal data class RecipeDisplay(
             ?: ingredient.stacks.firstOrNull { it != null }
     }
 
-    val method = when (val source = recipe) {
+    val method = if (page != null) {
+        page.category.path.replace('_', ' ') + if (page.description.isEmpty()) "" else "\n" + page.description
+    } else when (val source = recipe) {
         is ShapedRecipe -> "Crafting  ${source.width}x${source.height}"
         is ShapelessRecipe -> "Shapeless"
         is HeatRecipe -> "${source.javaClass.simpleName.removeSuffix("Recipe")}  ${source.cookingTime / 20f}s"
@@ -42,14 +47,14 @@ internal data class RecipeDisplay(
         else -> category.replace('_', ' ')
     }
 
-    val columns = when (recipe) {
+    val columns = page?.columns ?: when (recipe) {
         is ShapedRecipe -> recipe.width.coerceAtLeast(1)
         is ShapelessRecipe -> minOf(3, alternatives.size.coerceAtLeast(1))
         else -> alternatives.size.coerceAtLeast(1)
     }
 
     fun matches(id: ResourceLocation, lookup: JeiLookup): Boolean = when (lookup) {
-        JeiLookup.RECIPES -> result?.item?.identifier == id
+        JeiLookup.RECIPES -> outputs.any { it.item.identifier == id }
         JeiLookup.USES -> alternatives.any { ingredient -> ingredient.stacks.any { it?.item?.identifier == id } }
     }
 
@@ -62,13 +67,20 @@ internal data class RecipeDisplay(
                 if (stack != null) append(' ').append(stack.item.ingredientText())
             }
         }
-        result?.let {
+        append(' ').append(method)
+        outputs.forEach {
             append(' ')
             append(it.item.ingredientText())
         }
     }.lowercase() }
 
     companion object {
+        fun pages(id: ResourceLocation, recipe: Recipe, providers: RecipePages.Provider): List<RecipeDisplay> {
+            val pages = providers.describe(id, recipe)
+            if (pages.isEmpty()) return listOf(of(id, recipe))
+            return pages.map { RecipeDisplay(id, it.category.toString(), it.inputs, it.outputs, it, recipe) }
+        }
+
         fun of(identifier: ResourceLocation, recipe: Recipe): RecipeDisplay {
             val ingredients: List<Ingredient>
             val result: ItemStack?
@@ -106,22 +118,29 @@ internal data class RecipeDisplay(
                 identifier = identifier,
                 category = recipe.category?.name?.lowercase() ?: recipe::class.java.simpleName.removeSuffix("Recipe").lowercase(),
                 alternatives = ingredients,
-                result = result,
+                outputs = listOfNotNull(result),
                 recipe = recipe,
             )
         }
     }
 }
 
-internal fun recipeIconPositions(width: Float, titleHeight: Float, inputs: Int, result: Boolean, columns: Int): List<Vec2f> {
+internal fun recipeIconPositions(width: Float, titleHeight: Float, inputs: Int, outputs: Int, columns: Int): List<Vec2f> {
     val pitch = 20f
-    val rows = maxOf(1, (inputs + columns - 1) / columns)
-    val left = ((width - columns * pitch - if (result) 44f else 0f) / 2f).coerceAtLeast(2f).toInt().toFloat()
+    val gap = if (inputs > 0 && outputs > 0) 24f else 0f
+    val inputColumns = if (inputs == 0) 0 else columns
+    val available = ((width - 4f - gap) / pitch).toInt() - inputColumns
+    val outputColumns = minOf(outputs, available.coerceIn(1, 3))
+    val inputRows = (inputs + columns - 1) / columns
+    val outputRows = if (outputs == 0) 0 else (outputs + outputColumns - 1) / outputColumns
+    val left = ((width - (inputColumns + outputColumns) * pitch - gap) / 2f).coerceAtLeast(2f).toInt().toFloat()
     val top = titleHeight + 9f
     return buildList {
-        repeat(inputs) { index ->
-            add(Vec2f(left + index % columns * pitch, top + index / columns * pitch))
+        fun grid(count: Int, cols: Int, x: Float, rows: Int) {
+            val y = top + (maxOf(inputRows, outputRows) - rows) * pitch / 2
+            repeat(count) { add(Vec2f(x + it % cols * pitch, y + it / cols * pitch)) }
         }
-        if (result) add(Vec2f(left + columns * pitch + 24f, top + (rows - 1) * pitch / 2))
+        grid(inputs, columns, left, inputRows)
+        grid(outputs, outputColumns, left + inputColumns * pitch + gap, outputRows)
     }
 }

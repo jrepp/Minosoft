@@ -46,7 +46,7 @@ class JeiLayoutTest {
     fun wrappedTitlesAndOutputsStayClearOfInputs() {
         for (width in listOf(108f, 160f, 240f, 320f)) {
             for (height in listOf(10f, 24f, 36f)) {
-                val cells = recipeIconPositions(width, height, 14, true, 3)
+                val cells = recipeIconPositions(width, height, 14, 1, 3)
                 assertEquals(15, cells.size)
                 assertTrue(cells.all { it.y >= height + 4f && it.x >= 0 && it.x + 18f <= width })
                 cells.forEachIndexed { index, a ->
@@ -68,7 +68,7 @@ class JeiLayoutTest {
         assertEquals(3, chest.columns)
         assertEquals(List(9) { if (it == 4) null else oak }, chest.cells(null))
         assertEquals(List(9) { if (it == 4) null else birch }, chest.cells(birch.item.identifier))
-        val positions = recipeIconPositions(240f, 10f, ring.size, true, chest.columns)
+        val positions = recipeIconPositions(240f, 10f, ring.size, 1, chest.columns)
         assertEquals(positions[1].x, positions[4].x)
         assertEquals(positions[3].y, positions[4].y)
         assertEquals(positions[4].y, positions.last().y)
@@ -81,7 +81,7 @@ class JeiLayoutTest {
             val inputs = Array(width * height) { Ingredient(emptyArray()) }
             val recipe = ShapedRecipe(width, height, "", null, inputs, null)
             val row = RecipeDisplay.of(minecraft("example"), recipe)
-            return recipeIconPositions(200f, 10f, inputs.size, false, row.columns)
+            return recipeIconPositions(200f, 10f, inputs.size, 0, row.columns)
         }
         assertEquals(1, positions(1, 2).distinctBy { it.x }.size)
         assertEquals(2, positions(1, 2).distinctBy { it.y }.size)

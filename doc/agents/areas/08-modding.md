@@ -732,7 +732,19 @@ CraftingGridTransfer sends CraftingRecipeC2SP for recipes that fit the active
 player grid or table. The server decides whether ingredients can be placed.
 Inventory Management owns storage controls independently of JEI. Check
 JeiLayoutTest and FastMoveContainerActionTest alongside server readback.
-Plugin categories, machine-specific transfers and full search syntax remain open. GeckoLib supplies the exact 1.20.4 content
+For M4, RecipePages is the shared presentation API for registered recipes.
+Register a namespaced provider with scope.own(RecipePages.register(...)).
+Return an empty list to defer, or one page per direction with a category ID,
+row width, ordered ingredients, outputs and optional description. Each menu
+takes a provider snapshot. Closing a registration retires its callback even
+for old snapshots. Existing pages remain readable until the menu closes.
+ProcessingPages adapts ProcessingRecipe and ProcessRequirementsRecipe
+when no provider handles them. R and U index every displayed item output
+and item alternative. Resource amounts, energy and chances are text.
+RecipePagesTest covers dispatch, retirement, direction and byproducts.
+Transfer handlers still receive the original recipe and enforce their own
+authority. Loading third-party JEI plugins, resource icon navigation,
+machine-specific transfers and full search syntax remain open. GeckoLib supplies the exact 1.20.4 content
 contract used by Naturalist's adapter. The ported Naturalist `5.0.0-pre.4`
 artifact targets 1.20.4 and is hash-pinned through the portable cache. The
 managed Fabric server executes its registry, AI, and spawning behavior beside

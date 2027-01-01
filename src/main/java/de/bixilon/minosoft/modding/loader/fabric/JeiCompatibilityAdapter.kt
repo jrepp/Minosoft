@@ -10,6 +10,7 @@ package de.bixilon.minosoft.modding.loader.fabric
 import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.minosoft.config.key.KeyCodes
 import de.bixilon.minosoft.modding.api.item.InventoryActions
+import de.bixilon.minosoft.modding.api.recipe.RecipePages
 import de.bixilon.minosoft.config.settings.BooleanConfigControl
 import de.bixilon.minosoft.config.settings.ConfigEntry
 import de.bixilon.minosoft.config.settings.SettingsSchema
@@ -155,11 +156,14 @@ internal class JeiRecipeMenu(
     private var focus: Item? = null,
     private var lookup: JeiLookup = JeiLookup.RECIPES,
 ) : Menu(guiRenderer, preferredElementWidth = 320.0f, panel = true) {
-    private val allRecipes = guiRenderer.session.registries.recipes.toList()
-        .mapNotNull { recipe ->
-            guiRenderer.session.registries.recipes.getResourceLocation(recipe)?.let { RecipeDisplay.of(it, recipe) }
-        }
-        .sortedBy { it.identifier.toString() }
+    private val allRecipes = run {
+        val providers = RecipePages.snapshot()
+        val registry = guiRenderer.session.registries.recipes
+        registry.toList().flatMap { recipe ->
+            val id = registry.getResourceLocation(recipe) ?: return@flatMap emptyList()
+            RecipeDisplay.pages(id, recipe, providers)
+        }.sortedBy { it.identifier.toString() }
+    }
     private val categories = listOf(ALL_CATEGORIES) + allRecipes.map(RecipeDisplay::category).distinct().sorted()
     private val search = TextInputElement(guiRenderer, maxLength = 128).apply {
         size = Vec2f(WIDTH, 14f)
@@ -176,12 +180,12 @@ internal class JeiRecipeMenu(
     private val bookmarkFilter = ButtonElement(guiRenderer, "Bookmarks: all", onSubmit = ::toggleBookmarkFilter)
     private val transfer = ButtonElement(guiRenderer, "Transfer selected recipe", disabled = true, onSubmit = ::transferSelected)
     private var bookmarksOnly = false
-    private var selected: ResourceLocation? = null
+    private var selected: RecipeDisplay? = null
 
     private val browser = focus == null
     private val heading = TextElement(guiRenderer, "", background = null, properties = TextRenderProperties(HorizontalAlignments.CENTER))
     private val back = ButtonElement(guiRenderer, "Back", onSubmit = ::goBack)
-    private data class Page(val item: Item?, val mode: JeiLookup, val selection: ResourceLocation?, val scroll: Float,
+    private data class Page(val item: Item?, val mode: JeiLookup, val selection: RecipeDisplay?, val scroll: Float,
                             val query: String, val category: String, val bookmarks: Boolean)
     private val history = ArrayDeque<Page>()
     private var restoring = false
@@ -270,18 +274,18 @@ internal class JeiRecipeMenu(
                 (!bookmarksOnly || JeiOptions.bookmarked(recipe.identifier)) &&
                 (terms.isEmpty() || recipe.searchText.let { text -> terms.all(text::contains) })
         }
-        if (visible.none { it.identifier == selected }) selected = visible.firstOrNull()?.identifier
+        if (visible.none { it === selected }) selected = visible.firstOrNull()
         panel.onMouseLeave()
-        panel.setRows(visible.map { recipe ->
+        panel.setRows(visible.take(ClippedScrollPanelElement.MAX_ROWS).map { recipe ->
             JeiRecipeCardElement(
                 guiRenderer,
                 recipe,
-                selected = recipe.identifier == selected,
+                selected = recipe === selected,
                 preferred = item?.identifier.takeIf { lookup == JeiLookup.USES },
                 browse = ::browse,
                 bookmarked = JeiOptions.bookmarked(recipe.identifier),
                 onSelect = {
-                    selected = recipe.identifier
+                    selected = recipe
                     refreshRecipes()
                 },
                 onBookmark = {
@@ -291,8 +295,7 @@ internal class JeiRecipeMenu(
                 },
             )
         })
-        val selectedRecipe = visible.firstOrNull { it.identifier == selected }
-        selected = selectedRecipe?.identifier
+        val selectedRecipe = visible.firstOrNull { it === selected }
         transfer.disabled = selectedRecipe == null || !FabricRecipeTransfers.supported(
             FabricRecipeTransferContext(guiRenderer, selectedRecipe.recipe),
         )
@@ -314,7 +317,7 @@ internal class JeiRecipeMenu(
     }
 
     private fun transferSelected() {
-        val recipe = allRecipes.firstOrNull { it.identifier == selected } ?: return
+        val recipe = selected ?: return
         if (FabricRecipeTransfers.transfer(FabricRecipeTransferContext(guiRenderer, recipe.recipe))) {
             guiRenderer.gui.pop()
         } else {
@@ -551,7 +554,7 @@ private class JeiRecipeCardElement(
     private val onSelect: () -> Unit,
     private val onBookmark: () -> Unit,
 ) : Element(guiRenderer), AbstractLayout<JeiStackElement> {
-    private val output = recipe.result?.item
+    private val output = recipe.outputs.firstOrNull()?.item
     private val name = output?.displayLabel ?: (output?.displayIdentifier ?: recipe.identifier).path.replace('_', ' ')
     private val title = TextElement(
         guiRenderer,
@@ -559,7 +562,7 @@ private class JeiRecipeCardElement(
         background = null,
         parent = this,
     )
-    private val stacks = (recipe.cells(preferred) + listOfNotNull(recipe.result)).map { stack ->
+    private val stacks = (recipe.cells(preferred) + recipe.outputs).map { stack ->
         stack?.let { JeiStackElement(guiRenderer, it, browse).apply { parent = this@JeiRecipeCardElement } }
     }
     private var positions = emptyList<Vec2f>()
@@ -578,8 +581,10 @@ private class JeiRecipeCardElement(
         title.render(offset + Vec2f(PADDING + 2f, 4f), consumer, options)
         for ((index, position) in positions.withIndex()) {
             val start = offset + position
-            if (index == positions.lastIndex && recipe.result != null) {
-                painter.fill(start - 2f, Vec2f(22f), GuiTheme.ACCENT_BOTTOM)
+            if (index >= recipe.alternatives.size) {
+                painter.fill(start - 1f, Vec2f(20f), GuiTheme.ACCENT_BOTTOM)
+            }
+            if (index == recipe.alternatives.size && index > 0) {
                 painter.fill(start + Vec2f(-21f, 8f), Vec2f(13f, 2f), GuiTheme.TEXT_MUTED)
                 for (step in 0..4) {
                     painter.fill(start + Vec2f(-12f + step, 4f + step), Vec2f(2f, 10f - step * 2f), GuiTheme.TEXT_MUTED)
@@ -594,7 +599,7 @@ private class JeiRecipeCardElement(
         val width = minOf(WIDTH, maxSize.x)
         title.prefMaxSize = Vec2f((width - PADDING * 2 - 2f).coerceAtLeast(1.0f), -1.0f)
         title.forceSilentApply()
-        positions = recipeIconPositions(width, title.size.y, recipe.alternatives.size, recipe.result != null, recipe.columns)
+        positions = recipeIconPositions(width, title.size.y, recipe.alternatives.size, recipe.outputs.size, recipe.columns)
         stacks.forEachIndexed { index, stack ->
             stack?.offset = positions[index]
             stack?.silentApply()
