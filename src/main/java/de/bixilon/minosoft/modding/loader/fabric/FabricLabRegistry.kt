@@ -8,6 +8,7 @@
 package de.bixilon.minosoft.modding.loader.fabric
 
 import de.bixilon.minosoft.data.registries.identified.SourceIdentity
+import de.bixilon.minosoft.data.registries.identified.SourceIdentified
 import com.fasterxml.jackson.databind.JsonNode
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.protocol.network.NetworkConnection
@@ -89,6 +90,16 @@ internal class FabricLabRegistry private constructor(private val root: JsonNode)
             return SourceIdentity(ResourceLocation.of(id), name)
         }
 
+        internal fun itemSources(root: JsonNode): Map<ResourceLocation, SourceIdentity> {
+            val sources = root.get("itemSources") ?: return emptyMap()
+            require(sources.isObject && sources.size() <= MAX_ENTRIES)
+            val recovered = Regex("forge_unification:(stored|produce)_[a-z0-9_]+")
+            return sources.properties().associate { (key, value) ->
+                require(key.matches(recovered) && root.path("items").has(key) && !root.path("blocks").has(key))
+                ResourceLocation.of(key) to requireNotNull(sourceIdentity(value))
+            }
+        }
+
         internal fun readExport(file: String): JsonNode {
             val path = Path.of(file)
             require(Files.isRegularFile(path))
@@ -118,6 +129,7 @@ internal class FabricLabRegistry private constructor(private val root: JsonNode)
             }
             val blocks = ids("blocks")
             val items = ids("items")
+            val aliases = itemSources(root)
             val entities = ids("entities")
             val lab = FabricLabRegistry(root)
             var total = 0
@@ -168,7 +180,11 @@ internal class FabricLabRegistry private constructor(private val root: JsonNode)
             for ((id, raw) in items) {
                 if (id.namespace == "minecraft") continue
                 require(session.registries.item[id] == null && session.registries.item.getOrNull(raw) == null)
-                lab.items[id] = lab.blocks[id]?.let { FabricContentBlockItem(id, it) } ?: FabricContentItem(id)
+                val alias = aliases[id]
+                lab.items[id] = lab.blocks[id]?.let { FabricContentBlockItem(id, it) }
+                    ?: if (alias == null) FabricContentItem(id) else object : FabricContentItem(id), SourceIdentified {
+                        override val sourceIdentity = alias
+                    }
             }
             for (id in entities.keys) {
                 if (id.namespace == "minecraft") continue

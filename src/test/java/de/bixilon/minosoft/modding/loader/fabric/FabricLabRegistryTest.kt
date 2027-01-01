@@ -17,6 +17,17 @@ import kotlin.test.assertFailsWith
 
 class FabricLabRegistryTest {
     @Test
+    fun itemLabelsRequireRegisteredStorageItems() {
+        fun parse(key: String, registered: String = key) = FabricLabRegistry.itemSources(Jackson.MAPPER.readTree(
+            """{"items":{"$registered":1},"itemSources":{"$key":{"source":{"id":"source:hammer","name":"Hammer"}}}}"""
+        ))
+        val key = "forge_unification:stored_hammer"
+        assertEquals("Hammer", parse(key).getValue(ResourceLocation.of(key)).name)
+        assertFailsWith<IllegalArgumentException> { parse(key, "forge_unification:stored_food") }
+        assertFailsWith<IllegalArgumentException> { parse("minecraft:stone") }
+    }
+
+    @Test
     fun cableVariantsKeepTheirSixWayLinkMasksWithinThePerBlockLimit() {
         fun parse(size: Int) = FabricLabRegistry.order(Jackson.MAPPER.readTree(
             (0 until size).joinToString(prefix = "[", postfix = "]") { """{"wire":"${it / 64}","links":"${it % 64}"}""" }
