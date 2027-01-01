@@ -22,8 +22,6 @@ import de.bixilon.minosoft.commands.suggestion.Suggestion
 import de.bixilon.minosoft.commands.suggestion.util.SuggestionUtil
 import de.bixilon.minosoft.commands.util.CommandReader
 import de.bixilon.minosoft.config.key.KeyCodes
-import de.bixilon.minosoft.data.text.TextComponent
-import de.bixilon.minosoft.data.text.formatting.color.ChatColors
 import de.bixilon.minosoft.data.text.formatting.color.RGBAColor
 import de.bixilon.minosoft.gui.rendering.RenderConstants
 import de.bixilon.minosoft.gui.rendering.font.renderer.element.TextRenderProperties
@@ -90,7 +88,7 @@ class NodeTextInputElement(
         try {
             node.execute(CommandReader(value), stack)
         } catch (exception: Throwable) {
-            exception.message?.let { stack.print.print(TextComponent(it).color(ChatColors.RED)) }
+            stack.print.print(CommandErrorText.of(exception))
         }
         updateError(null)
     }

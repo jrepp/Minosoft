@@ -26,6 +26,7 @@ import de.bixilon.minosoft.gui.rendering.font.renderer.element.TextOffset
 import de.bixilon.minosoft.gui.rendering.font.renderer.element.TextRenderInfo
 import de.bixilon.minosoft.gui.rendering.font.renderer.element.TextRenderProperties
 import de.bixilon.minosoft.gui.rendering.font.types.FontType
+import de.bixilon.minosoft.gui.rendering.font.renderer.properties.FormattingProperties
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
 import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.CharVertexConsumer
 
@@ -52,6 +53,25 @@ object TextComponentRenderer : ChatComponentRenderer<TextComponent> {
 
 
         return false
+    }
+
+    private fun canWrap(offset: TextOffset, properties: TextRenderProperties, info: TextRenderInfo, consuming: Boolean): Boolean {
+        if (!properties.allowNewLine || !properties.wrapWords || info.lines.isEmpty()) return false
+        if (consuming && info.lineIndex + 1 >= info.lines.size) return false
+        return offset.fitsY(info, properties.lineHeight, offset.getNextLineHeight(properties))
+    }
+
+    /** The width of everything up to the next space, as if it was not at the start of a line. */
+    private fun measureWord(codePoints: IntArray, start: Int, properties: TextRenderProperties, textFont: FontType?, fontManager: FontManager): Float {
+        var spacing = properties.charSpacing.horizontal
+        if (properties.shadow) spacing = maxOf(spacing - FormattingProperties.SHADOW_OFFSET, 0.0f)
+        var width = 0.0f
+        for (index in start until codePoints.size) {
+            if (Character.isWhitespace(codePoints[index])) break
+            val character = getRenderer(codePoints[index], properties, textFont, fontManager)?.calculateWidth(properties.scale, properties.shadow) ?: continue
+            if (character > 0.0f) width += character + spacing * properties.scale
+        }
+        return width
     }
 
     private fun renderStrikethrough(offset: Vec2f, width: Float, italic: Boolean, color: RGBAColor, properties: TextRenderProperties, consumer: CharVertexConsumer, options: GUIVertexOptions?) {
@@ -109,11 +129,12 @@ object TextComponentRenderer : ChatComponentRenderer<TextComponent> {
         val lineStart = MVec2f(offset.offset)
 
 
-        val stream = text.message.codePoints().iterator()
-        while (stream.hasNext()) {
-            val codePoint = stream.nextInt()
+        val codePoints = text.message.codePoints().toArray()
+        for ((index, codePoint) in codePoints.withIndex()) {
             if (codePoint == '\n'.code) {
                 if (!properties.allowNewLine) continue
+                info.wordEnded = false
+                info.wrapPending = false
                 val lineIndex = info.lineIndex
                 val width = offset.offset.x - lineStart.x
                 filled = renderNewline(properties, offset, info, consumer != null)
@@ -130,6 +151,28 @@ object TextComponentRenderer : ChatComponentRenderer<TextComponent> {
             }
 
             val renderer = getRenderer(codePoint, properties, textFont, fontManager)
+            if (Character.isWhitespace(codePoint)) {
+                info.wordEnded = true
+                if (renderer != null && !offset.fitsX(info, renderer.calculateWidth(properties.scale, properties.shadow)) && canWrap(offset, properties, info, consumer != null)) {
+                    info.wrapPending = true
+                }
+                if (info.wrapPending) continue
+            } else if (info.wordEnded) {
+                info.wordEnded = false
+                val word = if (info.wrapPending) 0.0f else measureWord(codePoints, index, properties, textFont, fontManager)
+                if ((info.wrapPending || (!offset.fitsX(info, word) && offset.canEverFit(info, word))) && canWrap(offset, properties, info, consumer != null)) {
+                    info.wrapPending = false
+                    val lineIndex = info.lineIndex
+                    val width = offset.offset.x - lineStart.x
+                    filled = renderNewline(properties, offset, info, consumer != null)
+                    if (line.isNotEmpty()) {
+                        info.lines[lineIndex].pushAndRender(lineStart.unsafe, text, line, width, color, properties, consumer, options)
+                        line.clear()
+                    }
+                    lineStart.put(offset.offset)
+                    if (filled) break
+                }
+            }
             if (renderer == null || renderer.calculateWidth(properties.scale, properties.shadow) <= 0.0f) {
                 update = true
                 continue

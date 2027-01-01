@@ -19,7 +19,6 @@ import de.bixilon.kutil.concurrent.pool.io.DefaultIOPool
 import de.bixilon.minosoft.data.abilities.Gamemodes
 import de.bixilon.minosoft.data.entities.entities.player.additional.PlayerAdditional
 import de.bixilon.minosoft.data.text.ChatComponent
-import de.bixilon.minosoft.data.text.formatting.color.RGBAColor
 import de.bixilon.minosoft.gui.rendering.font.renderer.element.TextRenderProperties
 import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
 import de.bixilon.minosoft.gui.rendering.gui.elements.Element
@@ -32,6 +31,7 @@ import de.bixilon.minosoft.gui.rendering.gui.elements.primitive.DynamicImageElem
 import de.bixilon.minosoft.gui.rendering.gui.elements.text.TextElement
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
 import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
+import de.bixilon.minosoft.gui.rendering.gui.theme.GuiTheme
 import de.bixilon.minosoft.protocol.network.NetworkConnection
 import de.bixilon.minosoft.util.KUtil.nullCompare
 import java.util.*
@@ -80,7 +80,7 @@ class TabListEntryElement(
         }
 
     init {
-        background = ColorElement(guiRenderer, size, RGBAColor(120, 120, 120, 130))
+        background = ColorElement(guiRenderer, size, GuiTheme.ROW)
         DefaultIOPool += { skinElement.texture = context.textures.skins.getSkin(uuid, item.properties, fetch = guiRenderer.session.connection.nullCast<NetworkConnection>()?.client?.encrypted == true, async = false)?.texture }
         forceSilentApply()
     }

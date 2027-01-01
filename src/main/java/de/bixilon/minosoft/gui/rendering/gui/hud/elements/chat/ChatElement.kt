@@ -33,6 +33,8 @@ import de.bixilon.minosoft.gui.rendering.gui.hud.Skippable
 import de.bixilon.minosoft.gui.rendering.gui.hud.elements.HUDBuilder
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
 import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
+import de.bixilon.minosoft.gui.rendering.gui.theme.GuiTheme
+import de.bixilon.minosoft.gui.rendering.gui.theme.ThemePainter
 import de.bixilon.minosoft.gui.rendering.system.window.KeyChangeTypes
 import de.bixilon.minosoft.modding.event.events.chat.ChatMessageEvent
 import de.bixilon.minosoft.modding.event.listener.CallbackEventListener.Companion.listen
@@ -40,7 +42,7 @@ import de.bixilon.minosoft.util.delegate.RenderingDelegate.observeRendering
 
 class ChatElement(guiRenderer: GUIRenderer) : AbstractChatElement(guiRenderer), LayoutedElement, Skippable {
     private val chatProfile = profile.chat
-    private val input = NodeTextInputElement(guiRenderer, ChatNode("", allowCLI = true), maxLength = session.version.maxChatMessageSize).apply { parent = this@ChatElement }
+    private val input = NodeTextInputElement(guiRenderer, ChatNode("", allowCLI = true), background = null, maxLength = session.version.maxChatMessageSize).apply { parent = this@ChatElement }
     private val internal = InternalChatElement(guiRenderer).apply { parent = this@ChatElement }
     private val history: MutableList<String> = mutableListOf()
     private var historyIndex = -1
@@ -124,9 +126,16 @@ class ChatElement(guiRenderer: GUIRenderer) : AbstractChatElement(guiRenderer), 
         super.forceRender(offset + Vec2f(0f, messagesYStart), consumer, options)
 
         if (active) {
-            input.render(offset + Vec2f(CHAT_INPUT_MARGIN, size.y - (CHAT_INPUT_MARGIN + (LINES * TEXT_PROPERTIES.lineHeight))), consumer, options)
+            val position = offset + Vec2f(CHAT_INPUT_MARGIN, inputStart)
+            val border = Vec2f(CHAT_INPUT_MARGIN, CHAT_INPUT_MARGIN)
+            ThemePainter(consumer, options).box(position - border, Vec2f(size.x, inputHeight + CHAT_INPUT_MARGIN * 2), GuiTheme.POPUP_TOP, GuiTheme.POPUP_BOTTOM, GuiTheme.BORDER, 0.0f)
+            input.render(position, consumer, options)
         }
     }
+
+    /** At the lower edge, and growing upwards with the text. */
+    private val inputHeight get() = maxOf(input.size.y, TEXT_PROPERTIES.lineHeight)
+    private val inputStart get() = size.y - CHAT_INPUT_MARGIN - inputHeight
 
     override fun forceSilentApply() {
         messages.silentApply()
@@ -251,9 +260,9 @@ class ChatElement(guiRenderer: GUIRenderer) : AbstractChatElement(guiRenderer), 
             }
             return Pair(messages, offset.unsafe)
         }
-        offset.y -= messagesSize.y
+        offset.y = position.y - inputStart
 
-        if (offset.y < CHAT_INPUT_MARGIN) {
+        if (offset.y < 0.0f) {
             return null
         }
         val inputSize = input.size

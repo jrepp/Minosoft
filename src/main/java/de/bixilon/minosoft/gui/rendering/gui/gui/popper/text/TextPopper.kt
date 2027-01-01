@@ -29,13 +29,14 @@ open class TextPopper(
     protected val textElement = TextElement(guiRenderer, text, background = null, parent = this)
 
     init {
+        textElement.prefMaxSize = Vec2f(MAX_WIDTH, -1.0f)
         forceSilentApply()
     }
 
     override fun forceRender(offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
         super.forceRender(offset, consumer, options)
 
-        textElement.render(offset, consumer, options)
+        textElement.render(offset + padding, consumer, options)
     }
 
     override fun forceSilentApply() {
@@ -48,6 +49,10 @@ open class TextPopper(
     }
 
     private fun recalculateSize() {
-        size = textElement.size
+        size = textElement.size + padding * 2.0f
+    }
+
+    private companion object {
+        const val MAX_WIDTH = 240.0f
     }
 }

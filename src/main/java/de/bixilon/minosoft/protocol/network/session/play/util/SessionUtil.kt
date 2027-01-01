@@ -150,6 +150,7 @@ class SessionUtil(
         session.world.particle?.removeAll()
 
         session.player.healthCondition = HealthCondition()
+        session.player.deathMessage = null
     }
 
     fun resetWorld() {

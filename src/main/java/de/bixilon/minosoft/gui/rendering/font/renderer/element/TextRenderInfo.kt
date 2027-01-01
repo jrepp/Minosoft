@@ -25,6 +25,12 @@ class TextRenderInfo(
     var size = MVec2f.EMPTY
     var cutOff = false
 
+    /** The last character was a space, so the line may break here. */
+    var wordEnded = false
+
+    /** A space did not fit anymore and was left out. The next word has to start a new line. */
+    var wrapPending = false
+
 
     fun update(offset: TextOffset, properties: TextRenderProperties, width: Float, spacing: Float, empty: Boolean): LineRenderInfo {
         size.x = maxOf(offset.offset.x - offset.initial.x + width, size.x)
@@ -48,5 +54,7 @@ class TextRenderInfo(
 
     fun rewind() {
         lineIndex = 0
+        wordEnded = false
+        wrapPending = false
     }
 }

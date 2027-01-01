@@ -19,6 +19,10 @@ object GuiTheme {
     val PANEL = "#101820C0".rgba()
     val PANEL_TOP = "#1E2C3AD8".rgba()
     val PANEL_BOTTOM = "#0B1117D8".rgba()
+    /** Popups cover text, so they let less through than a panel. */
+    val POPUP_TOP = "#1E2C3AF8".rgba()
+    val POPUP_BOTTOM = "#0B1117F8".rgba()
+
     val CONTROL_TOP = "#334452F0".rgba()
     val CONTROL_BOTTOM = "#1B2630F0".rgba()
     val TRACK = "#28323CFF".rgba()
@@ -31,10 +35,16 @@ object GuiTheme {
     val INFO = "#4FB3FFFF".rgba()
     val DANGER = "#FF6B5EFF".rgba()
 
+    /** Behind an entry of a list. */
+    val ROW = "#FFFFFF14".rgba()
+
     val SHINE = "#FFFFFF22".rgba()
     val SHADE = "#00000048".rgba()
     val GLINT = "#FFFFFF30".rgba()
     val POOL = "#9FD8FF0A".rgba()
+
+    /** On a slot under the pointer. */
+    val SLOT_LIGHT = "#FFFFFF70".rgba()
 
     val TEXT = "#FFFFFFFF".rgba()
     val TEXT_MUTED = "#A8B4C0FF".rgba()

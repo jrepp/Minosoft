@@ -18,10 +18,8 @@ import de.bixilon.minosoft.config.key.KeyCodes
 import de.bixilon.minosoft.data.abilities.Gamemodes
 import de.bixilon.minosoft.data.container.actions.types.*
 import de.bixilon.minosoft.data.container.stack.ItemStack
-import de.bixilon.minosoft.data.text.formatting.color.RGBAColor
 import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
 import de.bixilon.minosoft.gui.rendering.gui.elements.Element
-import de.bixilon.minosoft.gui.rendering.gui.elements.primitive.ImageElement
 import de.bixilon.minosoft.gui.rendering.gui.gui.dragged.Dragged
 import de.bixilon.minosoft.gui.rendering.gui.gui.dragged.elements.item.FloatingItem
 import de.bixilon.minosoft.gui.rendering.gui.gui.popper.item.ItemInfoPopper
@@ -31,6 +29,8 @@ import de.bixilon.minosoft.gui.rendering.gui.input.mouse.MouseButtons
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions.Companion.copy
 import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
+import de.bixilon.minosoft.gui.rendering.gui.theme.GuiTheme
+import de.bixilon.minosoft.gui.rendering.gui.theme.ThemePainter
 import de.bixilon.minosoft.gui.rendering.system.window.CursorShapes
 import de.bixilon.minosoft.gui.rendering.system.window.KeyChangeTypes
 
@@ -56,16 +56,8 @@ class ItemElement(
     }
 
     override fun forceRender(offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
-        if (raw.stack == null) {
-            if (hovered) {
-                ImageElement(guiRenderer, context.textures.whiteTexture.texture, size = this.size, tint = HOVERED_COLOR).forceRender(offset, consumer, options)
-            }
-        }
-        var options = options
-        if (hovered) {
-            options = options.copy(alpha = 0.7f)
-        }
         raw.render(offset, consumer, options)
+        if (hovered) ThemePainter(consumer, options).fill(offset, RawItemElement.DEFAULT_SIZE, GuiTheme.SLOT_LIGHT)
     }
 
     override fun forceSilentApply() {
@@ -194,9 +186,5 @@ class ItemElement(
 
     override fun toString(): String {
         return stack.toString()
-    }
-
-    companion object {
-        private val HOVERED_COLOR = RGBAColor(0xFF, 0xFF, 0xFF, 0x80)
     }
 }

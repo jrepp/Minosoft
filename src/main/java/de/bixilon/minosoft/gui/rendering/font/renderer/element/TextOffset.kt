@@ -84,7 +84,7 @@ class TextOffset(
             return CodePointAddResult.BREAK
         }
         if (fitsInLine(properties, info, width)) return CodePointAddResult.FINE
-        if (addLine(properties, info, 0.0f, height, consuming) && fitsInLine(properties, info, width)) return CodePointAddResult.NEW_LINE
+        if (addLine(properties, info, properties.lineHeight, height, consuming) && fitsInLine(properties, info, width)) return CodePointAddResult.NEW_LINE
 
         info.cutOff = true
         return CodePointAddResult.BREAK
