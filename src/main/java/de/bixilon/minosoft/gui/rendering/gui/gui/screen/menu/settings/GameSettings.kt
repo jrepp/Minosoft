@@ -19,6 +19,7 @@ import de.bixilon.minosoft.config.profile.profiles.audio.AudioProfile
 import de.bixilon.minosoft.config.profile.profiles.block.BlockProfile
 import de.bixilon.minosoft.config.profile.profiles.controls.ControlsProfile
 import de.bixilon.minosoft.config.profile.profiles.gui.GUIProfile
+import de.bixilon.minosoft.config.profile.profiles.session.SessionProfile
 import de.bixilon.minosoft.config.profile.profiles.rendering.RenderingProfile
 import de.bixilon.minosoft.data.registries.identified.Namespaces
 import de.bixilon.minosoft.data.registries.identified.Namespaces.minecraft
@@ -59,7 +60,7 @@ object GameSettings {
             video(profiles.rendering, profiles.block),
             SettingsTab(CONTROLS, listOf(mouse(profiles.controls)) + keys(context.input.bindings.defaults, profiles.controls)),
             audio(profiles.audio, context),
-            userInterface(profiles.gui),
+            userInterface(profiles.gui, profiles.session),
         )
     }
 
@@ -155,7 +156,7 @@ object GameSettings {
         ))
     }
 
-    fun userInterface(gui: GUIProfile): SettingsTab {
+    fun userInterface(gui: GUIProfile, session: SessionProfile): SettingsTab {
         val default = GUIProfile()
         return SettingsTab(INTERFACE, listOf(
             SettingsSection("size",
@@ -177,6 +178,9 @@ object GameSettings {
                 toggle("interface.confirm_file", gui.confirmation::openFile, default.confirmation.openFile),
                 toggle("interface.confirm_copy", gui.confirmation::copyToClipboard, default.confirmation.copyToClipboard),
                 toggle("interface.confirm_message", gui.confirmation::sendMessage, default.confirmation.sendMessage),
+            ),
+            SettingsSection("reports",
+                toggle("interface.report_pictures", session::reportPictures, SessionProfile().reportPictures),
             ),
         ))
     }

@@ -63,6 +63,11 @@ class SessionProfile(
      */
     var fakeBrand by BooleanDelegate(this, false)
 
+    /**
+     * If a server may have a picture of the world when the player reports a problem to it
+     */
+    var reportPictures by BooleanDelegate(this, true)
+
 
     override fun toString(): String {
         return storage?.toString() ?: super.toString()

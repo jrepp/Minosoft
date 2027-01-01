@@ -12,6 +12,10 @@ register through `FabricHudLayers`, which adds diagnostics, and call
 `FabricClientPayloadChannels.announce` so that a server's `canSend` is true.
 `ContentForgeJetpack` is the first user.
 
+`ReportPictures` is built in: a server with Content Forge's `forge_bridge` mod may ask
+for the view of the world when a player reports something. It is read between the
+world and the interface (`FramebufferManager.onView`), and a setting turns it off.
+
 `UiScreens.open` shows a `UiScreen`, which covers the window and gets the
 pointer, keys and text. One that throws is closed. For larger contents there
 are `UiViewport` (drag and zoom), `UiScrollArea` and `UiTextField`; they hold

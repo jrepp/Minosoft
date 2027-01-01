@@ -13,6 +13,7 @@
 
 package de.bixilon.minosoft.protocol.network.session.play.channel
 
+import de.bixilon.minosoft.modding.channels.ReportPictures
 import de.bixilon.minosoft.protocol.network.session.play.PlaySession
 import de.bixilon.minosoft.protocol.network.session.play.channel.vanila.BrandHandler
 
@@ -20,5 +21,6 @@ object DefaultChannelHandlers {
 
     fun register(session: PlaySession) {
         BrandHandler.register(session)
+        ReportPictures.register(session)
     }
 }
