@@ -40,6 +40,9 @@ abstract class HumanModel<R : EntityRenderer<*>>(renderer: R, model: BakedSkelet
         speed.update(delta)
         speedAnimator.update(delta)
         super.update(delta)
+    }
+
+    override fun poseJoints(delta: Duration) {
         leg.update(delta)
         arm.update(delta)
     }

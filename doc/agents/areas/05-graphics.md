@@ -626,3 +626,17 @@ LOADOUT-7 [Robit item-skin checkpoint](../evidence/2026-12-11-mekanism-robit-ite
 LOADOUT-7 [QIO world-model checkpoint](../evidence/2026-12-11-mekanism-qio-world-models.md): Generic selected block models retain whole-child geometry, particles, rotation and lighting. Source QIO declarations normalize before baking; entity palettes bypass biome tint caching. The active Adapter now renders, while other symbolic materials remain open. The broader deliverable remains partial.
 
 LOADOUT-7 [QIO Drive Array checkpoint](../evidence/2026-12-11-mekanism-qio-drive-array.md): A native frequency panel presents paged groups, bounded input, identity hover, acknowledged capacities, color and confirmed deletion. Nineteen frames preserve 912 slot borders and nineteen Inventory labels; the corrected rejected cursor changes 4096 pixels. The broader deliverable remains partial.
+
+### Player equipment and locomotion (M4)
+
+The human animator writes joint-local rotations in SkeletalFeature.poseJoints
+before hierarchy evaluation. Armor copies the resulting pose. Check both
+directions of the gait with successive walking captures. Each arm and leg
+rotates about its own pivot. LocalPlayerRenderer gates the body, armor and
+decorations together in first person while retaining shadow participation.
+
+VanillaArmorModels bakes UVs with the static texture transform of a standard
+64 × 32 armor sheet. The inventory portrait projects skin and armor cuboids
+using VanillaArmorTextures to resolve equipped materials. Check the four
+armor slots, switching camera views and unequipping on an open inventory.
+Custom skeletal wearables need independent preview support.

@@ -27,6 +27,22 @@ import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap
 class RecipeRegistry(
     override var parent: AbstractRegistry<Recipe>? = null,
 ) : AbstractRegistry<Recipe> {
+    // Unknown until the server initializes the player's recipe book.
+    @Volatile private var unlocked: Set<ResourceLocation>? = null
+
+    fun isUnlocked(id: ResourceLocation): Boolean? = unlocked?.contains(id)
+
+    @Synchronized
+    internal fun updateBook(ids: Collection<ResourceLocation>, initialize: Boolean = false, remove: Boolean = false) {
+        val previous = unlocked
+        unlocked = when {
+            initialize -> ids.toSet()
+            previous == null -> return
+            remove -> previous - ids.toSet()
+            else -> previous + ids
+        }
+    }
+
     private val idValueMap: Int2ObjectOpenHashMap<Recipe> = Int2ObjectOpenHashMap()
     private val valueIdMap: Object2IntOpenHashMap<Recipe> = Object2IntOpenHashMap<Recipe>().apply { defaultReturnValue(-1) }
     private val identifierRecipeMap: MutableMap<ResourceLocation, Recipe> = mutableMapOf()
@@ -83,6 +99,7 @@ class RecipeRegistry(
     }
 
     override fun clear() {
+        unlocked = null
         contributions=null
         cachedNamed=null;cachedSource=null
         idValueMap.clear()

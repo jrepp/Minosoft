@@ -235,9 +235,9 @@ object FabricFunctionalityCatalog {
     )
 
     val JEI = listOf(
-        unmapped("ingredient-overlay", "Item and ingredient overlay", FabricFunctionalityArea.RENDERING, "JEI's paged item and ingredient list overlay and cheat-mode rendering are not implemented."),
+        partial("ingredient-overlay", "Item and ingredient overlay", FabricFunctionalityArea.RENDERING, "The searchable grid opens recipes and uses by item ID, including alternate ingredients. Cheat mode and plugin-only ingredients remain unavailable.", "JeiIngredientOverlayElement / RecipeDisplay"),
         mapped("recipe-viewer", "Recipe viewer", FabricFunctionalityArea.GAMEPLAY, "An owned container control opens a clipped searchable recipe-card view with categories, ghost ingredient/result slots, selection, and item tooltips.", "JeiRecipeMenu / JeiRecipeCardElement"),
-        unmapped("recipe-transfer", "Recipe transfer", FabricFunctionalityArea.GAMEPLAY, "Crafting and inventory recipe transfer slot routing and packets are not mapped."),
+        partial("recipe-transfer", "Recipe transfer", FabricFunctionalityArea.GAMEPLAY, "On 1.20.4 the server handles fitting vanilla shaped and shapeless requests from the player or crafting table. Machine transfers need their own handlers.", "CraftingGridTransfer / CraftingRecipeC2SP"),
         partial("bookmarks", "Bookmark ingredients", FabricFunctionalityArea.GAMEPLAY, "Persisted recipe bookmarks and bookmark-only filtering are available; a separate sticky ingredient overlay remains.", "JeiOptions"),
         partial("search", "Search and filtering", FabricFunctionalityArea.OPTIONS, "Focused term search covers identifiers, categories, ingredients, and results; JEI's full prefix syntax remains.", "JeiRecipeMenu"),
         unmapped("ingredient-sync", "Ingredient sync", FabricFunctionalityArea.NETWORKING, "Server-to-client ingredient and recipe sync channels do not link."),

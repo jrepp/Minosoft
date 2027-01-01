@@ -15,6 +15,8 @@ package de.bixilon.minosoft.protocol.packets.s2c.play.recipes
 
 import de.bixilon.kutil.enums.EnumUtil
 import de.bixilon.kutil.enums.ValuesEnum
+import de.bixilon.minosoft.data.registries.identified.ResourceLocation
+import de.bixilon.minosoft.protocol.network.session.play.PlaySession
 import de.bixilon.minosoft.protocol.packets.s2c.PlayS2CPacket
 import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_17W48A
 import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_1_12
@@ -34,13 +36,18 @@ class UnlockRecipesS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
     val smoking: RecipeBookState? = if (buffer.versionId >= V_20W27A) RecipeBookState(buffer) else null
 
 
+    private val identifiers = mutableListOf<ResourceLocation>()
     val listed: List<Recipe>
 
     init {
         val listed: MutableList<Recipe> = mutableListOf()
         val recipes = buffer.session.registries.recipes
         for (i in 0 until buffer.readVarInt()) {
-            val recipe = if (buffer.versionId < V_17W48A) recipes.getOrNull(buffer.readVarInt()) else recipes[buffer.readResourceLocation()]
+            val recipe = if (buffer.versionId < V_17W48A) {
+                recipes.getOrNull(buffer.readVarInt())?.also { recipes.getResourceLocation(it)?.let(identifiers::add) }
+            } else {
+                recipes[buffer.readResourceLocation().also(identifiers::add)]
+            }
             listed += recipe ?: continue
         }
         this.listed = listed
@@ -57,6 +64,10 @@ class UnlockRecipesS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
             }
         }
         this.tagged = tagged
+    }
+
+    override fun handle(session: PlaySession) {
+        session.registries.recipes.updateBook(identifiers, initialize = action == Actions.INITIALIZE, remove = action == Actions.REMOVE)
     }
 
     override fun log(reducedLog: Boolean) {

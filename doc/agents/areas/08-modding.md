@@ -721,8 +721,18 @@ pack. The official Iris example independently executes transformed
 terrain/cloud/sky/final roots, while its other scene ABIs still fall back and
 broader shader-pack compatibility remains gated. JEI maps an
 owned container control to a paged view of the current session's synchronized
-recipe registry. Its ingredient overlay, transfer, search, bookmarks, and plugin
-APIs remain explicitly unmapped. GeckoLib supplies the exact 1.20.4 content
+recipe registry. For M4, InventoryActions handles R/U over occupied slots.
+The JEI grid handles the same shortcuts over its own search results. Exact item IDs distinguish recipe
+outputs from uses, including alternate ingredients. The recipe view preserves
+empty cells and the server’s row width. Left click or R follows ingredients
+to their recipes. Right click or U shows uses with the matching alternative
+in each applicable slot. Backspace restores filters, selection and scroll.
+Page Up and Page Down move through long lists. On 1.20.4 the owned
+CraftingGridTransfer sends CraftingRecipeC2SP for recipes that fit the active
+player grid or table. The server decides whether ingredients can be placed.
+Inventory Management owns storage controls independently of JEI. Check
+JeiLayoutTest and FastMoveContainerActionTest alongside server readback.
+Plugin categories, machine-specific transfers and full search syntax remain open. GeckoLib supplies the exact 1.20.4 content
 contract used by Naturalist's adapter. The ported Naturalist `5.0.0-pre.4`
 artifact targets 1.20.4 and is hash-pinned through the portable cache. The
 managed Fabric server executes its registry, AI, and spawning behavior beside
@@ -1031,3 +1041,36 @@ and property strings stay in the custom palette. The integration test in
 FabricRemoteRegistrySyncIntegrationTest compares collision, outline and light
 properties for 80 stair states and six slab states. It also checks collision and outline for all 16 screen masks. This covers state geometry
 only. Water flow, placement prediction and rendered pixels need separate checks.
+
+
+### Inventory item actions (M4)
+
+Use `modding.api.item.InventoryActions` for shortcuts on occupied player,
+storage and machine slots. Register once in a mod's registration scope.
+The same action supplies the tooltip hint and handles the key. For example,
+
+```kotlin
+scope.own(InventoryActions.register(
+    id = ResourceLocation("example", "inspect"),
+    key = KeyCodes.KEY_I,
+    label = "Inspect",
+    applies = { slot -> slot.item.namespace == "example" },
+) { renderer, slot ->
+    openInspector(renderer, slot.item, slot.count)
+})
+```
+
+The example's `openInspector` is supplied by the mod. The predicate receives
+a snapshot with the runtime item ID, count, container type, window ID and
+window-relative slot. Keep it cheap and side-effect free. The first matching
+registration owns the letter until it retires. The tooltip shows up to six
+shortcuts. E, Q, F, number keys and nonletters are reserved. The slot must
+still belong to the open container, show its current stack and have an empty
+cursor. Input travels through the active element, so typing in a search field
+does not invoke a hovered-slot command. No global keyboard listener is needed.
+
+Close registrations with the mod scope. Use server requests for mutations and
+revalidate the current window before delayed actions. Use the existing
+FabricContainerScreenExtensions for panels and FabricRecipeTransfers for
+supported recipe handlers. See InventoryActionsTest for collisions and unload,
+JeiLayoutTest for item lookup and FastMoveContainerActionTest for chest routing.

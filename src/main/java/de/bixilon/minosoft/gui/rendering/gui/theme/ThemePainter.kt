@@ -56,6 +56,10 @@ class ThemePainter(
 
     fun slot(start: Vec2f, size: Vec2f, color: RGBAColor) = fill(start - 1.0f, size + 1.0f, color)
 
+    /** Common inventory surfaces. Keep the slot coordinates and their hit targets intact. */
+    fun inventoryPanel(start: Vec2f, size: Vec2f, inset: Float = 0f) =
+        box(start - inset, size + inset * 2f, GuiTheme.CONTAINER_TOP, GuiTheme.CONTAINER_BOTTOM, GuiTheme.BORDER, 1f)
+
     /** Around the chosen one of several slots. */
     fun selected(start: Vec2f, size: Vec2f) {
         box(start, size, GuiTheme.ACCENT.with(alpha = 0x48), GuiTheme.ACCENT.with(alpha = 0x18), GuiTheme.ACCENT, 0.0f, shine = false)

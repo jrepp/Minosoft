@@ -23,6 +23,9 @@ import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
 import de.bixilon.minosoft.gui.rendering.gui.atlas.Atlas.Companion.get
 import de.bixilon.minosoft.gui.rendering.gui.elements.Element
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.container.BackgroundedContainerScreen
+import de.bixilon.minosoft.gui.rendering.gui.theme.GuiTheme
+import de.bixilon.minosoft.gui.rendering.gui.theme.ThemePainter
+import de.bixilon.minosoft.gui.rendering.gui.elements.text.TextElement
 import de.bixilon.minosoft.gui.rendering.gui.input.mouse.MouseActions
 import de.bixilon.minosoft.gui.rendering.gui.input.mouse.MouseButtons
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
@@ -37,6 +40,7 @@ open class InventoryScreen(
     container,
     guiRenderer.atlas[ATLAS]["container"],
 ) {
+    private val craftLabel = TextElement(guiRenderer, "Crafting", background = null)
     private val skinArea = atlasElement?.areas?.get("skin")
     private val skin = skinArea?.let { PlayerSkinElement(guiRenderer, it.size).apply { parent = this@InventoryScreen } }
     private val creativeExtensionTabs = extensions().mapNotNull { binding ->
@@ -79,6 +83,16 @@ open class InventoryScreen(
         }
         if (creative) {
             creativeCatalog.render(offset + CATALOG_OFFSET, consumer, options)
+        }
+        val input = containerElement.slots[1]
+        val output = containerElement.slots[0]
+        if (input != null && output != null) {
+            craftLabel.render(offset + Vec2f(input.start.x, 4f), consumer, options)
+            val painter = ThemePainter(consumer, options)
+            painter.selected(offset + output.start - 1f, output.size + 1f)
+            val arrow = offset + output.start + Vec2f(-16f, output.size.y / 2f - 1f)
+            painter.fill(arrow, Vec2f(10f, 2f), GuiTheme.TEXT_MUTED)
+            for (i in 0..3) painter.fill(arrow + Vec2f(8f + i, i - 3f), Vec2f(1f, 8f - 2f * i), GuiTheme.TEXT_MUTED)
         }
         skinArea?.let { area -> skin?.render(offset + area.start, consumer, options) }
         super.forceRenderContainerScreen(offset, consumer, options)

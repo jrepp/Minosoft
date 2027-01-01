@@ -40,9 +40,9 @@ class LegAnimator(
         }
         right.recordRotation(Vec3f(angle, 0.0f, 0.0f))
         right.matrix.apply {
-            translateAssign(left.pivot)
+            translateAssign(right.pivot)
             rotateXAssign(angle)
-            translateAssign(left.nPivot)
+            translateAssign(right.nPivot)
         }
     }
 

@@ -19,6 +19,11 @@ import de.bixilon.minosoft.gui.rendering.system.base.texture.dynamic.DynamicText
 import de.bixilon.minosoft.gui.rendering.system.base.texture.dynamic.DynamicTextureState
 import de.bixilon.minosoft.gui.rendering.system.base.texture.shader.ShaderTexture
 import de.bixilon.minosoft.gui.rendering.system.base.texture.skin.PlayerSkin
+import de.bixilon.kutil.observer.map.MapObserver.Companion.observeMap
+import de.bixilon.minosoft.data.container.equipment.EquipmentSlots
+import de.bixilon.minosoft.data.text.formatting.color.RGBAColor
+import de.bixilon.minosoft.gui.rendering.entities.EntitiesRenderer
+import de.bixilon.minosoft.gui.rendering.util.mesh.uv.array.PackedUVArray
 import kotlin.math.floor
 
 internal data class PlayerSkinQuad(
@@ -83,6 +88,9 @@ internal class PlayerSkinElement(
 
     init {
         this._size = size
+        guiRenderer.session.player.items.inventory.items::slots.observeMap(this) {
+            cacheUpToDate = false
+        }
         skin?.texture?.addListener(this)
         skin?.default?.takeIf { it !== skin.texture }?.addListener(this)
     }
@@ -96,9 +104,91 @@ internal class PlayerSkinElement(
     }
 
     override fun forceRender(offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
-        val texture = availableTexture()
-        for (quad in quads) {
-            consumer.addQuad(offset + quad.start, offset + quad.end, texture, quad.uvStart, quad.uvEnd, ChatColors.WHITE, options)
+        val skinTexture = availableTexture()
+        val armor = context.renderer[EntitiesRenderer]?.features?.armor?.textures
+        val equipment = guiRenderer.session.player.equipment
+        val scale = minOf(size.x / 22f, size.y / 36f)
+        val center = offset + size / 2f
+
+        // Orthographic three-quarter view. Draw far limbs before the near arm
+        // and head, with each wearable using the same material as the world.
+        fun draw(part: Int, slot: EquipmentSlots? = null) {
+            val material = if (slot == null) null else {
+                val stack = equipment[slot] ?: return
+                armor?.resolve(stack, slot) ?: return
+            }
+            val quad = quads[part]
+            val armorPart = material != null
+            val arm = part % 6 in 2..3
+            val w = if (armorPart && arm) 4f else (quad.end.x - quad.start.x) / (quads[0].end.x - quads[0].start.x) * 8f
+            val h = if (part % 6 == 0) 8f else 12f
+            val d = if (h == 8f) 8f else 4f
+            val padding = when {
+                slot == EquipmentSlots.LEGS -> 0.45f
+                armorPart -> 0.9f
+                part >= 6 -> 0.22f
+                else -> 0f
+            }
+            val left = when (part % 6) {
+                2 -> -4f - w
+                3 -> 4f
+                5 -> 0f
+                else -> -4f
+            }
+            val top = when (part % 6) {
+                0 -> -16f
+                4, 5 -> 4f
+                else -> -8f
+            }
+            val x0 = left - padding
+            val x1 = left + w + padding
+            val y0 = top - padding
+            val y1 = top + h + padding
+            val z = d / 2f + padding
+            val mirror = armorPart && (part == 3 || part == 5)
+            val uv = if (armorPart && mirror) quads[part - 1] else quad
+            val u = uv.uvStart.x * 64f
+            val v = uv.uvStart.y * 64f
+            val height = if (armorPart) 32f else 64f
+
+            fun layer(texture: ShaderTexture, tint: RGBAColor) {
+                fun face(points: FloatArray, startU: Float, startV: Float, width: Float, heightPx: Float, light: Int) {
+                    val positions = FloatArray(8)
+                    val coords = PackedUVArray()
+                    for (i in 0..3) {
+                        val x = points[3*i]
+                        val y = points[3*i+1]
+                        val depth = points[3*i+2]
+                        positions[2*i] = center.x + scale * (0.94f*x + 0.342f*depth)
+                        positions[2*i+1] = center.y + scale * (0.99f*y + 0.14f*(0.342f*x - 0.94f*depth))
+                        val right = (i == 1 || i == 2) != mirror
+                        coords[i] = texture.transformUV((startU + if (right) width else 0f) / 64f,
+                            (startV + if (i >= 2) heightPx else 0f) / height)
+                    }
+                    consumer.addQuad(positions, coords, texture, tint * RGBAColor(light, light, light, 255), options)
+                }
+                face(floatArrayOf(x0,y0,z, x1,y0,z, x1,y0,-z, x0,y0,-z), u,v-d,w,d,255)
+                face(floatArrayOf(x1,y0,-z, x1,y0,z, x1,y1,z, x1,y1,-z), if (mirror) u-d else u+w,v,d,h,178)
+                face(floatArrayOf(x0,y0,-z, x1,y0,-z, x1,y1,-z, x0,y1,-z), u,v,w,h,242)
+            }
+            layer(material?.base ?: skinTexture, material?.tint?.rgba() ?: ChatColors.WHITE)
+            material?.overlay?.let { layer(it, ChatColors.WHITE) }
+            material?.trim?.let { layer(it, ChatColors.WHITE) }
+        }
+        for (part in intArrayOf(5, 4, 3, 1, 2, 0)) {
+            draw(part)
+            draw(part + 6)
+            when (part) {
+                0 -> draw(part, EquipmentSlots.HEAD)
+                4, 5 -> {
+                    draw(part, EquipmentSlots.LEGS)
+                    draw(part, EquipmentSlots.FEET)
+                }
+                else -> {
+                    if (part == 1) draw(part, EquipmentSlots.LEGS)
+                    draw(part, EquipmentSlots.CHEST)
+                }
+            }
         }
     }
 

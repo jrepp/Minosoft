@@ -15,6 +15,8 @@ package de.bixilon.minosoft.gui.rendering.gui.elements.items
 
 import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.minosoft.config.key.KeyCodes
+import de.bixilon.minosoft.modding.api.item.InventoryActions
+import de.bixilon.minosoft.modding.api.item.InventorySlot
 import de.bixilon.minosoft.data.abilities.Gamemodes
 import de.bixilon.minosoft.data.container.actions.types.*
 import de.bixilon.minosoft.data.container.stack.ItemStack
@@ -66,11 +68,20 @@ class ItemElement(
         raw.silentApply()
     }
 
+    private fun currentSlot(): InventorySlot? {
+        val container = itemsElement.container
+        if (container.floating != null || container !== guiRenderer.session.player.items.opened) return null
+        val current = container.items[slotId] ?: return null
+        if (current !== stack) return null
+        return InventorySlot(container.id, container.type.identifier, slotId, current.item.identifier, current.count)
+    }
+
     override fun onMouseEnter(position: Vec2f, absolute: Vec2f): Boolean {
         context.window.cursorShape = CursorShapes.HAND
         val stack = this.stack
         if (stack != null) {
-            popper = ItemInfoPopper(guiRenderer, absolute, stack).apply { show() }
+            val hints = currentSlot()?.let(InventoryActions::hints).orEmpty()
+            popper = ItemInfoPopper(guiRenderer, absolute, stack, hints).apply { show() }
         }
         hovered = true
         cacheUpToDate = false
@@ -161,9 +172,10 @@ class ItemElement(
 
         if (action != null) {
             container.execute(action)
+            return true
         }
-
-        return true
+        val slot = currentSlot() ?: return false
+        return InventoryActions.dispatch(guiRenderer, slot, key)
     }
 
     override fun onDragEnter(position: Vec2f, absolute: Vec2f, draggable: Dragged): Element {

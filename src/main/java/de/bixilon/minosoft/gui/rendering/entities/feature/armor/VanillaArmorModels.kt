@@ -14,6 +14,8 @@
 package de.bixilon.minosoft.gui.rendering.entities.feature.armor
 
 import de.bixilon.minosoft.data.registries.identified.Namespaces.minosoft
+import de.bixilon.minosoft.data.registries.identified.Namespaces.minecraft
+import de.bixilon.minosoft.gui.rendering.textures.TextureUtil.texture
 import de.bixilon.minosoft.gui.rendering.RenderContext
 import de.bixilon.minosoft.gui.rendering.entities.renderer.living.player.PlayerModelMeshBuilder
 import de.bixilon.minosoft.gui.rendering.models.loader.ModelLoader
@@ -26,7 +28,10 @@ object VanillaArmorModels : SkeletalMeshBuilder {
     val MATERIAL = minosoft("armor")
 
     fun register(loader: ModelLoader) {
-        val override = mapOf(MATERIAL to loader.context.textures.debugTexture)
+        // Vanilla layers share a 64 × 32 layout. Bake with the same static-array
+        // UV transform as the layers selected at draw time, including vertical padding.
+        val layer = loader.context.textures.static.create(minecraft("models/armor/iron_layer_1").texture())
+        val override = mapOf(MATERIAL to layer)
         loader.skeletal.register(OUTER, override = override, mesh = this)
         loader.skeletal.register(INNER, override = override, mesh = this)
     }
