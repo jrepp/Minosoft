@@ -20,7 +20,8 @@ import java.nio.file.Path
 
 object ModOptions {
     var disabled = false
-    var path = RunConfiguration.home / "mods"
+    /** Follows the home folder, which is only known once the arguments are read. */
+    val path: Path get() = RunConfiguration.home / "mods"
     var ignorePhases = setOf<String>()
     var ignoreMods = setOf<String>()
     val additional: MutableMap<String, MutableSet<ModSource>> = mutableMapOf()
