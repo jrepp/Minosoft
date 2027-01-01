@@ -19,6 +19,7 @@ import de.bixilon.minosoft.data.registries.identified.Namespaces.minecraft
 import de.bixilon.minosoft.data.world.positions.BlockPosition
 import de.bixilon.minosoft.gui.rendering.models.baked.BakedModelTestUtil.createFaces
 import de.bixilon.minosoft.gui.rendering.models.baked.BakedModelTestUtil.createTextureManager
+import de.bixilon.minosoft.gui.rendering.models.ModelTestUtil.prepareDummyTextures
 import de.bixilon.minosoft.gui.rendering.models.block.BlockModel
 import de.bixilon.minosoft.gui.rendering.models.block.element.ModelElement
 import de.bixilon.minosoft.gui.rendering.models.block.state.apply.SingleBlockStateApply
@@ -43,7 +44,9 @@ class WeightedModelTest {
             WeightedBlockStateApply.WeightedApply(1, D),
         ))
 
-        model.load(createTextureManager("block/test"))
+        val textures=createTextureManager("block/test")
+        model.load(textures)
+        textures.prepareDummyTextures()
         val baked = model.bake()!!
 
         baked.assert(BlockPosition(29, -61, 12), 1)

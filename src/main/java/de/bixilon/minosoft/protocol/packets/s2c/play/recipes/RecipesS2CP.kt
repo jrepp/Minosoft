@@ -1,6 +1,7 @@
 /*
  * Minosoft
  * Copyright (C) 2020-2025 Moritz Zwerger
+ * Copyright (C) 2026 Jacob Repp
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
  *
@@ -18,8 +19,9 @@ import de.bixilon.minosoft.protocol.network.session.play.PlaySession
 import de.bixilon.minosoft.protocol.packets.s2c.PlayS2CPacket
 import de.bixilon.minosoft.protocol.protocol.ProtocolVersions.V_19W03A
 import de.bixilon.minosoft.protocol.protocol.buffers.play.PlayInByteBuffer
-import de.bixilon.minosoft.recipes.OtherRecipe
 import de.bixilon.minosoft.recipes.Recipe
+import de.bixilon.minosoft.recipes.RecipeTreeBudget
+import de.bixilon.minosoft.recipes.ExternalRecipeDecoders
 import de.bixilon.minosoft.recipes.RecipeFactories
 import de.bixilon.minosoft.util.logging.Log
 import de.bixilon.minosoft.util.logging.LogLevels
@@ -30,7 +32,10 @@ class RecipesS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
 
     init {
         val recipes: MutableMap<ResourceLocation, Recipe> = mutableMapOf()
-        for (i in 0 until buffer.readVarInt()) {
+        val count = buffer.readVarInt()
+        require(count in 0..65_536) { "Invalid synchronized recipe count: $count" }
+        var descriptions=0
+        for (i in 0 until count) {
             val id: ResourceLocation
             val type: ResourceLocation
             if (buffer.versionId >= V_19W03A) {
@@ -41,11 +46,10 @@ class RecipesS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
                 type = buffer.readResourceLocation()
             }
             val factory = RecipeFactories[type]
-            if (factory == null) {
-                Log.log(LogMessageType.OTHER, LogLevels.VERBOSE) { "Can not find recipe type $type" }
-            }
-            val recipe = factory?.build(buffer) ?: OtherRecipe(type)
-            recipes[id] = recipe
+            val recipe = ExternalRecipeDecoders.registry.decodeNamed(type, id, buffer) ?: factory?.build(buffer)
+            requireNotNull(recipe) { "Unsupported recipe serializer $type for $id; its unframed body cannot be skipped." }
+            descriptions+=RecipeTreeBudget.count(recipe,65_536-descriptions)
+            require(recipes.putIfAbsent(id, recipe) == null) { "Duplicate synchronized recipe: $id" }
         }
         this.recipes = recipes
     }
@@ -59,8 +63,10 @@ class RecipesS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
     }
 
     override fun handle(session: PlaySession) {
+        de.bixilon.minosoft.recipes.ExternalRecipeContributions.registry.merge(session,session.registries.recipes.candidate(recipes))
         for ((identifier, recipe) in recipes) {
             session.registries.recipes.add(null, identifier, recipe)
         }
+        session.registries.recipes.bindContributions {de.bixilon.minosoft.recipes.ExternalRecipeContributions.registry.snapshot(session)}
     }
 }

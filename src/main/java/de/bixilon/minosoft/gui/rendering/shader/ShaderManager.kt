@@ -19,6 +19,7 @@ import de.bixilon.minosoft.data.registries.identified.Namespaces.minecraft
 import de.bixilon.minosoft.gui.rendering.RenderContext
 import de.bixilon.minosoft.gui.rendering.chunk.entities.renderer.beacon.BeaconBeamShader
 import de.bixilon.minosoft.gui.rendering.entities.renderer.lightning.LightningShader
+import de.bixilon.minosoft.gui.rendering.shader.generic.TexturedModelShader
 import de.bixilon.minosoft.gui.rendering.shader.generic.ColorShader
 import de.bixilon.minosoft.gui.rendering.shader.generic.Generic2dTextureShader
 import de.bixilon.minosoft.gui.rendering.shader.generic.GenericTextureShader
@@ -28,6 +29,7 @@ import de.bixilon.minosoft.gui.rendering.textures.TextureUtil.texture
 class ShaderManager(
     val context: RenderContext,
 ) {
+    val texturedModelShader = context.system.shader.create(minosoft("generic/textured_model")) { TexturedModelShader(it) }
     val genericColorShader = context.system.shader.create(minosoft("generic/color")) { ColorShader(it) }
     val genericLineShader = context.system.shader.create(minosoft("generic/color")) {
         ColorShader(it, SceneProgramFamily.LINE)
@@ -47,6 +49,7 @@ class ShaderManager(
 
 
     fun postInit() {
+        texturedModelShader.load()
         genericColorShader.load()
         genericLineShader.load()
         entityLeashShader.load()

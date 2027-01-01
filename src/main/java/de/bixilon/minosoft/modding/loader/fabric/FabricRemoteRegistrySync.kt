@@ -18,6 +18,7 @@ import de.bixilon.minosoft.data.registries.entities.EntityFactory
 import de.bixilon.minosoft.data.registries.entities.EntityType
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.protocol.network.session.play.PlaySession
+import de.bixilon.minosoft.protocol.network.session.play.channel.ConfigurationPayloadHandlers
 import de.bixilon.minosoft.protocol.packets.c2s.common.ChannelC2SP
 import de.bixilon.minosoft.util.logging.Log
 import de.bixilon.minosoft.util.logging.LogLevels
@@ -175,9 +176,16 @@ object FabricRemoteRegistrySync {
 
     fun install(owner: String): AutoCloseable {
         val registration = providers.register(owner, Unit)
+        val payloads = try {
+            ConfigurationPayloadHandlers.register(owner, ::handleConfiguration)
+        } catch (failure: Throwable) {
+            registration.close()
+            throw failure
+        }
         val closed = AtomicBoolean()
         return AutoCloseable {
             if (!closed.compareAndSet(false, true)) return@AutoCloseable
+            payloads.close()
             registration.close()
             if (providers.snapshot().isEmpty()) {
                 synchronized(fragments) { fragments.clear() }

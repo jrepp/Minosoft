@@ -13,6 +13,7 @@
 
 package de.bixilon.minosoft.camera.target
 
+import de.bixilon.minosoft.data.registries.blocks.types.properties.shape.BlockShapeResolver
 import de.bixilon.kmath.vec.vec3.d.MVec3d
 import de.bixilon.kmath.vec.vec3.d.Vec3d
 import de.bixilon.kutil.observer.DataObserver.Companion.observed
@@ -99,14 +100,7 @@ class TargetHandler(
             // no block, continue going into that direction
             return null
         }
-        var shape = when {
-            BlockStateFlags.FULL_OUTLINE in state.flags -> AABB.BLOCK
-            else -> block.outlineShape ?: block.getOutlineShape(state) ?: block.getOutlineShape(camera.session, position, state)
-        }
-        if (shape == null) {
-            shape = camera.session.world.getBlockEntity(position)?.let { block.getOutlineShape(camera.session, position, state, it) }
-        }
-        if (shape == null) return null
+        var shape = BlockShapeResolver.outline(camera.session, position, state) ?: return null
         if (BlockStateFlags.OFFSET in state.flags && block is OffsetBlock) {
             shape += block.getShapeOffset(position)
         }

@@ -88,7 +88,9 @@ abstract class ContainerScreen<C : Container>(
     }
 
     override fun onOpen() {
-        guiRenderer.session.player.items.opened = container
+        if(container.id == de.bixilon.minosoft.data.container.types.PlayerInventory.CONTAINER_ID || container is de.bixilon.minosoft.data.container.ClientContainer) {
+            guiRenderer.session.player.items.opened = container
+        }
     }
 
     override fun onClose() {

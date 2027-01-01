@@ -20,6 +20,7 @@ import de.bixilon.kutil.primitive.IntUtil.toInt
 import de.bixilon.minosoft.data.Axes
 import de.bixilon.minosoft.data.direction.Directions
 import de.bixilon.minosoft.gui.rendering.models.block.BlockModel
+import de.bixilon.minosoft.gui.rendering.models.block.element.ModelLighting
 import de.bixilon.minosoft.gui.rendering.models.block.element.ModelElement.Companion.BLOCK_SIZE
 import de.bixilon.minosoft.gui.rendering.models.block.state.apply.SingleBlockStateApply.Companion.rotation
 import de.bixilon.minosoft.gui.rendering.system.base.texture.TextureManager
@@ -33,6 +34,7 @@ data class ModelFace(
     val rotation: Int,
     val tintIndex: Int = -1,
     val cullFace: Directions? = null,
+    val lighting: ModelLighting = ModelLighting.DEFAULT,
 ) {
 
 
@@ -78,7 +80,7 @@ data class ModelFace(
             val tintIndex = data["tintindex"]?.toInt() ?: TintManager.NO_TINT
             val cullFace = data["cullface"]?.toString()?.let { Directions[it] }
 
-            return ModelFace(texture, uv, rotation, tintIndex, cullFace)
+            return ModelFace(texture, uv, rotation, tintIndex, cullFace,ModelLighting.read(data[ModelLighting.FIELD]))
         }
 
         fun deserialize(data: Map<String, JsonObject>): Map<Directions, ModelFace>? {

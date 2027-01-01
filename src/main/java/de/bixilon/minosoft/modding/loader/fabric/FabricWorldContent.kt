@@ -16,58 +16,12 @@ import java.util.HexFormat
 import java.util.jar.JarEntry
 import java.util.jar.JarFile
 
-data class FabricContentDefinition(
-    val id: String,
-    val hasBlockState: Boolean,
-    val hasItemModel: Boolean,
-    val blockProperties: Map<String, List<String>> = emptyMap(),
-    val nonOpaque: Boolean = false,
-    val luminance: Int = 0,
-) {
-    init { require(luminance in 0..15) { "Fabric block luminance must be in 0..15." } }
-}
-
-enum class FabricHeightAnchorType {
-    ABSOLUTE,
-    ABOVE_BOTTOM,
-    BELOW_TOP,
-}
-
-data class FabricHeightAnchor(
-    val type: FabricHeightAnchorType,
-    val value: Int,
-) {
-    fun resolve(minY: Int, maxY: Int): Int = when (type) {
-        FabricHeightAnchorType.ABSOLUTE -> value.toLong()
-        FabricHeightAnchorType.ABOVE_BOTTOM -> minY.toLong() + value
-        FabricHeightAnchorType.BELOW_TOP -> maxY.toLong() - 1 - value
-    }.coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()
-}
-
-data class FabricOreTarget(
-    val state: String,
-    val block: String?,
-    val tag: String?,
-)
-
-data class FabricOreFeature(
-    val id: String,
-    val size: Int,
-    val count: Int,
-    val minHeight: FabricHeightAnchor,
-    val maxHeight: FabricHeightAnchor,
-    val targets: List<FabricOreTarget>,
-)
-
-data class FabricWorldContent(
-    val namespace: String,
-    val content: List<FabricContentDefinition>,
-    val ores: List<FabricOreFeature>,
-    val fingerprint: String,
-) {
-    val blocks get() = content.filter(FabricContentDefinition::hasBlockState)
-    val items get() = content.filter(FabricContentDefinition::hasItemModel)
-}
+typealias FabricContentDefinition = de.bixilon.minosoft.modding.api.content.ContentDefinition
+typealias FabricHeightAnchorType = de.bixilon.minosoft.modding.api.content.HeightAnchorType
+typealias FabricHeightAnchor = de.bixilon.minosoft.modding.api.content.HeightAnchor
+typealias FabricOreTarget = de.bixilon.minosoft.modding.api.content.OreTarget
+typealias FabricOreFeature = de.bixilon.minosoft.modding.api.content.OreFeature
+typealias FabricWorldContent = de.bixilon.minosoft.modding.api.content.WorldContent
 
 object FabricWorldContentReader {
     /** A bounded block-only palette for a local world, with one ID space across namespaces. */

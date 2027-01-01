@@ -1,6 +1,7 @@
 /*
  * Minosoft
  * Copyright (C) 2020-2026 Moritz Zwerger
+ * Copyright (C) 2026 Jacob Repp
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
  *
@@ -13,7 +14,6 @@
 
 package de.bixilon.minosoft.gui.rendering.models.block.state.apply
 
-import de.bixilon.kutil.array.ArrayUtil.cast
 import de.bixilon.kutil.json.JsonObject
 import de.bixilon.kutil.primitive.IntUtil.toInt
 import de.bixilon.minosoft.gui.rendering.models.block.state.render.WeightedBlockRender
@@ -33,18 +33,18 @@ data class WeightedBlockStateApply(
 
     override fun bake(): WeightedBlockRender? {
         cache?.let { return it }
-        val baked: Array<WeightedBlockRender.WeightedEntry?> = arrayOfNulls(models.size)
+        val baked = ArrayList<WeightedBlockRender.WeightedEntry>(models.size)
         var totalWeight = 0
 
-        for ((index, entry) in models.withIndex()) {
+        for (entry in models) {
             val model = entry.apply.bake() ?: continue
-            baked[index] = WeightedBlockRender.WeightedEntry(entry.weight, model)
+            baked += WeightedBlockRender.WeightedEntry(entry.weight, model)
             totalWeight += entry.weight
         }
 
         if (totalWeight == 0) return null
 
-        val render = WeightedBlockRender(baked.cast(), totalWeight)
+        val render = WeightedBlockRender(baked.toTypedArray(), totalWeight)
         this.cache = render
 
         return render
@@ -52,7 +52,7 @@ data class WeightedBlockStateApply(
 
     data class WeightedApply(
         val weight: Int,
-        val apply: SingleBlockStateApply,
+        val apply: BlockStateApply,
     )
 
     companion object {
@@ -64,7 +64,7 @@ data class WeightedBlockStateApply(
             for (entry in data) {
                 var weight = entry["weight"]?.toInt() ?: 1
                 if (weight < 0) weight = 1
-                val apply = SingleBlockStateApply.deserialize(loader, entry) ?: continue
+                val apply = BlockStateApply.deserialize(loader, entry) ?: continue
                 models += WeightedApply(weight, apply)
             }
             if(models.isEmpty()) return null

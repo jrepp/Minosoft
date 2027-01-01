@@ -1,6 +1,7 @@
 /*
  * Minosoft
  * Copyright (C) 2020-2025 Moritz Zwerger
+ * Copyright (C) 2026 Jacob Repp
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
  *
@@ -34,6 +35,7 @@ data class ItemStack(
     val enchanting: EnchantingProperty = EnchantingProperty.DEFAULT,
     val hide: HideProperty = HideProperty.DEFAULT,
     val nbt: NbtProperty = NbtProperty.DEFAULT,
+    val preservedMetadata: PreservedStackMetadata? = null,
 ) {
 
     init {
@@ -78,7 +80,7 @@ data class ItemStack(
         this.hide.writeNbt(item, version, registries, nbt)
         this.nbt.writeNbt(item, version, registries, nbt)
 
-        return nbt
+        return preservedMetadata?.resolve(item.identifier,version.name,nbt) ?: nbt
     }
 
     fun matches(other: ItemStack?): Boolean {

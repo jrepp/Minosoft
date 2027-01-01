@@ -23,6 +23,7 @@ import de.bixilon.minosoft.gui.rendering.system.opengl.OpenGlRenderSystem.Compan
 import de.bixilon.minosoft.gui.rendering.system.opengl.error.MemoryLeakException
 import de.bixilon.minosoft.gui.rendering.system.opengl.resource.OpenGlResourceType
 import org.lwjgl.opengl.GL15.*
+import org.lwjgl.opengl.GL31.GL_COPY_READ_BUFFER
 
 abstract class OpenGlGpuBuffer(
     protected var system: OpenGlRenderSystem,
@@ -55,6 +56,24 @@ abstract class OpenGlGpuBuffer(
             state = GpuBufferStates.UNLOADED
             throw error
         }
+    }
+
+    internal fun hasHandle(value: Int): Boolean = id >= 0 && id == value
+
+    protected fun readWords(wordCount: Int, maxWords: Int): IntArray {
+        require(maxWords in 1..4096) { "Buffer readback must be bounded to 4096 words" }
+        check(state == GpuBufferStates.INITIALIZED)
+        val words = IntArray(minOf(wordCount, maxWords))
+        if (words.isEmpty()) return words
+        // The copy target avoids changing a VAO's element-buffer attachment.
+        val previous = system.boundBuffer.getOrDefault(GL_COPY_READ_BUFFER, 0)
+        try {
+            system.bindBuffer(GL_COPY_READ_BUFFER, id)
+            gl { glGetBufferSubData(GL_COPY_READ_BUFFER, 0L, words) }
+        } finally {
+            system.bindBuffer(GL_COPY_READ_BUFFER, previous)
+        }
+        return words
     }
 
     protected abstract fun initialUpload()

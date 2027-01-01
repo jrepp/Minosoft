@@ -1,6 +1,7 @@
 /*
  * Minosoft
  * Copyright (C) 2020 Moritz Zwerger
+ * Copyright (C) 2026 Jacob Repp
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
  *
@@ -24,9 +25,12 @@ layout (location = 3) in float vinTintColor;
 #include "minosoft:color"
 #include "minosoft:animation"
 
+flat out uint finPremultiplied;
+
 void main() {
     gl_Position = vec4(vinPosition.xy, 0.0f, 1.0f);
     finTintColor = getRGBAColor(floatBitsToUint(vinTintColor));
 
+    finPremultiplied = floatBitsToUint(vinTexture) & 1u;
     setTexture(vinUV, vinTexture);
 }

@@ -90,7 +90,7 @@ internal object IrisLegacyShaderTransformer {
             "defined(MINOSOFT_STATE_ABI_PLAYER) || " +
             "defined(MINOSOFT_STATE_ABI_BLOCK) || " +
             "defined(MINOSOFT_STATE_ABI_FLASHING_BLOCK) || " +
-            "defined(MINOSOFT_STATE_ABI_ENTITY_FLAME)"
+            "defined(MINOSOFT_STATE_ABI_ENTITY_FLAME) || defined(MINOSOFT_STATE_ABI_TEXTURED_MODEL)"
     private const val MODERN_TEXTURED_SCENE_CONDITION =
         "defined(MINOSOFT_STATE_ABI_GENERIC_TEXTURE_2D) || " +
             "defined(MINOSOFT_STATE_ABI_WORLD_BORDER)"
@@ -2535,6 +2535,7 @@ internal object IrisLegacyShaderTransformer {
         // minosoft:scene_bridge POSITION_TEXTURE GENERIC_TEXTURE uTextures,uViewProjectionMatrix
         // minosoft:scene_bridge POSITION_TEXTURE ENTITY_SHADOW uTextures,uViewProjectionMatrix
         // minosoft:scene_bridge POSITION_TEXTURE ENTITY_FLAME uTextures,uViewProjectionMatrix,uCameraPosition,fog,uMatrix
+        // minosoft:scene_bridge POSITION_TEXTURE TEXTURED_MODEL uTextures,uViewProjectionMatrix,uCameraPosition,fog,uMatrix,uOpacity
         // minosoft:scene_bridge BLOCK_FEATURE BLOCK uTextures,uViewProjectionMatrix,uCameraPosition,fog,uMatrix,uTintColor,uOutlineColor
         // minosoft:scene_bridge BILLBOARD_TEXT BILLBOARD_TEXT uTextures,uViewProjectionMatrix,uCameraPosition,fog,uMatrix,uTintColor,uOutlineColor
         // minosoft:scene_bridge SKELETAL SKELETAL_TINTED uTextures,uViewProjectionMatrix,uCameraPosition,fog,uSkeletalBuffer,uTintColor,uOutlineColor
@@ -2712,41 +2713,7 @@ internal object IrisLegacyShaderTransformer {
             minosoftPrepareEntityPbr(scene_pos, normal, vec4(itemTangent, vinTangent.w));
             gl_Position = uViewProjectionMatrix * worldPosition;
         }
-        #elif defined(MINOSOFT_STATE_ABI_ENTITY_FLAME)
-        layout (location = 0) in vec3 vinPosition;
-        layout (location = 1) in vec2 vinUV;
-        layout (location = 2) in float vinTexture;
-        layout (location = 4) in vec3 vinNormal;
-        layout (location = 5) in vec4 vinTangent;
-        layout (location = 6) in vec2 vinMidUV;
-        uniform mat4 uMatrix;
-        void main() {
-            vec4 worldPosition = uMatrix * vec4(vinPosition, 1.0);
-            vec3 minosoftNormal = normalize((uMatrix * vec4(vinNormal, 0.0)).xyz);
-            vec3 minosoftTangent = normalize((uMatrix * vec4(vinTangent.xyz, 0.0)).xyz);
-            uint packedTexture = floatBitsToUint(vinTexture);
-            minosoftSceneTextureArray = packedTexture >> 28u;
-            minosoftSceneTextureLayer = float((packedTexture >> 12u) & 0xFFFFu);
-            minosoftPrepareEntityUv(vinUV, vinMidUV);
-            lmCoord = vec2(1.0);
-            scene_pos = worldPosition.xyz;
-            normal = minosoftNormal;
-            tint = vec4(1.0);
-            glColor = tint;
-            light_levels = vec2(1.0);
-            material_mask = uint(max(entityId - 10000, 0));
-            tbn = mat3(1.0);
-            upVec = normalize(gbufferModelView[1].xyz);
-            sunVec = normalize(sunPosition);
-            northVec = normalize(gbufferModelView[2].xyz);
-            eastVec = normalize(gbufferModelView[0].xyz);
-            minosoftPrepareEntityPbr(
-                scene_pos,
-                normal,
-                vec4(minosoftTangent, vinTangent.w)
-            );
-            gl_Position = uViewProjectionMatrix * worldPosition;
-        }
+        ${IrisTexturedModelInputs.source}
         #elif defined(MINOSOFT_STATE_ABI_BILLBOARD_TEXT)
         layout (location = 0) in vec2 vinPosition;
         layout (location = 1) in vec2 vinUV;

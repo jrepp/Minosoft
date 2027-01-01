@@ -12,9 +12,9 @@
  */
 package de.bixilon.minosoft.protocol.packets.s2c.common
 
-import de.bixilon.minosoft.modding.loader.fabric.FabricRemoteRegistrySync
 import de.bixilon.minosoft.protocol.network.NetworkConnection
 import de.bixilon.minosoft.protocol.network.session.play.PlaySession
+import de.bixilon.minosoft.protocol.network.session.play.channel.ConfigurationPayloadHandlers
 import de.bixilon.minosoft.protocol.packets.s2c.PlayS2CPacket
 import de.bixilon.minosoft.protocol.protocol.ProtocolStates
 import de.bixilon.minosoft.protocol.protocol.ProtocolVersions
@@ -39,7 +39,7 @@ class ChannelS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
 
     override fun handle(session: PlaySession) {
         val configuration = (session.connection as? NetworkConnection)?.state == ProtocolStates.CONFIGURATION
-        if (configuration && FabricRemoteRegistrySync.handleConfiguration(session, channel, data)) return
+        if (configuration && ConfigurationPayloadHandlers.handle(session, channel, data)) return
         session.channels.play.handle(channel, data)
     }
 

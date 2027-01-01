@@ -35,6 +35,7 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap
 data class LoadedVisibilitySnapshot(
     val revision: Long,
     val candidates: List<Pair<ChunkMeshes, FrustumResults>>,
+    val independentEntities: List<de.bixilon.minosoft.gui.rendering.chunk.entities.BlockEntityRenderer> = emptyList(),
 )
 
 data class NativeTerrainOwnershipSnapshot(
@@ -94,6 +95,7 @@ class LoadedMeshes(
                         visible -= addition
                         val frustum = renderer.visibility.contains(addition.position, addition.min, addition.max)
                         if (frustum != FrustumResults.OUTSIDE) visible.unsafeAddSorted(addition, frustum)
+                        visible.addIndependent(de.bixilon.minosoft.gui.rendering.chunk.entities.ExtendedBlockEntityVisibility.select(addition.entities,renderer.context.camera.frustum))
                     }
                 }
             }
@@ -172,15 +174,18 @@ class LoadedMeshes(
         val frustum = renderer.context.camera.frustum
         val candidates = ArrayList<Pair<ChunkMeshes, FrustumResults>>()
         val partialColumns = allowPartialColumns()
+        val independent = ArrayList<de.bixilon.minosoft.gui.rendering.chunk.entities.BlockEntityRenderer>()
 
         val iterator = this.meshes.iterator()
         while (iterator.hasNext()) {
             val (position, meshes) = iterator.next()
             if (!partialColumns && position !in publishedSurfaces) continue
 
-            if (position !in frustum) continue
+            val columnVisible = position in frustum
 
             for (mesh in meshes.values) {
+                independent += de.bixilon.minosoft.gui.rendering.chunk.entities.ExtendedBlockEntityVisibility.select(mesh.entities,frustum)
+                if (!columnVisible) continue
                 // TODO: unload if occluded (but we can not distinct between frustum and occlusion)
                 val result = renderer.visibility.contains(mesh.position, mesh.min, mesh.max)
                 if (result == FrustumResults.OUTSIDE) continue
@@ -189,7 +194,7 @@ class LoadedMeshes(
             }
         }
 
-        LoadedVisibilitySnapshot(revision, candidates)
+        LoadedVisibilitySnapshot(revision, candidates, independent)
     }
 
     /**

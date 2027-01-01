@@ -75,6 +75,7 @@ open class TextInputElement(
 
     override fun forceRender(offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
         if (background != null) {
+            if (prefSize.x > 0.0f && prefSize.y > 0.0f && backgroundElement.size != size) backgroundElement.size = size
             backgroundElement.render(offset, consumer, options)
         }
         textElement.render(offset, consumer, options)
@@ -133,7 +134,7 @@ open class TextInputElement(
             textUpToDate = true
             cutOffText()
         }
-        _size = textElement.size
+        _size = textElement.size.max(prefSize)
         backgroundElement.size = prefMaxSize
 
         cursorOffset = if (_pointer == 0) {

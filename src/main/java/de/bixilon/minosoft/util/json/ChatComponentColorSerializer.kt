@@ -34,7 +34,7 @@ object ChatComponentColorSerializer : SimpleModule() {
     object Deserializer : StdDeserializer<ChatComponent>(ChatComponent::class.java) {
 
         override fun deserialize(parser: JsonParser, context: DeserializationContext?): ChatComponent {
-            return ChatComponent.of(parser.valueAsString) // ToDo: Allow json text component
+            return ChatComponent.of(parser.readValueAs(Any::class.java))
         }
     }
 

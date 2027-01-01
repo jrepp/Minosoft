@@ -312,6 +312,9 @@ testing {
                 runtimeOnly("org.lwjgl:lwjgl-glfw:$lwjglVersion:natives-$lwjglNatives")
                 runtimeOnly("org.lwjgl:lwjgl-opengl:$lwjglVersion:natives-$lwjglNatives")
                 runtimeOnly("org.slf4j:slf4j-nop:2.0.18")
+                // Test-only oracle: the pinned IE artifact bundles its original model splitter.
+                runtimeOnly("com.google.guava:guava:32.1.2-jre")
+                runtimeOnly("org.apache.commons:commons-lang3:3.12.0")
 
                 implementation("de.bixilon:mbf-kotlin:1.0.3") { exclude("com.github.luben", "zstd-jni") }
 
@@ -1720,6 +1723,7 @@ dependencies {
     implementation("org.kamranzafar:jtar:2.3")
     implementation("it.unimi.dsi:fastutil-core:8.5.18")
     implementation("org.xeustechnologies:jcl-core:2.8")
+    implementation("org.apache.maven:maven-artifact:3.9.12")
     implementation("net.fabricmc:fabric-loader:$fabricLoaderVersion") {
         isTransitive = false
     }
@@ -1736,6 +1740,9 @@ dependencies {
     jacksonCore("databind")
     jackson("module", "kotlin")
     jackson("datatype", "jsr310")
+    jackson("dataformat", "toml")
+    // Match the pinned reference loader parser for exact signed 64-bit TOML integers.
+    implementation("com.electronwill.night-config:toml:3.6.4")
 
 
     // de.bixilon
@@ -1813,9 +1820,11 @@ fun executeGit(vararg args: String): String? {
         .directory(project.rootDir)
         .redirectOutput(ProcessBuilder.Redirect.PIPE)
         .start()
+    // Read first: git blocks once its output fills the pipe.
+    val output = process.inputStream.readAsString()
     if (process.waitFor() != 0) return null
 
-    return process.inputStream.readAsString()
+    return output
         .trimWhitespaces()
         .trim { it == '\n' || it == '\r' }
         .removeMultipleWhitespaces()

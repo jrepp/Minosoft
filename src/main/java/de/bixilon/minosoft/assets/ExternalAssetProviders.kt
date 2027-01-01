@@ -7,25 +7,24 @@
 
 package de.bixilon.minosoft.assets
 
+import de.bixilon.minosoft.modding.api.contribution.ContributionPublication
+
 data class ExternalAssetProvider(
     val owner: String,
     val create: () -> AssetsManager,
 )
 
 object ExternalAssetProviders {
-    private val providers = linkedMapOf<String, () -> AssetsManager>()
-
-    @Synchronized
-    fun register(owner: String, create: () -> AssetsManager): AutoCloseable {
-        require(owner.isNotBlank()) { "External asset owner must not be blank." }
-        require(providers.putIfAbsent(owner, create) == null) { "External assets are already registered by $owner." }
-        return AutoCloseable {
-            synchronized(this) {
-                providers.remove(owner, create)
-            }
-        }
+    private val publication = ContributionPublication.shared
+    private val providers = publication.registry("external-assets", String::class.java, ExternalAssetProvider::class.java, 4096) {
+        IllegalArgumentException("External assets are already registered by $it.")
     }
 
-    @Synchronized
-    fun snapshot(): List<ExternalAssetProvider> = providers.map { ExternalAssetProvider(it.key, it.value) }
+    fun register(owner: String, create: () -> AssetsManager): AutoCloseable {
+        require(owner.isNotBlank() && owner.length <= 256) { "External asset owner must be nonblank and bounded." }
+        return providers.register(owner, ExternalAssetProvider(owner, create))
+    }
+
+    fun snapshot(): List<ExternalAssetProvider> = snapshot(publication.view())
+    fun snapshot(view: ContributionPublication.View): List<ExternalAssetProvider> = providers.values(view)
 }

@@ -13,6 +13,8 @@
 
 package de.bixilon.minosoft.gui.rendering.chunk.outline
 
+import de.bixilon.minosoft.data.registries.blocks.types.properties.shape.BlockShapeResolver
+import de.bixilon.minosoft.data.world.chunk.update.block.BlockEntityDataUpdate
 import de.bixilon.kmath.vec.vec3.d.MVec3d
 import de.bixilon.kutil.cast.CastUtil.nullCast
 import de.bixilon.kutil.latch.AbstractLatch
@@ -83,7 +85,7 @@ class BlockOutlineRenderer(
         this.profile::collisionColor.observe(this) { reload = true }
 
         session.events.listen<WorldUpdateEvent> {
-            if (session.version.flattened) return@listen
+            if (session.version.flattened && it.update !is BlockEntityDataUpdate) return@listen
             // neighbour blocks might change other properties
             reload = true
         }
@@ -172,17 +174,13 @@ class BlockOutlineRenderer(
         }
         val block = state.block
 
-        val outline = block.outlineShape ?: block.getOutlineShape(state) ?: block.getOutlineShape(session, target.blockPosition, state) ?: target.entity?.let { block.getOutlineShape(session, target.blockPosition, state, it) }
+        val outline = BlockShapeResolver.outline(session,target.blockPosition,state)
 
         outline?.let { mesh.drawShape(it, blockOffset.unsafe, RenderConstants.DEFAULT_LINE_WIDTH, profile.outlineColor.rgba()) }
 
 
         if (BlockStateFlags.COLLISIONS in state.flags && state.block is CollidableBlock && profile.collisions) { // TODO: block entity
-            var collision = block.collisionShape ?: block.getCollisionShape(state)
-            if (collision == null) {
-                val context = EntityCollisionContext.of(session.player)
-                collision = context?.let { block.getCollisionShape(session, context, target.blockPosition, state) ?: target.entity?.let { block.getCollisionShape(session, context, target.blockPosition, state, it) } }
-            }
+            val collision = BlockShapeResolver.collision(session,EntityCollisionContext.of(session.player),target.blockPosition,state,target.entity)
 
             collision?.let { mesh.drawShape(it, blockOffset.unsafe, RenderConstants.DEFAULT_LINE_WIDTH, profile.collisionColor.rgba(), 0.005f) }
         }

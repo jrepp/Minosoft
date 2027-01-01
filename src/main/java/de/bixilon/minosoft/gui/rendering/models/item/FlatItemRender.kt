@@ -30,6 +30,7 @@ import de.bixilon.minosoft.gui.rendering.models.block.element.face.FaceUV
 import de.bixilon.minosoft.gui.rendering.models.raw.display.DisplayPositions
 import de.bixilon.minosoft.gui.rendering.models.raw.display.ModelDisplay
 import de.bixilon.minosoft.gui.rendering.models.util.CuboidUtil
+import de.bixilon.minosoft.gui.rendering.util.mesh.uv.array.PackedUVArray
 import de.bixilon.minosoft.gui.rendering.system.base.texture.texture.Texture
 
 class FlatItemRender(
@@ -48,7 +49,12 @@ class FlatItemRender(
     override fun render(offset: Vec3f, consumer: BlockVertexConsumer, stack: ItemStack, tints: RGBArray?) {
         for ((index, layer) in layers.withIndex()) {
             val tint = tints?.get(index) ?: Colors.WHITE_RGB
-            consumer.addQuad(offset, POSITIONS, UV, layer, 0xFF, tint, AmbientOcclusionUtil.EMPTY)
+            // Static material arrays place diffuse, normal and specular planes vertically.
+            val uv = PackedUVArray()
+            for (vertex in 0 until PackedUVArray.COMPONENTS) {
+                uv[vertex] = layer.transformUV(UV[vertex])
+            }
+            consumer.addQuad(offset, POSITIONS, uv, layer, 0xFF, tint, AmbientOcclusionUtil.EMPTY)
         }
         // TODO: items have depth
     }

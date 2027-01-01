@@ -1,6 +1,7 @@
 /*
  * Minosoft
  * Copyright (C) 2020-2025 Moritz Zwerger
+ * Copyright (C) 2026 Jacob Repp
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
  *
@@ -20,6 +21,7 @@ import de.bixilon.minosoft.gui.rendering.font.renderer.properties.FontProperties
 import de.bixilon.minosoft.gui.rendering.font.renderer.properties.FormattingProperties
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
 import de.bixilon.minosoft.gui.rendering.system.base.MeshUtil.buffer
+import de.bixilon.minosoft.gui.rendering.system.base.texture.shader.PremultipliedTexture
 import de.bixilon.minosoft.gui.rendering.system.base.texture.shader.ShaderTexture
 import de.bixilon.minosoft.gui.rendering.util.mesh.uv.array.PackedUVArray
 
@@ -29,7 +31,7 @@ interface CachedGuiVertexConsumer : GuiVertexConsumer {
     val white: ShaderTexture
 
     override fun addQuad(positions: FloatArray, uv: PackedUVArray, texture: ShaderTexture, tint: RGBAColor, options: GUIVertexOptions?) {
-        val color = options.finalTint(tint)
+        val color = options.finalTint(tint, texture)
 
         addVertex(positions[0 * Vec2f.LENGTH + 0] / halfSize.x - 1.0f, 1.0f - positions[0 * Vec2f.LENGTH + 1] / halfSize.y, uv[0].u, uv[0].v, texture, color)
         addVertex(positions[1 * Vec2f.LENGTH + 0] / halfSize.x - 1.0f, 1.0f - positions[1 * Vec2f.LENGTH + 1] / halfSize.y, uv[1].u, uv[1].v, texture, color)
@@ -51,7 +53,7 @@ interface CachedGuiVertexConsumer : GuiVertexConsumer {
         val uvEndY = texture.transformV(uvEndY)
 
 
-        val color = options.finalTint(tint)
+        val color = options.finalTint(tint, texture)
 
         // y is swapped, opengl y starts in the middle, while out logic starts up left
         addVertex(startX, startY, uvStartX, uvStartY, texture, color)
@@ -98,7 +100,7 @@ interface CachedGuiVertexConsumer : GuiVertexConsumer {
         )
 
 
-        private fun GUIVertexOptions?.finalTint(tint: RGBAColor): RGBAColor {
+        private fun GUIVertexOptions?.finalTint(tint: RGBAColor, texture: ShaderTexture): RGBAColor {
             if (this == null) return tint
 
             var color = tint
@@ -106,7 +108,8 @@ interface CachedGuiVertexConsumer : GuiVertexConsumer {
             this.tint?.let { color = color.mixRGB(it) }
 
             if (this.alpha != 1.0f) {
-                color = color.with(alpha = color.alphaf * this.alpha)
+                color = if (texture is PremultipliedTexture) color.with(red=color.redf*this.alpha,green=color.greenf*this.alpha,blue=color.bluef*this.alpha,alpha=color.alphaf*this.alpha)
+                else color.with(alpha = color.alphaf * this.alpha)
             }
 
             return color

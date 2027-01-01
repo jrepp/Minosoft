@@ -1,6 +1,7 @@
 /*
  * Minosoft
  * Copyright (C) 2020-2026 Moritz Zwerger
+ * Copyright (C) 2026 Jacob Repp
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
  *
@@ -27,7 +28,6 @@ import de.bixilon.minosoft.gui.rendering.chunk.mesh.BlockVertexConsumer
 import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
 import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
-import de.bixilon.minosoft.gui.rendering.models.block.state.baked.BakedModel
 import de.bixilon.minosoft.gui.rendering.models.block.state.baked.cull.side.SideProperties
 import de.bixilon.minosoft.gui.rendering.models.raw.display.DisplayPositions
 import de.bixilon.minosoft.gui.rendering.models.raw.display.ModelDisplay
@@ -99,7 +99,7 @@ class WeightedBlockRender(
 
     data class WeightedEntry(
         val weight: Int,
-        val model: BakedModel,
+        val model: BlockRender,
     )
 
     private fun Array<WeightedEntry>.getProperties(): Array<SideProperties?> {
@@ -112,6 +112,10 @@ class WeightedBlockRender(
 
                 val current = sizes[direction.ordinal]
                 val size = model.getProperties(direction)
+                if (size == null) {
+                    mismatch[direction.ordinal] = true
+                    continue
+                }
                 if (current == null) {
                     sizes[direction.ordinal] = size
                     continue
@@ -134,10 +138,10 @@ class WeightedBlockRender(
     companion object {
         const val UNPACK_LIMIT = 20
 
-        private fun unpack(total: Int, models: Array<WeightedEntry>): Array<BakedModel>? {
+        private fun unpack(total: Int, models: Array<WeightedEntry>): Array<BlockRender>? {
             if (total >= UNPACK_LIMIT) return null
 
-            val unpacked = arrayOfNulls<BakedModel>(total)
+            val unpacked = arrayOfNulls<BlockRender>(total)
 
             var index = 0
             for ((weight, model) in models) {

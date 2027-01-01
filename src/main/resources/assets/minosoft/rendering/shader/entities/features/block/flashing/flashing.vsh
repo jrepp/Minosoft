@@ -35,7 +35,7 @@ out vec3 finFragmentPosition;
 void main() {
     vec4 position = uMatrix * vec4(vinPosition, 1.0f);
     gl_Position = uViewProjectionMatrix * position;
-    finTintColor = getRGBColor(floatBitsToUint(vinTint)) * uTintColor;
+    finTintColor = getRGBAColor(floatBitsToUint(vinTint)) * uTintColor;
     finFragmentPosition = position.xyz;
 
 
