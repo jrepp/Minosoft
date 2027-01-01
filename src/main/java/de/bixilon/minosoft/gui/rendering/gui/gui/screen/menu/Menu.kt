@@ -24,14 +24,18 @@ import de.bixilon.minosoft.gui.rendering.gui.input.mouse.MouseActions
 import de.bixilon.minosoft.gui.rendering.gui.input.mouse.MouseButtons
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
 import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
+import de.bixilon.minosoft.gui.rendering.gui.theme.GuiTheme
+import de.bixilon.minosoft.gui.rendering.gui.theme.ThemePainter
+import de.bixilon.minosoft.gui.rendering.renderer.drawable.AsyncDrawable
 import de.bixilon.minosoft.gui.rendering.system.window.KeyChangeTypes
-
 abstract class Menu(
     guiRenderer: GUIRenderer,
     val preferredElementWidth: Float = 150.0f,
-) : Screen(guiRenderer), AbstractLayout<Element> {
+    private val panel: Boolean = false,
+) : Screen(guiRenderer), AbstractLayout<Element>, AsyncDrawable {
     private val elements: MutableList<Element> = mutableListOf()
 
+    private var pointer: Vec2f? = null
     private var maxElementWidth = -1.0f
     private var totalHeight = -1.0f
 
@@ -39,7 +43,7 @@ abstract class Menu(
     override var activeDragElement: Element? = null
 
     override fun forceSilentApply() {
-        val elementWidth = maxOf(minOf(preferredElementWidth, size.x / 3), 0.0f)
+        val elementWidth = maxOf(minOf(preferredElementWidth, if (panel) size.x / 2 else size.x / 3), 0.0f)
         var maxElementWidth = elementWidth
 
         var totalHeight = 0.0f
@@ -69,7 +73,15 @@ abstract class Menu(
         val size = size
         super.forceRender(offset, consumer, options)
         val maxElementWidth = maxElementWidth
-        val startOffset = MVec2f((size - Vec2f(maxElementWidth, totalHeight)) / 2)
+        val content = Vec2f(maxElementWidth, totalHeight)
+        val startOffset = MVec2f((size - content) / 2)
+        if (panel) {
+            val padding = Vec2f(PANEL_PADDING, PANEL_PADDING)
+            val start = offset + (size - content) / 2 - padding
+            val painter = ThemePainter(consumer, options)
+            painter.box(start, content + padding * 2, GuiTheme.PANEL_TOP, GuiTheme.PANEL_BOTTOM, GuiTheme.BORDER, PANEL_LIP)
+            pointer?.let { painter.pool(start, content + padding * 2, offset + it) }
+        }
         for (element in elements) {
             element.render(offset + startOffset + Vec2f((maxElementWidth - element.size.x) / 2, 0f), consumer, options)
             startOffset.y += BUTTON_Y_MARGIN + element.size.y
@@ -83,10 +95,23 @@ abstract class Menu(
 
     override fun onMouseMove(position: Vec2f, absolute: Vec2f): Boolean {
         super<AbstractLayout>.onMouseMove(position, absolute)
+        point(position)
         return true
     }
 
+    private fun point(position: Vec2f?) {
+        pointer = position
+        if (panel) cacheUpToDate = false
+    }
+
+    override fun drawAsync() {
+        for (element in elements) {
+            if (element is AsyncDrawable) element.drawAsync()
+        }
+    }
+
     override fun onMouseLeave(): Boolean {
+        point(null)
         super<Screen>.onMouseLeave()
         return true
     }
@@ -216,5 +241,7 @@ abstract class Menu(
 
     private companion object {
         const val BUTTON_Y_MARGIN = 5.0f
+        const val PANEL_PADDING = 12.0f
+        const val PANEL_LIP = 3.0f
     }
 }

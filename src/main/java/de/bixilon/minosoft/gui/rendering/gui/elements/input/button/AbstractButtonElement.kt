@@ -108,19 +108,22 @@ abstract class AbstractButtonElement(
     }
 
     override fun forceRender(offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
+        val size = size
+        val textSize = textElement.size
+
+        renderBackground(offset, consumer, options)
+        textElement.render(offset + Vec2f(HorizontalAlignments.CENTER.getOffset(size.x, textSize.x), VerticalAlignments.CENTER.getOffset(size.y, textSize.y)), consumer, options)
+    }
+
+    protected open fun renderBackground(offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
         val texture = when {
             disabled -> disabledAtlas
             hovered -> hoveredAtlas
             else -> normalAtlas
         } ?: guiRenderer.context.textures.whiteTexture
-
-        val size = size
         val background = AtlasImageElement(guiRenderer, texture)
         background.size = size
-        val textSize = textElement.size
-
         background.render(offset, consumer, options)
-        textElement.render(offset + Vec2f(HorizontalAlignments.CENTER.getOffset(size.x, textSize.x), VerticalAlignments.CENTER.getOffset(size.y, textSize.y)), consumer, options)
     }
 
     override fun forceSilentApply() {

@@ -36,6 +36,7 @@ import de.bixilon.minosoft.gui.rendering.gui.gui.dragged.Dragged
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.CreditsScreen
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.SignEditorScreen
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.container.ContainerGUIManager
+import de.bixilon.minosoft.gui.rendering.gui.gui.screen.Screen
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.pause.PauseMenu
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.pause.RespawnMenu
 import de.bixilon.minosoft.gui.rendering.gui.hud.elements.HUDBuilder
@@ -88,6 +89,16 @@ class GUIManager(
             element.postInit()
         }
     }
+
+    val hidesHud: Boolean
+        get() {
+            orderLock.acquire()
+            try {
+                return elementOrder.any { ((it as? LayoutedGUIElement<*>)?.layout as? Screen)?.hidesHud == true }
+            } finally {
+                orderLock.release()
+            }
+        }
 
     fun onScreenChange() {
         for (element in elementCache.values) {

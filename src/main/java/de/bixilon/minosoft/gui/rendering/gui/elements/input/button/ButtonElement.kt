@@ -13,25 +13,62 @@
 
 package de.bixilon.minosoft.gui.rendering.gui.elements.input.button
 
+import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.minosoft.data.registries.identified.Namespaces.minecraft
 import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
+import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
+import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
+import de.bixilon.minosoft.gui.rendering.gui.theme.HoverLight
+import de.bixilon.minosoft.gui.rendering.gui.theme.ThemePainter
+import de.bixilon.minosoft.gui.rendering.renderer.drawable.AsyncDrawable
 
 open class ButtonElement(
     guiRenderer: GUIRenderer,
     text: Any,
     disabled: Boolean = false,
+    private val style: ButtonStyles? = null,
     var onSubmit: () -> Unit,
-) : AbstractButtonElement(guiRenderer, text, disabled) {
+) : AbstractButtonElement(guiRenderer, text, disabled), AsyncDrawable {
+    private val light = HoverLight()
+
     private val atlas = guiRenderer.atlas[ATLAS]
     override val disabledAtlas = atlas?.get("disabled")
     override val normalAtlas = atlas?.get("normal")
     override val hoveredAtlas = atlas?.get("hovered")
 
+    override fun renderBackground(offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
+        val style = style ?: return super.renderBackground(offset, consumer, options)
+        val painter = ThemePainter(consumer, options)
+        painter.box(offset, size, style.top, style.bottom, style.border.mix(style.hoveredBorder, light.level), LIP)
+        painter.light(offset, size, light, style.hoveredBorder)
+    }
+
+    override fun drawAsync() {
+        if (style != null && light.advance()) cacheUpToDate = false
+    }
+
+    override fun onMouseEnter(position: Vec2f, absolute: Vec2f): Boolean {
+        // The keyboard has no position; light the middle then.
+        if (!disabled) light.enter(if (absolute == Vec2f.EMPTY) size.x / 2 else position.x)
+        return super.onMouseEnter(position, absolute)
+    }
+
+    override fun onMouseMove(position: Vec2f, absolute: Vec2f): Boolean {
+        light.move(position.x)
+        if (style != null) cacheUpToDate = false
+        return super.onMouseMove(position, absolute)
+    }
+
+    override fun onMouseLeave(): Boolean {
+        light.leave()
+        return super.onMouseLeave()
+    }
     override fun submit() {
         onSubmit()
     }
 
     companion object {
+        private const val LIP = 2.0f
         val ATLAS = minecraft("elements/button")
     }
 }

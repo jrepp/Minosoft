@@ -26,6 +26,9 @@ abstract class Screen(
     guiRenderer: GUIRenderer,
 ) : Element(guiRenderer), LayoutedElement {
     protected val background = AtlasImageElement(guiRenderer, context.textures.whiteTexture, size = guiRenderer.scaledSize, tint = RGBAColor(0.0f, 0.0f, 0.0f, 0.8f))
+    /** The hotbar, hearts and mod overlays would only distract behind this screen. */
+    open val hidesHud: Boolean get() = false
+
     override val layoutOffset: Vec2f = Vec2f(0, 0)
 
     override var _size: Vec2f
