@@ -79,3 +79,11 @@ transparent texel with nonwhite reference vertex and modulator colors against
 their product as native tint, including alpha and a white-tint negative
 control. This establishes the sampled native shader arithmetic, not that a
 live GeckoLib layer supplies those colors or that other materials share it.
+
+Legacy terrain/textured fallback skeletal variants share the production skeletal
+vertex include's camera uniform and provide its local tint result explicitly.
+`OpenGlIrisLegacySkeletalTest` compiles both skeletal states for three legacy
+fallback families and rejects reintroduced duplicate camera declarations. This
+is a shader-compilation control; complete linked-program pixel/material parity
+remains a separate scene gate. The cross-sectional workload is documented in
+`doc/agents/acceptance/whole-scene.md`.

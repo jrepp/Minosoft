@@ -84,6 +84,7 @@ class DebugPresentationCheckpoint {
         context.renderer[WorldBorderRenderer]?.let { renderer -> put("worldBorderSuppressed", Field({ renderer.referenceSuppressed }, { renderer.referenceSuppressed = it as Boolean })) }
         context.renderer[ParticleRenderer]?.let { renderer -> put("particlesSuppressed", Field({ renderer.referenceSuppressed }, { renderer.referenceSuppressed = it as Boolean })) }
         context.renderer[ArmRenderer]?.let { renderer -> put("armSuppressed", Field({ renderer.referenceSuppressed }, { renderer.referenceSuppressed = it as Boolean })) }
+        put("worldRenderScale", Field({ context.framebuffer.main.referenceWorldScale }, { context.framebuffer.main.referenceWorldScale = it as Float? }))
         put("backgroundThrottle", Field({ context.backgroundThrottleOverride }, { context.backgroundThrottleOverride = it as Boolean? }))
         val world = context.session.world
         put("timeOfDay", Field({ world.presentationTimeOverride }, { world.presentationTimeOverride = it as WorldTime? }))
@@ -102,6 +103,12 @@ class DebugPresentationCheckpoint {
                 throw DebugOperationException("state_conflict", "presentation field changed: $key")
             }
             key to when (key) {
+                "worldRenderScale" -> {
+                    if (value.isNull) null else {
+                        if (!value.isNumber || !value.asDouble().isFinite() || value.asDouble() !in 0.25..1.0) invalid("worldRenderScale must be null or finite in 0.25..1.0")
+                        value.floatValue()
+                    }
+                }
                 "timeOfDay" -> {
                     if (!value.isIntegralNumber || !value.canConvertToInt() || value.asInt() !in 0..23999) invalid("timeOfDay must be 0..23999")
                     WorldTime(value.asInt(), checkpoint.context.session.world.time.age)
@@ -186,6 +193,7 @@ class DebugPresentationCheckpoint {
             val valueProperties = properties.putObject("values").put("type", "object").put("additionalProperties", false).putObject("properties")
             for (name in listOf("hudEnabled", "hitboxesEnabled", "cloudsSuppressed", "worldBorderSuppressed", "entitiesSuppressed", "particlesSuppressed", "armSuppressed", "clearWeather")) valueProperties.putObject(name).put("type", "boolean")
             valueProperties.putObject("backgroundThrottle").put("type", "any").put("description", "Boolean override or null to use the profile")
+            valueProperties.putObject("worldRenderScale").put("type", "any").put("description", "Number in 0.25..1.0 or null to use the quality profile")
             valueProperties.putObject("timeOfDay").put("type", "integer").put("minimum", 0).put("maximum", 23999)
             schema.putArray("required").add("action")
             return DebugOperationDescriptor.builder("Connection-owned presentation checkpoint with per-field compare-and-restore; GUI stack clearing is a separate transient action.")

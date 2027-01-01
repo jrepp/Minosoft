@@ -26,6 +26,13 @@ architecture.
 
 ## Current baseline
 
+Historical migration baseline: the descriptions below of per-section GPU
+ownership and headless-only region storage predate production near/distant
+region integration. See the [current source audit](../agents/areas/05-environmental-rendering.md)
+and [environmental acceptance specification](../agents/acceptance/environmental-rendering.md)
+for current entry points and remaining gates. Retain this document's migration
+sequence as design history, not evidence of the current submission path.
+
 | Area | Current behavior | Consequence |
 | --- | --- | --- |
 | Scheduler | `ChunkMeshingQueue` submits mutable-section work to a bounded terrain-owned `TerrainBuildRuntime`, caps active tasks by worker count and pending uploads by mesh count, and cancels cooperatively. Completed work crosses a mailbox and is filtered by request revision, terrain-backend generation, and shader-material generation before entering the loading queue. | Terrain no longer competes in the shared pool or cancels by interrupting a reused thread, but CPU effort and upload bytes still provide no backpressure and request revision is renderer-owned rather than a captured model revision. |

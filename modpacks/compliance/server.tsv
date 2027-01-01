@@ -7,11 +7,11 @@
 name	version	packs	capstone	installs	loads	worldgen_data	registry_sync	payloads	simulation	persistence	isolated_instance	next_gap	evidence
 minecraft-fabric-server	1.20.4 / loader 0.19.3	(launcher-managed)	required	ready	ready	ready	n/a	n/a	ready	ready	none	Server directory, port and level are shared across trajectories	doc/agents/areas/04-server.md
 minosoft-debug-bridge	repository module	debug-server-fabric	required	ready	ready	n/a	n/a	adapted	n/a	n/a	none	Pack identity handshake (COURIER-8)	doc/agents/areas/04-server.md; doc/agents/areas/09-debug-control-plane.md
-fabric-api	0.97.3	fabric-stack;distant-horizons-bliss	required	ready	ready	n/a	adapted	partial	n/a	n/a	none	Registry Sync v0 proven; general networking is not	fabric-stack/ladder.tsv:59.5
-terralith	2.4.11	fabric-stack;distant-horizons-bliss	required	ready	ready	ready	n/a	n/a	n/a	ready	none	Fresh world required	fabric-stack/ladder.tsv:58
-tectonic	2.3.5b	fabric-stack;distant-horizons-bliss	required	ready	ready	ready	n/a	n/a	n/a	ready	none	Fresh world required	fabric-stack/ladder.tsv:59
-naturalist	5.0.0-pre.4 (local port)	fabric-stack	required	ready	ready	partial	adapted	partial	ready	none	none	Fresh world required; an attempt on an existing world was rejected	fabric-stack/ladder.tsv:59.5
-geckolib	4.4.4	fabric-stack	required	ready	ready	n/a	n/a	none	n/a	n/a	none	None recorded	fabric-stack/ladder.tsv:00
+fabric-api	0.97.3	fabric-stack;distant-horizons-bliss;whole-scene-acceptance	required	ready	ready	n/a	adapted	partial	n/a	n/a	none	Registry Sync v0 proven; general networking is not	fabric-stack/ladder.tsv:59.5
+terralith	2.4.11	fabric-stack;distant-horizons-bliss;whole-scene-acceptance	required	ready	ready	ready	n/a	n/a	n/a	ready	none	Fresh world required	fabric-stack/ladder.tsv:58
+tectonic	2.3.5b	fabric-stack;distant-horizons-bliss;whole-scene-acceptance	required	ready	ready	ready	n/a	n/a	n/a	ready	none	Fresh world required	fabric-stack/ladder.tsv:59
+naturalist	5.0.0-pre.4 (local port)	fabric-stack;whole-scene-acceptance	required	ready	ready	partial	adapted	partial	ready	none	none	Fresh world required; an attempt on an existing world was rejected	fabric-stack/ladder.tsv:59.5
+geckolib	4.4.4	fabric-stack;whole-scene-acceptance	required	ready	ready	n/a	n/a	none	n/a	n/a	none	None recorded	fabric-stack/ladder.tsv:00
 jei	17.3.1.5	fabric-stack	required	ready	none	n/a	n/a	partial	n/a	n/a	none	Server-side load not separately evidenced	fabric-stack/ladder.tsv:56
 inventory-management	1.5.0+1.20.3	fabric-stack	required	ready	ready	n/a	n/a	adapted	ready	n/a	none	None recorded	fabric-stack/ladder.tsv:55
 techreborn	5.10.4	tech-reborn	deferred	none	blocked	none	blocked	blocked	blocked	none	none	Never run on the managed server; ladder records the server rung as blocked	tech-reborn/ladder.tsv:50,60

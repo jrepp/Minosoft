@@ -1,0 +1,14 @@
+# Copyright (C) 2026 Jacob Repp
+
+name = "Minosoft Whole Scene Acceptance"
+pack-format = "packwiz:1.1.0"
+version = "0.1.0"
+
+[index]
+file = "index.toml"
+hash-format = "sha256"
+hash = "164997a8e9c904f4ab3dd65c14f8fb16613dc323e5b2c008e5b03b64d4d2a81b"
+
+[versions]
+fabric = "0.15.11"
+minecraft = "1.20.4"

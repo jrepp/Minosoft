@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "minosoft_whole_scene_acceptance",
+  "version": "0.1.0",
+  "name": "Minosoft Whole Scene Acceptance",
+  "description": "Explicit acceptance-only composed scene; source-native GeckoLib/Naturalist, near/far terrain and pinned Bliss. Not an ordinary play pack.",
+  "environment": "client",
+  "license": "GPL-3.0-only",
+  "depends": {
+    "fabricloader": ">=0.15.11",
+    "minecraft": "1.20.4",
+    "fabric-api": "=0.97.3+1.20.4",
+    "sodium": "=0.5.8+mc1.20.4",
+    "iris": "=1.7.2+mc1.20.4",
+    "distanthorizons": "=2.4.4-b",
+    "geckolib": "=4.4.4",
+    "naturalist": "=5.0.0-pre.4"
+  },
+  "custom": {
+    "minosoft:modpack": {
+      "packwiz": "pack.toml",
+      "ladder": "ladder.tsv",
+      "entry": "whole-scene-acceptance",
+      "activation": "adapted",
+      "adapters": [
+        "minosoft:fabric-api-0.97.3-mc1.20.4",
+        "minosoft:sodium-0.5.8-mc1.20.4",
+        "minosoft:iris-1.7.2-mc1.20.4",
+        "minosoft:distant-horizons-2.4.4-b-mc1.20.4",
+        "minosoft:geckolib-4.4.4-mc1.20.4",
+        "minosoft:naturalist-5.0.0-pre.4-fabric-mc1.20.4"
+      ]
+    }
+  }
+}

@@ -39,7 +39,7 @@ import java.util.Map;
 
 /** Builds a non-source-controlled Minecraft resource-pack view over VoxeLibre media. */
 final class ContentPackAdapter {
-    private static final String ADAPTER_VERSION = "10";
+    private static final String ADAPTER_VERSION = "11";
     private static final int MAX_TABLE_BYTES = 8 * 1024 * 1024;
     private static final int MAX_MAPPINGS = 10_000;
     private static final int MAX_IMAGE_DIMENSION = 8_192;
@@ -54,6 +54,22 @@ final class ContentPackAdapter {
         "glowstone", "glowstone",
         "sea_lantern", "sea_lantern",
         "oak_slab", "oak_planks"
+    );
+    // Known single-texture cube geometry, independent of any Minecraft model archive.
+    // Never infer a cube from arbitrary texture names: logs, plants and shaped blocks
+    // require their own model/state rules. Later authored packs retain priority.
+    private static final List<String> NATURAL_CUBES = List.of(
+        "andesite", "bedrock", "blackstone", "calcite", "clay", "cobblestone",
+        "coarse_dirt", "crying_obsidian", "diorite", "dirt", "dripstone_block",
+        "end_stone", "granite", "gravel", "mossy_cobblestone", "mud",
+        "netherrack", "obsidian", "packed_mud", "polished_andesite",
+        "polished_blackstone", "polished_diorite", "polished_granite", "red_sand",
+        "rooted_dirt", "sand", "soul_soil", "terracotta", "tuff",
+        "coal_ore", "copper_ore", "diamond_ore", "emerald_ore", "gold_ore",
+        "iron_ore", "lapis_ore", "redstone_ore", "nether_gold_ore", "nether_quartz_ore",
+        "deepslate_coal_ore", "deepslate_copper_ore", "deepslate_diamond_ore",
+        "deepslate_emerald_ore", "deepslate_gold_ore", "deepslate_iron_ore",
+        "deepslate_lapis_ore", "deepslate_redstone_ore"
     );
 
     record Result(Path resourcePack, String fingerprint, int mappedTextures) {}
@@ -309,6 +325,10 @@ final class ContentPackAdapter {
         }
         for (Map.Entry<String, String> entry : DOJO_TEXTURES.entrySet()) {
             writeCubeModel(root, entry.getKey(), entry.getValue());
+        }
+        for (String block : NATURAL_CUBES) {
+            if (!Files.isRegularFile(root.resolve("assets/minecraft/textures/block/" + block + ".png"))) continue;
+            writeCubeModel(root, block, block);
         }
     }
 

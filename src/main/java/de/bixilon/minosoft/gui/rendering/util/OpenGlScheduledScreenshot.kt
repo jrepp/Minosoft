@@ -232,7 +232,8 @@ internal object OpenGlScheduledScreenshot {
             var maximum = Float.NEGATIVE_INFINITY
             var nonFinite = 0
             val samples = ArrayList<ScheduledDepthSample>(minOf(MAX_DEPTH_SAMPLES, floats.remaining()))
-            val sampleStride = ((floats.remaining() + MAX_DEPTH_SAMPLES - 1) / MAX_DEPTH_SAMPLES).coerceAtLeast(1)
+            val sampleIndices = de.bixilon.minosoft.gui.rendering.probe.ProbeDepthSampling.indices(size.x, size.y)
+            var nextSample = 0
             for (index in 0 until floats.remaining()) {
                 val depth = floats[index]
                 if (depth.isFinite()) {
@@ -241,7 +242,8 @@ internal object OpenGlScheduledScreenshot {
                 } else {
                     nonFinite++
                 }
-                if (index % sampleStride == 0 && samples.size < MAX_DEPTH_SAMPLES) {
+                if (nextSample < sampleIndices.size && index == sampleIndices[nextSample]) {
+                    nextSample++
                     samples += ScheduledDepthSample(index % size.x, size.y - 1 - index / size.x, depth)
                 }
                 val value = if (depth.isFinite()) {

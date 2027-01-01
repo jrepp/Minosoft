@@ -33,6 +33,39 @@ final class ContentPackComposerTest {
     Path temporary;
 
     @Test
+    void composesMetadataOnlyFixtureAndRetainsItsNotice() throws Exception {
+        Path fixture = Files.createDirectories(temporary.resolve("fixture"));
+        Files.writeString(fixture.resolve("pack.mcmeta"),
+            "{\"pack\":{\"pack_format\":22,\"description\":\"Data-only fixture\"}}");
+        Files.writeString(fixture.resolve("NOTICE.md"), "Fixture attribution");
+        var result = ContentPackComposer.compose(List.of(new ContentPackComposer.Source(
+            ContentPackComposer.SourceType.DIRECTORY, fixture, "fixture")), temporary.resolve("store"), "fixture");
+
+        assertEquals(1, result.sources().size());
+        try (var assets = Files.list(result.resourcePack().resolve("assets"))) {
+            assertEquals(0, assets.count());
+        }
+        try (var files = Files.walk(result.resourcePack())) {
+            assertTrue(files.anyMatch(path -> path.getFileName().toString().equals("NOTICE.md")));
+        }
+    }
+
+    @Test
+    void rejectsInvalidAndOversizedMetadataOnlyFolders() throws Exception {
+        Path fixture = Files.createDirectories(temporary.resolve("fixture"));
+        var sources = List.of(new ContentPackComposer.Source(
+            ContentPackComposer.SourceType.DIRECTORY, fixture, "fixture"));
+        assertThrows(IllegalArgumentException.class,
+            () -> ContentPackComposer.compose(sources, temporary.resolve("store"), "fixture"));
+        Files.writeString(fixture.resolve("pack.mcmeta"), "{}");
+        assertThrows(IllegalArgumentException.class,
+            () -> ContentPackComposer.compose(sources, temporary.resolve("store"), "fixture"));
+        Files.writeString(fixture.resolve("pack.mcmeta"), " ".repeat(65_537));
+        assertThrows(IllegalArgumentException.class,
+            () -> ContentPackComposer.compose(sources, temporary.resolve("store"), "fixture"));
+    }
+
+    @Test
     void laterDirectoryArchiveAndModSourcesWin() throws Exception {
         Path loose = Files.createDirectories(temporary.resolve("loose/assets/demo/textures"));
         Files.writeString(loose.resolve("shared.txt"), "loose");

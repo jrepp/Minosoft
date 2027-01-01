@@ -4789,7 +4789,6 @@ internal object IrisLegacyShaderTransformer {
         layout (location = 2) in float vinTransformNormal;
         layout (location = 3) in float vinTexture;
         out vec3 finFragmentPosition;
-        uniform vec3 uCameraPosition;
         uniform vec4 uTintColor;
         uniform vec4 uOutlineColor;
         #if defined(MINOSOFT_STATE_ABI_SKELETAL_LIGHTMAP)

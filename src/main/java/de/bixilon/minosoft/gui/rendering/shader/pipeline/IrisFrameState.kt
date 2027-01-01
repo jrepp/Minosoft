@@ -79,7 +79,6 @@ data class IrisDistantFrameState(
 
     companion object {
         const val DEFAULT_RENDER_DISTANCE = 4_096
-        private const val FAR_MARGIN = 512.0f
 
         fun host(
             near: Float,
@@ -104,7 +103,7 @@ data class IrisDistantFrameState(
         ): IrisDistantFrameState {
             require(hostProjection[0, 0].isFinite() && hostProjection[0, 0] != 0.0f)
             require(hostProjection[1, 1].isFinite() && hostProjection[1, 1] != 0.0f)
-            val far = (renderDistance + FAR_MARGIN) * sqrt(2.0f)
+            val far = de.bixilon.minosoft.gui.rendering.graph.WorldViewDistance.distantFarPlane(renderDistance)
             val fovY = 2.0f * atan(1.0f / hostProjection[1, 1])
             val aspect = hostProjection[1, 1] / hostProjection[0, 0]
             val projection = CameraUtil.perspective(fovY, aspect, near, far)

@@ -18,6 +18,7 @@
 package de.bixilon.minosoft.local.generator
 
 import de.bixilon.minosoft.data.registries.biomes.Biome
+import de.bixilon.minosoft.data.registries.biomes.BiomePrecipitation
 import de.bixilon.minosoft.data.registries.identified.Namespaces.minecraft
 import de.bixilon.minosoft.data.text.formatting.color.RGBColor
 import de.bixilon.minosoft.data.world.positions.ChunkPosition
@@ -82,4 +83,17 @@ class DebugGeneratorTest {
             .biomeSource
         assertEquals(fallback?.get(InChunkPosition(0, 8, 0))?.identifier?.toString(), "minecraft:swamp")
     }
+
+    fun `fallback biomes supply environment inputs for native sky fog and weather`() {
+        val session = createSession()
+        val generator = DebugGenerator(session)
+        for (position in listOf(ChunkPosition(0, 0), ChunkPosition(6, 6), ChunkPosition(7, 6))) {
+            val source = ChunkBuilder(session.world, position).also(generator::generate).toData().biomeSource
+            val biome = requireNotNull(source?.get(InChunkPosition(0, 8, 0)))
+            assertEquals(biome.skyColor?.rgb, 0x78A7FF)
+            assertEquals(biome.fogColor?.rgb, 0xC0D8FF)
+            assertEquals(biome.precipitation, BiomePrecipitation.RAIN)
+        }
+    }
+
 }

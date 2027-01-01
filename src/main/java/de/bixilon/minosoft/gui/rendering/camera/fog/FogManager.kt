@@ -1,6 +1,7 @@
 /*
  * Minosoft
  * Copyright (C) 2020-2026 Moritz Zwerger
+ * Copyright (C) 2026 Jacob Repp
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
  *
@@ -41,6 +42,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.pow
+import de.bixilon.minosoft.gui.rendering.terrain.distant.nativeDistantFogRange
 
 class FogManager(
     private val context: RenderContext,
@@ -79,7 +81,8 @@ class FogManager(
             // TODO: powder snow
             else -> {
                 overridesSkyColor = false
-                val end = context.session.world.view.viewDistance.toFloat() * ChunkSize.SECTION_WIDTH_X
+                val distant = if (fluid == null && player.effects[VisionEffect.Darkness] == null) context.nativeDistantFogRange() else null
+                val end = distant?.end ?: (context.session.world.view.viewDistance.toFloat() * ChunkSize.SECTION_WIDTH_X)
 
                 val position = context.session.camera.entity.physics.positionInfo
                 val shape = ordinaryFogShape(
@@ -95,7 +98,7 @@ class FogManager(
                     overworldFogColor(biomeFog, skyColor, context.session.world.view.viewDistance,
                         context.session.world.presentationTime.time, weather.rain, weather.effectiveThunder)
                 } else skyColor ?: biomeFog
-                FogOptions(ordinaryFogStart(end, effects.start, shape), end, color = color, shape = shape)
+                FogOptions(distant?.start ?: ordinaryFogStart(end, effects.start, shape), end, color = color, shape = shape)
             }
         }
     }

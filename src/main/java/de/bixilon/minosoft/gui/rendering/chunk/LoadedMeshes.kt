@@ -68,6 +68,8 @@ class LoadedMeshes(
 
     val size get() = lock.acquired { meshes.size }
 
+    fun hasResidentChunk(position: ChunkPosition): Boolean = lock.acquired { meshes.containsKey(position) }
+
     operator fun get(position: SectionPosition) = lock.acquired { meshes[position.chunkPosition]?.get(position.y) }
     operator fun plusAssign(mesh: ChunkMeshes) {
         var previous: ChunkMeshes? = null

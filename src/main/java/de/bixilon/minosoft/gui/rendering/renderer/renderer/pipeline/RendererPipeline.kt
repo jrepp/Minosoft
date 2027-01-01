@@ -233,6 +233,7 @@ class RendererPipeline(private val renderer: RendererManager) : Drawable {
                 ),
             )
         }
+        if (shaderPlan == null) de.bixilon.minosoft.gui.rendering.probe.NativeSceneProbePass.add(builder)
         worldElements.forEach { element ->
             builder.add(
                 RenderPass(

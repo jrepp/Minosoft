@@ -127,6 +127,9 @@ class MeshLoadingQueue(
                         renderer.context.profiler("loadRegion$index") { mesh.loadRegionBacked() }
                     } else {
                         renderer.context.profiler("loadFallback$index") { mesh.load() }
+                        // The conventional replacement now owns this page. Retire any
+                        // earlier pooled publication only after its load succeeded.
+                        region.remove(mesh)
                     }
                 } else {
                     renderer.context.profiler("load$index") { mesh.load() }

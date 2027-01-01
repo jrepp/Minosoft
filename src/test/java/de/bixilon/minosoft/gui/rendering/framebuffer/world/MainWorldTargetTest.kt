@@ -42,4 +42,13 @@ class MainWorldTargetTest {
         assertFailsWith<IllegalArgumentException> { effectiveWorldScale(1.0f, 0.75f, Float.NaN) }
         assertFailsWith<IllegalArgumentException> { effectiveWorldScale(1.0f, 0.75f, 0.0f) }
     }
+    @Test
+    fun `reference scale bypasses retina limit and null restores profile scaling`() {
+        assertEquals(1.0f, effectiveWorldScale(1f, .75f, 2f, 1f))
+        assertEquals(.5f, effectiveWorldScale(1f, .75f, 2f, .5f))
+        assertEquals(.75f, effectiveWorldScale(1f, .75f, 2f, null))
+        for (invalid in listOf(Float.NaN, Float.POSITIVE_INFINITY, 0f, .24f, 1.01f)) {
+            assertFailsWith<IllegalArgumentException> { effectiveWorldScale(1f, .75f, 2f, invalid) }
+        }
+    }
 }

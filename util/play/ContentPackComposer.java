@@ -43,7 +43,7 @@ import java.util.zip.ZipFile;
 
 /** Composes ordered local asset sources into one immutable resource-pack layout. */
 final class ContentPackComposer {
-    private static final String COMPOSER_VERSION = "7";
+    private static final String COMPOSER_VERSION = "8";
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final int MAX_FILES = 100_000;
     private static final long MAX_FILE_BYTES = 256L * 1024 * 1024;
@@ -204,6 +204,24 @@ final class ContentPackComposer {
         require(Files.isDirectory(root), "Content directory is missing: " + root);
         Path assets = root.resolve("assets");
         if (!Files.isDirectory(assets)) {
+            if (Files.isRegularFile(root.resolve("pack.mcmeta"))) {
+                // Data-only acceptance fixtures legitimately have no resource assets.
+                // Validate their pack marker instead of rejecting them as loose folders.
+                byte[] metadata;
+                try (InputStream input = Files.newInputStream(root.resolve("pack.mcmeta"))) {
+                    metadata = input.readNBytes(65_537);
+                }
+                require(metadata.length <= 65_536, "Resource pack metadata exceeds 64 KiB: " + root);
+                var pack = JSON.readTree(metadata);
+                require(pack != null && pack.path("pack").isObject()
+                        && pack.path("pack").path("pack_format").canConvertToInt()
+                        && pack.path("pack").path("pack_format").asInt() > 0
+                        && pack.path("pack").has("description"),
+                    "Invalid resource pack metadata: " + root);
+                copyDirectoryNotices(source, root, output, budget, expanded.size());
+                expanded.add(source);
+                return;
+            }
             require(root.getFileName() != null && root.getFileName().toString().equals("assets"),
                 "Loose content directory must contain assets/ or be the assets directory: " + root);
             assets = root;

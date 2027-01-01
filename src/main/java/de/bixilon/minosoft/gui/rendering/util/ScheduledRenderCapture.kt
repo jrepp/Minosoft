@@ -86,6 +86,7 @@ internal data class ScheduledRenderFrameState(
     val distantSourceRevision: Long?,
     val distantPublicationRevision: Long?,
     val distantCoverageRevision: Long?,
+    val sceneProbe: de.bixilon.minosoft.gui.rendering.probe.SceneProbeCaptureEvidence? = null,
 )
 
 internal enum class ScheduledCaptureStatus(val wireName: String) {
@@ -166,6 +167,7 @@ internal class ScheduledRenderCaptureQueue(
     private val encode: (TextureBuffer) -> ByteArray = ScreenshotTaker::encodePng,
     private val executor: Executor = ForkJoinPool.commonPool(),
     private val maxCopiesPerFrame: Int = MAX_COPIES_PER_FRAME,
+    private val captureEvidence: (Any, ScheduledCaptureRegion, ScheduledCaptureSemantic) -> de.bixilon.minosoft.gui.rendering.probe.SceneProbeCaptureEvidence? = { _, _, _ -> null },
 ) {
     private data class Target(
         val index: Int,
@@ -366,7 +368,7 @@ internal class ScheduledRenderCaptureQueue(
         frameState: () -> ScheduledRenderFrameState,
     ) {
         try {
-            val state = frameState()
+            val state = frameState().copy(sceneProbe = captureEvidence(schedule.owner, target.region, target.semantic))
             synchronized(this) {
                 if (target.status != ScheduledCaptureStatus.SCHEDULED || frame > schedule.deadlineFrame) return
                 target.copiedFrame = frame

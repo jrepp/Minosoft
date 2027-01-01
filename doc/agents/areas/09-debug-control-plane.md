@@ -39,6 +39,12 @@ compensations. `AgentDebugTools` owns jobs/leases and bounded output;
 preconditions run atomically with teleportation. `DebugRenderQueries` owns
 bounded correlated observations; scheduled input/capture hooks remain render-owned.
 
+`probe.presentation.values.worldRenderScale` accepts a finite number in
+0.25..1.0, or null to use the quality profile. This render-owner override resizes
+the world target without persisting profile changes; connection cleanup and
+per-field compare-and-restore cover it alongside time and contributor controls.
+Use it to separate resolution softness from shader effects in matched captures.
+
 ## Current evidence
 
 | Status | Claim | Evidence |
@@ -578,3 +584,13 @@ and `ContentPreviewTest` for reproduction and fixture isolation checks.
 - [Agent trajectory tooling backlog](../backlog/agent-trajectory-tooling.md)
 - [Debug control-plane acceptance evidence](../evidence/2026-07-22-debug-control-plane.md)
 - [Automation and observability evidence](../evidence/2026-07-23-automation-observability.md)
+
+## Scene geometry probes
+
+`render.scene-probe.begin/sample/end` expose the connection-owned bounded cache
+and independent world comparisons on the render thread. Tokens are isolated by
+connection and context; a global atomic registration prevents competing upload
+taps. Disconnect/render-stop cleanup releases both the tap and GPU names.
+Armed native `pre_hand_depth` captures include copy-boundary world expectations
+and camera metadata. See [SceneProbes](../../rendering/SceneProbes.md) for schemas,
+bounds, coordinate domains, commands and qualification limits.

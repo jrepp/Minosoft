@@ -30,6 +30,12 @@ model layer; drawing remains in graphics.
 | Verified | The Java play utility performs bounded, read-only `level.dat`/Anvil inspection and canonical terrain hashing. Same-seed A/B comparison requires equal seeds, sampled chunk coordinates, and canonical section/heightmap terrain; mismatches fail nonzero. | `Play.runWorldgen`, live pass/fail checks, and [automation evidence](../evidence/2026-07-23-automation-observability.md). |
 | Verified | A local session owns one generation-leased datapack runtime on its `SessionTicker`. Locally captured attack/interact packets update the targeted interaction entity at that runtime tick and execute the corresponding Animated Java reward handler as the player; disconnect removes the tick task and closes the lease. | `LocalConnection`, `SessionDataPackRuntime`, `DataPackFunctionRuntime.executeAs`, `LocalDisplayEntityFactoryTest`, and [content-fidelity adapter evidence](../evidence/2026-07-24-content-fidelity-native-adapters.md). |
 
+Session tick completion now exposes a monotonic client-owned counter. Scheduled
+input settlement uses completed simulation cycles rather than world age, which
+can remain frozen in a local world or change independently through server time.
+`SessionTickRunnerTest`, `ScheduledFrameInputTest`, and the whole-scene live motion
+probes cover cycle completion, balanced input and settled-pose capture.
+
 ## Stable contracts
 
 - Simulation state belongs to one play session and advances through an explicit

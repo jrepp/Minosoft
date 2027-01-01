@@ -1,6 +1,7 @@
 /*
  * Minosoft
  * Copyright (C) 2020-2025 Moritz Zwerger
+ * Copyright (C) 2026 Jacob Repp
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
  *
@@ -37,10 +38,14 @@ import de.bixilon.minosoft.gui.rendering.system.base.buffer.frame.attachment.tex
 import kotlin.math.max
 import kotlin.math.min
 
-internal fun effectiveWorldScale(configured: Float, retinaLimit: Float, systemScale: Float): Float {
+internal fun effectiveWorldScale(configured: Float, retinaLimit: Float, systemScale: Float, referenceOverride: Float? = null): Float {
     require(configured.isFinite() && configured > 0.0f) { "Configured world scale must be finite and positive" }
     require(retinaLimit.isFinite() && retinaLimit > 0.0f) { "Retina world scale must be finite and positive" }
     require(systemScale.isFinite() && systemScale > 0.0f) { "Window system scale must be finite and positive" }
+    require(referenceOverride == null || referenceOverride.isFinite() && referenceOverride in 0.25f..1.0f) {
+        "Reference world scale must be null or finite in 0.25..1.0"
+    }
+    if (referenceOverride != null) return referenceOverride
     return if (systemScale > 1.25f) min(configured, retinaLimit) else configured
 }
 
@@ -72,9 +77,17 @@ class MainWorldTarget(
     private var configuredScale = 1.0f
     private var retinaLimit = 0.75f
 
+    /** Connection-journaled diagnostic scale; never changes the persisted quality profile. */
+    var referenceWorldScale: Float? = null
+        internal set(value) {
+            require(value == null || value.isFinite() && value in 0.25f..1.0f)
+            field = value
+            updateScale()
+        }
+
     private fun updateScale() {
         val systemScale = max(context.window.systemScale.x, context.window.systemScale.y)
-        scale = effectiveWorldScale(configuredScale, retinaLimit, systemScale)
+        scale = effectiveWorldScale(configuredScale, retinaLimit, systemScale, referenceWorldScale)
     }
 
     override fun init() {

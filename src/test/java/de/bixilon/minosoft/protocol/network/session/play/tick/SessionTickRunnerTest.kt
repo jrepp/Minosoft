@@ -9,8 +9,30 @@ package de.bixilon.minosoft.protocol.network.session.play.tick
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 class SessionTickRunnerTest {
+    @Test
+    fun `completion clock advances only after simulation tasks and end boundary`() {
+        val runner = SessionTickRunner {}
+        repeat(3) { index ->
+            runner.run(
+                before = { assertEquals(index.toLong(), runner.completedTicks) },
+                tasks = listOf(Runnable { error("isolated task failure") }),
+                after = { assertEquals(index.toLong(), runner.completedTicks) },
+            )
+            assertEquals(index + 1L, runner.completedTicks)
+        }
+        assertFailsWith<IllegalStateException> {
+            runner.run(before = { error("start failure") }, tasks = emptyList(), after = {})
+        }
+        assertEquals(3L, runner.completedTicks)
+        assertFailsWith<IllegalStateException> {
+            runner.run(before = {}, tasks = emptyList(), after = { error("end failure") })
+        }
+        assertEquals(4L, runner.completedTicks)
+    }
+
     @Test
     fun `cycle is ordered isolates tasks and always reaches end`() {
         val order = mutableListOf<String>()

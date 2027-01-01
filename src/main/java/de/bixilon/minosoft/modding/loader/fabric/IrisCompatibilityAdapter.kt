@@ -292,7 +292,7 @@ private class IrisPresentationController : AutoCloseable {
             IrisWorldShaderPipeline.prepare(context, plan)
         }
         presentations.put(context, Presentation(path, plan, registration, dimension))?.registration?.close()
-        chunks.invalidate(context.session.world)
+        chunks.invalidate(context.session.world, TerrainBuildCause.RESOURCE_GENERATION_CHANGE)
         context.renderer.pipeline.rebuild()
         return true
     }
@@ -464,7 +464,7 @@ private class IrisPresentationController : AutoCloseable {
         current.plan = candidate
         current.dimension = dimension
         current.failedDimension = null
-        chunks.invalidate(context.session.world)
+        chunks.invalidate(context.session.world, TerrainBuildCause.RESOURCE_GENERATION_CHANGE)
         context.renderer.pipeline.rebuild()
         return candidate
     }

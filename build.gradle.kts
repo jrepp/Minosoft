@@ -2126,3 +2126,7 @@ tasks.register<JavaExec>("geckoLiveAcceptanceClient") {
         systemProperty("gecko.live.commandArguments", providers.gradleProperty("geckoLiveCommandArguments").get())
     }
 }
+
+apply(from = "gradle/far-terrain-acceptance.gradle.kts")
+
+apply(from = "gradle/scene-probe-acceptance.gradle.kts")

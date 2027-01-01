@@ -4,6 +4,14 @@
 
 ## Boundary
 
+The VoxeLibre adapter also emits self-contained six-face models/blockstates for
+a defined set of natural single-texture cubes when the corresponding mapped
+texture exists. This closes ordinary terrain geometry gaps without depending on
+a local audit or Minecraft model archive. It does not infer geometry for logs,
+plants, stairs or other shaped/stateful blocks. Higher-priority authored sources
+still override the adapter; missing-content audits remain authoritative for
+uncovered assets. See the [gameplay hole evidence](../evidence/2026-12-08-opengl-submission-uat.md).
+
 Base is the process/runtime substrate used by higher layers: application boot,
 shared utilities, configuration/profile persistence, assets/resources, logging,
 properties, updating, and data-fixing support. It is a conceptual layer inside a

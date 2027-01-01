@@ -90,6 +90,39 @@ final class ContentPackAdapterTest {
         assertTrue(ImageIO.write(image, "png", target.toFile()));
     }
 
+    @Test
+    void mappedNaturalCubesHaveGeometryWithoutAnAuditOrVanillaModels() throws Exception {
+        Path source = temporary.resolve("natural-source");
+        Path textures = Files.createDirectories(source.resolve("textures"));
+        Path tools = Files.createDirectories(source.resolve("tools"));
+        Files.writeString(source.resolve("LEGAL.md"), "fixture media license\n");
+        writeGuiFixtures(textures);
+        StringBuilder table = new StringBuilder("Source path,Source file,Target file,xs,ys,xl,yl,xt,yt,Blacklisted?\n");
+        for (String block : new String[] {"mossy_cobblestone", "granite", "oak_trapdoor"}) {
+            writePng(textures.resolve(block + ".png"), 16, 16);
+            table.append("/assets/minecraft/textures/block,").append(block).append(".png,").append(block).append(".png,,,,,,,\n");
+        }
+        Files.writeString(tools.resolve("Conversion_Table.csv"), table);
+        Path pack = ContentPackAdapter.prepareVoxeLibre(source, temporary.resolve("natural-store")).resourcePack();
+        ObjectMapper json = new ObjectMapper();
+        for (String block : new String[] {"mossy_cobblestone", "granite"}) {
+            JsonNode state = json.readTree(pack.resolve("assets/minecraft/blockstates/" + block + ".json").toFile());
+            assertEquals("minecraft:block/" + block, state.path("variants").path("").path("model").asText());
+            JsonNode model = json.readTree(pack.resolve("assets/minecraft/models/block/" + block + ".json").toFile());
+            assertEquals("minecraft:block/" + block, model.at("/textures/all").asText());
+            assertEquals("[0,0,0]", model.at("/elements/0/from").toString());
+            assertEquals("[16,16,16]", model.at("/elements/0/to").toString());
+            JsonNode faces = model.at("/elements/0/faces");
+            assertEquals(6, faces.size());
+            for (String direction : new String[] {"down", "up", "north", "south", "west", "east"}) {
+                assertEquals("#all", faces.path(direction).path("texture").asText());
+                assertEquals(direction, faces.path(direction).path("cullface").asText());
+            }
+        }
+        assertTrue(Files.notExists(pack.resolve("assets/minecraft/blockstates/oak_trapdoor.json")));
+        assertTrue(Files.notExists(pack.resolve("assets/minecraft/blockstates/gravel.json")));
+    }
+
     private static void writeGuiFixtures(Path textures) throws Exception {
         writePng(textures.resolve("mcl_inventory_hotbar.png"), 182, 22);
         writePng(textures.resolve("mcl_inventory_hotbar_selected.png"), 24, 24);

@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "id": "whole-scene-canary",
+  "deliverable": "LANTERN-1",
+  "generator": "debug",
+  "seed": "6072333650475958863",
+  "pack": "whole-scene-acceptance",
+  "contentStack": "whole-scene",
+  "origin": {
+    "x": 110.5,
+    "y": 9.0,
+    "z": 105.5,
+    "yaw": 180.0,
+    "pitch": 0.0
+  },
+  "camera": {
+    "x": 111.5,
+    "y": 9.0,
+    "z": 101.5,
+    "yaw": 0.0,
+    "pitch": 8.0
+  },
+  "emptyBounds": {
+    "min": {
+      "x": 104,
+      "y": 9,
+      "z": 105
+    },
+    "max": {
+      "x": 119,
+      "y": 12,
+      "z": 110
+    }
+  },
+  "swatches": [
+    "stone",
+    "oak_planks",
+    "iron_block",
+    "gold_block",
+    "coal_block",
+    "lapis_block",
+    "glowstone",
+    "sea_lantern",
+    "glass",
+    "oak_leaves",
+    "white_wool",
+    "redstone_block"
+  ],
+  "conditions": {
+    "day": 6000,
+    "dusk": 12000,
+    "night": 18000,
+    "rain": 6000
+  },
+  "contracts": [
+    "materials-lighting",
+    "temporal",
+    "shadows",
+    "transparency-media",
+    "atmosphere-output",
+    "visibility-streaming",
+    "frame-graph-lifecycle"
+  ],
+  "limitations": [
+    "Synthetic debug-world composition, not natural capstone acceptance",
+    "Requested contributors require live pixel inspection and isolated controls",
+    "Temporal differences alone are not a ghosting acceptance metric",
+    "Underwater view pins the camera eye inside the one-block canary pond; it is not a swimming or collision acceptance test"
+  ],
+  "views": {
+    "underwater": {
+      "x": 111.5,
+      "y": 7.0,
+      "z": 101.5,
+      "yaw": 0.0,
+      "pitch": -8.0
+    },
+    "vista": {
+      "x": 80.5,
+      "y": 60.0,
+      "z": 80.5,
+      "yaw": 0.0,
+      "pitch": 30.0
+    }
+  }
+}

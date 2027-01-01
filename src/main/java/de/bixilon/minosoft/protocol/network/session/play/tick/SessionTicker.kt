@@ -29,6 +29,8 @@ import de.bixilon.minosoft.protocol.network.session.play.tick.TickUtil.INTERVAL
 class SessionTicker(private val session: PlaySession) {
     private val tasks = mutableListOf<Runnable>()
     private val runner = SessionTickRunner()
+    /** Completed client simulation cycles, independent of server or presentation time. */
+    val completedTicks: Long get() = runner.completedTicks
     private val scheduledTask = RepeatedTask(INTERVAL) { tick() }
     private var registered = false
 

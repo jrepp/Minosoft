@@ -203,6 +203,7 @@ class SolidSectionMesherTest {
 
     private fun assertDetachedFluidMaterialMatrix() {
         val assets = semanticFluidAssets()
+        val signatureChecks = org.testng.asserts.SoftAssert()
         for (version in SEMANTIC_VERSIONS) {
             val signatures = FluidSemanticFixture.entries.associateWith { fixture ->
                 val first = buildFluidSemanticFixture(version, fixture, assets)
@@ -219,6 +220,13 @@ class SolidSectionMesherTest {
                         listOf("minosoft:terrain/translucent"),
                     )
                     assertTrue(first.streams.all { it.topology == TerrainPrimitiveTopology.QUADS })
+                    val stream = first.streams.single()
+                    val vertexDigest = java.security.MessageDigest.getInstance("SHA-256").digest(stream.vertices.copyBytes())
+                    assertEquals(java.util.HexFormat.of().formatHex(vertexDigest), EXPECTED_FLUID_VERTEX_DIGESTS.getValue(fixture),
+                        "version=$version fixture=$fixture vertex bytes differ from the September reference")
+                    val indices = java.nio.ByteBuffer.wrap(stream.indices.copyBytes()).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                    assertEquals(List(indices.remaining() / Int.SIZE_BYTES) { indices.int }, EXPECTED_FLUID_INDICES,
+                        "version=$version fixture=$fixture native quad diagonal or winding changed")
                     FluidSemanticSignature.from(first)
                 } finally {
                     first.close()
@@ -235,12 +243,13 @@ class SolidSectionMesherTest {
                 signatures.getValue(FluidSemanticFixture.LAVA_STILL).contentDigest,
                 "version=$version water and lava must preserve distinct model asset roles/material inputs",
             )
-            assertEquals(
+            signatureChecks.assertEquals(
                 signatures,
                 EXPECTED_FLUID_SIGNATURES,
-                "version=$version normalized fluid semantics changed",
+                "version=$version normalized fluid semantics changed: actual=$signatures expected=$EXPECTED_FLUID_SIGNATURES",
             )
         }
+        signatureChecks.assertAll()
     }
 
     private fun buildFluidSemanticFixture(
@@ -858,24 +867,38 @@ class SolidSectionMesherTest {
             "TerrainArtifactBounds(minimum=TerrainArtifactCoordinate(x=6, y=7, z=9), " +
                 "maximumInclusive=TerrainArtifactCoordinate(x=6, y=7, z=9))"
 
+        // The Gecko quad-basis change began honoring flipDiagonal in native QUADS.
+        // September vertex bytes remain exact; each native quad's index cycle rotates
+        // by one, preserving winding while selecting the requested split diagonal.
+        val EXPECTED_FLUID_INDICES = listOf(
+            1, 0, 3, 2, 1, 2, 3, 0, 5, 6, 7, 4,
+            9, 8, 11, 10, 9, 10, 11, 8, 13, 12, 15, 14, 13, 14, 15, 12,
+            17, 16, 19, 18, 17, 18, 19, 16, 21, 20, 23, 22, 21, 22, 23, 20,
+        )
+        val EXPECTED_FLUID_VERTEX_DIGESTS = mapOf(
+            FluidSemanticFixture.WATER_STILL to "209709bfe789c8b973fcd3391ec1777ae3f868770bd171d31425b49e67495a94",
+            FluidSemanticFixture.WATER_FLOWING to "73c5091894fdf345c125271823b0fa1eff1ff0dc8b22ce7abd203340a106b004",
+            FluidSemanticFixture.LAVA_STILL to "cc850099fca3b1b8b842c0da9f5296ec78f8099ec3dbbebde9129217bccf4ebb",
+        )
+
         val EXPECTED_FLUID_SIGNATURES = mapOf(
             FluidSemanticFixture.WATER_STILL to FluidSemanticSignature(
                 bounds = FLUID_BOUNDS,
                 vertexBytes = 2_016,
                 indexBytes = 176,
-                contentDigest = "47f9d3c6eb1138c733c6ab7b50741c4e7f8ea934a127f6ce7f33331f7ec5f55d",
+                contentDigest = "d4f7ea68b795efaf2ccbd08a9af218d645377128f43950282579398c9a25d8d4",
             ),
             FluidSemanticFixture.WATER_FLOWING to FluidSemanticSignature(
                 bounds = FLUID_BOUNDS,
                 vertexBytes = 2_016,
                 indexBytes = 176,
-                contentDigest = "07c3b4ee34ebe722f36c43d886af1207a28f9c65dfb67147c34c7fcdcc583cc9",
+                contentDigest = "36e7fd94b071f9cbd06135ccd667f728cdccff476264d37e21733ee7ac0b264c",
             ),
             FluidSemanticFixture.LAVA_STILL to FluidSemanticSignature(
                 bounds = FLUID_BOUNDS,
                 vertexBytes = 2_016,
                 indexBytes = 176,
-                contentDigest = "f8f2bfe360e7892709cce1012ab84b38dba87f04f6b3e995c4f9ea8816a95fa6",
+                contentDigest = "a4bc17c75a8b9e2b7d593a1787efccb8361761c993fb463d091ddfd4196b2264",
             ),
         )
 

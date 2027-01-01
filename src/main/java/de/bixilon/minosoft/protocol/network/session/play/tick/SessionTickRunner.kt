@@ -7,11 +7,17 @@
 
 package de.bixilon.minosoft.protocol.network.session.play.tick
 
+import java.util.concurrent.atomic.AtomicLong
+
 /** Runs one deterministic tick cycle while preserving per-task failure isolation. */
 internal class SessionTickRunner(
     private val failureHandler: (Throwable) -> Unit = { it.printStackTrace() },
 ) {
+    private val completed = AtomicLong()
+    val completedTicks: Long get() = completed.get()
+
     fun run(before: () -> Unit, tasks: List<Runnable>, after: () -> Unit) {
+        var ranTasks = false
         try {
             before()
             for (task in tasks) {
@@ -21,8 +27,13 @@ internal class SessionTickRunner(
                     failureHandler(error)
                 }
             }
+            ranTasks = true
         } finally {
-            after()
+            try {
+                after()
+            } finally {
+                if (ranTasks) completed.incrementAndGet()
+            }
         }
     }
 }

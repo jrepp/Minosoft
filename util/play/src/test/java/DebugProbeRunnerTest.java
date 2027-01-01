@@ -196,7 +196,7 @@ final class DebugProbeRunnerTest {
         try (var files = Files.list(project.resolve("acceptance/probes"))) {
             plans = files.filter(path -> path.getFileName().toString().endsWith(".json")).sorted().toList();
         }
-        assertEquals(6, plans.size(), "update this test when the shipped probe catalog changes");
+        assertEquals(8, plans.size(), "update this test when the shipped probe catalog changes");
         for (Path shipped : plans) {
             assertDoesNotThrow(() -> DebugProbeRunner.validate(DebugProbeRunner.parse(Files.readAllBytes(shipped))), shipped.toString());
         }

@@ -64,6 +64,7 @@ import de.bixilon.minosoft.gui.rendering.graph.RenderPassId
 import de.bixilon.minosoft.gui.rendering.terrain.TerrainBackendRegistry
 import de.bixilon.minosoft.gui.rendering.terrain.TerrainMaterialClass
 import de.bixilon.minosoft.gui.rendering.terrain.runtime.TerrainPerformanceTelemetry
+import de.bixilon.minosoft.gui.rendering.terrain.near.NearSurfaceCoverage
 import de.bixilon.minosoft.gui.rendering.terrain.near.OpenGlNearTerrainRegionRuntime
 import de.bixilon.minosoft.gui.rendering.terrain.runtime.TerrainBuildCause
 import de.bixilon.minosoft.modding.event.listener.CallbackEventListener.Companion.listen
@@ -263,7 +264,9 @@ class ChunkRenderer(
             unload(chunk)
             return
         }
-        if (chunk.position in visibility) {
+        if (chunk.position in visibility || surfaceBuildSections(chunk).isNotEmpty() ||
+            (visibility.isInViewDistance(chunk.position) && loaded.hasResidentChunk(chunk.position))
+        ) {
             chunk.sections.forEach { invalidate(it, cause) }
             // no need to unload any other sections, sections can only be created but never deleted
             return
@@ -309,12 +312,24 @@ class ChunkRenderer(
 
         meshingQueue.tasks.interrupt(position)
 
-        if (section in visibility) {
+        // Culling controls selection, not residency. Rebuild already resident
+        // sections even when hidden: surface readiness can depend on a canopy
+        // outside the frustum. Dropping it would withhold the visible ground.
+        if (section in visibility || section.height in surfaceBuildSections(section.chunk) ||
+            (visibility.isInViewDistance(position) && loaded[position] != null)
+        ) {
+            culledQueue -= section
             meshingQueue.add(section, cause)
         } else {
             unload(section) // TODO: don't remove from culled queue
             culledQueue += section
         }
+    }
+
+    /** Complete the surface dependency even when its canopy lies outside the section frustum. */
+    internal fun surfaceBuildSections(chunk: Chunk): Set<Int> {
+        if (!visibility.isInViewDistance(chunk.position) || chunk.position !in context.camera.frustum) return emptySet()
+        return NearSurfaceCoverage.requiredSections(chunk)
     }
 
     fun invalidate(chunk: Chunk?, height: SectionHeight, cause: TerrainBuildCause = TerrainBuildCause.UNKNOWN) {

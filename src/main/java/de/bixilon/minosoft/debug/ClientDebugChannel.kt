@@ -247,7 +247,7 @@ object ClientDebugChannel : AutoCloseable {
     private var preparedChunkBorder: PreparedChunkBorder? = null
     @Volatile
     private var lastOpenGlWorkCapture: OpenGlWorkCapture? = null
-    private val scheduledCaptures = ScheduledRenderCaptureQueue()
+    private val scheduledCaptures = ScheduledRenderCaptureQueue(captureEvidence = SceneProbeDebugOperations::captureEvidence)
     private val scheduledInputs = ScheduledFrameInputQueue()
     private val presentationCheckpoint = DebugPresentationCheckpoint()
     private var scheduledFrameHook: AutoCloseable? = null
@@ -410,6 +410,7 @@ object ClientDebugChannel : AutoCloseable {
     }
 
     private fun register(server: DebugChannelServer) {
+        SceneProbeDebugOperations.register(server.operations(), ::onRender)
         server.operations().register("client", "state.sample", STATE_SAMPLE_DESCRIPTOR) { _, body -> completed(sampleState(body)) }
         server.operations().register("client", "visual.capture") { _, body ->
             onRender { capture(it, body.path("includeScene").asBoolean(false)) }
@@ -578,7 +579,7 @@ object ClientDebugChannel : AutoCloseable {
                     pose = { scheduledPlayerPose(context) },
                     inputRevision = { context.input.externalInputRevision },
                     isPhysicallyPressed = context.input::isPhysicallyKeyDown,
-                    settlementTick = { context.session.world.time.age },
+                    settlementTick = { context.session.ticker.completedTicks },
                     motionSettled = {
                         val squared = context.session.player.physics.velocity.length2()
                         squared.isFinite() && squared <= ScheduledFrameInputQueue.SETTLED_VELOCITY_SQUARED
@@ -653,6 +654,7 @@ object ClientDebugChannel : AutoCloseable {
 
     private fun closeDebugCheckpoints(context: RenderContext) {
         var failure: Throwable? = null
+        runCatching { SceneProbeDebugOperations.closeAll(context) }.onFailure { failure = it }
         runCatching { presentationCheckpoint.close(context) }.onFailure { failure = it }
         runCatching { DebugProviderCheckpoint.closeAll(context) }.onFailure { cleanup ->
             failure?.addSuppressed(cleanup) ?: run { failure = cleanup }
@@ -1042,6 +1044,7 @@ object ClientDebugChannel : AutoCloseable {
             }
             val plan = context.shaderPipeline.plan()
             if (semantic != ScheduledCaptureSemantic.FRAMEBUFFER &&
+                !SceneProbeDebugOperations.supportsNativeCapture(context, semantic) &&
                 (plan == null || !IrisWorldShaderPipeline.supportsScheduledCaptureSemantic(plan, semantic))
             ) {
                 throw DebugOperationException("unsupported", "capture semantic ${semantic.wireName} is unavailable for the active shader plan")
@@ -1330,27 +1333,7 @@ object ClientDebugChannel : AutoCloseable {
         put("yaw", pose.yaw); put("pitch", pose.pitch)
     }
 
-    private fun scheduledFrameStateJson(state: ScheduledRenderFrameState) = DebugJson.MAPPER.createObjectNode().apply {
-        put("dimension", state.dimension)
-        putObject("playerPose").apply {
-            put("x", state.playerX); put("y", state.playerY); put("z", state.playerZ)
-            put("yaw", state.yaw); put("pitch", state.pitch)
-        }
-        putObject("absoluteEye").apply { put("x", state.eyeX); put("y", state.eyeY); put("z", state.eyeZ) }
-        putObject("renderOrigin").apply {
-            put("x", state.renderOriginX); put("y", state.renderOriginY); put("z", state.renderOriginZ)
-        }
-        put("worldTime", state.worldTime)
-        put("worldAge", state.worldAge)
-        put("shaderGeneration", state.shaderGeneration)
-        put("shaderFingerprint", state.shaderFingerprint)
-        state.nativeOwnershipRevision?.let { put("nativeOwnershipRevision", it) }
-        state.nearStorageRevision?.let { put("nearStorageRevision", it) }
-        state.nearPublicationRevision?.let { put("nearPublicationRevision", it) }
-        state.distantSourceRevision?.let { put("distantSourceRevision", it) }
-        state.distantPublicationRevision?.let { put("distantPublicationRevision", it) }
-        state.distantCoverageRevision?.let { put("distantCoverageRevision", it) }
-    }
+    private fun scheduledFrameStateJson(state: ScheduledRenderFrameState) = ScheduledFrameStateJson.json(state)
 
     private fun sampleVisual(context: RenderContext, body: JsonNode): DebugOperationResult {
         val size = context.window.size

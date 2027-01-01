@@ -1,6 +1,7 @@
 /*
  * Minosoft
  * Copyright (C) 2020-2025 Moritz Zwerger
+ * Copyright (C) 2026 Jacob Repp
  *
  * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
  *
@@ -35,6 +36,8 @@ import de.bixilon.minosoft.gui.rendering.shader.types.ViewProjectionShader
 import de.bixilon.minosoft.gui.rendering.util.vec.vec3.Vec3dUtil.blockPosition
 import de.bixilon.minosoft.protocol.network.session.play.tick.Ticks.Companion.ticks
 import kotlin.math.sqrt
+import de.bixilon.minosoft.gui.rendering.graph.WorldViewDistance
+import de.bixilon.minosoft.gui.rendering.terrain.distant.nativeDistantTerrain
 
 class MatrixHandler(
     private val context: RenderContext,
@@ -94,7 +97,7 @@ class MatrixHandler(
         this.viewMatrix = matrix.unsafe
     }
 
-    private fun calculateProjectionMatrix(fov: Float, screenDimensions: Vec2f = Vec2f(context.window.size)) {
+    private fun calculateFarPlane(): Float {
         val fog = camera.fog.state
         val far = when {
             fog.enabled -> sqrt(3 * (fog.end * fog.end)) * (1.0f / 0.7f) + 2.0f // y axis is weighted differently
@@ -103,7 +106,12 @@ class MatrixHandler(
                 sqrt((viewDistance * MAX_VERTICAL_VIEW_DISTANCE * ChunkSize.SECTION_LENGTH * viewDistance).toFloat())
             }
         }
-        farPlane = maxOf(far, 5.0f)
+        return WorldViewDistance.sharedNativeFarPlane(maxOf(far, 5.0f),
+            context.nativeDistantTerrain()?.configuredRenderDistanceBlocks ?: 0)
+    }
+
+    private fun calculateProjectionMatrix(fov: Float, screenDimensions: Vec2f = Vec2f(context.window.size), far: Float = calculateFarPlane()) {
+        farPlane = far
         projectionMatrix = CameraUtil.perspective(fov.rad, screenDimensions.x / screenDimensions.y, NEAR_PLANE, farPlane)
     }
 
@@ -126,13 +134,14 @@ class MatrixHandler(
         context.camera.offset.draw()
         val matrixPosition = Vec3f(eyePosition - context.camera.offset.offset)
         val front = view.front
-        if (!invalid && matrixPosition == this.matrixPosition && front == this.front && fov == previousFOV && shaking.isEmpty) {
+        val requestedFar = calculateFarPlane()
+        if (!invalid && matrixPosition == this.matrixPosition && front == this.front && fov == previousFOV && shaking.isEmpty && requestedFar == farPlane) {
             return
         }
         this.matrixPosition = matrixPosition
         this.front = front
         val cameraBlockPosition = eyePosition.blockPosition
-        calculateProjectionMatrix(fov)
+        calculateProjectionMatrix(fov, far = requestedFar)
         previousFOV = fov
 
         updateFront(front)

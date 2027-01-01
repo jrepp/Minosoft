@@ -191,6 +191,29 @@ class ScheduledRenderCaptureTest {
         }
     }
 
+    @Test
+    fun `independent oracle is sampled at copy boundary and retained through deferred readback`() {
+        var oracleCalls = 0
+        val evidence = de.bixilon.minosoft.gui.rendering.probe.SceneProbeCaptureEvidence(
+            "native_shared_pre_hand", 8, 8, List(16) { 0f },
+            de.bixilon.minosoft.gui.rendering.probe.ProbeVector.ZERO, emptyList())
+        val queue = ScheduledRenderCaptureQueue(encode = { byteArrayOf(1) }, executor = direct,
+            captureEvidence = { actualOwner, region, semantic ->
+                assertTrue(actualOwner === owner)
+                assertEquals(2, region.width)
+                assertEquals(ScheduledCaptureSemantic.FRAMEBUFFER, semantic)
+                oracleCalls++
+                evidence
+            })
+        val schedule = queue.schedule(owner, 1, 10, 8, 8, "pbo_fence", listOf(target(11)), 10)
+        queue.afterDraw(owner, 1, 10, { error("early copy") }, ::frameState)
+        assertEquals(0, oracleCalls)
+        queue.afterDraw(owner, 1, 11, { FakeTransfer(buffer()) }, ::frameState)
+        queue.afterDraw(owner, 1, 12, { error("duplicate copy") }, ::frameState)
+        assertEquals(1, oracleCalls)
+        assertEquals(evidence, queue.collect(schedule.scheduleId, 1).snapshot.targets.single().frameState?.sceneProbe)
+    }
+
     private fun target(frame: Long) = ScheduledCaptureTargetRequest(frame, ScheduledCaptureRegion(0, 0, 2, 2))
 
     private fun buffer() = RGB8Buffer(Vec2i(2, 2), ByteArray(12) { it.toByte() })

@@ -56,7 +56,7 @@ class DistantHorizonsCompatibilityAdapterTest {
     }
 
     @Test
-    fun `built in distant route retains host lens with an independent far plane`() {
+    fun `separate depth distant route retains host lens with an independent far plane`() {
         val host = CameraUtil.perspective(
             fovY = 1.1f,
             aspect = 16.0f / 9.0f,
@@ -73,6 +73,10 @@ class DistantHorizonsCompatibilityAdapterTest {
         assertTrue(kotlin.math.abs(host[0, 0] - actual[0, 0]) < 1.0e-6f)
         assertTrue(kotlin.math.abs(host[1, 1] - actual[1, 1]) < 1.0e-6f)
         assertTrue(actual[2, 2] > host[2, 2])
+        val shared = distantViewProjection(host, Mat4f(), 0.01f, 128, separateDepth = false)
+        for (column in 0..3) for (row in 0..3) {
+            assertEquals(host[column, row], shared[column, row])
+        }
         assertFailsWith<ArithmeticException> {
             distantViewProjection(host, Mat4f(), 0.01f, Int.MAX_VALUE)
         }

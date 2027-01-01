@@ -12,6 +12,40 @@ a separate gate documented in `modpacks/character-lab/README.md`.
 
 The isolated [Blockbench Gecko skeletal render fixture](../evidence/2026-12-04-gecko-skeletal-render.md) exercises generated geometry, retained animation, native skeletal shaders and textured OpenGL pixels without mutating a running game (FORGE-4 / FORGE-12). Full game, shader-pack and upstream pixel comparisons remain open.
 
+## Scene visibility probes
+
+The [scene probe contract](../../rendering/SceneProbes.md) implements an independent
+analytic/loaded-world oracle, a bounded retained GPU geometry/BVH cache, diagnostic
+ID/normal/depth replay, and same-frame native opaque-depth reconstruction.
+Publication taps are opt-in, connection-owned and cleaned up on render stop.
+These bounded LANTERN-1/5/6 diagnostics do not close alpha/material, animated
+geometry, shader-pack depth-domain, lighting or whole-scene visual acceptance.
+See the [execution evidence](../evidence/2026-12-08-scene-probes.md).
+
+## Environmental rendering
+
+Terrain culling must not strand surface-readiness dependencies. Visible columns
+request their heightmap surface sections even when an individual canopy section
+is culled. Invalidating an in-range resident section retains its drawable while
+the replacement builds. Both direct invalidation and culled-queue promotion
+honor the surface dependency; distance eviction and empty-section removal still
+withdraw residency. See the [gameplay UAT evidence](../evidence/2026-12-08-opengl-submission-uat.md).
+
+The [cross-sectional whole-scene workload](../acceptance/whole-scene.md) combines
+material, entity, water, sky, foreground and performance controls on an explicit
+acceptance trajectory. Its physical producer checks and restoring probes do not
+replace environmental, reference-pixel or human visual gates.
+
+The [environmental and far-terrain map](05-environmental-rendering.md) grounds
+current loading, selection, region batching, sky, light, fog, weather and native/
+DH/shadow/foreground depth ownership. The
+[LANTERN acceptance ledger](../acceptance/environmental-rendering.md) defines
+whole-scene and temporal gates, including independent depth reconstruction and
+snapshot-content checks. The [completed basic validation](../evidence/2026-12-08-far-terrain-basic-validation.md)
+records passing bounded GPU controls, shared native depth/fog and region storage
+changes, repeated live recovery and retained historical failures. Whole-system
+environmental acceptance remains incomplete.
+
 ## Boundary
 
 Graphics owns window/context integration, OpenGL resources, renderer lifecycle,
@@ -331,3 +365,12 @@ FORGE-12).
 - [Entities](../../rendering/Entities.md)
 - [In-game GUI](../../rendering/GUI.md)
 - [Shaders](../../Shader.md)
+
+Executed cross-sectional evidence: [2026-12-08 whole-scene checkpoint](../evidence/2026-12-08-whole-scene-cross-sectional.md).
+
+The scene-probe device boundary now lives in `render-contracts`; terrain capture
+consumes it without importing the OpenGL engine. The retained OpenGL device caches
+linked parameter locations and grows separate ray/raster target pools. Actual
+GPU controls verify zero new location queries and zero target reallocations for
+warm alternating workloads. These diagnostics do not establish a whole-world FPS
+gain or close the user's natural-world geometry/temporal findings.

@@ -1,0 +1,12 @@
+{
+  "producer": "Minosoft acceptance",
+  "version": "3",
+  "minecraft": "1.20.4",
+  "purpose": "Independent diagnostic full-cube geometry for existing material textures where standalone composition lacks blockstate/model definitions. No textures are replaced and this does not repair or approve ordinary content coverage. Includes a glass item model so foreground draws are physically present.",
+  "output": {
+    "resource_files": 22,
+    "data_files": 2,
+    "manifest_sha256": "83f5bf20635332bcb83bbeb0f0862a3037d1b165e6bd1eebf4e4de8ceeaaf029",
+    "manifest_algorithm": "SHA-256 of sorted lines '<file-sha256>  <path>\\n' for all regular files below resources/ and datapacks/."
+  }
+}

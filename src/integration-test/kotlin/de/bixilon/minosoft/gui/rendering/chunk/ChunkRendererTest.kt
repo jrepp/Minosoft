@@ -30,6 +30,7 @@ import de.bixilon.minosoft.data.world.chunk.ChunkSection
 import de.bixilon.minosoft.data.world.chunk.chunk.Chunk
 import de.bixilon.minosoft.data.world.chunk.chunk.ChunkData
 import de.bixilon.minosoft.data.world.chunk.heightmap.FixedHeightmap
+import de.bixilon.minosoft.data.world.positions.SectionPosition
 import de.bixilon.minosoft.data.world.positions.ChunkPosition
 import de.bixilon.minosoft.gui.rendering.RenderContext
 import de.bixilon.minosoft.gui.rendering.RenderingStates
@@ -81,6 +82,9 @@ import de.bixilon.minosoft.test.ITUtil.allocate
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap
 import org.testng.annotations.Test
 import kotlin.time.Duration.Companion.milliseconds
+import org.testng.Assert.assertTrue
+import org.testng.Assert.assertFalse
+import org.testng.Assert.assertSame
 
 @Test(groups = ["chunk_renderer"])
 class ChunkRendererTest {
@@ -293,6 +297,94 @@ class ChunkRendererTest {
         assert(isLoading(section))
         loadingQueue.work()
         assert(isLoaded(section))
+    }
+
+    fun `hidden resident section keeps its drawable until replacement is uploaded`() {
+        val renderer = create()
+        val chunk = renderer.create(ChunkPosition(2,2), true, true)
+        val section = chunk.sections.create(1)!!.apply { blocks[1,2,3] = TestBlockStates.MODEL1 }
+        renderer.upload(section)
+        val position = SectionPosition.of(section)
+        val previous = checkNotNull(renderer.loaded[position])
+        OCCLUSION[renderer.context.camera.occlusion] = SectionPositionSet(ChunkPosition(0,0),5,0,10)
+
+        renderer.invalidate(section, TerrainBuildCause.LIGHT_CHANGE)
+
+        assertSame(previous, renderer.loaded[position])
+        assertTrue(renderer.isMeshing(section))
+        assertFalse(renderer.isCulled(section))
+        assertFalse(renderer.isUnloading(section))
+        renderer.meshingQueue.clear()
+    }
+
+    fun `world resource invalidation rebuilds hidden resident canopy without withdrawing surface ownership`() {
+        val renderer = create()
+        val camera = renderer.create(ChunkPosition(0,0), true, false)
+        camera.light::heightmap.forceSet(FixedHeightmap(Int.MIN_VALUE))
+        val chunk = renderer.create(ChunkPosition(2,2), true, true)
+        chunk.light::heightmap.forceSet(FixedHeightmap(51))
+        val lower = chunk.sections.create(1)!!.apply { blocks[1,2,3] = TestBlockStates.MODEL1 }
+        val canopy = chunk.sections.create(3)!!.apply { blocks[1,2,3] = TestBlockStates.MODEL1 }
+        renderer.upload(lower); renderer.upload(canopy)
+        val groundBefore = checkNotNull(renderer.loaded[SectionPosition.of(lower)])
+        val canopyBefore = checkNotNull(renderer.loaded[SectionPosition.of(canopy)])
+        assertTrue(chunk.position in renderer.loaded.ownershipSnapshot().chunks)
+        OCCLUSION[renderer.context.camera.occlusion] = SectionPositionSet(ChunkPosition(0,0),5,0,10)
+
+        renderer.invalidate(renderer.world, TerrainBuildCause.RESOURCE_GENERATION_CHANGE)
+
+        assertSame(groundBefore, renderer.loaded[SectionPosition.of(lower)])
+        assertSame(canopyBefore, renderer.loaded[SectionPosition.of(canopy)])
+        assertTrue(chunk.position in renderer.loaded.ownershipSnapshot().chunks)
+        assertTrue(renderer.isMeshing(lower)); assertTrue(renderer.isMeshing(canopy))
+        assertFalse(renderer.isUnloading(lower)); assertFalse(renderer.isUnloading(canopy))
+        renderer.meshingQueue.clear()
+    }
+
+    fun `fresh hidden surface dependency is requested without requiring camera movement`() {
+        val renderer = create()
+        val chunk = renderer.create(ChunkPosition(2,2), false, true)
+        chunk.light::heightmap.forceSet(FixedHeightmap(51))
+        val canopy = chunk.sections.create(3)!!.apply { blocks[1,2,3] = TestBlockStates.MODEL1 }
+        val underground = chunk.sections.create(1)!!.apply { blocks[1,2,3] = TestBlockStates.MODEL1 }
+
+        renderer.invalidate(chunk, TerrainBuildCause.RESOURCE_GENERATION_CHANGE)
+
+        assertTrue(renderer.isMeshing(canopy))
+        assertFalse(renderer.isMeshing(underground))
+        assertTrue(renderer.isCulled(underground))
+        renderer.meshingQueue.clear()
+    }
+
+    fun `culled surface dependency can enter mesh queue while its section stays hidden`() {
+        val renderer = create()
+        val chunk = renderer.create(ChunkPosition(2,2), false, true)
+        chunk.light::heightmap.forceSet(FixedHeightmap(51))
+        val canopy = chunk.sections.create(3)!!.apply { blocks[1,2,3] = TestBlockStates.MODEL1 }
+        val underground = chunk.sections.create(1)!!.apply { blocks[1,2,3] = TestBlockStates.MODEL1 }
+        renderer.culledQueue += chunk
+
+        renderer.culledQueue.enqueue()
+
+        assertTrue(renderer.isMeshing(canopy))
+        assertFalse(renderer.isCulled(canopy))
+        assertFalse(renderer.isMeshing(underground))
+        assertTrue(renderer.isCulled(underground))
+        renderer.meshingQueue.clear()
+    }
+
+    fun `empty hidden section still withdraws obsolete resident geometry`() {
+        val renderer = create()
+        val chunk = renderer.create(ChunkPosition(2,2), true, true)
+        val section = chunk.sections.create(1)!!.apply { blocks[1,2,3] = TestBlockStates.MODEL1 }
+        renderer.upload(section)
+        OCCLUSION[renderer.context.camera.occlusion] = SectionPositionSet(ChunkPosition(0,0),5,0,10)
+        section.blocks.clear()
+
+        renderer.invalidate(section, TerrainBuildCause.BLOCK_CHANGE)
+
+        assertFalse(renderer.isLoaded(section))
+        assertTrue(renderer.isUnloading(section))
     }
 
     fun `block entity phases let each renderer bind its exact scene shader`() {
