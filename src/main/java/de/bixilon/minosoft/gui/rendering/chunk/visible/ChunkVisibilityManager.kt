@@ -81,7 +81,8 @@ class ChunkVisibilityManager(
 
     internal fun needsBuild(section: ChunkSection, dependencies: Set<Int>? = null): Boolean =
         NearSurfaceCoverage.needsBuild(section.height, section in this) {
-            if (!isInViewDistance(SectionPosition.of(section))) emptySet()
+            // Ownership is per column. A visible platform can depend on ground beyond vertical draw range.
+            if (!isInViewDistance(section.chunk.position)) emptySet()
             else dependencies ?: surfaceDependencies(section)
         }
 

@@ -83,6 +83,9 @@ import org.testng.Assert.assertEquals
 import org.testng.Assert.assertNotEquals
 import org.testng.Assert.assertTrue
 import org.testng.annotations.Test
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.seconds
 
 @Test(groups = ["mesher"], dependsOnGroups = ["rendering", "block"])
 class SolidSectionMesherTest {
@@ -159,6 +162,32 @@ class SolidSectionMesherTest {
 
         assertEquals(meshes.min, InSectionPosition(2, 2, 2))
         assertEquals(meshes.max, InSectionPosition(2, 2, 2))
+    }
+
+    fun `snapshot releases earlier chunks while waiting for a skylight writer`() {
+        val stone = TestQueue().fullOpaque()
+        val session = createSession(mapOf(BlockPosition(2, 2, 2) to stone))
+        val center = session.world.chunks[0, 0]!!
+        val neighbour = session.world.chunks[1, 0]!!
+        val section = center.sections[0]!!
+        val capture = FutureTask { TerrainBuildSnapshot.capture(section) }
+
+        neighbour.lock.lock()
+        try {
+            val worker = Thread(capture).apply { isDaemon = true }
+            worker.start()
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+            while (worker.state != Thread.State.WAITING && !capture.isDone && System.nanoTime() < deadline) {
+                Thread.sleep(1)
+            }
+            assertEquals(worker.state, Thread.State.WAITING)
+            // Reproduce the reverse acquisition by light propagation with a bounded timeout.
+            assertTrue(center.lock.lock(2.seconds), "Snapshot held the center while waiting for its neighbour")
+            center.lock.unlock()
+        } finally {
+            neighbour.lock.unlock()
+        }
+        assertEquals(capture.get(5, TimeUnit.SECONDS).state(2, 2, 2), stone)
     }
 
     fun `solid meshing does not observe mutation after snapshot capture`() {

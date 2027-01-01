@@ -204,6 +204,7 @@ class MeshLoadingQueue(
             while (iterator.hasNext()) {
                 val mesh = iterator.next()
                 if (!predicate.invoke(mesh.position)) continue
+                if (requeue && renderer.visibility.needsBuild(mesh.section)) continue
 
                 iterator.remove()
                 this.positions -= mesh.position

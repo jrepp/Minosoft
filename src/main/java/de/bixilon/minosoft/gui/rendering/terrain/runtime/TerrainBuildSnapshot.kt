@@ -32,6 +32,7 @@ import de.bixilon.minosoft.data.world.positions.InSectionPosition
 import de.bixilon.minosoft.data.world.positions.SectionPosition
 import de.bixilon.minosoft.protocol.network.session.play.PlaySession
 import java.util.Collections
+import kotlin.time.Duration
 
 data class TerrainBlockEntityMetadata(
     val position: InSectionPosition,
@@ -170,9 +171,32 @@ class TerrainBuildSnapshot private constructor(
             throw TerrainSnapshotCaptureException("Terrain model changed repeatedly during snapshot capture")
         }
 
+        // Skylight can create a section across a chunk boundary while holding its source
+        // lock in either order. Never wait for a neighbour while holding a partial set.
+        private fun lockChunks(chunks: List<Chunk>) {
+            while (true) {
+                var acquired = 0
+                try {
+                    while (acquired < chunks.size && chunks[acquired].lock.lock(Duration.ZERO)) {
+                        acquired++
+                    }
+                    if (acquired == chunks.size) return
+                } finally {
+                    if (acquired < chunks.size) {
+                        for (index in acquired - 1 downTo 0) chunks[index].lock.unlock()
+                    }
+                }
+
+                // Queue behind the busy writer without consuming a model revision retry.
+                val busy = chunks[acquired].lock
+                busy.lock()
+                busy.unlock()
+            }
+        }
+
         private fun captureOnce(section: ChunkSection, halo: Int): TerrainBuildSnapshot? {
             val chunks = neighbourChunks(section)
-            chunks.forEach { it.lock.lock() }
+            lockChunks(chunks)
             try {
                 val activeChunks = currentNeighbourChunks(section)
                 if (activeChunks.size != chunks.size || activeChunks.indices.any { activeChunks[it] !== chunks[it] }) {
