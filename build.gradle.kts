@@ -1809,6 +1809,8 @@ fun executeGit(vararg args: String): String? {
     if (!hasGit) return null
 
     val process = ProcessBuilder()
+        // A daemon that ran in a commit hook keeps an empty GIT_INDEX_FILE, and git then lists every file as untracked.
+        .apply { environment().keys.removeIf { it.startsWith("GIT_") } }
         .command(*(arrayOf("git") + args))
         .directory(project.rootDir)
         .redirectOutput(ProcessBuilder.Redirect.PIPE)
@@ -2046,6 +2048,13 @@ tasks.register("assetsProperties", fun JavaExec.() {
     standardOutput = System.out
     mainClass.set("de.bixilon.minosoft.assets.properties.version.generator.AssetsPropertiesGenerator")
 })
+
+tasks.register<JavaExec>("recordPackets") {
+    group = "verification"
+    description = "Records the packets between a client and a server: --args='LISTEN_PORT HOST:PORT OUTPUT_DIRECTORY [PACKETS_JSON]'"
+    classpath(sourceSets.main.get().runtimeClasspath)
+    mainClass.set("de.bixilon.minosoft.protocol.recorder.PacketRecorderCli")
+}
 
 tasks.register("upload") {
     dependsOn("fatJar")
