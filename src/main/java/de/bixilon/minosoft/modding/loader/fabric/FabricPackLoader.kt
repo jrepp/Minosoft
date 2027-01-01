@@ -33,6 +33,7 @@ object FabricPackLoader {
         FabricModDiagnostics.begin(report, System.nanoTime() - preflightStarted)
         report.log()
         require(report.launchable) { "Fabric pack ${report.pack.id} is blocked: ${report.mods.flatMap { it.blockers }.distinct()}" }
+        if (report.pack.id == "content_forge_e2") ContentForgeCompatibilityAdapter.verifyActivation(report)
 
         scope.own(AutoCloseable {
             FabricModDiagnostics.packDeactivated()
