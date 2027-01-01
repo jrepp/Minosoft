@@ -60,15 +60,12 @@ data class BlockModel @JvmOverloads constructor(
     val loadedTextures: HashMap<String, Texture> = hashMapOf()
 
     fun createTexture(name: String, textures: TextureManager): Texture? {
-        if (!name.startsWith("#")) {
-            return textures.static.create(name.toResourceLocation())
-        }
-        val texture = this.textures?.get(name.substring(1))
-        if (texture == null || texture !is ResourceLocation) {
-            return null
-        }
+        // the # is optional for faces: vanilla's heavy core uses just the name of the texture variable
+        val variable = this.textures?.get(name.removePrefix("#"))
+        if (variable is ResourceLocation) return textures.static.create(variable)
+        if (name.startsWith("#")) return null
 
-        return textures.static.create(texture)
+        return textures.static.create(name.toResourceLocation())
     }
 
     fun getOrNullTexture(name: String, textures: TextureManager): Texture? {

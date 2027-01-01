@@ -32,6 +32,7 @@ import de.bixilon.minosoft.data.world.positions.InSectionPosition
 import de.bixilon.minosoft.data.world.positions.SectionPosition
 import de.bixilon.minosoft.protocol.network.session.play.PlaySession
 import java.util.Collections
+import kotlin.time.Duration
 
 data class TerrainBlockEntityMetadata(
     val position: InSectionPosition,
@@ -172,7 +173,7 @@ class TerrainBuildSnapshot private constructor(
 
         private fun captureOnce(section: ChunkSection, halo: Int): TerrainBuildSnapshot? {
             val chunks = neighbourChunks(section)
-            chunks.forEach { it.lock.lock() }
+            lock(chunks)
             try {
                 val activeChunks = currentNeighbourChunks(section)
                 if (activeChunks.size != chunks.size || activeChunks.indices.any { activeChunks[it] !== chunks[it] }) {
@@ -254,6 +255,23 @@ class TerrainBuildSnapshot private constructor(
                 )
             } finally {
                 chunks.asReversed().forEach { it.lock.unlock() }
+            }
+        }
+
+        /**
+         * Locks all chunks, but never waits for one while holding another one.
+         * Light updates lock neighbour chunks while holding their own one, in any order, waiting here would deadlock with them.
+         */
+        private fun lock(chunks: List<Chunk>) {
+            var first = 0
+            while (true) {
+                chunks[first].lock.lock()
+                val busy = chunks.indices.firstOrNull { it != first && !chunks[it].lock.lock(Duration.ZERO) } ?: return
+                for (index in 0 until busy) {
+                    if (index != first) chunks[index].lock.unlock()
+                }
+                chunks[first].lock.unlock()
+                first = busy
             }
         }
 

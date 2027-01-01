@@ -15,10 +15,12 @@ package de.bixilon.minosoft.gui.rendering.models
 
 import de.bixilon.kmath.vec.vec3.f.Vec3f
 import de.bixilon.minosoft.data.direction.Directions
+import de.bixilon.minosoft.data.registries.identified.Namespaces.minecraft
 import de.bixilon.minosoft.data.registries.identified.Namespaces.minosoft
 import de.bixilon.minosoft.gui.rendering.models.ModelTestUtil.block
 import de.bixilon.minosoft.gui.rendering.models.ModelTestUtil.createAssets
 import de.bixilon.minosoft.gui.rendering.models.ModelTestUtil.createLoader
+import de.bixilon.minosoft.gui.rendering.models.baked.BakedModelTestUtil.createTextureManager
 import de.bixilon.minosoft.gui.rendering.models.block.BlockModel
 import de.bixilon.minosoft.gui.rendering.models.block.element.ModelElement
 import de.bixilon.minosoft.gui.rendering.models.block.element.face.FaceUV
@@ -29,6 +31,8 @@ import de.bixilon.minosoft.gui.rendering.models.raw.display.ModelDisplay
 import de.bixilon.minosoft.gui.rendering.models.raw.light.GUILights
 import de.bixilon.minosoft.gui.rendering.util.vec.vec3.Vec3fUtil.rad
 import org.testng.Assert.assertEquals
+import org.testng.Assert.assertNull
+import org.testng.Assert.assertSame
 import org.testng.annotations.Test
 
 @Test(groups = ["models"])
@@ -42,6 +46,19 @@ class BlockModelTest {
 
 
         return loader.block.loadBlock(minosoft("block/named"))!!
+    }
+
+    fun `texture variable without hash`() {
+        val loader = createLoader()
+        loader.createAssets(emptyMap()).push(minosoft("models/block/named.json"), """{"textures": {"all": "block/heavy_core"}}""")
+        val model = loader.block.loadBlock(minosoft("block/named"))!!
+        val textures = createTextureManager("block/heavy_core", "block/stone")
+
+        val expected = textures.static.create(minecraft("textures/block/heavy_core.png"))
+        assertSame(model.createTexture("#all", textures), expected)
+        assertSame(model.createTexture("all", textures), expected)
+        assertNull(model.createTexture("#other", textures))
+        assertSame(model.createTexture("minecraft:textures/block/stone.png", textures), textures.static.create(minecraft("textures/block/stone.png")))
     }
 
     fun emptyModel() {
