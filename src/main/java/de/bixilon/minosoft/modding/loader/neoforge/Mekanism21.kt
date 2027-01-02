@@ -8,6 +8,7 @@
 package de.bixilon.minosoft.modding.loader.neoforge
 
 import de.bixilon.kutil.json.JsonObject
+import de.bixilon.minosoft.data.container.machine.MachinePortConfiguration
 import de.bixilon.minosoft.data.container.stack.ItemStack
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.protocol.network.session.play.PlaySession
@@ -55,6 +56,12 @@ internal object Mekanism21 {
             result["valve"] = if (id == null || fluid["valve"] != 1.toByte()) emptyMap<String, Any>() else mapOf("FluidName" to id, "Amount" to 1)
         }
         return result
+    }
+
+    /** The upper half of the pigment mixer takes nothing since 10.7. */
+    fun ports(block: ResourceLocation, ports: MachinePortConfiguration): MachinePortConfiguration {
+        if (block != NeoForgeMachineAdapter.PIGMENT_MIXER) return ports
+        return MachinePortConfiguration(ports.domain, ports.modes, ports.kind, ports.roles, MekanismItemPorts.NON_TOP_SIDES)
     }
 
     /** By the numbers of the transmission types. Chemicals keep their 2, which were gases. */
