@@ -119,7 +119,7 @@ object NeoForgePackLoader {
         if (mekanism != null) mekanism.registerModels() else scope.own(NeoForgeElementLighting.register(owner))
         scope.own(SessionContentBridge.register(owner, target.content) { it.version.name == target.release.minecraft })
         mekanism?.registerBlocks()
-        val handshake = NeoForgeHandshake(catalog, target.channels ?: NeoForgeNetworkContract.offer(catalog), target.release.wire) { session, config -> mekanism?.accept(session, config) }
+        val handshake = NeoForgeHandshake(catalog, target.channels ?: NeoForgeNetworkContract.offer(catalog), target.release.wire, mekanism?.knownDataMaps.orEmpty()) { session, config -> mekanism?.accept(session, config) }
         scope.own(handshake.register(owner))
         scope.own(NeoForgeCommandArguments.register(owner))
         if (mekanism != null) {

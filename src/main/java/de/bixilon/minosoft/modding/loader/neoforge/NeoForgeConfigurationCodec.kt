@@ -8,6 +8,7 @@
 package de.bixilon.minosoft.modding.loader.neoforge
 
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
+import de.bixilon.minosoft.protocol.protocol.buffers.OutByteBuffer
 
 data class NeoForgeRegistryPayload(val id: String, val entries: Map<String, Int>, val aliases: Map<String, String>) {
     /** Packets carry numbers, so an old name is never looked up. It only has to lead to an entry that exists. */
@@ -18,6 +19,18 @@ data class NeoForgeRegistryPayload(val id: String, val entries: Map<String, Int>
 data class NeoForgeConfigPayload(val fileName: String, val contents: ByteArray)
 
 internal object NeoForgeConfigurationCodec {
+    /** [known] by registry. [unused] are mandatory maps that this client goes without. */
+    data class DataMaps(val known: Map<ResourceLocation, List<ResourceLocation>>, val unused: Set<String>) {
+        fun reply(): ByteArray = OutByteBuffer().apply {
+            writeVarInt(known.size)
+            for ((registry, maps) in known) {
+                writeResourceLocation(registry)
+                writeVarInt(maps.size)
+                maps.forEach(::writeResourceLocation)
+            }
+        }.toArray()
+    }
+
     fun identifiers(bytes: ByteArray): List<ResourceLocation> = NeoForgePayloadReader(bytes).run {
         val ids = List(count(256)) { identifier() }
         require(ids.distinct().size == ids.size) { "Duplicate NeoForge configuration identifiers." }
@@ -52,27 +65,29 @@ internal object NeoForgeConfigurationCodec {
     }
 
     /**
-     * No data-map implementation is advertised, so the server sends none. Mandatory maps fail explicitly,
-     * except for those in [unused]. Returns the mandatory maps that this client goes without.
+     * The server sends only the maps that are [known]. Mandatory ones that are neither known nor [unused] fail explicitly.
      */
-    fun mandatoryDataMaps(bytes: ByteArray, unused: Set<String> = emptySet()): Set<String> = NeoForgePayloadReader(bytes).run {
+    fun dataMaps(bytes: ByteArray, unused: Set<String> = emptySet(), known: Set<ResourceLocation> = emptySet()): DataMaps = NeoForgePayloadReader(bytes).run {
         val mandatory = linkedSetOf<String>()
+        val accepted = linkedMapOf<ResourceLocation, List<ResourceLocation>>()
         val registries = HashSet<ResourceLocation>()
         var total = 0
         repeat(count(256)) {
-            require(registries.add(identifier())) { "Duplicate NeoForge data-map registry." }
+            val registry = identifier()
+            require(registries.add(registry)) { "Duplicate NeoForge data-map registry." }
             val entries = count(4096 - total)
             total += entries
             val maps = HashSet<ResourceLocation>()
             repeat(entries) {
                 val id = identifier()
                 require(maps.add(id)) { "Duplicate NeoForge data-map identity." }
-                if (!boolean()) return@repeat
+                if (!boolean() || id in known) return@repeat
                 require(id.toString() in unused) { "Unsupported mandatory NeoForge data map: $id" }
                 mandatory += id.toString()
             }
+            maps.filter { it in known }.takeIf { it.isNotEmpty() }?.let { accepted[registry] = it }
         }
         finish()
-        mandatory
+        DataMaps(accepted, mandatory)
     }
 }

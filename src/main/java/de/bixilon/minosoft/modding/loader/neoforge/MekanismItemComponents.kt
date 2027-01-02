@@ -31,10 +31,15 @@ object MekanismItemComponents {
         "dosimeter_unit" to 2, "geiger_unit" to 2, "jetpack_unit" to 6, "charge_distribution_unit" to 3, "gravitational_modulating_unit" to 4, "elytra_unit" to 2,
         "locomotive_boosting_unit" to 3, "gyroscopic_stabilization_unit" to 1, "hydrostatic_repulsor_unit" to 1, "motorized_servo_unit" to 1,
         "hydraulic_propulsion_unit" to 3, "magnetic_attraction_unit" to 3, "frost_walker_unit" to 1, "soul_surfer_unit" to 1,
+        "solar_recharging_unit" to 1, "geothermal_generator_unit" to 1, // of the generators
     )
 
     fun register(owner: String): AutoCloseable = ExternalItemComponents.registry.register(owner) { type, buffer ->
-        if (type.namespace == "mekanism") buffer.read(type.path) else null
+        when (type.namespace) {
+            "mekanism" -> buffer.read(type.path)
+            "mekanismgenerators" -> buffer.readGenerators(type.path)
+            else -> null
+        }
     }
 
     /** Null for an unknown name */
@@ -74,6 +79,15 @@ object MekanismItemComponents {
             "upgrades" -> { list { readVarInt(); readVarInt() }; readItemStack(); readItemStack() }
             "filters" -> list { filter() }
             "teleporter_frequency", "inventory_frequency", "qio_frequency" -> optional { readString(); readVarInt(); optional { readUUID() } }
+            else -> return null
+        }
+        return Unit
+    }
+
+    private fun PlayInByteBuffer.readGenerators(name: String): Any? {
+        when (name) {
+            "fission_logic", "fusion_logic" -> readVarInt()
+            "active_cooled" -> readBoolean()
             else -> return null
         }
         return Unit

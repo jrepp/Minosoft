@@ -24,6 +24,7 @@ enum class NeoForgeRelease(
     )),
     V21_1("1.21.1", "21.1.200", "4", Artifact("neoforge-21.1.200-universal.jar", "bad2e2d951a275f1063600b432223d3fb5c18345f6bfde204517b51cb25720da"), NeoForge21Wire, mapOf(
         "mekanism" to Artifact("10.7.20", "b0d02064d44af822a25df3c95a9bef976ce31594f1cbc030e8e923dbaf544af0"),
+        "mekanismgenerators" to Artifact("10.7.20", "c9c7700e1ef413bd51748ef418c049133ad8de832e3524e84ca4bb7e077f05d0"),
     )),
     ;
 

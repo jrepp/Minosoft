@@ -23,4 +23,5 @@ object MinecraftTagTypes {
     val ENTITY_TYPE = minecraft("entity_type")
     val GAME_EVENT = minecraft("game_event")
     val BIOME = minecraft("worldgen/biome")
+    val DIMENSION_TYPE = minecraft("dimension_type")
 }

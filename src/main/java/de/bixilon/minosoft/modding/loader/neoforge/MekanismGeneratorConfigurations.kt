@@ -7,11 +7,9 @@
 
 package de.bixilon.minosoft.modding.loader.neoforge
 
-import com.fasterxml.jackson.core.StreamReadConstraints
-import com.fasterxml.jackson.core.StreamReadFeature
-import com.fasterxml.jackson.dataformat.toml.TomlFactory
-import com.fasterxml.jackson.dataformat.toml.TomlMapper
+import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.protocol.network.session.play.PlaySession
+import de.bixilon.minosoft.tags.MinecraftTagTypes
 import java.math.BigInteger
 import java.util.Collections
 import java.util.WeakHashMap
@@ -45,20 +43,26 @@ internal class MekanismGeneratorConfigurations : AutoCloseable {
         "Advanced Solar Generator requires synchronized server storage config."
     }
 
-    fun windAllowed(session: PlaySession): Boolean? = session.world.name?.let { name -> windDimensions[session]?.let { name.toString() !in it } }
-
+    /** 10.5 lists dimensions in its config, 10.7 has a tag of their types. */
+    fun windAllowed(session: PlaySession): Boolean? {
+        if (Mekanism21.active(session)) {
+            val type = session.registries.dimension.find { it.properties === session.world.dimension } ?: return null
+            return !session.tags.isIn(MinecraftTagTypes.DIMENSION_TYPE, NO_WIND, type)
+        }
+        return session.world.name?.let { name -> windDimensions[session]?.let { name.toString() !in it } }
+    }
     override fun close() { capacities.clear(); windDimensions.clear() }
 
     companion object {
         const val FILE_NAME = "Mekanism/generator-storage.toml"
-        private val mapper = TomlMapper(TomlFactory.builder()
-            .streamReadConstraints(StreamReadConstraints.builder().maxNestingDepth(8).maxStringLength(1024).maxNumberLength(32).build())
-            .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build())
+        private val NO_WIND = ResourceLocation.of("c:no_wind")
 
+        /** Empty in 10.7, see [windAllowed] */
         fun windBlacklist(bytes: ByteArray): Set<String> {
-            require(bytes.size<=65_536)
-            val node=mapper.readTree(bytes)?.path("generators")?.path("wind_generator")?.path("windGenerationDimBlacklist")
-            require(node!=null && node.isArray && node.size()<=256) { "Invalid synchronized wind dimension list" }
+            val file = MekanismConfigFile.read(bytes, "generators")
+            val node = file["wind_generator", "windGenerationDimBlacklist"]
+            if (file.whole && node == null) return emptySet()
+            require(node != null && node.isArray && node.size() <= 256) { "Invalid synchronized wind dimension list" }
             return node.map {
                 require(it.isTextual && it.textValue().length in 3..256 && it.textValue().matches("[a-z0-9_.-]+:[a-z0-9_./-]+".toRegex()))
                 it.textValue()
@@ -66,26 +70,13 @@ internal class MekanismGeneratorConfigurations : AutoCloseable {
         }
 
         fun advancedSolarCapacity(bytes: ByteArray): BigInteger? {
-            require(bytes.size <= 65_536) { "Generator storage config exceeds 64 KiB." }
-            val root = mapper.readTree(bytes)
-            require(root != null && root.isObject) { "Invalid generator storage config root." }
-            val node = root.path("storage").path("advancedSolarGenerator")
-            if (node.isMissingNode) return null
-            require(node.isTextual && node.textValue().matches("[0-9]{1,20}(\\.[0-9]{1,4})?".toRegex())) { "Invalid synchronized advanced solar capacity." }
-            val capacity = node.textValue().toBigDecimal().movePointRight(4).toBigIntegerExact()
-            require(capacity.signum() > 0 && capacity <= BigInteger("184467440737095516159999")) { "Advanced solar capacity is out of range." }
-            return capacity
+            val file = MekanismConfigFile.read(bytes, "storage")
+            return file["advancedSolarGenerator"]?.let(file::energy)?.also { require(it.signum() > 0) { "Advanced solar capacity must be positive." } }
         }
 
         fun solarCapacity(bytes: ByteArray): Long {
-            require(bytes.size <= 65_536) { "Generator storage config exceeds 64 KiB." }
-            val root = mapper.readTree(bytes)
-            require(root != null && root.isObject) { "Invalid generator storage config root." }
-            val node = root.path("storage").path("solarGenerator")
-            require(node.isTextual && node.textValue().matches("[0-9]{1,18}(\\.[0-9]{1,4})?".toRegex())) { "Invalid synchronized solar capacity." }
-            val capacity = node.textValue().toBigDecimal().movePointRight(4).longValueExact()
-            require(capacity > 0L) { "Solar capacity must be positive." }
-            return capacity
+            val file = MekanismConfigFile.read(bytes, "storage")
+            return file.energy(file["solarGenerator"]).longValueExact().also { require(it > 0L) { "Solar capacity must be positive." } }
         }
     }
 }

@@ -7,11 +7,7 @@
 
 package de.bixilon.minosoft.modding.loader.neoforge
 
-import com.fasterxml.jackson.core.StreamReadConstraints
-import com.fasterxml.jackson.core.StreamReadFeature
 import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.dataformat.toml.TomlFactory
-import com.fasterxml.jackson.dataformat.toml.TomlMapper
 import de.bixilon.minosoft.protocol.network.session.play.PlaySession
 import java.math.BigInteger
 import java.util.WeakHashMap
@@ -34,11 +30,9 @@ class MekanismWindConfigurations : AutoCloseable {
 
     fun accept(session: PlaySession, payload: NeoForgeConfigPayload) {
         if (payload.fileName != STORAGE && payload.fileName != GENERATORS) return
-        val root = root(payload.contents)
-        val capacity = if (payload.fileName == STORAGE) root.path("storage").path("windGenerator")
-            .takeUnless { it.isMissingNode }?.let(::energy)?.also { require(it.signum() > 0) } else null
-        val settings = if (payload.fileName == GENERATORS) root.path("generators").path("wind_generator")
-            .takeUnless { it.isMissingNode }?.let(::settings) else null
+        val file = MekanismConfigFile.read(payload.contents, if (payload.fileName == STORAGE) "storage" else "generators")
+        val capacity = if (payload.fileName == STORAGE) file["windGenerator"]?.let(file::energy)?.also { require(it.signum() > 0) } else null
+        val settings = if (payload.fileName == GENERATORS) file["wind_generator"]?.let { settings(file, it) } else null
         if (capacity == null && settings == null) return
         synchronized(sessions) {
             val previous = sessions[session] ?: Parts()
@@ -59,21 +53,11 @@ class MekanismWindConfigurations : AutoCloseable {
     companion object {
         const val STORAGE = "Mekanism/generator-storage.toml"
         const val GENERATORS = "Mekanism/generators.toml"
-        private val MAX = BigInteger("184467440737095516159999")
-        private val pattern = Regex("[0-9]{1,20}(\\.[0-9]{1,4})?")
-        private val mapper = TomlMapper(TomlFactory.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
-            .streamReadConstraints(StreamReadConstraints.builder().maxNestingDepth(8).maxStringLength(1024).maxNumberLength(32).build()).build())
-        private fun root(bytes: ByteArray): JsonNode {
-            require(bytes.size <= 65_536)
-            return requireNotNull(mapper.readTree(bytes)).also { require(it.isObject) }
-        }
-        private fun energy(node: JsonNode): BigInteger {
-            require(node.isTextual && pattern.matches(node.textValue())) { "Invalid synchronized wind energy value." }
-            return node.textValue().toBigDecimal().movePointRight(4).toBigIntegerExact().also { require(it in BigInteger.ZERO..MAX) }
-        }
-        private fun settings(node: JsonNode): Settings {
+        private val MAX = MekanismConfigFile.MAX_ENERGY
+
+        private fun settings(file: MekanismConfigFile, node: JsonNode): Settings {
             require(node.isObject)
-            return Settings(energy(node.path("windGenerationMin")), energy(node.path("generationMax")).multiply(BigInteger.TWO).min(MAX))
+            return Settings(file.energy(node.path(if (file.whole) "generationMin" else "windGenerationMin")), file.energy(node.path("generationMax")).multiply(BigInteger.TWO).min(MAX))
         }
     }
 }

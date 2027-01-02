@@ -196,6 +196,12 @@ internal class MekanismMachinePropertyState(schema: List<Kind>, infusionRegistry
                 Kind.ENERGY, Kind.FIXED_DECIMAL -> Value.FixedDecimal(when (type) {
                     15 -> { require(!merged) { "Unexpected fraction of energy at $index." }; MekanismFloatingLongCodec.read(buffer) }
                     5 -> { require(merged) { "Unexpected whole energy at $index." }; BigDecimal(NetworkVarLong.read(buffer)) }
+                    2 -> { // a multiplier of 10.7
+                        require(merged && schema[index] == Kind.FIXED_DECIMAL) { "Unexpected real number at $index." }
+                        val value = buffer.readDouble()
+                        require(value.isFinite() && value >= 0.0) { "Invalid multiplier at $index." }
+                        BigDecimal(value).setScale(4, RoundingMode.HALF_UP)
+                    }
                     6 -> {
                         val previous = (candidate[index] as? Value.FixedDecimal)?.value
                             ?: throw IllegalArgumentException("Energy fraction arrived before its whole value.")
