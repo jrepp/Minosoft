@@ -22,6 +22,9 @@ import de.bixilon.minosoft.data.world.chunk.ChunkSection
 import de.bixilon.minosoft.data.world.chunk.ChunkSize
 import de.bixilon.minosoft.data.world.chunk.light.types.LightArray
 import de.bixilon.minosoft.data.world.positions.InChunkPosition
+import de.bixilon.minosoft.util.logging.Log
+import de.bixilon.minosoft.util.logging.LogLevels
+import de.bixilon.minosoft.util.logging.LogMessageType
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap
 
@@ -84,7 +87,13 @@ class ChunkData(
 
                 val entity = section.entities.update(position) ?: return@forEach
                 val inChunk = InChunkPosition(position.x, position.y + yOffset, position.z)
-                data?.get(inChunk.raw)?.let { entity.updateNBT(it) }
+                data?.get(inChunk.raw)?.let {
+                    try {
+                        entity.updateNBT(it)
+                    } catch (error: Exception) { // the rest of the chunk is still good
+                        Log.log(LogMessageType.LOADING, LogLevels.WARN) { "Can not read data of ${state.block.identifier} at ${entity.position}: $error" }
+                    }
+                }
 
                 affected?.add(section)
             }
