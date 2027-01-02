@@ -18,6 +18,7 @@ import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.gui.rendering.entities.EntitiesRenderer
 import de.bixilon.minosoft.gui.rendering.entities.model.animal.AnimalModelFeature
 import de.bixilon.minosoft.gui.rendering.entities.renderer.living.LivingEntityRenderer
+import de.bixilon.minosoft.gui.rendering.skeletal.baked.BakedSkeletalModel
 import de.bixilon.minosoft.gui.rendering.entities.renderer.living.ContentModelReloadable
 import de.bixilon.minosoft.gui.rendering.entities.renderer.living.ContentModelInspectable
 import de.bixilon.minosoft.assets.model.skeletal.runtime.SkeletalAnimationSnapshot
@@ -51,12 +52,13 @@ abstract class AnimalRenderer<E : AgeableMob>(renderer: EntitiesRenderer, entity
     }
 
     override fun update(time: ValueTimeMark, delta: Duration, auxiliaryVisible: Boolean) {
-        super.update(time, delta, auxiliaryVisible)
         if (model == null) {
+            // before the features update: a replaced model must not miss a frame
+            unloadModel = false // the new model already has the latest state
             this.model = createModel()
-            model?.register()
+            model?.register()?.updateVisibility(visibility)
         }
-
+        super.update(time, delta, auxiliaryVisible)
     }
 
     protected abstract fun getModel(): ResourceLocation?
@@ -69,11 +71,13 @@ abstract class AnimalRenderer<E : AgeableMob>(renderer: EntitiesRenderer, entity
     protected open fun createModel(): AnimalModelFeature<AnimalRenderer<E>>? {
         val type = renderer.context.models.skeletal.contentModel(entity.type.identifier) ?: getModel() ?: return null
         val skeletal = renderer.context.models.skeletal[type] ?: return null
-        return AnimalModelFeature(this, skeletal).also { feature ->
+        return createFeature(skeletal).also { feature ->
             pendingAnimation?.let(feature.instance.contentAnimation::restore)
             pendingAnimation = null
         }
     }
+
+    protected open fun createFeature(model: BakedSkeletalModel): AnimalModelFeature<AnimalRenderer<E>> = AnimalModelFeature(this, model)
 
     override fun unload() {
         super.unload()

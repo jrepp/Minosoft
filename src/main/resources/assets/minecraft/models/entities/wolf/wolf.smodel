@@ -1,0 +1,131 @@
+{
+  "elements": {
+    "body": {
+      "from": [-3, 3, -5],
+      "to": [3, 12, 1],
+      "uv": [18, 14],
+      "texture": "minecraft:entity/wolf/wolf",
+      "rotation": {
+        "value": [-90, 0, 0],
+        "origin": [0, 10, -2]
+      },
+      "faces": "all",
+      "transform": "body"
+    },
+    "upper_body": {
+      "from": [-4, 7, -1],
+      "to": [4, 13, 6],
+      "uv": [21, 0],
+      "texture": "minecraft:entity/wolf/wolf",
+      "rotation": {
+        "value": [-90, 0, 0],
+        "origin": [-1, 10, 3]
+      },
+      "faces": "all",
+      "transform": "upper_body"
+    },
+    "head": {
+      "from": [-3, 7.5, 5],
+      "to": [3, 13.5, 9],
+      "uv": [0, 0],
+      "texture": "minecraft:entity/wolf/wolf",
+      "faces": "all",
+      "transform": "head",
+      "children": {
+        "right_ear": {
+          "from": [-3, 13.5, 6],
+          "to": [-1, 15.5, 7],
+          "uv": [16, 14],
+          "faces": "all"
+        },
+        "left_ear": {
+          "from": [1, 13.5, 6],
+          "to": [3, 15.5, 7],
+          "uv": [16, 14],
+          "faces": "all"
+        },
+        "snout": {
+          "from": [-1.5, 7.501, 8],
+          "to": [1.5, 10.501, 12],
+          "uv": [0, 10],
+          "faces": "all"
+        }
+      }
+    },
+    "front_right": {
+      "from": [-2.5, 0, 3],
+      "to": [-0.5, 8, 5],
+      "uv": [0, 18],
+      "texture": "minecraft:entity/wolf/wolf",
+      "faces": "all",
+      "transform": "front_right"
+    },
+    "front_left": {
+      "from": [0.5, 0, 3],
+      "to": [2.5, 8, 5],
+      "uv": [0, 18],
+      "texture": "minecraft:entity/wolf/wolf",
+      "faces": "all",
+      "transform": "front_left"
+    },
+    "hind_left": {
+      "from": [0.5, 0, -8],
+      "to": [2.5, 8, -6],
+      "uv": [0, 18],
+      "texture": "minecraft:entity/wolf/wolf",
+      "faces": "all",
+      "transform": "hind_left"
+    },
+    "hind_right": {
+      "from": [-2.5, 0, -8],
+      "to": [-0.5, 8, -6],
+      "uv": [0, 18],
+      "texture": "minecraft:entity/wolf/wolf",
+      "faces": "all",
+      "transform": "hind_right"
+    },
+    "tail": {
+      "from": [-1, 4, -9],
+      "to": [1, 12, -7],
+      "uv": [9, 18],
+      "texture": "minecraft:entity/wolf/wolf",
+      "rotation": {
+        "value": [-36, 0, 0],
+        "origin": [-1, 12, -8]
+      },
+      "faces": "all",
+      "transform": "tail"
+    }
+  },
+  "transforms": {
+    "body": {
+      "pivot": [0, 10, -2]
+    },
+    "upper_body": {
+      "pivot": [-1, 10, 3]
+    },
+    "head": {
+      "pivot": [-1, 10.5, 7]
+    },
+    "front_right": {
+      "pivot": [-2.5, 8, 4]
+    },
+    "front_left": {
+      "pivot": [0.5, 8, 4]
+    },
+    "hind_left": {
+      "pivot": [0.5, 8, -7]
+    },
+    "hind_right": {
+      "pivot": [-2.5, 8, -7]
+    },
+    "tail": {
+      "pivot": [-1, 12, -8]
+    }
+  },
+  "textures": {
+    "minecraft:entity/wolf/wolf": {
+      "resolution": [64, 32]
+    }
+  }
+}

@@ -13,6 +13,7 @@
 package de.bixilon.minosoft.data.entities.entities.animal
 
 import de.bixilon.kmath.vec.vec3.d.Vec3d
+import de.bixilon.minosoft.data.colors.DyeColors
 import de.bixilon.minosoft.data.entities.EntityRotation
 import de.bixilon.minosoft.data.entities.data.EntityData
 import de.bixilon.minosoft.data.entities.data.EntityDataField
@@ -22,10 +23,9 @@ import de.bixilon.minosoft.data.registries.entities.EntityFactory
 import de.bixilon.minosoft.data.registries.entities.EntityType
 import de.bixilon.minosoft.data.registries.identified.Namespaces.minecraft
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
-import de.bixilon.minosoft.data.text.formatting.color.ChatColors
-import de.bixilon.minosoft.data.text.formatting.color.RGBColor
 import de.bixilon.minosoft.protocol.network.session.play.PlaySession
 import de.bixilon.minosoft.protocol.protocol.ProtocolVersions
+import de.bixilon.minosoft.protocol.versions.Version
 
 class Wolf(session: PlaySession, entityType: EntityType, data: EntityData, position: Vec3d, rotation: EntityRotation) : TamableAnimal(session, entityType, data, position, rotation) {
 
@@ -34,18 +34,23 @@ class Wolf(session: PlaySession, entityType: EntityType, data: EntityData, posit
         get() = data.getBoolean(IS_BEGGING_DATA, false)
 
     @get:SynchronizedEntityData
-    val collarColor: RGBColor
-        get() = ChatColors.VALUES.getOrNull(data.get(COLLAR_COLOR_DATA, 0))?.rgb() ?: ChatColors.WHITE.rgb()
+    val collarColor: DyeColors
+        get() {
+            val id = data.get(COLLAR_COLOR_DATA, -1) // servers do not need to send the default
+            return DyeColors.VALUES.getOrNull(if (session.version.hasInvertedCollarColor) DyeColors.VALUES.lastIndex - id else id) ?: DyeColors.RED
+        }
 
-    // ToDo
     @get:SynchronizedEntityData
     val angerTime: Int
-        get() = if (session.version.versionId <= ProtocolVersions.V_1_8_9) { // ToDo
-            // ToDo if (data.sets.getBitMask(EntityDataFields.TAMABLE_ENTITY_FLAGS, 0x02)) 1 else 0
-            0
+        get() = if (session.version.versionId <= ProtocolVersions.V_1_8_9) {
+            0 // only a flag, see isAngry
         } else {
             data.get(ANGER_TIME_DATA, 0)
         }
+
+    @get:SynchronizedEntityData
+    val isAngry: Boolean
+        get() = angerTime > 0 || getTameableFlag(ANGRY_FLAG)
 
     @get:SynchronizedEntityData
     override val health: Double
@@ -62,10 +67,16 @@ class Wolf(session: PlaySession, entityType: EntityType, data: EntityData, posit
     companion object : EntityFactory<Wolf> {
         override val identifier = minecraft("wolf")
         private val IS_BEGGING_DATA = EntityDataField("WOLF_IS_BEGGING")
-        private val COLLAR_COLOR_DATA = EntityDataField("WOLF_COLLAR_COLOR")
-        private val ANGER_TIME_DATA = EntityDataField("WOLF_ANGER_TIME")
+        val COLLAR_COLOR_DATA = EntityDataField("WOLF_COLLAR_COLOR")
+        val ANGER_TIME_DATA = EntityDataField("WOLF_ANGER_TIME")
         private val HEALTH_DATA = EntityDataField("WOLF_HEALTH")
         private val VARIANT = EntityDataField("WOLF_VARIANT")
+
+        /** How versions before 1.16 tell that a wolf is angry, newer ones never set it */
+        private const val ANGRY_FLAG = 0x02
+
+        /** From 1.8 until the flattening, the color was stored like the damage of the dye item, which counts backwards */
+        private val Version.hasInvertedCollarColor get() = versionId > ProtocolVersions.V_1_7_10 && versionId < ProtocolVersions.V_17W47A
 
         override fun build(session: PlaySession, entityType: EntityType, data: EntityData, position: Vec3d, rotation: EntityRotation): Wolf {
             return Wolf(session, entityType, data, position, rotation)

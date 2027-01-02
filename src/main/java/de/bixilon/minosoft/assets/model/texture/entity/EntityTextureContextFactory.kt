@@ -130,9 +130,9 @@ object EntityTextureContextFactory {
                 strings("collarColors", colorName(entity.collarColor))
             }
             is Wolf -> {
-                strings("collar_color", colorName(entity.collarColor))
-                strings("collarColors", colorName(entity.collarColor))
-                boolean("angry", entity.angerTime > 0)
+                strings("collar_color", entity.collarColor.name.lowercase())
+                strings("collarColors", entity.collarColor.name.lowercase())
+                boolean("angry", entity.isAngry)
             }
             is Sheep -> {
                 strings("color", colorName(entity.color))

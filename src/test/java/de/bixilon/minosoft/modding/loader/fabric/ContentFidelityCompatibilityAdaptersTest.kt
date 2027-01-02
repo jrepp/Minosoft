@@ -71,6 +71,7 @@ class ContentFidelityCompatibilityAdaptersTest {
                     "minosoft:emf/cow",
                     "minosoft:emf/pig",
                     "minosoft:emf/sheep",
+                    "minosoft:emf/wolf",
                 ),
                 SkeletalPartAliases.snapshot().map { it.id }.toSet(),
             )

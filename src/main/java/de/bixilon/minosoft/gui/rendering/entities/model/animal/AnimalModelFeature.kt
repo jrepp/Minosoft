@@ -22,9 +22,12 @@ import de.bixilon.minosoft.gui.rendering.skeletal.baked.BakedSkeletalModel
 open class AnimalModelFeature<R : EntityRenderer<*>>(renderer: R, model: BakedSkeletalModel) : SkeletalFeature(renderer, model) {
     val head = instance.transform["head"]?.let { HeadAnimator(renderer, it) }
 
+    /** Where the head looks, relative to the body (in degrees) */
+    protected open val headYaw: Float get() = 0.0f
+
     override fun updatePosition() {
         super.updatePosition()
-        head?.update()
+        head?.update(headYaw)
     }
 
     override fun updateInstance() {
