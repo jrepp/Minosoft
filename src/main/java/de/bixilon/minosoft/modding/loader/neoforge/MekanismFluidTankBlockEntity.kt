@@ -31,7 +31,9 @@ class MekanismFluidTankBlockEntity(session: PlaySession, position: BlockPosition
     fun volumes(): List<ContainedFluidVolume> = snapshot.volumes
     override fun createRenderer(context: RenderContext) = ContainedFluidBlockEntityRenderer(this, context, ::volumes)
 
-    @Synchronized override fun updateNBT(nbt: JsonObject) {
+    @Synchronized override fun updateNBT(nbt: JsonObject) = update(if (Mekanism21.active(session)) Mekanism21.blockData(nbt) else nbt)
+
+    private fun update(nbt: JsonObject) {
         require(nbt.size <= 64)
         val previous = snapshot
         val fluid = if (nbt.containsKey("fluid")) readFluid(nbt["fluid"]) else previous.fluid

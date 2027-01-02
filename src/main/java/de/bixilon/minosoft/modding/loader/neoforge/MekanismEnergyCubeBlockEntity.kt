@@ -36,7 +36,9 @@ class MekanismEnergyCubeBlockEntity(session: PlaySession, position: BlockPositio
     }
 
     @Synchronized
-    override fun updateNBT(nbt: JsonObject) {
+    override fun updateNBT(nbt: JsonObject) = update(if (Mekanism21.active(session)) Mekanism21.blockData(nbt) else nbt)
+
+    private fun update(nbt: JsonObject) {
         require(nbt.size <= 64)
         val previous = snapshot
         val data = previous.data.copyOf()

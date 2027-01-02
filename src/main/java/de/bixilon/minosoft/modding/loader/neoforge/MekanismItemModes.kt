@@ -55,13 +55,13 @@ class MekanismItemModes private constructor(val item: ResourceLocation, private 
     }
 
     private fun current(context: ItemModeContext): Int? = try {
-        read(context.stack.nbt.nbt)
+        read(Mekanism21.itemData(context.stack))
     } catch (_: IllegalArgumentException) {
         null
     }
 
     fun register(owner: String, ready: (PlaySession) -> Boolean): AutoCloseable {
-        fun usable(session: PlaySession) = session.version.name == "1.20.4" && ready(session)
+        fun usable(session: PlaySession) = ready(session)
         return ItemModeControls.register(owner, item, read = { context ->
             val mode = if (usable(context.session)) current(context) else null
             mode?.let { ItemModeSnapshot(title, modes[it].id, modes) }
@@ -77,11 +77,13 @@ class MekanismItemModes private constructor(val item: ResourceLocation, private 
 
     companion object {
         val CONFIGURATOR = MekanismItemModes(ResourceLocation.of("mekanism:configurator"), "Configurator mode", "mekanism:configurator_mode", true, false, "Items", "Fluids", "Gases", "Infusion", "Pigments", "Slurries", "Energy", "Heat", "Empty", "Rotate", "Wrench")
+        val CONFIGURATOR_21 = MekanismItemModes(ResourceLocation.of("mekanism:configurator"), "Configurator mode", "mekanism:configurator_mode", true, false, "Items", "Fluids", "Chemicals", "Energy", "Heat", "Empty", "Rotate", "Wrench")
 
         /** Servers can turn off slow, fast and vein. Then nothing changes. */
         val DISASSEMBLER = MekanismItemModes(ResourceLocation.of("mekanism:atomic_disassembler"), "Disassembler mode", "mekanism:disassembler_mode", true, false, "Normal", "Slow", "Fast", "Vein", "Off")
         val FLAMETHROWER = MekanismItemModes(ResourceLocation.of("mekanism:flamethrower"), "Flamethrower mode", "mekanism:flamethrower_mode", false, false, "Combat", "Heat", "Inferno")
         val BOW = MekanismItemModes(ResourceLocation.of("mekanism:electric_bow"), "Bow mode", "mekanism:electric_bow_mode", false, true, "Normal arrows", "Flaming arrows")
         val ALL = listOf(CONFIGURATOR, DISASSEMBLER, FLAMETHROWER, BOW)
+        fun of(release: NeoForgeRelease) = if (release == NeoForgeRelease.V20_4) ALL else ALL - CONFIGURATOR + CONFIGURATOR_21
     }
 }

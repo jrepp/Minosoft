@@ -21,7 +21,7 @@ object MekanismTransmitterModels {
     val FORMAT=ResourceLocation.of("mekanism:transmitter")
     private val types=listOf("NORMAL","PUSH","PULL","NONE")
     fun register(owner: String): AutoCloseable = BlockModelContributions.registerNormalizer(owner,FORMAT) { version,assets,_,data ->
-        require(version=="1.20.4");normalize(assets,data)
+        NeoForgeRelease.requireSupported(version);normalize(assets,data)
     }
     fun normalize(assets: AssetsManager,data: JsonObject): JsonObject {
         require(data["loader"]==FORMAT.toString())

@@ -17,7 +17,7 @@ import de.bixilon.minosoft.recipes.processing.ProcessEnergy
 /** Exact Solar Generator tracker schema; capacity comes from the synchronized server config. */
 internal class MekanismSolarProperties(private val capacity: java.math.BigInteger) : MekanismMachineProperties {
     constructor(capacity: Long) : this(java.math.BigInteger.valueOf(capacity))
-    private val state = MekanismMachinePropertyState(listOf(Kind.ACCESS, Kind.INTEGER, Kind.INTEGER,
+    private val state = MekanismMachinePropertyState(listOf(Kind.ACCESS, Kind.INTEGER, Kind.REDSTONE,
         Kind.ENERGY, Kind.ENERGY, Kind.FLAG, Kind.ENERGY, Kind.ENERGY))
 
     init { require(capacity.signum() > 0 && capacity <= java.math.BigInteger("184467440737095516159999")) }

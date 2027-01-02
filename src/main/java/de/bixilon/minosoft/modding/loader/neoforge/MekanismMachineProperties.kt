@@ -25,6 +25,10 @@ internal fun interface MekanismMachineProperties {
 
 /** Bounded source tracker decoder; a complete candidate validates before replacing accepted state. */
 internal class MekanismMachinePropertyState(schema: List<Kind>, infusionRegistry: Map<Int,ResourceLocation> = emptyMap(), fluidRegistry: Map<Int,ResourceLocation> = emptyMap(), gasRegistry: Map<Int,ResourceLocation> = emptyMap(), gasCapacity: Long = 0, infusionCapacity: Long = 1000, pigmentRegistry: Map<Int,ResourceLocation> = emptyMap(), slurryRegistry: Map<Int,ResourceLocation> = emptyMap(), pigmentCapacity: Long = 0, slurryCapacity: Long = 0) {
+    private companion object {
+        /** 10.7 also sends if the machine is and was powered, after the redstone mode. */
+        const val REDSTONE_EXTRA = 2
+    }
     private val baseSize = schema.size
     private var schema = schema.toList()
     private var upgrades: MekanismUpgradeDefinition? = null
@@ -70,12 +74,12 @@ internal class MekanismMachinePropertyState(schema: List<Kind>, infusionRegistry
         return result
     }
 
-    enum class Kind { QIO_FILTERS, QIO_FREQUENCY, QIO_PUBLIC_LIST, QIO_PRIVATE_LIST, QIO_TRUSTED_LIST, ACCESS, INTEGER, FLAG, ENERGY, FIXED_DECIMAL, INFUSION, REAL, FLUID, GAS, PIGMENT, SLURRY }
+    enum class Kind { QIO_FILTERS, QIO_FREQUENCY, QIO_PUBLIC_LIST, QIO_PRIVATE_LIST, QIO_TRUSTED_LIST, ACCESS, INTEGER, REDSTONE, FLAG, ENERGY, FIXED_DECIMAL, INFUSION, REAL, FLUID, GAS, PIGMENT, SLURRY, CHEMICAL }
     private val infusionRegistry = infusionRegistry.toMap()
     private val fluidRegistry = fluidRegistry.toMap()
     private val gasRegistry = gasRegistry.toMap()
-    private val chemicalRegistries = mapOf(Kind.GAS to this.gasRegistry, Kind.INFUSION to this.infusionRegistry, Kind.PIGMENT to pigmentRegistry.toMap(), Kind.SLURRY to slurryRegistry.toMap())
-    private val chemicalCapacities = mapOf(Kind.GAS to gasCapacity, Kind.INFUSION to infusionCapacity, Kind.PIGMENT to pigmentCapacity, Kind.SLURRY to slurryCapacity)
+    private val chemicalRegistries = mapOf(Kind.GAS to this.gasRegistry, Kind.INFUSION to this.infusionRegistry, Kind.PIGMENT to pigmentRegistry.toMap(), Kind.SLURRY to slurryRegistry.toMap(), Kind.CHEMICAL to this.gasRegistry)
+    private val chemicalCapacities = mapOf(Kind.GAS to gasCapacity, Kind.INFUSION to infusionCapacity, Kind.PIGMENT to pigmentCapacity, Kind.SLURRY to slurryCapacity, Kind.CHEMICAL to gasCapacity)
     sealed interface Value {
         data class Filters(val value: List<de.bixilon.minosoft.data.container.machine.MachineItemFilter>) : Value
         data class Frequency(val value: de.bixilon.minosoft.data.container.machine.MachineFrequency?) : Value
@@ -112,13 +116,21 @@ internal class MekanismMachinePropertyState(schema: List<Kind>, infusionRegistry
 
     fun update(buffer: PlayInByteBuffer, build: (Long, Values) -> MachineScreenSnapshot): MachineScreenSnapshot? {
         val count = buffer.readVarInt()
-        require(count in 0..schema.size) { "Invalid machine property count." }
+        val merged = Mekanism21.active(buffer.session)
+        val redstone = schema.indexOf(Kind.REDSTONE)
+        require(count in 0..schema.size + (if (merged) REDSTONE_EXTRA else 0)) { "Invalid machine property count." }
         val candidate = values.toMutableMap()
         val seen = HashSet<Int>()
         repeat(count) {
             val type = buffer.readVarInt()
-            val index = buffer.readShort().toInt()
-            require(index in schema.indices && seen.add(index)) { "Invalid or duplicate machine property index." }
+            val sent = buffer.readShort().toInt()
+            require(seen.add(sent)) { "Duplicate machine property index." }
+            val index = if (merged && redstone >= 0 && sent > redstone) sent - REDSTONE_EXTRA else sent
+            if (merged && index <= redstone && sent > redstone) { // if it is and was powered
+                require(type == 0 && buffer.readUnsignedByte() in 0..1) { "Expected boolean at $sent." }
+                return@repeat
+            }
+            require(index in schema.indices) { "Invalid machine property index: $sent" }
             candidate[index] = when (schema[index]) {
                 Kind.QIO_FILTERS -> {require(type==7);Value.Filters(MekanismQIOFilterCodec.read(buffer))}
                 Kind.QIO_FREQUENCY -> {require(type==7);Value.Frequency(MekanismQIOFrequencyCodec.selected(buffer))}
@@ -131,7 +143,7 @@ internal class MekanismMachinePropertyState(schema: List<Kind>, infusionRegistry
                     require(type == 7) { "Expected security record at $index." }
                     Value.Access(MekanismSecurityFrequencyCodec.read(buffer))
                 }
-                Kind.INTEGER -> {
+                Kind.INTEGER, Kind.REDSTONE -> {
                     require(type == 4) { "Expected integer at $index." }
                     Value.Integer(buffer.readVarInt())
                 }
@@ -145,7 +157,7 @@ internal class MekanismMachinePropertyState(schema: List<Kind>, infusionRegistry
                 }
                 Kind.FLUID -> {
                     val resource = when (type) {
-                        9 -> {
+                        9 -> if (merged) with(MekanismItemComponents) { buffer.fluid() }?.let { ProcessProduct.Resource(MekanismMaterialPorts.FLUID, it.id, it.amount) } else {
                             val present = buffer.readUnsignedByte().also { require(it in 0..1) { "Invalid fluid presence byte." } }
                             if (present == 0) null else requireNotNull(MekanismRecipeIngredients(mapOf("minecraft:fluid" to fluidRegistry),buffer).fluidStack())
                         }
@@ -159,14 +171,14 @@ internal class MekanismMachinePropertyState(schema: List<Kind>, infusionRegistry
                     }
                     Value.Fluid(resource)
                 }
-                Kind.INFUSION, Kind.GAS, Kind.PIGMENT, Kind.SLURRY -> {
+                Kind.INFUSION, Kind.GAS, Kind.PIGMENT, Kind.SLURRY, Kind.CHEMICAL -> {
                     val kind = schema[index]
-                    val registryName = when(kind) { Kind.GAS -> "mekanism:gas";Kind.INFUSION -> "mekanism:infuse_type";Kind.PIGMENT -> "mekanism:pigment";Kind.SLURRY -> "mekanism:slurry";else -> error("Not chemical") }
+                    val registryName = when(kind) { Kind.GAS -> "mekanism:gas";Kind.INFUSION -> "mekanism:infuse_type";Kind.PIGMENT -> "mekanism:pigment";Kind.SLURRY -> "mekanism:slurry";Kind.CHEMICAL -> "mekanism:chemical";else -> error("Not chemical") }
                     val registry = chemicalRegistries.getValue(kind)
                     val capacity = chemicalCapacities.getValue(kind)
-                    val fullType = when(kind) { Kind.GAS -> 10;Kind.INFUSION -> 11;Kind.PIGMENT -> 12;Kind.SLURRY -> 13 }
+                    val fullType = when(kind) { Kind.GAS -> 10;Kind.INFUSION -> 11;Kind.PIGMENT -> 12;Kind.SLURRY -> 13;else -> 10 }.let { if (merged) 10 else it }
                     val resource = when(type) {
-                        fullType -> {
+                        fullType -> if (merged) with(MekanismItemComponents) { buffer.chemical() }?.let { ProcessProduct.Resource(Mekanism21.CHEMICAL, it.id, it.amount) } else {
                             val present=buffer.readUnsignedByte().also { require(it in 0..1) { "Invalid chemical presence byte." } }
                             if(present==0) null else requireNotNull(MekanismRecipeIngredients(mapOf(registryName to registry),buffer).chemicalStack(registryName)) { "Present chemical is empty." }
                         }
@@ -182,7 +194,8 @@ internal class MekanismMachinePropertyState(schema: List<Kind>, infusionRegistry
                     Value.Chemical(resource)
                 }
                 Kind.ENERGY, Kind.FIXED_DECIMAL -> Value.FixedDecimal(when (type) {
-                    15 -> MekanismFloatingLongCodec.read(buffer)
+                    15 -> { require(!merged) { "Unexpected fraction of energy at $index." }; MekanismFloatingLongCodec.read(buffer) }
+                    5 -> { require(merged) { "Unexpected whole energy at $index." }; BigDecimal(NetworkVarLong.read(buffer)) }
                     6 -> {
                         val previous = (candidate[index] as? Value.FixedDecimal)?.value
                             ?: throw IllegalArgumentException("Energy fraction arrived before its whole value.")

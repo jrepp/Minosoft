@@ -37,12 +37,13 @@ class RecipesS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
         val count = buffer.readVarInt()
         require(count in 0..65_536) { "Invalid synchronized recipe count: $count" }
         var descriptions=0
+        val names = buffer.session.registries.remoteRegistryIds?.resources?.get("minecraft:recipe_serializer")
         for (i in 0 until count) {
             val id: ResourceLocation
             val type: ResourceLocation
             if (buffer.versionId >= V_1_21_1) {
                 id = buffer.readResourceLocation()
-                type = RecipeSerializerIds[buffer.readVarInt()]
+                type = RecipeSerializerIds[buffer.readVarInt(), names]
             } else if (buffer.versionId >= V_19W03A) {
                 type = buffer.readResourceLocation()
                 id = buffer.readResourceLocation()

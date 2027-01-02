@@ -37,7 +37,7 @@ class MekanismQIOModels private constructor() {
             scope.own(BlockModelContributions.registerDocumentNormalizer(owner,ResourceLocation.of("minosoft:qio-data-models")) {version,assets,resource,data ->
                 if(data["loader"]!=FORMAT.toString()) {synchronized(documents){documents[assets]?.remove(resource)};data}
                 else {
-                    require(version()=="1.20.4");val definition=definition(data)
+                    NeoForgeRelease.requireSupported(version());val definition=definition(data)
                     synchronized(documents){val map=documents.getOrPut(assets){linkedMapOf()};require(resource in map || map.size<64);map[resource]=definition}
                     data.filterKeys {it !in setOf("loader","no_data","emitting")}+mapOf("parent" to definition.noData.toString())
                 }

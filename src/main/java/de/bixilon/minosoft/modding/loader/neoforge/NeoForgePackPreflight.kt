@@ -49,6 +49,7 @@ object NeoForgePackPreflight {
         require(catalog.fingerprint == manifest.path("registrySha256").asText()) { "Authoritative registry catalog hash mismatch." }
         require(catalog.loader == "neoforge") { "The registry catalog is not from a NeoForge server." }
         val release = NeoForgeRelease.of(catalog.minecraft, catalog.loaderVersion)
+        require(loaderPin == null || loaderPin.textValue() == release.assets.sha256) { "The loader assets are from another release." }
         // 20.4 servers do not expose their channels, so those contracts are part of the client.
         val channels = if (release == NeoForgeRelease.V20_4) null else
             NeoForgeChannelReader.read(root.resolve("metadata/network-channels.json"), release, manifest.path("channelsSha256").asText())
@@ -80,7 +81,7 @@ object NeoForgePackPreflight {
         val issues = ExternalModDependencies.validate(sources.flatMap { it.artifact.descriptors() }, mapOf("minecraft" to release.minecraft, "neoforge" to release.loader, "javafml" to release.languageLoader, "java" to "25"), ModSide.CLIENT)
         require(issues.none { it.severity == ModIssueSeverity.ERROR }) { "NeoForge pack dependency preflight failed: $issues" }
         val imported = catalog.externalContent()
-        val content = if (recovery || release != NeoForgeRelease.V20_4) imported else imported.copy(content = imported.content.map { definition ->
+        val content = if (recovery) imported else imported.copy(content = imported.content.map { definition ->
             definition.copy(consumesInteraction = de.bixilon.minosoft.data.registries.identified.ResourceLocation.of(definition.id) in NeoForgeMachineAdapter.INTERACTIVE_MACHINES,
                 mining = MekanismBlockMining.properties(de.bixilon.minosoft.data.registries.identified.ResourceLocation.of(definition.id)))
         })

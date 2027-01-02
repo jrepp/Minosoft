@@ -16,7 +16,7 @@ import de.bixilon.minosoft.recipes.processing.ProcessEnergy
 
 /** Seven source trackers: shared base, dimensionless wind multiplier and dimension blacklist flag. */
 internal class MekanismWindProperties(private val limits: MekanismWindConfigurations.Limits) : MekanismMachineProperties {
-    private val state = MekanismMachinePropertyState(listOf(Kind.ACCESS, Kind.INTEGER, Kind.INTEGER,
+    private val state = MekanismMachinePropertyState(listOf(Kind.ACCESS, Kind.INTEGER, Kind.REDSTONE,
         Kind.ENERGY, Kind.ENERGY, Kind.FIXED_DECIMAL, Kind.FLAG))
 
     override fun trackUpgrades(definition: MekanismUpgradeDefinition): Boolean = state.trackUpgrades(definition)

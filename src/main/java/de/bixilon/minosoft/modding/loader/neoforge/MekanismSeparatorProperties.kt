@@ -19,7 +19,7 @@ import de.bixilon.minosoft.recipes.processing.ProcessEnergy
 
 /** Exact Separator: two gas tanks, fluid input, energy, six errors and two dump modes. */
 internal class MekanismSeparatorProperties(gases: Map<Int,ResourceLocation>, fluids: Map<Int,ResourceLocation>) : MekanismMachineProperties {
-    private val state = MekanismMachinePropertyState(listOf(Kind.ACCESS,Kind.INTEGER,Kind.INTEGER,Kind.GAS,Kind.GAS,Kind.FLUID)+
+    private val state = MekanismMachinePropertyState(listOf(Kind.ACCESS,Kind.INTEGER,Kind.REDSTONE,Kind.GAS,Kind.GAS,Kind.FLUID)+
         List(4) { Kind.ENERGY }+List(6) { Kind.FLAG }+List(2) { Kind.INTEGER }+Kind.ENERGY,
         gasRegistry=gases,gasCapacity=2400L,fluidRegistry=fluids)
 

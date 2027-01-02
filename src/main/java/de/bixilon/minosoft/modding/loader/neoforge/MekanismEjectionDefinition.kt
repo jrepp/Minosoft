@@ -17,15 +17,20 @@ internal class MekanismEjectionDefinition private constructor(val domains: List<
         MachineEjectionState(domains.mapIndexedNotNull { index, domain -> if(domain in controllable) domain to values.flag(start + index) else null }.toMap())
 
     companion object {
-        fun forBlock(block: ResourceLocation): MekanismEjectionDefinition? {
+        private val FAMILIES = setOf(MekanismMaterialPorts.GAS, MekanismMaterialPorts.INFUSION, MekanismMaterialPorts.PIGMENT, MekanismMaterialPorts.SLURRY)
+        fun forBlock(block: ResourceLocation, merged: Boolean = false): MekanismEjectionDefinition? {
             if(block !in MekanismProcessorBlockEntity.BLOCKS) return null
-            val materials = MekanismMaterialPorts.definitions(block).map { it.domain }
+            val materials = MekanismMaterialPorts.definitions(block, merged).map { it.domain }
             val storage = block in NeoForgeMachineAdapter.CHEMICAL_TANK_BLOCKS
             val domains = if(block == NeoForgeMachineAdapter.SOLAR_ACTIVATOR) listOf(MekanismMaterialPorts.GAS,MekanismItemPorts.DOMAIN) else if(storage) materials + MekanismItemPorts.DOMAIN else if(block == NeoForgeMachineAdapter.SEPARATOR) listOf(MekanismMaterialPorts.FLUID,MekanismMaterialPorts.GAS,MekanismItemPorts.DOMAIN,EnergyUnits.ELECTRICAL)
                 else if(block == NeoForgeMachineAdapter.CRYSTALLIZER) listOf(MekanismItemPorts.DOMAIN,EnergyUnits.ELECTRICAL)+materials
                 else if(block == NeoForgeMachineAdapter.CENTRIFUGE || block == NeoForgeMachineAdapter.PIGMENT_MIXER || block == NeoForgeMachineAdapter.CHEMICAL_INFUSER || block == NeoForgeMachineAdapter.WASHER || block == NeoForgeMachineAdapter.ROTARY) materials + listOf(MekanismItemPorts.DOMAIN,EnergyUnits.ELECTRICAL)
                 else listOf(MekanismItemPorts.DOMAIN) + materials + EnergyUnits.ELECTRICAL
             val controllable = if(block == NeoForgeMachineAdapter.SOLAR_ACTIVATOR) setOf(MekanismMaterialPorts.GAS,MekanismItemPorts.DOMAIN) else if(block==NeoForgeMachineAdapter.LIQUIFIER) setOf(MekanismItemPorts.DOMAIN,MekanismMaterialPorts.FLUID) else if(block==NeoForgeMachineAdapter.PIGMENT_EXTRACTOR || block==NeoForgeMachineAdapter.PIGMENT_MIXER) setOf(MekanismItemPorts.DOMAIN,MekanismMaterialPorts.PIGMENT) else if(block == NeoForgeMachineAdapter.ROTARY) materials.toSet()+MekanismItemPorts.DOMAIN else if(block == NeoForgeMachineAdapter.REACTION) setOf(MekanismItemPorts.DOMAIN,MekanismMaterialPorts.GAS) else if(block == NeoForgeMachineAdapter.DISSOLUTION) materials.toSet()+MekanismItemPorts.DOMAIN else if(block == NeoForgeMachineAdapter.WASHER) setOf(MekanismItemPorts.DOMAIN,MekanismMaterialPorts.SLURRY) else if(storage) materials.toSet() else setOf(MekanismItemPorts.DOMAIN) + if(block == NeoForgeMachineAdapter.SEPARATOR || block == NeoForgeMachineAdapter.CENTRIFUGE || block in NeoForgeMachineAdapter.CHEMICAL_PROCESSORS) setOf(MekanismMaterialPorts.GAS) else emptySet()
+            if (merged) { // one switch for all chemicals
+                fun merge(domain: ResourceLocation) = if (domain in FAMILIES) Mekanism21.CHEMICAL else domain
+                return MekanismEjectionDefinition(domains.map(::merge).distinct(), controllable.mapTo(hashSetOf(), ::merge))
+            }
             return MekanismEjectionDefinition(domains,controllable)
         }
     }

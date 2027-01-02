@@ -20,7 +20,7 @@ object NeoForgeFluidContainerModels {
     }
     val FORMAT=ResourceLocation.of("neoforge:fluid_container")
     fun register(owner: String, material: (String)->Fluid?): AutoCloseable = BlockModelContributions.registerNormalizer(owner,FORMAT) { version,_,_,data ->
-        require(version=="1.20.4");normalize(data,material)
+        NeoForgeRelease.requireSupported(version);normalize(data,material)
     }
     fun normalize(data: JsonObject, material: (String)->Fluid?): JsonObject {
         require(data["loader"]==FORMAT.toString())
