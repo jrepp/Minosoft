@@ -817,10 +817,15 @@ Resource alternatives must occupy separate slots from items. Resource-only
 outputs support Recipe and Uses navigation. Direct Minecraft addFluidStack
 and addItemStack signatures still require a platform bridge.
 
-A linkage probe against Mekanism 1.20.4 10.5.20.41 resolved MekanismJEI
-without initialization but failed constructor lookup on IIngredientRenderer.
-The BaseRecipeCategory calls to addItemStacks, setFluidRenderer and typed
-addIngredients match the supported descriptors. Full activation is unverified.
+For M4, setCustomRenderer accepts the shared IIngredientRenderer and
+checks width and height during registration. The native browser keeps
+its own symbols and never retains the renderer or invokes Minecraft
+draw, tooltip or font methods. The JEI contract fixture checks this path
+through the mod loader. Set MINOSOFT_MEKANISM_REFERENCE to Mekanism
+1.20.4 10.5.20.41 and MINOSOFT_JEI_GUAVA to Guava 32.1.2-jre for the
+separate ChemicalStackRenderer constructor and dimension test. Both
+artifacts are hash checked. The full MekanismJEI entry point still needs
+other dependencies including IIngredientHelper and NeoForge.
 
 Only matching category keys and record classes reach
 isHandled and setRecipe. The latter receives empty focus during registration.

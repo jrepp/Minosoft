@@ -13,6 +13,7 @@ import de.bixilon.minosoft.recipes.Ingredient
 import de.bixilon.minosoft.recipes.Recipe
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder
 import mezz.jei.api.gui.builder.IRecipeSlotBuilder
+import mezz.jei.api.ingredients.IIngredientRenderer
 import mezz.jei.api.ingredients.IIngredientType
 import mezz.jei.api.recipe.IFocusGroup
 import mezz.jei.api.recipe.RecipeIngredientRole
@@ -127,6 +128,13 @@ class JeiLayouts internal constructor() : IRecipeCategoryRegistration {
             val values = mutableListOf<ItemStack>()
 
             val resources = mutableListOf<ResourceQuantity>()
+
+            override fun <T> setCustomRenderer(type: IIngredientType<T>, renderer: IIngredientRenderer<T>): IRecipeSlotBuilder {
+                active()
+                // Validate during registration. Native pages retain neither renderer nor plugin type.
+                require(renderer.width in 1..4096 && renderer.height in 1..4096)
+                return this
+            }
 
             override fun setFluidRenderer(capacity: Long, showCapacity: Boolean, width: Int, height: Int): IRecipeSlotBuilder {
                 active()

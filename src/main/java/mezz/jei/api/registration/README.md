@@ -49,6 +49,11 @@ and capacity without changing the recipe amount. Direct addItemStack,
 addFluidStack and Minecraft Ingredient overloads, GUI helpers,
 custom drawables and focus links are outside this subset.
 
+setCustomRenderer accepts the JEI renderer type and reads getWidth and
+getHeight once during layout construction. Both default to 16 and must
+be in 1..4096. The native browser displays the mapped item or resource.
+Minecraft render, getTooltip and getFontRenderer calls remain unsupported.
+
 A registration accepts 256 categories and 262,144 ingredient values total.
 A page accepts 48 slots with up to 4,096 choices per slot. Native page
 limits still apply. Resolution and layout execution are synchronous and

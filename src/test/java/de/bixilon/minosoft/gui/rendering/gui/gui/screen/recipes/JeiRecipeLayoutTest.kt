@@ -20,6 +20,7 @@ import de.bixilon.minosoft.modding.api.recipe.ResourceQuantity
 import de.bixilon.minosoft.recipes.Recipe
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder
 import mezz.jei.api.gui.builder.IRecipeSlotBuilder
+import mezz.jei.api.ingredients.IIngredientRenderer
 import mezz.jei.api.ingredients.IIngredientType
 import mezz.jei.api.recipe.IFocusGroup
 import mezz.jei.api.recipe.RecipeIngredientRole
@@ -96,6 +97,29 @@ class JeiRecipeLayoutTest {
         assertTrue(row.matches(minecraft("copper"), RecipeLookup.USES))
         assertTrue(row.matches(RecipeTarget.Material(lava.resource), RecipeLookup.USES))
         assertTrue(row.matches(RecipeTarget.Material(steam.resource), RecipeLookup.RECIPES))
+    }
+
+    @Test
+    fun customRendererChecksDimensionsAndExpiresWithTheLayout() {
+        val material = IIngredientType { String::class.java }
+        val renderer = object : IIngredientRenderer<String> {}
+        assertEquals(16, renderer.width)
+        assertEquals(16, renderer.height)
+        lateinit var slot: IRecipeSlotBuilder
+        val layouts = layouts { builder ->
+            slot = builder.addSlot(RecipeIngredientRole.OUTPUT, 0, 0)
+            for ((width, height) in listOf(0 to 16, 16 to 4097)) {
+                val invalid = object : IIngredientRenderer<String> {
+                    override fun getWidth() = width
+                    override fun getHeight() = height
+                }
+                assertFailsWith<IllegalArgumentException> { slot.setCustomRenderer(material, invalid) }
+            }
+            slot.setCustomRenderer(material, renderer).addIngredient(material, "plate")
+        }
+        val page = requireNotNull(layouts.bind(type, kind, "press", adapter)).page
+        assertEquals(id, page.outputs.single().item.identifier)
+        assertFailsWith<IllegalStateException> { slot.setCustomRenderer(material, renderer) }
     }
 
     @Test

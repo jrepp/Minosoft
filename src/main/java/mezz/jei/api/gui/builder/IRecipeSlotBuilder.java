@@ -7,7 +7,11 @@
 
 package mezz.jei.api.gui.builder;
 
+import mezz.jei.api.ingredients.IIngredientRenderer;
+import mezz.jei.api.ingredients.IIngredientType;
+
 public interface IRecipeSlotBuilder extends IIngredientAcceptor<IRecipeSlotBuilder> {
+    <T> IRecipeSlotBuilder setCustomRenderer(IIngredientType<T> type, IIngredientRenderer<T> renderer);
     IRecipeSlotBuilder setFluidRenderer(long capacity, boolean showCapacity, int width, int height);
     IRecipeSlotBuilder setSlotName(String name);
 }
