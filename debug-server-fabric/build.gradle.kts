@@ -33,7 +33,7 @@ dependencies.components {
         allVariants {
             withCapabilities {
                 removeCapability("com.fasterxml.jackson.core", "jackson-annotations")
-                addCapability("com.fasterxml.jackson.core", "jackson-annotations", "2.22.0")
+                addCapability("com.fasterxml.jackson.core", "jackson-annotations", "2.23.1")
             }
         }
     }
@@ -50,13 +50,13 @@ dependencies {
     implementation(project(":render-contracts"))
     include(project(":render-contracts"))
     include(implementation("org.jetbrains.kotlin:kotlin-stdlib:2.4.0")!!)
-    // Jackson annotations intentionally versions itself as 2.22 (without a patch component).
-    include(implementation("com.fasterxml.jackson.core:jackson-annotations:2.22")!!)
-    include(implementation("com.fasterxml.jackson.core:jackson-core:2.22.0")!!)
-    include(implementation("com.fasterxml.jackson.core:jackson-databind:2.22.0")!!)
-    include(implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.22.0")!!)
-    include(implementation("net.java.dev.jna:jna-jpms:5.18.1")!!)
-    include(implementation("net.java.dev.jna:jna-platform-jpms:5.18.1")!!)
+    // Jackson annotations intentionally versions itself as 2.23 (without a patch component).
+    include(implementation("com.fasterxml.jackson.core:jackson-annotations:2.23")!!)
+    include(implementation("com.fasterxml.jackson.core:jackson-core:2.23.1")!!)
+    include(implementation("com.fasterxml.jackson.core:jackson-databind:2.23.1")!!)
+    include(implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.23.1")!!)
+    include(implementation("net.java.dev.jna:jna-jpms:5.19.1")!!)
+    include(implementation("net.java.dev.jna:jna-platform-jpms:5.19.1")!!)
     compileOnly("com.google.errorprone:error_prone_annotations:2.28.0")
     testImplementation(platform("org.junit:junit-bom:5.14.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")

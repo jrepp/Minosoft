@@ -55,7 +55,7 @@ plugins {
     kotlin("jvm") version "2.4.0"
     `jvm-test-suite`
     application
-    id("com.github.ben-manes.versions") version "0.54.0"
+    id("com.github.ben-manes.versions") version "0.67.0"
     id("net.ltgt.errorprone") version "5.2.0" apply false
 }
 
@@ -249,8 +249,8 @@ testing {
                 implementation(project())
                 implementation("de.bixilon:kutil:$kutilVersion")
                 implementation("org.jetbrains.kotlin:kotlin-test:2.4.0")
-                implementation("com.github.ajalt.clikt:clikt:5.1.0")
-                runtimeOnly("org.slf4j:slf4j-nop:2.0.18")
+                implementation("com.github.ajalt.clikt:clikt:5.2.1")
+                runtimeOnly("org.slf4j:slf4j-nop:2.0.20")
             }
 
             targets {
@@ -300,11 +300,11 @@ testing {
                 implementation(project(":debug-core"))
                 compileOnly("org.xeustechnologies:jcl-core:2.8")
 
-                implementation("org.objenesis:objenesis:3.5")
+                implementation("org.objenesis:objenesis:3.7")
 
                 // ToDo: Include dependencies from project
                 implementation("de.bixilon:kutil:$kutilVersion")
-                implementation("it.unimi.dsi:fastutil-core:8.5.18")
+                implementation("it.unimi.dsi:fastutil-core:8.5.19")
                 implementation(platform("org.lwjgl:lwjgl-bom:$lwjglVersion"))
                 implementation("org.lwjgl:lwjgl")
                 implementation("org.lwjgl:lwjgl-glfw")
@@ -312,7 +312,7 @@ testing {
                 runtimeOnly("org.lwjgl:lwjgl:$lwjglVersion:natives-$lwjglNatives")
                 runtimeOnly("org.lwjgl:lwjgl-glfw:$lwjglVersion:natives-$lwjglNatives")
                 runtimeOnly("org.lwjgl:lwjgl-opengl:$lwjglVersion:natives-$lwjglNatives")
-                runtimeOnly("org.slf4j:slf4j-nop:2.0.18")
+                runtimeOnly("org.slf4j:slf4j-nop:2.0.20")
                 // Test-only oracle: the pinned IE artifact bundles its original model splitter.
                 runtimeOnly("com.google.guava:guava:32.1.2-jre")
                 runtimeOnly("org.apache.commons:commons-lang3:3.12.0")
@@ -379,7 +379,7 @@ testing {
             dependencies {
                 implementation(project())
 
-                implementation("org.objenesis:objenesis:3.5")
+                implementation("org.objenesis:objenesis:3.7")
 
                 // ToDo: Include dependencies from project
                 implementation("de.bixilon:kutil:$kutilVersion")
@@ -1710,27 +1710,27 @@ fun DependencyHandler.lwjgl(name: String? = null, classpath: Boolean = true) {
 }
 
 dependencies {
-    implementation("org.ow2.asm:asm-commons:9.9.1")
+    implementation("org.ow2.asm:asm-commons:9.11.1")
     // The optional upstream Gecko reference is loaded reflectively in tests.
     testRuntimeOnly("com.google.code.gson:gson:2.10.1")
     implementation(project(":render-contracts"))
     implementation(project(":debug-core"))
-    implementation("org.slf4j:slf4j-api:2.0.18")
-    implementation("dnsjava:dnsjava:3.6.5")
-    implementation("com.github.ajalt.clikt:clikt:5.1.0")
-    implementation("org.jline:jline:4.1.3")
+    implementation("org.slf4j:slf4j-api:2.0.20")
+    implementation("dnsjava:dnsjava:3.7.1")
+    implementation("com.github.ajalt.clikt:clikt:5.2.1")
+    implementation("org.jline:jline:4.7.1")
     implementation("org.l33tlabs.twl:pngdecoder:1.0")
-    implementation("com.github.oshi:oshi-core:7.2.1")
-    implementation("com.github.luben:zstd-jni:1.5.7-10:$zstdNatives")
+    implementation("com.github.oshi:oshi-core:7.9.1")
+    implementation("com.github.luben:zstd-jni:1.5.7-29:$zstdNatives")
     implementation("org.kamranzafar:jtar:2.3")
-    implementation("it.unimi.dsi:fastutil-core:8.5.18")
+    implementation("it.unimi.dsi:fastutil-core:8.5.19")
     implementation("org.xeustechnologies:jcl-core:2.8")
-    implementation("org.apache.maven:maven-artifact:3.9.12")
+    implementation("org.apache.maven:maven-artifact:3.10.3")
     implementation("net.fabricmc:fabric-loader:$fabricLoaderVersion") {
         isTransitive = false
     }
 
-    compileOnly("org.jspecify:jspecify:1.0.0")
+    compileOnly("org.jspecify:jspecify:1.0.1")
 
 
     // ikonli
