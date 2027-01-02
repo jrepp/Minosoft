@@ -14,6 +14,9 @@ import de.bixilon.minosoft.data.registries.identified.Namespaces.minecraft
 import de.bixilon.minosoft.data.registries.item.items.Item
 import de.bixilon.minosoft.modding.api.recipe.RecipePage
 import de.bixilon.minosoft.modding.api.recipe.RecipePages
+import de.bixilon.minosoft.modding.api.recipe.RecipeResource
+import de.bixilon.minosoft.modding.api.recipe.RecipeResourceColors
+import de.bixilon.minosoft.data.text.formatting.color.RGBAColor
 import de.bixilon.minosoft.recipes.Ingredient
 import de.bixilon.minosoft.recipes.crafting.ShapelessRecipe
 import de.bixilon.minosoft.recipes.processing.ProcessConversion
@@ -34,6 +37,59 @@ class RecipePagesTest {
     private val dust = stack("iron_dust")
     private val extra = stack("gold_dust")
     private val id = minecraft("test_process")
+
+    @Test
+    fun resourceNavigationSeparatesRegistriesTagsAndDirections() {
+        val steam = minecraft("steam")
+        val liquid = RecipeResource(minecraft("fluid"), steam)
+        val gas = RecipeResource(minecraft("gas"), steam)
+        val tag = liquid.copy(tag = true)
+        val input = ProcessInput.AnyOf(listOf(
+            ProcessInput.Resource(liquid.registry, steam, 25),
+            ProcessInput.Resource(tag.registry, steam, 50, tag = true),
+        ))
+        val product = ProcessOutput(ProcessProduct.Resource(gas.registry, steam, 75), 0.25)
+        val recipe = ProcessingRecipe(minecraft("boiler"), listOf(ProcessConversion(listOf(input), listOf(product))))
+        val row = RecipeDisplay.pages(id, recipe, RecipePages.snapshot()).single()
+        val inputSlot = row.resourcesIn.single()
+        assertEquals(2, inputSlot.choices.size)
+        assertEquals(50L, inputSlot.displayed(tag).amount)
+        assertTrue(row.matches(RecipeTarget.Material(liquid), JeiLookup.USES))
+        assertTrue(row.matches(RecipeTarget.Material(tag), JeiLookup.USES))
+        assertFalse(row.matches(RecipeTarget.Material(gas), JeiLookup.USES))
+        assertTrue(row.matches(RecipeTarget.Material(gas), JeiLookup.RECIPES))
+        assertFalse(row.matches(RecipeTarget.Material(liquid), JeiLookup.RECIPES))
+        assertFalse(row.matches(steam, JeiLookup.RECIPES))
+        val symbol = RecipeSymbol(inputSlot.displayed(liquid), inputSlot)
+        assertTrue("50 fluid #minecraft:steam" in symbol.next().tooltip())
+        assertEquals(liquid, symbol.next().next().quantity.resource)
+        assertTrue("2 alternatives" in row.resourceSummary())
+        assertTrue("25%" in row.resourceSummary())
+        assertTrue("75 gas minecraft:steam" in row.searchText)
+        val out = row.resourcesOut.single()
+        val gasSymbol = RecipeSymbol(out.choices.single(), out)
+        assertTrue("25% chance" in gasSymbol.tooltip())
+        fun pixels(icon: RecipeSymbol): Set<Pair<Int, Int>> = buildSet {
+            icon.paint { x, y, width, height, _ ->
+                assertTrue(x >= 0 && y >= 0 && x + width <= 18 && y + height <= 18)
+                for (dx in 0 until width) for (dy in 0 until height) add(x + dx to y + dy)
+            }
+        }
+        assertTrue(pixels(symbol).isNotEmpty())
+        assertTrue(pixels(gasSymbol).isNotEmpty())
+        assertTrue(pixels(symbol) != pixels(gasSymbol))
+    }
+
+    @Test
+    fun scopedColorsRetireAndDoNotTintTags() {
+        val key = RecipeResource(minecraft("fluid"), minecraft("test_oil"))
+        val color = RGBAColor(60, 70, 80, 255)
+        RecipeResourceColors.register(minecraft("test_color")) { color }.use {
+            assertEquals(color, RecipeResourceColors.resolve(key))
+            assertEquals(null, RecipeResourceColors.resolve(key.copy(tag = true)))
+        }
+        assertEquals(null, RecipeResourceColors.resolve(key))
+    }
 
     @Test
     fun directionsKeepSeparateInputsByproductsAndUnits() {

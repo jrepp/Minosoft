@@ -21,15 +21,20 @@ class RecipePage(
     outputs: List<ItemStack>,
     val columns: Int = inputs.size.coerceIn(1, 3),
     val description: String = "",
+    resourceInputs: List<ResourceSlot> = emptyList(),
+    resourceOutputs: List<ResourceSlot> = emptyList(),
 ) {
     init {
         require(category.toString().length <= 256 && columns in 1..3)
         require(inputs.size <= 32 && outputs.size <= 16)
+        require(resourceInputs.size <= 32 && resourceOutputs.size <= 16)
         require(inputs.all { it.stacks.size <= 4096 })
         require(description.length <= 2048 && description.none { it.isISOControl() || it == '§' })
     }
 
     val inputs: List<Ingredient> = Collections.unmodifiableList(inputs.map { it.copy(stacks = it.stacks.copyOf()) })
+    val resourceInputs: List<ResourceSlot> = Collections.unmodifiableList(ArrayList(resourceInputs))
+    val resourceOutputs: List<ResourceSlot> = Collections.unmodifiableList(ArrayList(resourceOutputs))
     val outputs: List<ItemStack> = Collections.unmodifiableList(ArrayList(outputs))
 }
 

@@ -27,6 +27,8 @@ internal object ProcessingPages {
         return process.conversions.map { conversion ->
             val inputs = mutableListOf<Ingredient>()
             val outputs = mutableListOf<ItemStack>()
+            val resourcesIn = mutableListOf<ResourceSlot>()
+            val resourcesOut = mutableListOf<ResourceSlot>()
             val notes = mutableListOf<String>()
             fun input(value: ProcessInput, retained: Boolean) {
                 val role = if (retained) "Keep" else "In"
@@ -41,14 +43,17 @@ internal object ProcessingPages {
                             notes += "Slot ${inputs.size} contains ${it.amount} ${it.unit.path} ${it.tag ?: it.resources.firstOrNull() ?: it.registry}"
                         }
                     }
-                    is ProcessInput.Resource -> notes += "$role ${value.amount} ${value.registry.path} ${if (value.tag) "#" else ""}${value.id}"
+                    is ProcessInput.Resource -> {
+                        resourcesIn += ResourceSlot(listOf(value.quantity()), retained)
+                    }
                     is ProcessInput.Resources -> {
-                        val choices = value.choices.joinToString(" or ", limit = 3).ifEmpty { "no matches" }
-                        notes += "$role ${value.amount} ${value.unit.path} $choices"
+                        val choices = value.quantities()
+                        if (choices.isEmpty()) notes += "$role ${value.amount} ${value.unit.path} no matches"
+                        else resourcesIn += ResourceSlot(choices, retained)
                     }
                     is ProcessInput.AnyOf -> {
                         val choices = mutableListOf<ItemStack>()
-                        val resources = mutableListOf<String>()
+                        val resources = mutableListOf<ResourceQuantity>()
                         var nodes = 0
                         var partial = false
                         var conditional = false
@@ -72,22 +77,25 @@ internal object ProcessingPages {
                                         choices += if (stack.count == choice.count) stack else stack.copy(count = choice.count)
                                     }
                                 }
-                                is ProcessInput.Resource -> if (resources.size < 4) {
-                                    resources += "${choice.amount} ${choice.registry.path} ${if (choice.tag) "#" else ""}${choice.id}"
+                                is ProcessInput.Resource -> if (resources.size < 4096) {
+                                    resources += choice.quantity()
                                 } else partial = true
-                                is ProcessInput.Resources -> if (resources.size < 4) {
-                                    resources += "${choice.amount} ${choice.unit.path} ${choice.choices.joinToString(" or ", limit = 3)}"
-                                } else partial = true
+                                is ProcessInput.Resources -> {
+                                    val space = 4096 - resources.size
+                                    if (choice.choices.size > space) partial = true
+                                    resources += choice.quantities(space)
+                                }
                             }
                         }
                         collect(value, 0)
                         if (choices.isNotEmpty()) {
                             inputs += Ingredient(choices.toTypedArray())
-                            resources.add(0, "slot ${inputs.size}")
+                            if (retained) notes += "Keep slot ${inputs.size}"
                         }
-                        if (resources.size != 1 || choices.isEmpty() || retained) {
-                            notes += "$role " + resources.joinToString(" or ").ifEmpty { "no matches" }
-                        }
+                        if (resources.isNotEmpty()) {
+                            resourcesIn += ResourceSlot(resources, retained)
+                            if (choices.isNotEmpty()) notes += "Resource ${resourcesIn.size} or item slot ${inputs.size}"
+                        } else if (choices.isEmpty()) notes += "$role no matches"
                         if (conditional) notes += "Conditional alternatives"
                         if (partial) notes += "Some alternatives omitted"
                     }
@@ -102,7 +110,10 @@ internal object ProcessingPages {
                         outputs += product.stack
                         if (chance.isNotEmpty()) notes += "${product.stack.item.identifier.path}$chance"
                     }
-                    is ProcessProduct.Resource -> notes += "Out ${product.amount} ${product.registry.path} ${product.id}$chance"
+                    is ProcessProduct.Resource -> resourcesOut += ResourceSlot(
+                        listOf(ResourceQuantity(RecipeResource(product.registry, product.id), product.amount)),
+                        chance = output.chance,
+                    )
                 }
             }
             process.durationTicks?.let { notes += "$it ticks" }
@@ -110,7 +121,12 @@ internal object ProcessingPages {
             process.energyOutput?.let { notes += "Produces ${it.amount} ${it.unit.path}" }
             process.energyMultiplier?.let { notes += "Energy x$it" }
             val description = notes.joinToString("  ·  ").let { if (it.length <= 2048) it else it.take(2047) + "…" }
-            RecipePage(process.serializer, inputs, outputs, description = description)
+            RecipePage(process.serializer, inputs, outputs, (inputs.size + resourcesIn.size).coerceIn(1, 3),
+                description, resourcesIn, resourcesOut)
         }
     }
+
+    private fun ProcessInput.Resource.quantity() = ResourceQuantity(RecipeResource(registry, id, tag), amount)
+    private fun ProcessInput.Resources.quantities(limit: Int = 4096) =
+        choices.take(limit).map { ResourceQuantity(RecipeResource(registry, it), amount, unit) }
 }

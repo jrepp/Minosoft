@@ -12,6 +12,7 @@ import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.assets.ExternalAssetProviders
 import de.bixilon.minosoft.modding.loader.external.ExternalModAssetsManager
 import de.bixilon.minosoft.debug.ClientDebugChannel
+import de.bixilon.minosoft.modding.api.recipe.RecipeResourceColors
 import de.bixilon.minosoft.modding.api.ModRegistrationScope
 import de.bixilon.minosoft.modding.api.ModAvailability
 import de.bixilon.minosoft.modding.api.ModInventoryEntry
@@ -58,6 +59,15 @@ object NeoForgePackLoader {
             scope.own(NeoForgeCompositeModels.register(ADAPTER_ID))
             // Pinned Meka-Tool declarations use enum-style names rather than the source loader's serialized hand names.
             scope.own(NeoForgeItemViews.register(ADAPTER_ID,setOf(ResourceLocation.of("mekanism:models/item/meka_tool.json"))))
+            scope.own(RecipeResourceColors.register(ResourceLocation.of(ADAPTER_ID)) { key ->
+                val id = key.id.toString()
+                when {
+                    key.id.namespace !in catalog.mods -> null
+                    key.registry.toString() == "minecraft:fluid" -> (MekanismFluidMaterials.all[id] ?: ImmersiveEngineeringFluidMaterials.all[id])?.color
+                    key.registry.toString() == "mekanism:gas" -> MekanismFluidMaterials.all[id]?.color
+                    else -> null
+                }
+            })
             scope.own(NeoForgeFluidContainerModels.register(ADAPTER_ID) { fluid ->
                 if(fluid.substringBefore(':') in catalog.mods) MekanismFluidMaterials.all[fluid] ?: ImmersiveEngineeringFluidMaterials.all[fluid] else null
             })

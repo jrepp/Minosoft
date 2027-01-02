@@ -740,10 +740,16 @@ takes a provider snapshot. Closing a registration retires its callback even
 for old snapshots. Existing pages remain readable until the menu closes.
 ProcessingPages adapts ProcessingRecipe and ProcessRequirementsRecipe
 when no provider handles them. R and U index every displayed item output
-and item alternative. Resource amounts, energy and chances are text.
+and item alternative. RecipeResource keys include registry, ID and tag
+status. RecipeSymbol draws fluid, gas and material symbols. Scoped
+RecipeResourceColors providers can supply tints. R and U traverse exact
+resource references and middle click cycles alternatives. Quantities retain
+source units when supplied. Unresolved tags match only the same tag.
+MekanismRecipesIntegrationTest checks the reference packet against resource
+inputs and outputs. This verifies data independently of visual acceptance.
 RecipePagesTest covers dispatch, retirement, direction and byproducts.
 Transfer handlers still receive the original recipe and enforce their own
-authority. Loading third-party JEI plugins, resource icon navigation,
+authority. Loading third-party JEI plugins, resource tag expansion,
 machine-specific transfers and full search syntax remain open. GeckoLib supplies the exact 1.20.4 content
 contract used by Naturalist's adapter. The ported Naturalist `5.0.0-pre.4`
 artifact targets 1.20.4 and is hash-pinned through the portable cache. The

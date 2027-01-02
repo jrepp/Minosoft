@@ -75,7 +75,21 @@ class MekanismRecipesIntegrationTest {
                         assertEquals(page.category, recipe.serializer)
                         val outputs = direction.outputs.mapNotNull { (it.product as? ProcessProduct.Item)?.stack }
                         assertEquals(page.outputs, outputs, id.toString())
-                        assertTrue(page.inputs.isNotEmpty() || page.description.isNotBlank(), id.toString())
+                        assertTrue(page.inputs.isNotEmpty() || page.resourceInputs.isNotEmpty() || page.description.isNotBlank(), id.toString())
+                        val products = direction.outputs.mapNotNull { it.product as? ProcessProduct.Resource }
+                        assertEquals(page.resourceOutputs.size, products.size, id.toString())
+                        for ((slot, product) in page.resourceOutputs.zip(products)) {
+                            val amount = slot.choices.single()
+                            assertEquals(amount.resource.id, product.id)
+                            assertEquals(amount.resource.registry, product.registry)
+                            assertEquals(amount.amount, product.amount)
+                        }
+                        for (input in direction.inputs.filterIsInstance<ProcessInput.Resource>()) {
+                            assertTrue(page.resourceInputs.any { slot ->
+                                slot.choices.any { it.resource.id == input.id && it.resource.registry == input.registry &&
+                                    it.resource.tag == input.tag && it.amount == input.amount }
+                            }, id.toString())
+                        }
                     }
                 }
                 val smelting = packet.recipes.getValue(ResourceLocation.of("minecraft:iron_ingot_from_smelting_raw_iron")) as SmeltingRecipe

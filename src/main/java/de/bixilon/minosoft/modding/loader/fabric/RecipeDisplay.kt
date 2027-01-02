@@ -53,6 +53,32 @@ internal data class RecipeDisplay(
         else -> alternatives.size.coerceAtLeast(1)
     }
 
+    val resourcesIn = page?.resourceInputs.orEmpty()
+    val resourcesOut = page?.resourceOutputs.orEmpty()
+
+    fun matches(target: RecipeTarget, lookup: JeiLookup): Boolean = when (target) {
+        is RecipeTarget.Stack -> matches(target.item.identifier, lookup)
+        is RecipeTarget.Material -> (if (lookup == JeiLookup.USES) resourcesIn else resourcesOut).any { it.contains(target.key) }
+    }
+
+    fun resourceSummary() = buildString {
+        for ((index, slot) in (resourcesIn + resourcesOut).withIndex()) {
+            append("\n").append(when {
+                slot.retained -> "Keep "
+                index < resourcesIn.size -> "In "
+                else -> "Out "
+            })
+            val first = slot.choices.first()
+            if (slot.choices.size == 1) append(first.label) else {
+                if (slot.choices.all { it.unit == first.unit && it.amount == first.amount && it.resource.registry == first.resource.registry }) {
+                    append(first.amount).append(' ').append((first.unit ?: first.resource.registry).path).append("  ")
+                }
+                append(slot.choices.size).append(" alternatives")
+            }
+            if (slot.chance < 1.0) append("  ").append(java.math.BigDecimal.valueOf(slot.chance).movePointRight(2).stripTrailingZeros().toPlainString()).append('%')
+        }
+    }
+
     fun matches(id: ResourceLocation, lookup: JeiLookup): Boolean = when (lookup) {
         JeiLookup.RECIPES -> outputs.any { it.item.identifier == id }
         JeiLookup.USES -> alternatives.any { ingredient -> ingredient.stacks.any { it?.item?.identifier == id } }
@@ -68,6 +94,9 @@ internal data class RecipeDisplay(
             }
         }
         append(' ').append(method)
+        for (slot in resourcesIn + resourcesOut) for (choice in slot.choices) {
+            append(' ').append(choice.label).append(' ').append(choice.resource.registry)
+        }
         outputs.forEach {
             append(' ')
             append(it.item.ingredientText())

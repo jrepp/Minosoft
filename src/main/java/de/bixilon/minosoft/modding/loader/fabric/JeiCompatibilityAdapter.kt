@@ -11,6 +11,9 @@ import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.minosoft.config.key.KeyCodes
 import de.bixilon.minosoft.modding.api.item.InventoryActions
 import de.bixilon.minosoft.modding.api.recipe.RecipePages
+import de.bixilon.minosoft.modding.api.recipe.ResourceSlot
+import de.bixilon.minosoft.gui.rendering.gui.gui.popper.Popper
+import de.bixilon.minosoft.gui.rendering.gui.gui.popper.text.TextPopper
 import de.bixilon.minosoft.config.settings.BooleanConfigControl
 import de.bixilon.minosoft.config.settings.ConfigEntry
 import de.bixilon.minosoft.config.settings.SettingsSchema
@@ -147,13 +150,13 @@ internal fun lookupKey(key: KeyCodes): JeiLookup? = when (key) {
 }
 
 private fun GUIRenderer.lookup(item: Item, mode: JeiLookup) {
-    gui.push(JeiRecipeMenu(this, focus = item, lookup = mode))
+    gui.push(JeiRecipeMenu(this, focus = RecipeTarget.Stack(item), lookup = mode))
 }
 
 internal class JeiRecipeMenu(
     guiRenderer: GUIRenderer,
     initialQuery: String = "",
-    private var focus: Item? = null,
+    private var focus: RecipeTarget? = null,
     private var lookup: JeiLookup = JeiLookup.RECIPES,
 ) : Menu(guiRenderer, preferredElementWidth = 320.0f, panel = true) {
     private val allRecipes = run {
@@ -185,7 +188,7 @@ internal class JeiRecipeMenu(
     private val browser = focus == null
     private val heading = TextElement(guiRenderer, "", background = null, properties = TextRenderProperties(HorizontalAlignments.CENTER))
     private val back = ButtonElement(guiRenderer, "Back", onSubmit = ::goBack)
-    private data class Page(val item: Item?, val mode: JeiLookup, val selection: RecipeDisplay?, val scroll: Float,
+    private data class Page(val item: RecipeTarget?, val mode: JeiLookup, val selection: RecipeDisplay?, val scroll: Float,
                             val query: String, val category: String, val bookmarks: Boolean)
     private val history = ArrayDeque<Page>()
     private var restoring = false
@@ -216,8 +219,8 @@ internal class JeiRecipeMenu(
         super.forceSilentApply()
     }
 
-    private fun browse(item: Item, mode: JeiLookup) {
-        if (focus?.identifier == item.identifier && lookup == mode) return
+    private fun browse(item: RecipeTarget, mode: JeiLookup) {
+        if (focus == item && lookup == mode) return
         if (history.size == 64) history.removeFirst()
         history.addLast(Page(focus, lookup, selected, panel.scroll.offset, search.value, category.value, bookmarksOnly))
         showPage(Page(item, mode, null, 0f, "", ALL_CATEGORIES, false))
@@ -269,7 +272,7 @@ internal class JeiRecipeMenu(
         val selectedCategory = category.value
         val item = focus
         val visible = allRecipes.filter { recipe ->
-            (item == null || recipe.matches(item.identifier, lookup)) &&
+            (item == null || recipe.matches(item, lookup)) &&
             (selectedCategory == ALL_CATEGORIES || recipe.category == selectedCategory) &&
                 (!bookmarksOnly || JeiOptions.bookmarked(recipe.identifier)) &&
                 (terms.isEmpty() || recipe.searchText.let { text -> terms.all(text::contains) })
@@ -281,7 +284,7 @@ internal class JeiRecipeMenu(
                 guiRenderer,
                 recipe,
                 selected = recipe === selected,
-                preferred = item?.identifier.takeIf { lookup == JeiLookup.USES },
+                preferred = item.takeIf { lookup == JeiLookup.USES },
                 browse = ::browse,
                 bookmarked = JeiOptions.bookmarked(recipe.identifier),
                 onSelect = {
@@ -299,12 +302,12 @@ internal class JeiRecipeMenu(
         transfer.disabled = selectedRecipe == null || !FabricRecipeTransfers.supported(
             FabricRecipeTransferContext(guiRenderer, selectedRecipe.recipe),
         )
-        val label = item?.let { it.displayLabel ?: it.displayIdentifier.path.replace('_', ' ') }
+        val label = item?.label
         val mode = if (lookup == JeiLookup.RECIPES) "Recipes" else "Uses"
         heading.text = (if (label == null) "Search recipes" else "$mode  /  $label") + "   (" + visible.size + ")"
         status.text = if (visible.isEmpty()) "No matching recipes" else "Left / R   Recipes     Right / U   Uses"
         back.text = history.lastOrNull()?.let { previous ->
-            "Back  /  " + (previous.item?.displayIdentifier?.path?.replace('_', ' ') ?: "Search")
+            "Back  /  " + (previous.item?.label ?: "Search")
         } ?: "Back"
         transfer.text = when {
             !transfer.disabled -> "Transfer recipe   (Shift for max)"
@@ -548,23 +551,34 @@ private class JeiRecipeCardElement(
     guiRenderer: GUIRenderer,
     private val recipe: RecipeDisplay,
     private val selected: Boolean,
-    preferred: ResourceLocation?,
-    browse: (Item, JeiLookup) -> Unit,
+    preferred: RecipeTarget?,
+    browse: (RecipeTarget, JeiLookup) -> Unit,
     bookmarked: Boolean,
     private val onSelect: () -> Unit,
     private val onBookmark: () -> Unit,
 ) : Element(guiRenderer), AbstractLayout<JeiStackElement> {
     private val output = recipe.outputs.firstOrNull()?.item
-    private val name = output?.displayLabel ?: (output?.displayIdentifier ?: recipe.identifier).path.replace('_', ' ')
+    private val name = output?.displayLabel ?: (output?.displayIdentifier ?: recipe.resourcesOut.firstOrNull()?.choices?.first()?.resource?.id ?: recipe.identifier).path.replace('_', ' ')
     private val title = TextElement(
         guiRenderer,
-        "${if (bookmarked) "★ " else ""}$name    §7${recipe.method}",
+        "${if (bookmarked) "★ " else ""}$name    §7${recipe.method}${recipe.resourceSummary()}",
         background = null,
         parent = this,
     )
-    private val stacks = (recipe.cells(preferred) + recipe.outputs).map { stack ->
-        stack?.let { JeiStackElement(guiRenderer, it, browse).apply { parent = this@JeiRecipeCardElement } }
-    }
+    private val inputs = recipe.alternatives.size + recipe.resourcesIn.size
+    private val stacks = buildList<JeiStackElement?> {
+        fun addStack(stack: ItemStack?) {
+            add(stack?.let { JeiStackElement(guiRenderer, browse, stack = it) })
+        }
+        fun addResource(slot: ResourceSlot) {
+            val resource = slot.displayed((preferred as? RecipeTarget.Material)?.key)
+            add(JeiStackElement(guiRenderer, browse, material = RecipeSymbol(resource, slot)))
+        }
+        recipe.cells((preferred as? RecipeTarget.Stack)?.item?.identifier).forEach(::addStack)
+        recipe.resourcesIn.forEach(::addResource)
+        recipe.outputs.forEach(::addStack)
+        recipe.resourcesOut.forEach(::addResource)
+    }.onEach { it?.parent = this }
     private var positions = emptyList<Vec2f>()
 
     override var activeElement: JeiStackElement? = null
@@ -581,10 +595,10 @@ private class JeiRecipeCardElement(
         title.render(offset + Vec2f(PADDING + 2f, 4f), consumer, options)
         for ((index, position) in positions.withIndex()) {
             val start = offset + position
-            if (index >= recipe.alternatives.size) {
+            if (index >= inputs) {
                 painter.fill(start - 1f, Vec2f(20f), GuiTheme.ACCENT_BOTTOM)
             }
-            if (index == recipe.alternatives.size && index > 0) {
+            if (index == inputs && index > 0) {
                 painter.fill(start + Vec2f(-21f, 8f), Vec2f(13f, 2f), GuiTheme.TEXT_MUTED)
                 for (step in 0..4) {
                     painter.fill(start + Vec2f(-12f + step, 4f + step), Vec2f(2f, 10f - step * 2f), GuiTheme.TEXT_MUTED)
@@ -599,7 +613,7 @@ private class JeiRecipeCardElement(
         val width = minOf(WIDTH, maxSize.x)
         title.prefMaxSize = Vec2f((width - PADDING * 2 - 2f).coerceAtLeast(1.0f), -1.0f)
         title.forceSilentApply()
-        positions = recipeIconPositions(width, title.size.y, recipe.alternatives.size, recipe.outputs.size, recipe.columns)
+        positions = recipeIconPositions(width, title.size.y, inputs, stacks.size - inputs, recipe.columns)
         stacks.forEachIndexed { index, stack ->
             stack?.offset = positions[index]
             stack?.silentApply()
@@ -639,35 +653,43 @@ private class JeiRecipeCardElement(
 
 private class JeiStackElement(
     guiRenderer: GUIRenderer,
-    stack: ItemStack,
-    private val browse: (Item, JeiLookup) -> Unit,
+    private val browse: (RecipeTarget, JeiLookup) -> Unit,
+    private val stack: ItemStack? = null,
+    private var material: RecipeSymbol? = null,
 ) : Element(guiRenderer) {
-    private val raw = RawItemElement(guiRenderer, RawItemElement.DEFAULT_SIZE, stack, this)
+    private val raw = stack?.let { RawItemElement(guiRenderer, RawItemElement.DEFAULT_SIZE, it, this) }
+    private val target get() = stack?.let { RecipeTarget.Stack(it.item) } ?: RecipeTarget.Material(requireNotNull(material).quantity.resource)
+    private var pointer: Vec2f? = null
     var offset = Vec2f.EMPTY
-    private var popper: ItemInfoPopper? = null
+    private var popper: Popper? = null
 
     init {
         _size = Vec2f(18.0f)
     }
 
     override fun forceRender(offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
-        raw.render(offset + 1.0f, consumer, options)
+        raw?.render(offset + 1.0f, consumer, options)
+        material?.draw(ThemePainter(consumer, options), offset)
     }
 
     override fun forceSilentApply() {
-        raw.silentApply()
+        raw?.silentApply()
         cacheUpToDate = false
     }
 
     override fun onMouseEnter(position: Vec2f, absolute: Vec2f): Boolean {
+        pointer = absolute
         context.window.cursorShape = CursorShapes.HAND
         if (JeiOptions.tooltipsEnabled()) {
-            popper = ItemInfoPopper(guiRenderer, absolute, requireNotNull(raw.stack)).apply { show() }
+            popper = if (stack != null) ItemInfoPopper(guiRenderer, absolute, stack)
+                else TextPopper(guiRenderer, absolute, requireNotNull(material).tooltip())
+            popper?.show()
         }
         return true
     }
 
     override fun onMouseLeave(): Boolean {
+        pointer = null
         context.window.resetCursor()
         popper?.hide()
         popper = null
@@ -676,18 +698,28 @@ private class JeiStackElement(
 
     override fun onKey(key: KeyCodes, type: KeyChangeTypes): Boolean {
         if (type != KeyChangeTypes.PRESS) return false
-        browse(requireNotNull(raw.stack).item, lookupKey(key) ?: return false)
+        browse(target, lookupKey(key) ?: return false)
         return true
     }
 
     override fun onMouseAction(position: Vec2f, button: MouseButtons, action: MouseActions, count: Int): Boolean {
         if (action != MouseActions.PRESS) return true
+        if (button == MouseButtons.MIDDLE) {
+            val current = material ?: return false
+            val next = current.next()
+            if (next === current) return false
+            material = next
+            cacheUpToDate = false
+            popper?.hide()
+            pointer?.let { onMouseEnter(position, it) }
+            return true
+        }
         val mode = when (button) {
             MouseButtons.LEFT -> JeiLookup.RECIPES
             MouseButtons.RIGHT -> JeiLookup.USES
             else -> return false
         }
-        browse(requireNotNull(raw.stack).item, mode)
+        browse(target, mode)
         return true
     }
 }
