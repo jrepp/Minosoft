@@ -43,12 +43,16 @@ outputs skip the page. Item lists and mapped addItemStack and addFluidStack
 calls use the owning adapter. The fluid helper uses millibuckets. Owners
 using other units must convert at their platform boundary.
 
-## Opt-in GUI mapping
+## Archive discovery and GUI mapping
 
-Trusted integrations pass a map of jar entry paths to ArchiveSource.
-Use JeiGuiMappings.FABRIC_1204 for intermediary names and NEOFORGE_1204
-for Mojang names. Include every participating nested class. GUI references
-are mapped to JeiMinecraft and JeiGraphics. No mapping happens by default.
+ArchiveSource automatically detects the JEI 4 and JEI 17 plugin annotations
+and maps classes referencing JEI. Intermediary references select Fabric
+1.20.4, named references use the NeoForge 1.20.4 subset and the old marker
+selects Forge 1.12.2. Override individual entry paths for helper classes.
+The owner supplies a session adapter and calls mod.jei.register on its
+scope to activate all entries in deterministic order. Discovery alone
+never runs the plugins. Do not bundle the JEI implementation.
+
 Only the listed methods are available. Registry boot, NBT, arbitrary game
 objects, GL calls and other platform services remain outside this bridge.
 
@@ -71,14 +75,28 @@ in-process API. Command bounds cannot preempt arbitrary plugin code.
 A registration accepts 256 categories and 262,144 ingredient values total.
 A page accepts 48 slots with up to 4,096 choices per slot. Native page
 limits still apply. Resolution and layout execution are synchronous and
-intended for trusted code. No plugin discovery or transfer rights are added.
+intended for trusted code. No transfer rights are added.
 
 ## Class loading
 
-The parent class loader provides a portable IModPlugin and a runtime
-JeiPlugin marker. The default methods cover mod info, categories and recipes.
-Use the original JEI API as a compile-only dependency. Do not bundle copies
-of the interfaces in the mod. A trusted owner explicitly supplies the plugin
-instance, identifier and adapter through ModRegistrationScope.registerJei.
-The host does not call getPluginUid or scan arbitrary jars. JEI 4 plugins
-use different packages and callbacks and require separate porting.
+The host provides shared JEI interfaces. The modern ingredient phase
+accepts 128 types and 65,536 values in total. A registered renderer serves
+typed slots unless a slot overrides it. LegacyJei translates JEI 4 wrapper
+factories, recipe lists, typed ingredient groups, catalyst slots and text
+callbacks to native layouts. An owner can supply live legacy recipe objects
+for factories. External Forge world state, old custom draw calls and
+automatic machine transfers remain unsupported.
+
+For game-dependent plugins already running in an isolated class loader in
+the same JVM, use scope.own(JeiRuntimeRecipes.register(owner, runtime,
+version, translator)). Call it on the game owner thread. The translator
+maps visible categories and records to live native bindings, returning
+null to skip unrelated records. The snapshot closes lookup streams and
+publishes after collection succeeds. Reimport on recipe reload. The caller
+owns runtime startup and shutdown. Minosoft does not bootstrap a second
+Minecraft installation or connect to another process through this API.
+
+AutoRegLib 1.3-32 can enumerate grouped crafting recipes during registration.
+Supply LegacyApi.MultiRecipe groups of wrappers via legacyRecipes. The scoped
+CraftingManager view expires after registration. The host supplies these
+groups because the original Forge crafting registry is absent in Minosoft.

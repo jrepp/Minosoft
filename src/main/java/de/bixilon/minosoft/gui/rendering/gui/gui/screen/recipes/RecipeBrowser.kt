@@ -10,6 +10,7 @@ package de.bixilon.minosoft.gui.rendering.gui.gui.screen.recipes
 import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.minosoft.config.key.KeyCodes
 import de.bixilon.minosoft.modding.api.recipe.JeiPresentation
+import de.bixilon.minosoft.modding.api.recipe.JeiResourceRenderers
 import de.bixilon.minosoft.modding.api.recipe.gui.JeiMinecraft
 import de.bixilon.minosoft.gui.rendering.gui.input.ModifierKeys
 import de.bixilon.minosoft.modding.api.recipe.RecipePages
@@ -471,14 +472,15 @@ private class RecipeCell(
 
     override fun forceRender(offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
         val layers = hooks?.let { JeiMinecraft.with(guiRenderer.jeiContext()) { it.draw(index, choiceIndex) } }
-        val replay = layers?.let { JeiReplay(guiRenderer, consumer, options) }
+        val content = layers?.content ?: material?.let { JeiResourceRenderers.draw(it.quantity) }
+        val replay = if (layers != null || content != null) JeiReplay(guiRenderer, consumer, options) else null
         val origin = offset + 1f
-        replay?.paint(layers.background, origin, size - 2f)
-        if (replay?.paint(layers.content, origin, size - 2f) != true) {
+        replay?.paint(layers?.background, origin, size - 2f)
+        if (replay?.paint(content, origin, size - 2f) != true) {
             raw?.render(origin, consumer, options)
             material?.draw(ThemePainter(consumer, options), offset)
         }
-        replay?.paint(layers.overlay, origin, size - 2f)
+        replay?.paint(layers?.overlay, origin, size - 2f)
     }
 
     override fun forceSilentApply() {
@@ -491,12 +493,15 @@ private class RecipeCell(
         context.window.cursorShape = CursorShapes.HAND
         if (RecipeOptions.tooltipsEnabled()) {
             val base = stack?.getDisplayName(guiRenderer.session.language)?.message ?: material?.tooltip().orEmpty()
+            val advanced = guiRenderer.isKeyDown(ModifierKeys.SHIFT)
             val lines = hooks?.let {
                 JeiMinecraft.with(guiRenderer.jeiContext()) {
-                    it.tooltip(index, choiceIndex, guiRenderer.isKeyDown(ModifierKeys.SHIFT), base)
+                    it.tooltip(index, choiceIndex, advanced, base)
                 }
             }
+            val extra = if (lines == null) material?.let { JeiResourceRenderers.tooltip(it.quantity, advanced) } else null
             popper = when {
+                !extra.isNullOrEmpty() -> TextPopper(guiRenderer, absolute, (extra + base).joinToString("\n"))
                 lines != null -> if (lines.isEmpty()) null else TextPopper(guiRenderer, absolute, lines.joinToString("\n"))
                 stack != null -> ItemInfoPopper(guiRenderer, absolute, stack)
                 else -> TextPopper(guiRenderer, absolute, base)

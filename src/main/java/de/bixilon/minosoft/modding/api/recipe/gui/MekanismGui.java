@@ -16,6 +16,7 @@ public final class MekanismGui {
     private MekanismGui() {}
     public record Chemical(Id id, Id icon, int rgb, String name) {
         public boolean isEmptyType() { return id.path().equals("empty"); }
+        public boolean isHidden() { return false; }
         public Id getIcon() { return icon; }
         @Override public String toString() { return name; }
     }
@@ -33,6 +34,10 @@ public final class MekanismGui {
                     .withStyle(Formatting.GRAY);
         }
     }
+    public static void checkArgument(boolean valid, Object message) {
+        if (!valid) throw new IllegalArgumentException(String.valueOf(message));
+    }
+    public static Quantity withAmount(Chemical chemical, long amount) { return new Quantity(chemical, amount); }
     public static int clampToInt(double d) { return (int)d; }
     public static String format(long amount) { return String.format(Locale.ROOT, "%,d", amount); }
     public static Mutable build(Object... parts) {

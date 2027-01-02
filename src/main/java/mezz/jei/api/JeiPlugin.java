@@ -12,7 +12,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/** Marker only. The loader does not scan or instantiate classes based on it. */
+/** Discovered without initialization. The owner activates the plugin with its session adapter. */
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.TYPE)
 public @interface JeiPlugin {}

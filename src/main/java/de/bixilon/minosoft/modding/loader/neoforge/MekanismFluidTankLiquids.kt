@@ -33,6 +33,9 @@ object MekanismFluidTankLiquids {
     })
 
     fun prepare(textures: TextureManager, capacity: () -> Int?): (ItemStack) -> ItemCuboidLayer? {
+        for (path in listOf("pigment/base", "slurry/dirty", "slurry/clean", "infuse_type/base", "liquid/steam")) {
+            textures.static.create(ResourceLocation("mekanism", path).texture())
+        }
         val loaded: Map<String, Pair<Texture, Int>> = materials.mapValues { (_, material) ->
             textures.static.create(ResourceLocation.of(material.texture).texture()) to material.tint
         }

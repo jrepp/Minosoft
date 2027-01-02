@@ -41,14 +41,18 @@ object JeiPlugins {
     /** Resolve the live recipe before executing a category's portable layout callback. */
     @JvmStatic
     fun registerLayouts(owner: ResourceLocation, plugin: Any, adapter: JeiLayouts.Adapter): AutoCloseable {
-        val categories = JeiLayouts()
-        val callback = callback(plugin, "registerCategories", IRecipeCategoryRegistration::class.java)
+        val ingredients = JeiIngredients()
+        val categories = JeiLayouts(ingredients)
+        val categoryCallback = callback(plugin, "registerCategories", IRecipeCategoryRegistration::class.java)
         try {
-            invokeRegistration(callback, categories)
+            invokeRegistration(callback(plugin, "registerIngredients", mezz.jei.api.registration.IModIngredientRegistration::class.java), ingredients)
+            ingredients.freeze()
+            invokeRegistration(categoryCallback, categories)
             categories.freeze()
             return publish(owner, plugin) { type, id, value -> categories.bind(type, id, value, adapter) }
         } finally {
             categories.close()
+            ingredients.close()
         }
     }
 

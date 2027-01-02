@@ -818,10 +818,13 @@ record classes reach isHandled and setRecipe with empty focus.
 
 ## M4 JEI drawing and hover callbacks
 
-Pass ArchiveSource an explicit map from trusted jar entry names (including
-nested classes) to JeiGuiMappings.FABRIC_1204 or NEOFORGE_1204. Only these
-classes receive ASM descriptor and member mapping. Use the same profile
-across a GUI class boundary. Ordinary mods keep their original bytecode.
+ArchiveSource scans loaded class metadata for modern and legacy JEI
+markers without class initialization. MinosoftMod.jei.plugins lists entries.
+Call mod.jei.register(modRegistrations, owner, adapter) from a trusted
+integration when the recipe registry is ready. Discovery selects Fabric
+intermediary, Mojang or JEI 4 descriptors for classes referencing JEI.
+Explicit per-entry mappings override inference. Unsupported lifecycle calls
+abort the group. No server jar is discovered or activated through this path.
 Never load a Minecraft installation into the host to satisfy a missing call.
 
 RecipePage.presentation owns quiescent callbacks through the recipe
@@ -838,7 +841,23 @@ Set MINOSOFT_MEKANISM_REFERENCE to
 Mekanism 1.20.4 10.5.20.41 and MINOSOFT_JEI_GUAVA to Guava 32.1.2-jre
 for the isolated ChemicalStackRenderer exercise. MEKANISM_CHEMICAL_105
 maps only that class and its TooltipMode and supplies host chemical data
-and drawing utilities. This does not initialize the full NeoForge mod.
+and drawing utilities. NeoForgePackLoader also activates the pinned
+MekanismJEI ingredient phase against the catalog. MekanismIngredients
+retains the original registration methods and their two lambdas and
+substitutes snapshot registries and helper types for game boot. All other
+upstream phases remain outside the projected class. Machine recipes use
+the existing packet decoders. Unloading withdraws chemical rendering and
+tooltips with the pack. No arbitrary NeoForge initializer is called.
+
+Set MINOSOFT_JEI4_REFERENCE to JEI 4.16.1.302 to exercise the legacy API.
+Set MINOSOFT_JEI4_AUTOREGLIB to AutoRegLib-1.3-32.jar to run its original JEI plugin against session-supplied LegacyApi.MultiRecipe groups.
+Set MINOSOFT_JEI_LIBRARIES to a trusted 1.20.4 library tree to check the
+isolated runtime import against the original 17.x interfaces. The test
+supplies proxy lookup results. A production caller needs a real runtime.
+Use MINOSOFT_JEI_GPU=1 plus MINOSOFT_REFERENCE_CATALOG and the pinned
+Mekanism reference to run JeiGpuIntegrationTest. It creates an isolated
+OpenGL context and checks the native mesh against a texture frame. It
+does not measure a gameplay frame or qualify full plugin compatibility.
 
 JeiRecipeLayoutTest covers native browsing without an external jar.
 JeiPluginContractIntegrationTest also compiles a category against the pinned

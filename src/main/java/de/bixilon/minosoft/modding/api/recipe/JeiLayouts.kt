@@ -27,7 +27,7 @@ import mezz.jei.api.recipe.category.IRecipeCategory
 import mezz.jei.api.registration.IRecipeCategoryRegistration
 
 /** Session-local translator. Presentation callbacks retire with their owning provider. */
-class JeiLayouts internal constructor() : IRecipeCategoryRegistration {
+class JeiLayouts internal constructor(private val ingredients: JeiIngredients? = null) : IRecipeCategoryRegistration {
     class Target(val id: ResourceLocation, val recipe: Recipe)
 
     interface Adapter {
@@ -218,6 +218,7 @@ class JeiLayouts internal constructor() : IRecipeCategoryRegistration {
                     is JeiMinecraft.FluidStack -> IPlatformFluidHelper.FLUID
                     else -> IIngredientType { value.javaClass }
                 }
+                ingredients?.apply(presentation, kind)
                 presentation.choices.add(choice(kind, value))
                 val resolver = checkNotNull(adapter)
                 val quantity = (resolver as? ResourceAdapter)?.resource(type, value)

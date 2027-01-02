@@ -9,6 +9,8 @@ package de.bixilon.minosoft.modding.loader.fabric
 
 import de.bixilon.minosoft.data.registries.identified.Namespaces.minecraft
 import de.bixilon.minosoft.modding.api.recipe.JeiPlugins
+import de.bixilon.minosoft.modding.api.recipe.JeiRuntimeRecipes
+import java.lang.reflect.Proxy
 import de.bixilon.minosoft.modding.api.recipe.JeiPresentation
 import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.minosoft.gui.rendering.gui.gui.screen.recipes.JeiReplay
@@ -16,6 +18,7 @@ import de.bixilon.minosoft.gui.rendering.gui.mesh.GuiMeshCache
 import de.bixilon.minosoft.gui.rendering.gui.test.GuiRenderTestUtil
 import de.bixilon.minosoft.gui.rendering.system.dummy.texture.DummyTextureLoader
 import de.bixilon.minosoft.gui.rendering.system.dummy.texture.DummyTextureRenderData
+import de.bixilon.minosoft.modding.api.recipe.gui.LegacyApi
 import de.bixilon.minosoft.modding.api.recipe.gui.JeiGraphics
 import de.bixilon.minosoft.modding.api.recipe.gui.JeiGuiMappings
 import de.bixilon.minosoft.modding.api.recipe.gui.JeiMinecraft
@@ -240,20 +243,172 @@ class JeiPluginContractIntegrationTest {
         }
     }
 
-    private fun verifyLoadedMod(directory: Path) {
+    @Test
+    fun isolatedRuntimeUsesOriginalRecipeLookupDescriptors() {
+        val api = Path.of(System.getenv("MINOSOFT_JEI_REFERENCE") ?: throw SkipException("Provide JEI 17.3.1.5"))
+        val game = Path.of(System.getenv("MINOSOFT_INTERMEDIARY_REFERENCE") ?: throw SkipException("Provide Loom 1.20.4"))
+        val libs = Path.of(System.getenv("MINOSOFT_JEI_LIBRARIES") ?: throw SkipException("Provide trusted 1.20.4 runtime libraries"))
+        verifyJar(api, 8 * 1024 * 1024, "cf30903c1014c4782aa9ffbe4ac21491ab307f57de5a7b160272eca8856ae274")
+        val paths = Files.walk(libs, 14).use { files ->
+            files.filter { it.toString().endsWith(".jar") }.limit(513).toList()
+        }
+        require(paths.size <= 512)
+        val urls = (listOf(api, game) + paths).map { it.toUri().toURL() }.toTypedArray()
+        URLClassLoader(urls, ClassLoader.getPlatformClassLoader()).use { loader ->
+            fun proxy(name: String, call: (String) -> Any): Any {
+                val type = loader.loadClass("mezz.jei.api.$name")
+                return Proxy.newProxyInstance(loader, arrayOf(type)) { _, method, _ -> call(method.name) }
+            }
+            val type = loader.loadClass("mezz.jei.api.recipe.RecipeType")
+                .getMethod("create", String::class.java, String::class.java, Class::class.java)
+                .invoke(null, "example", "smelting", String::class.java)
+            val category = proxy("recipe.category.IRecipeCategory") { check(it == "getRecipeType"); type }
+            val categories = proxy("recipe.IRecipeCategoriesLookup") { check(it == "get"); java.util.stream.Stream.of(category) }
+            val recipes = proxy("recipe.IRecipeLookup") { check(it == "get"); java.util.stream.Stream.of("plate") }
+            val manager = proxy("recipe.IRecipeManager") {
+                when (it) {
+                    "createRecipeCategoryLookup" -> categories
+                    "createRecipeLookup" -> recipes
+                    else -> error(it)
+                }
+            }
+            val runtime = proxy("runtime.IJeiRuntime") { check(it == "getRecipeManager"); manager }
+            val recipe = object : Recipe { override val category = null }
+            val id = minecraft("isolated_plate")
+            val handle = JeiRuntimeRecipes.register(minecraft("runtime_test"), runtime, JeiRuntimeRecipes.Version.JEI17) { uid, entry, record ->
+                assertEquals(uid, "example:smelting")
+                assertTrue(entry === category)
+                assertEquals(record, "plate")
+                JeiPlugins.Binding(id, recipe, RecipePage(ResourceLocation.of(uid), emptyList(), emptyList()))
+            }
+            val pages = RecipePages.snapshot()
+            handle.use { assertEquals(pages.describe(id, recipe).size, 1) }
+            assertTrue(pages.describe(id, recipe).isEmpty())
+        }
+    }
+
+    @Test
+    fun legacyWrapperFromOriginalApiThroughArchive() {
+        val api = Path.of(System.getenv("MINOSOFT_JEI4_REFERENCE") ?: throw SkipException("Provide JEI 4.16.1.302"))
+        verifyJar(api, 4 * 1024 * 1024, "9dbc2c0ec8c28821fdd5dca487909089501607ee25c0e8470c43c9fd0bd12053")
+        val directory = Files.createTempDirectory("legacy-jei")
+        try {
+            val source = Files.writeString(directory.resolve("Press.java"), """
+                import mezz.jei.api.JEIPlugin;
+                import mezz.jei.api.IModPlugin;
+                import mezz.jei.api.IModRegistry;
+                import mezz.jei.api.ingredients.IIngredients;
+                import mezz.jei.api.recipe.IIngredientType;
+                import mezz.jei.api.recipe.IRecipeWrapper;
+                import java.util.*;
+                @JEIPlugin
+                public final class Press implements IModPlugin {
+                    static final IIngredientType<String> TYPE = () -> String.class;
+                    public void register(IModRegistry target) {
+                        target.handleRecipes(String.class, value -> new Plate(value), "factory.press");
+                        target.addRecipeCatalyst("die", "factory.press");
+                        target.addRecipes(Collections.singletonList("plate"), "factory.press");
+                    }
+                    static class Plate implements IRecipeWrapper {
+                        private final String result;
+                        Plate(String result) { this.result = result; }
+                        public void getIngredients(IIngredients ingredients) {
+                            ingredients.setInputLists(TYPE, Collections.singletonList(Arrays.asList("iron", "copper")));
+                            ingredients.setOutput(TYPE, result);
+                        }
+                    }
+                }
+            """.trimIndent())
+            assertEquals(ToolProvider.getSystemJavaCompiler().run(null, null, null, "-proc:none",
+                "--release", "8", "-classpath", api.toString(), source.toString()), 0)
+            val mod = archive(directory)
+            val recipe = object : Recipe { override val category = null }
+            val id = minecraft("legacy_plate")
+            val adapter = object : JeiLayouts.Adapter {
+                override fun resolve(category: ResourceLocation, record: Any): JeiLayouts.Target {
+                    assertEquals(category.toString(), "jei4:factory.press")
+                    assertEquals(record, "plate")
+                    return JeiLayouts.Target(id, recipe)
+                }
+                override fun stack(type: IIngredientType<*>?, value: Any) = ItemStack(object : Item(minecraft(value.toString())) {}, 1)
+            }
+            mod.main = object : ModMain() {
+                override fun init() {
+                    assertEquals(mod.jei.plugins, listOf("Press"))
+                    mod.jei.register(modRegistrations, minecraft("legacy_owner"), adapter)
+                }
+            }
+            try {
+                mod.source.process(mod)
+                requireNotNull(mod.main).init()
+                val page = RecipePages.snapshot().describe(id, recipe).single()
+                assertEquals(page.outputs.single().item.identifier.path, "plate")
+                assertEquals(page.inputs.first().stacks.map { it!!.item.identifier.path }, listOf("iron", "copper"))
+                assertEquals(page.description, "Keep slot 2")
+            } finally {
+                mod.unload()
+            }
+            assertTrue(RecipePages.snapshot().describe(id, recipe).isEmpty())
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun originalAutoRegLibExpandsGroupedCraftingRecipes() {
+        val jar = File(System.getenv("MINOSOFT_JEI4_AUTOREGLIB") ?: throw SkipException("Requires AutoRegLib 1.3-32"))
+        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(jar.readBytes())
+        assertEquals(java.util.HexFormat.of().formatHex(digest), "d8610a94da8f30815db4612b3291ecdcfd8204eaf1a4db8c5d0663c7b1191d91")
+        val mod = MinosoftMod(ArchiveSource(jar), DefaultModPhases.PRE, SimpleLatch(0))
+        val recipe = object : Recipe { override val category = null }
+        val id = minecraft("grouped_crafting")
+        val wrapper = LegacyApi.Wrapper {
+            it.setInput(String::class.java, "ingot")
+            it.setOutput(String::class.java, "plate")
+        }
+        val adapter = object : JeiLayouts.Adapter {
+            override fun resolve(category: ResourceLocation, record: Any): JeiLayouts.Target {
+                assertEquals(category.toString(), "jei4:minecraft.crafting")
+                assertTrue(record === wrapper)
+                return JeiLayouts.Target(id, recipe)
+            }
+            override fun stack(type: IIngredientType<*>?, value: Any) = ItemStack(object : Item(minecraft(value.toString())) {}, 1)
+        }
+        mod.main = object : ModMain() {
+            override fun init() {
+                assertEquals(mod.jei.plugins, listOf("vazkii.arl.client.jei.JeiPlugin"))
+                mod.jei.register(modRegistrations, minecraft("arl"), adapter, listOf(LegacyApi.MultiRecipe(listOf(wrapper))))
+            }
+        }
+        try {
+            mod.source.process(mod)
+            requireNotNull(mod.main).init()
+            assertTrue(runCatching { LegacyApi.CraftingManager.field_193380_a.iterator() }.exceptionOrNull() is IllegalStateException)
+            val page = RecipePages.snapshot().describe(id, recipe).single()
+            assertEquals(page.inputs.single().stacks.single()!!.item.identifier.path, "ingot")
+            assertEquals(page.outputs.single().item.identifier.path, "plate")
+        } finally {
+            mod.unload()
+        }
+        assertTrue(RecipePages.snapshot().describe(id, recipe).isEmpty())
+    }
+
+    private fun archive(directory: Path): MinosoftMod {
         val archive = Files.createFile(directory.resolve("plugin.jar"))
-        val mappings = mutableMapOf<String, JeiGuiMappings>()
         JarOutputStream(Files.newOutputStream(archive)).use { jar ->
             Files.newDirectoryStream(directory, "*.class").use { files ->
                 for (file in files) {
-                    mappings[file.fileName.toString()] = JeiGuiMappings.FABRIC_1204
                     jar.putNextEntry(JarEntry(file.fileName.toString()))
                     Files.copy(file, jar)
                     jar.closeEntry()
                 }
             }
         }
-        val mod = MinosoftMod(ArchiveSource(archive.toFile(), mappings), DefaultModPhases.PRE, SimpleLatch(0))
+        return MinosoftMod(ArchiveSource(archive.toFile()), DefaultModPhases.PRE, SimpleLatch(0))
+    }
+
+    private fun verifyLoadedMod(directory: Path) {
+        val mod = archive(directory)
         val owner = minecraft("loaded_plugin")
         val id = minecraft("loaded_plate")
         val recipe = object : Recipe { override val category = null }
@@ -272,7 +427,8 @@ class JeiPluginContractIntegrationTest {
                 assertTrue(runCatching { modRegistrations.registerJei(owner, invalid, adapter) }.exceptionOrNull() is IllegalStateException)
                 assertFalse(RecipeAliases.searchTokens("example").contains("@demo"))
                 assertTrue(RecipePages.snapshot().describe(id, recipe).isEmpty())
-                modRegistrations.registerJei(owner, plugin.getConstructor().newInstance(), adapter)
+                assertEquals(mod.jei.plugins, listOf("Example"))
+                mod.jei.register(modRegistrations, owner, adapter)
             }
         }
         mod.main = main

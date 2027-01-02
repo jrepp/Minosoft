@@ -27,6 +27,7 @@ class MinosoftMod(
     val latch: AbstractLatch,
 ) : Comparable<MinosoftMod> {
     val classLoader = JarClassLoader()
+    val jei = JeiDiscovery(this)
     var manifest: ModManifest? = null
     var assetsManager: AssetsManager? = null
     var main: ModMain? = null

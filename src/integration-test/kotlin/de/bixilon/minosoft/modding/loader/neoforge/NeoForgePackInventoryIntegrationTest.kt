@@ -8,6 +8,10 @@
 package de.bixilon.minosoft.modding.loader.neoforge
 
 import de.bixilon.minosoft.assets.ExternalAssetProviders
+import de.bixilon.minosoft.data.registries.identified.ResourceLocation
+import de.bixilon.minosoft.modding.api.recipe.JeiResourceRenderers
+import de.bixilon.minosoft.modding.api.recipe.ResourceQuantity
+import de.bixilon.minosoft.modding.api.recipe.RecipeResource
 import de.bixilon.minosoft.modding.api.ModAvailability
 import de.bixilon.minosoft.modding.api.ModInventoryEntry
 import de.bixilon.minosoft.modding.api.ModPackInventory
@@ -25,6 +29,7 @@ class NeoForgePackInventoryIntegrationTest {
     fun `exact source pack publishes common inventory and failed late publication rolls back`() {
         val path = System.getenv("MINOSOFT_NEOFORGE_PACK") ?: throw SkipException("Set MINOSOFT_NEOFORGE_PACK to the pinned reference pack")
         val root = Path.of(path)
+        val oxygen = ResourceQuantity(RecipeResource(ResourceLocation.of("mekanism:gas"), ResourceLocation.of("mekanism:oxygen")), 500)
         val native = ModPackInventorySnapshot("native_test", "Native test", "Native", "a".repeat(64),
             listOf(ModInventoryEntry("native_mod", "Native mod", "1", ModAvailability.ADAPTED)))
         ModPackInventory.register(native).use {
@@ -37,8 +42,10 @@ class NeoForgePackInventoryIntegrationTest {
             expectThrows(IllegalStateException::class.java) { NeoForgePackLoader.activate(root) }
             assertSame(ModPackInventory.current(), previous)
         }
+        assertNull(JeiResourceRenderers.draw(oxygen))
         repeat(2) {
             NeoForgePackLoader.activate(root).use {
+                assertEquals(requireNotNull(JeiResourceRenderers.draw(oxygen)).commands.single().y, 8f)
                 val inventory = requireNotNull(ModPackInventory.current())
                 assertEquals(inventory.sourceName, "NeoForge")
                 assertEquals(inventory.mods.single().id, "mekanism")
@@ -46,6 +53,7 @@ class NeoForgePackInventoryIntegrationTest {
                 assertEquals(inventory.mods.single().availability, ModAvailability.PARTIAL)
             }
             assertNull(ModPackInventory.current())
+            assertNull(JeiResourceRenderers.draw(oxygen))
         }
     }
 }

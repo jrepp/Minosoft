@@ -58,6 +58,7 @@ class ArchiveSource @JvmOverloads constructor(
                     assets.push(entry.name, stream)
                 }
             }
+            mod.jei.prepare(jeiMappings)
             mod.assetsManager = assets
             assets.loaded = true
         }

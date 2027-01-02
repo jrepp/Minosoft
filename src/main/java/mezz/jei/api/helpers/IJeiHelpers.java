@@ -9,6 +9,7 @@ package mezz.jei.api.helpers;
 
 public interface IJeiHelpers {
     IJeiHelpers INSTANCE = new IJeiHelpers() {};
+    default IColorHelper getColorHelper() { return new IColorHelper() {}; }
     default IGuiHelper getGuiHelper() { return IGuiHelper.INSTANCE; }
     default IPlatformFluidHelper<?> getPlatformFluidHelper() { return IPlatformFluidHelper.MILLIBUCKETS; }
 }

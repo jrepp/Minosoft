@@ -334,7 +334,7 @@ testing {
                     testTask.configure {
                         maxHeapSize = "2G"
                         if (
-                            System.getenv("MINOSOFT_OPENGL_TESSELLATION_TEST") == "true" &&
+                            (System.getenv("MINOSOFT_OPENGL_TESSELLATION_TEST") == "true" || System.getenv("MINOSOFT_JEI_GPU") == "1") &&
                             System.getProperty("os.name").contains("mac", ignoreCase = true)
                         ) {
                             jvmArgs("-XstartOnFirstThread")

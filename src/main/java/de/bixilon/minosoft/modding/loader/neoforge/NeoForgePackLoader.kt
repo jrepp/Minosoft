@@ -81,6 +81,7 @@ object NeoForgePackLoader {
             scope.own(MekanismPlacement.register(ADAPTER_ID, catalog))
             scope.own(NeoForgeCommandArguments.register(ADAPTER_ID))
             scope.own(NeoForgeItemIngredients.register(ADAPTER_ID))
+            scope.own(MekanismJei.register(target.artifactPath, catalog))
             scope.own(MekanismRecipeDecoders(catalog).register(ADAPTER_ID))
             scope.own(MekanismFoodRecipeSync(catalog).register("$ADAPTER_ID:food"))
             val energyConversions = scope.own(MekanismEnergyConversionConfigurations())

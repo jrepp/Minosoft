@@ -14,6 +14,7 @@ import mezz.jei.api.registration.IRecipeRegistration;
 /** Host subset for trusted mods compiled against JEI 17. The owning mod supplies the plugin ID. */
 public interface IModPlugin {
     default void registerModInfo(IModInfoRegistration registration) {}
+    default void registerIngredients(mezz.jei.api.registration.IModIngredientRegistration registration) {}
     default void registerCategories(IRecipeCategoryRegistration registration) {}
     default void registerRecipes(IRecipeRegistration registration) {}
 }

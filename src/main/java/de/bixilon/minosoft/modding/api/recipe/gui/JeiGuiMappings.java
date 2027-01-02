@@ -15,9 +15,9 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.commons.ClassRemapper;
 import org.objectweb.asm.commons.Remapper;
 
-/** Only for explicitly selected GUI classes. Never transform the Minecraft installation. */
+/** Maps GUI descriptors inside the owning mod loader. Never transform the Minecraft installation. */
 public enum JeiGuiMappings {
-    FABRIC_1204, NEOFORGE_1204, MEKANISM_CHEMICAL_105;
+    FABRIC_1204, NEOFORGE_1204, FORGE_1122, MEKANISM_CHEMICAL_105;
 
     private static final String ROOT = "de/bixilon/minosoft/modding/api/recipe/gui/";
     private static final Map<String,String> METHODS = Map.ofEntries(
@@ -59,6 +59,27 @@ public enum JeiGuiMappings {
             Map.entry("method_51737", "fill"));
     private Map<String,String> names() {
         var names = new HashMap<String,String>();
+        if (this == FORGE_1122) {
+            names.put("mezz/jei/api/IModPlugin", ROOT + "LegacyApi$Plugin");
+            names.put("mezz/jei/api/IModRegistry", ROOT + "LegacyApi$Registry");
+            names.put("mezz/jei/api/recipe/IRecipeCategoryRegistration", ROOT + "LegacyApi$Categories");
+            names.put("mezz/jei/api/recipe/IRecipeCategory", ROOT + "LegacyApi$Category");
+            names.put("mezz/jei/api/recipe/IRecipeWrapper", ROOT + "LegacyApi$Wrapper");
+            names.put("mezz/jei/api/recipe/IRecipeWrapperFactory", ROOT + "LegacyApi$Factory");
+            names.put("mezz/jei/api/ingredients/IIngredients", ROOT + "LegacyApi$Ingredients");
+            names.put("mezz/jei/api/ingredients/VanillaTypes", ROOT + "LegacyApi$Vanilla");
+            names.put("mezz/jei/api/gui/IRecipeLayout", ROOT + "LegacyApi$Layout");
+            names.put("mezz/jei/api/gui/IGuiItemStackGroup", ROOT + "LegacyApi$Items");
+            names.put("mezz/jei/api/gui/IGuiFluidStackGroup", ROOT + "LegacyApi$Fluids");
+            names.put("mezz/jei/api/gui/IGuiIngredientGroup", ROOT + "LegacyApi$Group");
+            names.put("mezz/jei/api/gui/ITooltipCallback", ROOT + "LegacyApi$Tooltip");
+            names.put("mezz/jei/api/gui/IDrawable", ROOT + "LegacyApi$Drawable");
+            names.put("mezz/jei/api/recipe/IIngredientType", "mezz/jei/api/ingredients/IIngredientType");
+            names.put("net/minecraft/item/ItemStack", ROOT + "JeiMinecraft$Stack");
+            names.put("net/minecraftforge/fluids/FluidStack", ROOT + "JeiMinecraft$FluidStack");
+            names.put("net/minecraft/util/ResourceLocation", ROOT + "JeiMinecraft$Id");
+            return names;
+        }
         boolean fabric = this == FABRIC_1204;
         names.put(fabric ? "net/minecraft/class_332" : "net/minecraft/client/gui/GuiGraphics", ROOT + "JeiGraphics");
         names.put(fabric ? "net/minecraft/class_2561" : "net/minecraft/network/chat/Component", ROOT + "JeiMinecraft$Component");
@@ -74,6 +95,7 @@ public enum JeiGuiMappings {
         names.put(fabric ? "net/minecraft/class_1058" : "net/minecraft/client/renderer/texture/TextureAtlasSprite", ROOT + "JeiMinecraft$Sprite");
         if (!fabric) names.put("net/neoforged/neoforge/fluids/FluidStack", ROOT + "JeiMinecraft$FluidStack");
         if (this == MEKANISM_CHEMICAL_105) {
+            names.put("com/google/common/base/Preconditions", ROOT + "MekanismGui");
             names.put("mekanism/api/chemical/ChemicalStack", ROOT + "MekanismGui$Quantity");
             names.put("mekanism/api/chemical/Chemical", ROOT + "MekanismGui$Chemical");
             names.put("mekanism/client/gui/GuiUtils$TilingDirection", ROOT + "MekanismGui$Direction");
@@ -93,6 +115,13 @@ public enum JeiGuiMappings {
         if (input.length > 4194304) throw new IllegalArgumentException("Oversized JEI class");
         var types = names();
         var reader = new ClassReader(input);
+        if (this == FORGE_1122 && reader.getClassName().equals("vazkii/arl/client/jei/JeiPlugin")) {
+            types.put("net/minecraft/item/crafting/CraftingManager", ROOT + "LegacyApi$CraftingManager");
+            types.put("net/minecraft/util/registry/RegistryNamespaced", ROOT + "LegacyApi$CraftingManager");
+            types.put("net/minecraft/item/crafting/IRecipe", ROOT + "LegacyApi$Recipe");
+            types.put("vazkii/arl/recipe/MultiRecipe", ROOT + "LegacyApi$MultiRecipe");
+            types.put("com/google/common/collect/ImmutableList", "java/util/List");
+        }
         if (this == MEKANISM_CHEMICAL_105 && !reader.getClassName().matches(
                 "mekanism/client/recipe_viewer/jei/ChemicalStackRenderer(\\$TooltipMode)?"))
             throw new IllegalArgumentException("Expected Mekanism chemical renderer");
