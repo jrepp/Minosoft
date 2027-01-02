@@ -34,6 +34,7 @@ object NeoForgePackLoader {
     fun activate(root: Path): ModRegistrationScope {
         val activation = activations.activate { scope ->
             val target = NeoForgePackPreflight.inspect(root)
+            if (target.recovery) { activateRecovery(scope, target); return@activate }
             val packId = target.packId
             val artifact = target.artifact
             val catalog = target.catalog
@@ -133,5 +134,30 @@ object NeoForgePackLoader {
             }
         }
         return ModRegistrationScope().apply { own(activation) }
+    }
+
+    /** Generic activation for servers hosting our own recovery packs: registers
+     *  the exported registry content + jar assets and completes the FML join
+     *  with the framework-only contract. No upstream bytecode executes. */
+    private fun activateRecovery(scope: ModRegistrationScope, target: NeoForgePackPreflight.Target): ModRegistrationScope {
+        val owner = "minosoft:recovery-neoforge-20.4.253"
+        val catalog = target.catalog
+        target.loaderAssets?.let { path ->
+            scope.own(ExternalAssetProviders.register("$owner:loader-assets") { NeoForgeLoaderAssets.manager(path) })
+        }
+        for (source in target.sources) {
+            val id = source.artifact.mods.single().id
+            scope.own(ExternalAssetProviders.register("$owner:$id") { ExternalModAssetsManager(source.path) })
+        }
+        scope.own(NeoForgeElementLighting.register(owner))
+        scope.own(SessionContentBridge.register(owner, target.content) { it.version.name == "1.20.4" })
+        val handshake = NeoForgeHandshake(catalog, NeoForgeNetworkContract.offer(catalog))
+        scope.own(handshake.register(owner))
+        scope.own(NeoForgeCommandArguments.register(owner))
+        val firstSource = target.sources.first()
+        val first = firstSource.artifact.mods.single()
+        scope.own(ClientDebugChannel.register(NeoForgeDiagnosticDebugProvider(target.packId, catalog.fingerprint, handshake, null,
+            modId = first.id, version = first.version, release = null, adapterId = owner, artifactSha = firstSource.artifact.sha256)))
+        return scope
     }
 }

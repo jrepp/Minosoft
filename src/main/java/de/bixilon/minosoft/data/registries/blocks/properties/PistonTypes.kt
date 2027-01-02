@@ -23,6 +23,6 @@ enum class PistonTypes {
 
     companion object : ValuesEnum<PistonTypes> {
         override val VALUES = values()
-        override val NAME_MAP: Map<String, PistonTypes> = EnumUtil.getEnumValues(VALUES)
+        override val NAME_MAP: Map<String, PistonTypes> = EnumUtil.getEnumValues(VALUES) + ("default" to NORMAL) // name in registry exports before 0.2.0
     }
 }
