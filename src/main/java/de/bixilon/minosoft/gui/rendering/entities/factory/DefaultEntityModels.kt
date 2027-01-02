@@ -27,6 +27,7 @@ import de.bixilon.minosoft.gui.rendering.entities.renderer.living.FallbackLiving
 import de.bixilon.minosoft.gui.rendering.entities.renderer.living.animal.CowRenderer
 import de.bixilon.minosoft.gui.rendering.entities.renderer.living.animal.PigRenderer
 import de.bixilon.minosoft.gui.rendering.entities.renderer.living.animal.SheepRenderer
+import de.bixilon.minosoft.gui.rendering.entities.renderer.living.animal.WolfRenderer
 import de.bixilon.minosoft.gui.rendering.entities.renderer.living.monster.ZombieRenderer
 import de.bixilon.minosoft.gui.rendering.entities.renderer.living.player.PlayerRenderer
 import de.bixilon.minosoft.gui.rendering.models.loader.ModelLoader
@@ -36,7 +37,7 @@ import de.bixilon.minosoft.util.logging.LogMessageType
 
 object DefaultEntityModels : DefaultFactory<RegisteredEntityModelFactory<*>>(
     PlayerRenderer,
-    PigRenderer, CowRenderer, SheepRenderer, ZombieRenderer,
+    PigRenderer, CowRenderer, SheepRenderer, WolfRenderer, ZombieRenderer,
     PrimedTNTEntityRenderer, FallingBlockEntityRenderer, ItemEntityRenderer,
     LightningBoltRenderer,
     BlockDisplayEntityRenderer, ItemDisplayEntityRenderer, TextDisplayEntityRenderer,

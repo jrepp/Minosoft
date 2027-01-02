@@ -51,6 +51,8 @@ class SkeletalPartAliasRegistryTest {
         assertEquals("hind_right", registry.resolve(0, minecraft("cow"), "leg1"))
         assertEquals("hind_left", registry.resolve(0, minecraft("pig"), "leg2"))
         assertEquals("front_right", registry.resolve(0, minecraft("sheep"), "leg3"))
-        assertEquals("leg1", registry.resolve(0, minecraft("wolf"), "leg1"))
+        assertEquals("front_left", registry.resolve(0, minecraft("wolf"), "leg4"))
+        assertEquals("upper_body", registry.resolve(0, minecraft("wolf"), "mane"))
+        assertEquals("leg1", registry.resolve(0, minecraft("spider"), "leg1"))
     }
 }

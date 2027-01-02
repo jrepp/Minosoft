@@ -46,9 +46,7 @@ class EntityObjectSpawnS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
         val pitch = buffer.readAngle() // yaw/pitch is swapped
         val yaw = buffer.readAngle()
         val rotation = EntityRotation(yaw, pitch)
-        if (buffer.versionId >= ProtocolVersions.V_22W14A) {
-            val headYaw = buffer.readAngle()
-        }
+        val headYaw = if (buffer.versionId >= ProtocolVersions.V_22W14A) buffer.readAngle() else null
         val data = if (buffer.versionId >= ProtocolVersions.V_22W14A) buffer.readVarInt() else buffer.readInt()
 
         if (buffer.versionId >= ProtocolVersions.V_15W31A || data != 0) {
@@ -61,6 +59,7 @@ class EntityObjectSpawnS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
             buffer.session.registries.entityType[type].build(buffer.session, position, rotation, null, entityUUID, buffer.versionId)!!
         }
         entity.startInit()
+        headYaw?.let { entity.setHeadRotation(it) } // mobs spawn with this packet, their body turns to where the head looks
         entity.setObjectData(data)
         velocity?.let { entity.physics.velocity.put(it) }
     }

@@ -25,18 +25,22 @@ class HeadAnimator(
 ) {
     private var rotation = MVec3f.EMPTY
 
-    fun update() {
+    /** @param yaw where the head looks, relative to the body (in degrees) */
+    fun update(yaw: Float = 0.0f) {
         val info = renderer.info
 
         val pitch = info.rotation.pitch
         this.rotation.x = pitch.rad
+        this.rotation.y = -yaw.rad
         if (renderer.entity.isFlipped()) {
             this.rotation.x = -this.rotation.x // TODO: not 100% correct
+            this.rotation.y = -this.rotation.y
         }
         transform.recordRotation(rotation.unsafe)
         transform.matrix.apply {
             translateAssign(transform.pivot)
-            rotateRadAssign(rotation)
+            rotateYAssign(rotation.y) // the neck turns before the head nods
+            rotateXAssign(rotation.x)
             translateAssign(transform.nPivot)
         }
     }

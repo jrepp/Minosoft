@@ -105,9 +105,10 @@ class SkeletalPartAliasRegistry(initial: Iterable<SkeletalPartAliasSet> = emptyL
         val COW = native("cow", QUADRUPED_ALIASES)
         val PIG = native("pig", QUADRUPED_ALIASES)
         val SHEEP = native("sheep", QUADRUPED_ALIASES)
+        val WOLF = native("wolf", QUADRUPED_ALIASES + ("mane" to "upper_body"))
 
         /** Aliases for every skeletal entity model currently shipped by Minosoft. */
-        val MINOSOFT_NATIVE = listOf(PLAYER, ZOMBIE, COW, PIG, SHEEP)
+        val MINOSOFT_NATIVE = listOf(PLAYER, ZOMBIE, COW, PIG, SHEEP, WOLF)
 
         private fun native(entity: String, aliases: Map<String, String>) = SkeletalPartAliasSet(
             id = "minosoft:emf/$entity",

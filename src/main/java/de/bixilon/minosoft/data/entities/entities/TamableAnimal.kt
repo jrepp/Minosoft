@@ -23,7 +23,7 @@ import java.util.*
 
 abstract class TamableAnimal(session: PlaySession, entityType: EntityType, data: EntityData, position: Vec3d, rotation: EntityRotation) : Animal(session, entityType, data, position, rotation) {
 
-    private fun getTameableFlag(bitMask: Int): Boolean {
+    protected fun getTameableFlag(bitMask: Int): Boolean {
         return data.getBitMask(FLAGS_DATA, bitMask, 0x00)
     }
 
@@ -40,7 +40,7 @@ abstract class TamableAnimal(session: PlaySession, entityType: EntityType, data:
         get() = data.get(OWNER_DATA, null)
 
     companion object {
-        private val FLAGS_DATA = EntityDataField("TAMABLE_ENTITY_FLAGS")
+        val FLAGS_DATA = EntityDataField("TAMABLE_ENTITY_FLAGS")
         private val OWNER_DATA = EntityDataField("TAMABLE_ENTITY_OWNER_UUID")
     }
 }
