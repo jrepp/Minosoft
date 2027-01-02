@@ -126,6 +126,8 @@ instructions that differ from the root contract.
 - [Agent-native debugging assessment and plan](backlog/agent-native-debugging-plan.md)
   prioritizes typed tools, persistent probes, bounded frame queries, movement
   capture and automatic restoration from the Small Survival investigation.
+- [Dependency upgrades](backlog/dependency-upgrades.md) lists the packages that
+  are not at their latest version, what blocks each, and how to check an upgrade.
 - [Agent trajectory tooling backlog](backlog/agent-trajectory-tooling.md)
   prioritizes runtime leases, atomic diagnosis bundles, safe world snapshots,
   compare-and-restore checkpoints, visual A/B automation, and isolated
