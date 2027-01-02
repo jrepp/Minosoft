@@ -1,0 +1,106 @@
+{
+  "elements": {
+    "head": {
+      "from": [-4, 24, -4],
+      "to": [4, 32, 4],
+      "uv": [0, 0],
+      "inflate": 0.25,
+      "faces": "all",
+      "texture": "minecraft:entity/skeleton/stray_overlay",
+      "transform": "head",
+      "children": {
+        "hat": {
+          "from": [-4, 24, -4],
+          "to": [4, 32, 4],
+          "uv": [32, 0],
+          "inflate": 0.5,
+          "faces": "all"
+        }
+      }
+    },
+    "body": {
+      "from": [-4, 12, -2],
+      "to": [4, 24, 2],
+      "uv": [16, 16],
+      "inflate": 0.25,
+      "faces": "all",
+      "texture": "minecraft:entity/skeleton/stray_overlay",
+      "transform": "body"
+    },
+    "right_arm": {
+      "from": [-8, 12, -2],
+      "to": [-4, 24, 2],
+      "uv": [40, 16],
+      "inflate": 0.25,
+      "faces": "all",
+      "texture": "minecraft:entity/skeleton/stray_overlay",
+      "transform": "right_arm"
+    },
+    "right_leg": {
+      "from": [-3.9, 0, -2],
+      "to": [0.1, 12, 2],
+      "uv": [0, 16],
+      "inflate": 0.25,
+      "faces": "all",
+      "texture": "minecraft:entity/skeleton/stray_overlay",
+      "transform": "right_leg"
+    },
+    "left_arm": {
+      "from": [4, 12, -2],
+      "to": [8, 24, 2],
+      "uv": [40, 16],
+      "inflate": 0.25,
+      "faces": {
+        "down": {"uv": [52, 20, 48, 16]},
+        "up": {"uv": [48, 16, 44, 20]},
+        "north": {"uv": [56, 20, 52, 32]},
+        "south": {"uv": [48, 20, 44, 32]},
+        "east": {"uv": [44, 20, 40, 32]},
+        "west": {"uv": [52, 20, 48, 32]}
+      },
+      "texture": "minecraft:entity/skeleton/stray_overlay",
+      "transform": "left_arm"
+    },
+    "left_leg": {
+      "from": [-0.1, 0, -2],
+      "to": [3.9, 12, 2],
+      "uv": [0, 16],
+      "inflate": 0.25,
+      "faces": {
+        "down": {"uv": [12, 20, 8, 16]},
+        "up": {"uv": [8, 16, 4, 20]},
+        "north": {"uv": [16, 20, 12, 32]},
+        "south": {"uv": [8, 20, 4, 32]},
+        "east": {"uv": [4, 20, 0, 32]},
+        "west": {"uv": [12, 20, 8, 32]}
+      },
+      "texture": "minecraft:entity/skeleton/stray_overlay",
+      "transform": "left_leg"
+    }
+  },
+  "transforms": {
+    "head": {
+      "pivot": [0, 24, 0]
+    },
+    "body": {
+      "pivot": [0, 24, 0]
+    },
+    "right_arm": {
+      "pivot": [-5, 22, 0]
+    },
+    "right_leg": {
+      "pivot": [-1.9, 12, 0]
+    },
+    "left_arm": {
+      "pivot": [5, 22, 0]
+    },
+    "left_leg": {
+      "pivot": [1.9, 12, 0]
+    }
+  },
+  "textures": {
+    "minecraft:entity/skeleton/stray_overlay": {
+      "resolution": [64, 32]
+    }
+  }
+}

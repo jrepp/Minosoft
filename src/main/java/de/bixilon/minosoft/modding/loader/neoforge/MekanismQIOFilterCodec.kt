@@ -18,6 +18,8 @@ import de.bixilon.minosoft.protocol.protocol.buffers.play.PlayOutByteBuffer
 
 /** Source predicate enums, ghost item bytes and wildcard syntax terminate at immutable native rules. */
 internal object MekanismQIOFilterCodec {
+    /** The item as the server sent it, its data has to be the same to find the filter again. */
+    private const val STACK="minosoft:stack"
     fun accepts(kind: MachineItemRule.Pattern.Kind,value: String)=value.length in 1..128 && when(kind) {
         MachineItemRule.Pattern.Kind.TAG ->value.matches(Regex("[a-z0-9_.*?/-]+:[a-z0-9_.*?/-]+"))
         MachineItemRule.Pattern.Kind.NAMESPACE ->value.matches(Regex("[a-z0-9_.*?-]+"))
@@ -33,7 +35,12 @@ internal object MekanismQIOFilterCodec {
         val reader=PlayInByteBuffer(buffer.readByteArray(length),buffer.session);val count=reader.readVarInt();require(count in 0..256)
         val filters=List(count) {
             val type=reader.readVarInt();require(type in 7..9);val enabled=flag(reader)
-            val rule=if(type==7) {
+            val rule=if(type==7 && Mekanism21.active(reader.session)) {
+                val start=reader.offset
+                val stack=requireNotNull(reader.readItemStack()) {"An item predicate requires an item."}
+                val length=reader.offset-start;reader.offset=start;val raw=reader.readByteArray(length)
+                MachineItemRule.Item(stack.item.identifier,ImmutableNbtCompound(mapOf(STACK to raw)),flag(reader))
+            } else if(type==7) {
                 val fuzzy=flag(reader);require(flag(reader)) {"An item predicate requires an item."}
                 val item=requireNotNull(reader.readRegistryItemOrNull(reader.session.registries.item));val amount=reader.readUnsignedByte();require(amount in 1..127)
                 val data=BoundedNetworkNbt.read(reader).toJsonObject().orEmpty()
@@ -48,9 +55,14 @@ internal object MekanismQIOFilterCodec {
         return java.util.List.copyOf(filters)
     }
     fun write(buffer: PlayOutByteBuffer,filter: MachineItemFilter) {
-        require(buffer.session.version.name=="1.20.4")
+        NeoForgeRelease.requireSupported(buffer.session.version.name)
         when(val rule=filter.rule) {
-            is MachineItemRule.Item -> {
+            is MachineItemRule.Item -> if(Mekanism21.active(buffer.session)) {
+                buffer.writeVarInt(7);buffer.writeBoolean(filter.enabled)
+                val raw=rule.data.snapshot()[STACK] as? ByteArray
+                if(raw!=null) buffer.writeBareByteArray(raw) else buffer.writeItemStack(ItemStack(requireNotNull(buffer.session.registries.item[rule.item])))
+                buffer.writeBoolean(rule.fuzzy)
+            } else {
                 buffer.writeVarInt(7);buffer.writeBoolean(filter.enabled);buffer.writeBoolean(rule.fuzzy)
                 val item=requireNotNull(buffer.session.registries.item[rule.item]);buffer.writeItemStack(ItemStack(item,nbt=NbtProperty(rule.data.snapshot())))
             }

@@ -13,6 +13,8 @@
 
 package de.bixilon.minosoft.gui.rendering.gui.gui.screen.menu.settings.model
 
+import de.bixilon.minosoft.data.registries.identified.ResourceLocation
+
 class SettingsSection(val name: String, val settings: List<Setting>) {
     constructor(id: String, vararg settings: Setting) : this(Setting.text("section.$id") ?: id, settings.toList())
 }
@@ -30,9 +32,10 @@ class SettingsTab(val id: String, val sections: List<SettingsSection>) {
         fun search(tabs: List<SettingsTab>, query: String): List<SettingsSection> {
             val terms = query.trim().lowercase().split(' ').filter(String::isNotEmpty)
             if (terms.isEmpty()) return emptyList()
+            val keys = HashSet<ResourceLocation>() // those of mods are in two tabs
             return tabs.flatMap { tab ->
                 tab.sections.mapNotNull { section ->
-                    val matches = section.settings.filter { it.matches(terms, "${tab.name} ${section.name}") }
+                    val matches = section.settings.filter { it.matches(terms, "${tab.name} ${section.name}") && (it !is KeySetting || keys.add(it.binding)) }
                     if (matches.isEmpty()) null else SettingsSection("${tab.name} · ${section.name}", matches)
                 }
             }

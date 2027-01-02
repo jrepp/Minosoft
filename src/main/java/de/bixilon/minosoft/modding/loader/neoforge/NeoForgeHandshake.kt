@@ -25,9 +25,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /** Exact-version edge protocol; the host receives validated registry contracts. */
 class NeoForgeHandshake(private val catalog: RemoteRegistryCatalog, private val offer: NeoForgeNetworkOffer,
+    private val wire: NeoForgeWire = NeoForge20Wire,
     private val acceptConfig: (PlaySession, NeoForgeConfigPayload) -> Unit = { _, _ -> }) {
     data class Snapshot(val negotiated: Boolean, val mappedStates: Int, val registries: Int, val configs: Int, val securityOwners: Int, val failure: String?)
-    private data class Security(val mode: Int, val override: Boolean, val name: String)
     private class State {
         var advertised = false
         var negotiated = false
@@ -37,8 +37,7 @@ class NeoForgeHandshake(private val catalog: RemoteRegistryCatalog, private val 
         var mappedStates = 0
         val configs = linkedMapOf<String, ByteArray>()
         var configBytes = 0
-        var security: Map<UUID, Security> = emptyMap()
-        var tiers: List<ResourceLocation> = emptyList()
+        var security: Map<UUID, MekanismSecurity> = emptyMap()
         var failure: String? = null
         @Volatile var published = Snapshot(false, 0, 0, 0, 0, null)
     }
@@ -72,13 +71,13 @@ class NeoForgeHandshake(private val catalog: RemoteRegistryCatalog, private val 
             when (channel.toString()) {
                 "neoforge:register" -> {
                     require(!state.negotiated) { "NeoForge negotiation already completed." }
-                    val query = NeoForgeNetworkCodec.decodeQuery(payload)
+                    val query = wire.decodeQuery(payload)
                     require(query.configuration.isEmpty() && query.play.isEmpty()) { "Unexpected NeoForge server query body." }
-                    send(session, "neoforge:register", NeoForgeNetworkCodec.encodeQuery(offer))
+                    send(session, "neoforge:register", wire.encodeQuery(offer))
                 }
                 "neoforge:network" -> {
                     require(!state.negotiated) { "Duplicate NeoForge network setup." }
-                    val setup = NeoForgeNetworkCodec.decodeSetup(payload)
+                    val setup = wire.decodeSetup(payload)
                     validateChannels(setup.configuration, offer.configuration)
                     validateChannels(setup.play, offer.play)
                     state.negotiated = true
@@ -93,7 +92,7 @@ class NeoForgeHandshake(private val catalog: RemoteRegistryCatalog, private val 
                 "neoforge:frozen_registry" -> {
                     val registry = NeoForgeConfigurationCodec.registry(payload)
                     require(state.negotiated && registry.id in state.expected.orEmpty() && registry.id !in state.received) { "Unexpected or duplicate NeoForge registry: ${registry.id}" }
-                    require(registry.aliases.isEmpty()) { "NeoForge registry alias migration is unsupported: ${registry.id}" }
+                    registry.requireValidAliases()
                     val pinned=catalog.registries.getValue(registry.id)
                     require(registry.entries.keys==pinned.keys && registry.entries.values.toSet()==pinned.values.toSet()) { "NeoForge registry ${registry.id} differs from the pinned identity/ID sets." }
                     require(registry.id!="minecraft:block" || registry.entries==pinned) { "Changed block IDs require a new authoritative state palette." }
@@ -108,31 +107,32 @@ class NeoForgeHandshake(private val catalog: RemoteRegistryCatalog, private val 
                 }
                 "neoforge:config_file" -> {
                     require(state.negotiated)
-                    val config = NeoForgeConfigurationCodec.config(payload)
+                    val config = wire.decodeConfig(payload)
                     require(config.fileName !in state.configs && state.configs.size < 32 && config.contents.size <= 4 * 1024 * 1024 - state.configBytes) { "NeoForge configuration inventory exceeds bounds or repeats a file." }
                     acceptConfig(session, config)
                     state.configBytes += config.contents.size
                     state.configs[config.fileName] = config.contents
                 }
-                "neoforge:tier_sorting" -> {
-                    require(state.negotiated)
-                    state.tiers = NeoForgeConfigurationCodec.identifiers(payload)
-                    send(session, "neoforge:tier_sorting_registry_sync_complete", byteArrayOf())
-                }
                 "neoforge:known_registry_data_maps" -> {
                     require(state.negotiated)
-                    NeoForgeConfigurationCodec.validateOptionalDataMaps(payload)
+                    val unused = NeoForgeConfigurationCodec.mandatoryDataMaps(payload, wire.unusedDataMaps)
+                    if (unused.isNotEmpty()) log("NEOFORGE_DATA_MAPS_UNUSED $unused")
                     send(session, "neoforge:known_registry_data_maps_reply", byteArrayOf(0))
                 }
                 "mekanism:batch_security" -> {
                     require(state.negotiated)
-                    state.security = security(payload)
+                    state.security = wire.decodeSecurity(payload)
                 }
                 "neoforge:modded_network_setup_failed" -> error("Server rejected the pinned NeoForge channel contract; inspect the reference server negotiation log.")
-                else -> return false
+                else -> {
+                    val reply = wire.step(channel.toString(), payload) ?: return false
+                    require(state.negotiated)
+                    send(session, reply.channel, reply.payload)
+                }
             }
             return true
         } catch (failure: Throwable) {
+            log("NEOFORGE_HANDSHAKE_FAILED channel=$channel error=${failure.message?.take(1024)}")
             if (state.failure == null) state.failure = failure.message?.take(1024) ?: failure.javaClass.simpleName
             throw failure
         } finally {
@@ -159,17 +159,6 @@ class NeoForgeHandshake(private val catalog: RemoteRegistryCatalog, private val 
         val expected = declared.associateBy { it.id }
         require(actual.all { (id, version) -> expected[id]?.let { it.version == version } == true }) { "NeoForge negotiated an unsupported channel/version." }
         require(declared.filterNot { it.optional }.all { it.id in actual }) { "NeoForge did not negotiate all required channels." }
-    }
-
-    private fun security(bytes: ByteArray): Map<UUID, Security> = NeoForgePayloadReader(bytes).run {
-        val result = linkedMapOf<UUID, Security>()
-        repeat(count(4096)) {
-            val id = uuid()
-            val value = Security(count(2), boolean(), string(64))
-            require(result.putIfAbsent(id, value) == null) { "Duplicate Mekanism security owner." }
-        }
-        finish()
-        result
     }
 
     private fun send(session: PlaySession, id: String, bytes: ByteArray) {

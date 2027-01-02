@@ -20,7 +20,7 @@ import java.math.RoundingMode
 
 /** Ten original trackers; reported production follows the original UI's rounded burn-rate calculation. */
 internal class MekanismGasGeneratorProperties(private val limits: MekanismGasGeneratorConfigurations.Limits, gases: Map<Int, ResourceLocation>) : MekanismMachineProperties {
-    private val state = MekanismMachinePropertyState(listOf(Kind.ACCESS, Kind.INTEGER, Kind.INTEGER, Kind.GAS,
+    private val state = MekanismMachinePropertyState(listOf(Kind.ACCESS, Kind.INTEGER, Kind.REDSTONE, Kind.GAS,
         Kind.ENERGY, Kind.ENERGY, Kind.ENERGY, Kind.ENERGY, Kind.REAL, Kind.INTEGER), gasRegistry = gases, gasCapacity = limits.fuelCapacity)
     override fun trackUpgrades(definition: MekanismUpgradeDefinition): Boolean = state.trackUpgrades(definition)
     override fun update(buffer: PlayInByteBuffer): MachineScreenSnapshot? = state.update(buffer) { revision, values ->

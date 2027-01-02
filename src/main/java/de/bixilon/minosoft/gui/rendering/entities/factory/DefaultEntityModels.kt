@@ -24,10 +24,16 @@ import de.bixilon.minosoft.gui.rendering.entities.renderer.display.BlockDisplayE
 import de.bixilon.minosoft.gui.rendering.entities.renderer.display.ItemDisplayEntityRenderer
 import de.bixilon.minosoft.gui.rendering.entities.renderer.display.TextDisplayEntityRenderer
 import de.bixilon.minosoft.gui.rendering.entities.renderer.living.FallbackLivingEntityRenderer
+import de.bixilon.minosoft.gui.rendering.entities.renderer.living.animal.ChickenRenderer
 import de.bixilon.minosoft.gui.rendering.entities.renderer.living.animal.CowRenderer
 import de.bixilon.minosoft.gui.rendering.entities.renderer.living.animal.PigRenderer
 import de.bixilon.minosoft.gui.rendering.entities.renderer.living.animal.SheepRenderer
+import de.bixilon.minosoft.gui.rendering.entities.renderer.living.animal.WolfRenderer
+import de.bixilon.minosoft.gui.rendering.entities.renderer.living.monster.CreeperRenderer
+import de.bixilon.minosoft.gui.rendering.entities.renderer.living.monster.SkeletonRenderer
+import de.bixilon.minosoft.gui.rendering.entities.renderer.living.monster.SpiderRenderer
 import de.bixilon.minosoft.gui.rendering.entities.renderer.living.monster.ZombieRenderer
+import de.bixilon.minosoft.gui.rendering.entities.renderer.living.npc.VillagerRenderer
 import de.bixilon.minosoft.gui.rendering.entities.renderer.living.player.PlayerRenderer
 import de.bixilon.minosoft.gui.rendering.models.loader.ModelLoader
 import de.bixilon.minosoft.util.logging.Log
@@ -36,7 +42,10 @@ import de.bixilon.minosoft.util.logging.LogMessageType
 
 object DefaultEntityModels : DefaultFactory<RegisteredEntityModelFactory<*>>(
     PlayerRenderer,
-    PigRenderer, CowRenderer, SheepRenderer, ZombieRenderer,
+    PigRenderer, CowRenderer, CowRenderer.MooshroomFactory, SheepRenderer, WolfRenderer, ChickenRenderer,
+    ZombieRenderer, CreeperRenderer, SpiderRenderer, SpiderRenderer.Cave,
+    SkeletonRenderer, SkeletonRenderer.StrayFactory, SkeletonRenderer.WitherFactory,
+    VillagerRenderer, VillagerRenderer.TraderFactory,
     PrimedTNTEntityRenderer, FallingBlockEntityRenderer, ItemEntityRenderer,
     LightningBoltRenderer,
     BlockDisplayEntityRenderer, ItemDisplayEntityRenderer, TextDisplayEntityRenderer,

@@ -15,7 +15,8 @@
 package de.bixilon.minosoft.gui.rendering.entities
 
 import de.bixilon.minosoft.data.entities.entities.animal.Pig
-import de.bixilon.minosoft.data.entities.entities.monster.Spider
+import de.bixilon.minosoft.data.entities.entities.animal.Wolf
+import de.bixilon.minosoft.data.entities.entities.monster.Enderman
 import de.bixilon.minosoft.data.entities.entities.monster.Husk
 import de.bixilon.minosoft.data.entities.entities.monster.Zombie
 import de.bixilon.minosoft.gui.rendering.entities.EntityRendererTestUtil.createEntity
@@ -35,6 +36,7 @@ import de.bixilon.kmath.vec.vec3.d.Vec3d
 import de.bixilon.minosoft.util.KUtil.startInit
 import java.util.UUID
 import de.bixilon.minosoft.gui.rendering.entities.renderer.living.FallbackLivingEntityRenderer
+import de.bixilon.minosoft.gui.rendering.entities.renderer.living.animal.WolfRenderer
 import de.bixilon.minosoft.gui.rendering.entities.renderer.living.monster.ZombieRenderer
 import org.testng.Assert.assertEquals
 import org.testng.Assert.assertFalse
@@ -101,8 +103,13 @@ class EntityRendererManagerTest {
         assertTrue(renderer is ZombieRenderer)
     }
 
+    fun `wolf uses its own renderer`() {
+        val renderer = EntityRendererTestUtil.create().create(Wolf)
+        assertTrue(renderer is WolfRenderer)
+    }
+
     fun `unmapped living mob uses visible fallback`() {
-        val renderer = EntityRendererTestUtil.create().create(Spider)
+        val renderer = EntityRendererTestUtil.create().create(Enderman)
         assertTrue(renderer is FallbackLivingEntityRenderer)
     }
 

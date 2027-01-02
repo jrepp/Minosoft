@@ -22,7 +22,7 @@ internal class MekanismAccessPolicyCommands(private val valid: (MachineContainer
     private fun owner(container: MachineContainer) = valid(container) && container.type.identifier == NeoForgeMachineAdapter.SECURITY_DESK && container.machineState.snapshot.access?.canConfigure(container.session.player.uuid) == true
     private fun command(container: MachineContainer,code: Int,value: Int): Boolean {
         val bytes=PlayOutByteBuffer(container.session).apply {
-            require(container.session.version.name == "1.20.4")
+            NeoForgeRelease.requireSupported(container.session.version.name)
             writeVarInt(2);writeVarInt(code);writeBlockPosition(requireNotNull(container.position));writeVarInt(value)
         }.toArray()
         container.session.connection.send(ChannelC2SP(ResourceLocation.of("mekanism:gui_interact"),bytes,rawData=true));return true

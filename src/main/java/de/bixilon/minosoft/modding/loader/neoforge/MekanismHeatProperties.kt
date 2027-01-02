@@ -19,7 +19,7 @@ import de.bixilon.minosoft.recipes.processing.ProcessEnergy
 
 /** Exact base fluid, heat-capacitor and energy trackers, followed by production and heat losses. */
 internal class MekanismHeatProperties(private val limits: MekanismHeatConfigurations.Limits, fluids: Map<Int,ResourceLocation>) : MekanismMachineProperties {
-    private val state = MekanismMachinePropertyState(listOf(Kind.ACCESS, Kind.INTEGER, Kind.INTEGER, Kind.FLUID,
+    private val state = MekanismMachinePropertyState(listOf(Kind.ACCESS, Kind.INTEGER, Kind.REDSTONE, Kind.FLUID,
         Kind.REAL, Kind.REAL, Kind.ENERGY, Kind.ENERGY, Kind.ENERGY, Kind.REAL, Kind.REAL), fluidRegistry = fluids)
 
     override fun trackUpgrades(definition: MekanismUpgradeDefinition): Boolean = state.trackUpgrades(definition)

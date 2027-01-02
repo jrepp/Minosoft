@@ -23,8 +23,9 @@ class KeySetting(
     val default: KeyBinding,
     private val get: () -> KeyBinding,
     private val set: (KeyBinding?) -> Unit,
+    private val title: String? = null,
 ) : Setting("key.${binding.path}") {
-    override val name get() = text(id) ?: binding.path.replace('_', ' ').replaceFirstChar(Char::uppercase)
+    override val name get() = title ?: text(id) ?: binding.path.replace('_', ' ').replaceFirstChar(Char::uppercase)
     override val changed get() = current.action != default.action
     val current: KeyBinding get() = get()
     val value: String get() = current.label() ?: text("key.none") ?: "-"

@@ -51,6 +51,23 @@ class ThemePainter(
         rect(start.x + size.x - 1.0f, start.y + 1.0f, 1.0f, height, border)
     }
 
+    /** What can be clicked, like a button. */
+    fun control(start: Vec2f, size: Vec2f, hovered: Boolean, disabled: Boolean) {
+        if (disabled) return box(start, size, GuiTheme.CONTROL_BOTTOM, GuiTheme.TRACK, GuiTheme.BORDER, 1.0f, shine = false)
+        box(start, size, GuiTheme.CONTROL_TOP, GuiTheme.CONTROL_BOTTOM, if (hovered) GuiTheme.ACCENT else GuiTheme.BORDER, 2.0f)
+    }
+
+    fun switch(start: Vec2f, size: Vec2f, on: Boolean, hovered: Boolean = false, disabled: Boolean = false) {
+        val border = if (on || hovered) GuiTheme.ACCENT else GuiTheme.BORDER
+        when {
+            disabled -> control(start, size, hovered, disabled)
+            on -> box(start, size, GuiTheme.ACCENT_TOP, GuiTheme.ACCENT_BOTTOM, border, 1.0f)
+            else -> box(start, size, GuiTheme.CONTROL_BOTTOM, GuiTheme.TRACK, border, 1.0f)
+        }
+        val knob = size.x * 0.4f
+        fill(start + Vec2f(if (on) size.x - knob - 2.0f else 2.0f, 2.0f), Vec2f(knob, size.y - 4.0f), if (on && !disabled) GuiTheme.TEXT else GuiTheme.TEXT_MUTED)
+    }
+
     /** What holds an item at [start]. Items stand one pixel inside. */
     fun slot(start: Vec2f, size: Vec2f) = box(start - 1.0f, size + 1.0f, GuiTheme.SLOT_TOP, GuiTheme.SLOT_BOTTOM, GuiTheme.BORDER, 0.0f, shine = false)
 

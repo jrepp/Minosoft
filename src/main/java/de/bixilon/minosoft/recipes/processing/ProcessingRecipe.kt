@@ -63,6 +63,8 @@ data class ProcessingRecipe(
     val energyRequired: ProcessEnergy? = null,
     val energyOutput: ProcessEnergy? = null,
     val energyMultiplier: BigDecimal? = null,
+    /** The amounts of chemicals are used up every tick instead of once. */
+    val usedPerTick: Boolean = false,
 ) : Recipe {
     override val category: RecipeCategories? = null
     init {

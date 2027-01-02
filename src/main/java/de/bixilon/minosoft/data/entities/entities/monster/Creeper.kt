@@ -53,6 +53,9 @@ class Creeper(session: PlaySession, entityType: EntityType, data: EntityData, po
         return fuseAnimation.whiteOverlayProgress(partialTick)
     }
 
+    /** How far it is to the explosion, 1 is right before it */
+    fun swelling(partialTick: Float): Float = fuseAnimation.swelling(partialTick)
+
     /**
      * Bounded client-debug override used only by the retained-render canary.
      * Production fuse counters continue ticking and become visible again when
@@ -68,7 +71,7 @@ class Creeper(session: PlaySession, entityType: EntityType, data: EntityData, po
 
     companion object : EntityFactory<Creeper> {
         override val identifier = minecraft("creeper")
-        private val FUSE_STATE_DATA = EntityDataField("CREEPER_STATE")
+        val FUSE_STATE_DATA = EntityDataField("CREEPER_STATE")
         private val IS_CHARGED_DATA = EntityDataField("CREEPER_IS_CHARGED")
         private val IS_IGNITED_DATA = EntityDataField("CREEPER_IS_IGNITED")
 
@@ -91,6 +94,9 @@ class CreeperFuseAnimation {
         previousFuseTime = currentFuseTime
         currentFuseTime = (currentFuseTime + fuseSpeed).coerceIn(0, FUSE_TIME)
     }
+
+    fun swelling(partialTick: Float): Float =
+        (previousFuseTime + (currentFuseTime - previousFuseTime) * partialTick) / FUSE_PROGRESS_DENOMINATOR
 
     fun whiteOverlayProgress(partialTick: Float): Float =
         whiteOverlayProgress(previousFuseTime, currentFuseTime, partialTick)

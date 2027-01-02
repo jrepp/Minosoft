@@ -37,7 +37,9 @@ sealed class Setting(val id: String) {
     }
 }
 
-class ToggleSetting(id: String, private val property: KMutableProperty0<Boolean>, private val default: Boolean) : Setting(id) {
+class ToggleSetting(id: String, private val property: KMutableProperty0<Boolean>, private val default: Boolean, private val title: String? = null, private val description: String? = null) : Setting(id) {
+    override val name get() = title ?: super.name
+    override val info get() = description ?: super.info
     override val changed get() = value != default
     val value: Boolean get() = property.get()
 
@@ -81,8 +83,12 @@ class ChoiceSetting<T>(
     private val options: List<T>,
     private val property: KMutableProperty0<T>,
     private val default: T,
+    private val title: String? = null,
+    private val description: String? = null,
     private val format: (T) -> String,
 ) : Setting(id) {
+    override val name get() = title ?: super.name
+    override val info get() = description ?: super.info
     override val changed get() = property.get() != default
     val value: String get() = format(property.get())
 

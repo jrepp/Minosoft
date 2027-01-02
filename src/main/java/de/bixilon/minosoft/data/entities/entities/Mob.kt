@@ -44,6 +44,6 @@ abstract class Mob(session: PlaySession, entityType: EntityType, data: EntityDat
         get() = getMobFlags(0x04)
 
     companion object {
-        private val FLAGS_DATA = EntityDataField("MOB_FLAGS")
+        val FLAGS_DATA = EntityDataField("MOB_FLAGS")
     }
 }

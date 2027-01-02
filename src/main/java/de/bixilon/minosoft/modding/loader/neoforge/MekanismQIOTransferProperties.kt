@@ -14,7 +14,7 @@ import de.bixilon.minosoft.protocol.protocol.buffers.play.PlayInByteBuffer
 /** Nine/ten original trackers; speed-only upgrades append their existing owned extension. */
 internal class MekanismQIOTransferProperties(private val exporter: Boolean) : MekanismMachineProperties {
     private val state=MekanismMachinePropertyState(listOf(Kind.ACCESS,Kind.QIO_FREQUENCY,Kind.QIO_PUBLIC_LIST,Kind.QIO_PRIVATE_LIST,Kind.QIO_TRUSTED_LIST,
-        Kind.INTEGER,Kind.INTEGER,Kind.QIO_FILTERS,Kind.FLAG)+(if(exporter)listOf(Kind.FLAG) else emptyList()))
+        Kind.INTEGER,Kind.REDSTONE,Kind.QIO_FILTERS,Kind.FLAG)+(if(exporter)listOf(Kind.FLAG) else emptyList()))
     override fun trackUpgrades(definition: MekanismUpgradeDefinition)=state.trackUpgrades(definition)
     override fun update(buffer: PlayInByteBuffer): MachineScreenSnapshot? = state.update(buffer) {revision,values ->
         require(values.number(5) in 0L..2L && values.number(6) in 0L..3L)

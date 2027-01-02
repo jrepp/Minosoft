@@ -15,14 +15,11 @@ package de.bixilon.minosoft.gui.rendering.gui.elements.input.slider
 
 import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.minosoft.config.key.KeyCodes
-import de.bixilon.minosoft.data.registries.identified.Namespaces.minecraft
 import de.bixilon.minosoft.data.text.formatting.color.RGBAColor
 import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
-import de.bixilon.minosoft.gui.rendering.gui.atlas.Atlas.Companion.get
 import de.bixilon.minosoft.gui.rendering.gui.elements.Element
 import de.bixilon.minosoft.gui.rendering.gui.elements.HorizontalAlignments
 import de.bixilon.minosoft.gui.rendering.gui.elements.HorizontalAlignments.Companion.getOffset
-import de.bixilon.minosoft.gui.rendering.gui.elements.primitive.AtlasImageElement
 import de.bixilon.minosoft.gui.rendering.gui.elements.primitive.ColorElement
 import de.bixilon.minosoft.gui.rendering.gui.elements.text.TextElement
 import de.bixilon.minosoft.gui.rendering.gui.gui.dragged.Dragged
@@ -30,6 +27,7 @@ import de.bixilon.minosoft.gui.rendering.gui.input.mouse.MouseActions
 import de.bixilon.minosoft.gui.rendering.gui.input.mouse.MouseButtons
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
 import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
+import de.bixilon.minosoft.gui.rendering.gui.theme.ThemePainter
 import de.bixilon.minosoft.gui.rendering.system.window.CursorShapes
 import de.bixilon.minosoft.gui.rendering.system.window.KeyChangeTypes
 import kotlin.math.max
@@ -43,13 +41,8 @@ class SteppedSliderElement(
     disabled: Boolean = false,
     private val onChange: (step: Int) -> Unit,
 ) : Element(guiRenderer) {
-    private val atlas = guiRenderer.atlas[minecraft("elements/button")]
-    private val disabledAtlas = atlas["disabled"]
-    private val normalAtlas = atlas["normal"]
-    private val hoveredAtlas = atlas["hovered"]
     private val textElement: TextElement
     private val drag = SliderDrag()
-    private val background = AtlasImageElement(guiRenderer, normalAtlas ?: guiRenderer.context.textures.whiteTexture)
     private val track = ColorElement(guiRenderer, Vec2f.EMPTY, TRACK_COLOR)
     private val fill = ColorElement(guiRenderer, Vec2f.EMPTY, FILL_COLOR)
     private val handle = ColorElement(guiRenderer, Vec2f(HANDLE_WIDTH, HANDLE_HEIGHT), HANDLE_COLOR)
@@ -99,14 +92,7 @@ class SteppedSliderElement(
 
     override fun forceRender(offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
         val size = size
-        val backgroundTexture = when {
-            disabled -> disabledAtlas
-            hovered -> hoveredAtlas
-            else -> normalAtlas
-        } ?: guiRenderer.context.textures.whiteTexture
-        background.texturePart = backgroundTexture
-        background.size = size
-        background.render(offset, consumer, options)
+        ThemePainter(consumer, options).control(offset, size, hovered, disabled)
 
         val trackWidth = max(0.0f, size.x - TRACK_MARGIN * 2.0f)
         val trackOffset = offset + Vec2f(TRACK_MARGIN, size.y - TRACK_BOTTOM - TRACK_HEIGHT)

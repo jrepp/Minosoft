@@ -25,7 +25,7 @@ internal class MekanismUpgradeCommands(private val valid: (MachineContainer) -> 
 
     override fun open(container: MachineContainer): Boolean = gate.invoke {
         synchronized(tracking) {
-            if (!valid(container) || container.session.version.name != "1.20.4") return@invoke false
+            if (!valid(container)) return@invoke false
             val definition = MekanismUpgradeDefinition.forBlock(container.blockIdentifier ?: return@invoke false) ?: return@invoke false
             synchronized(subscriptions) {
                 if (subscriptions.containsKey(container) || !begin(container, definition)) return@invoke false

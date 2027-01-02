@@ -5,10 +5,16 @@
 Mod screens draw through `modding/api/ui`, which no loader owns. `UiCanvas` has
 rectangles, lines, textures, text, items, clipping and nested transforms; a
 `UiView` has a size, an `update` each tick and a `draw`. `ModOverlays` keeps a
-view on screen while playing and switches off one that throws. Fabric adapters
+view on screen while playing and switches off one that throws. One that is
+`animated` draws every frame; `UiWorld.project` tells it where a place in the
+world is on the screen. Fabric adapters
 register through `FabricHudLayers`, which adds diagnostics, and call
 `FabricClientPayloadChannels.announce` so that a server's `canSend` is true.
 `ContentForgeJetpack` is the first user.
+
+`ReportPictures` is built in: a server with Content Forge's `forge_bridge` mod may ask
+for the view of the world when a player reports something. It is read between the
+world and the interface (`FramebufferManager.onView`), and a setting turns it off.
 
 `UiScreens.open` shows a `UiScreen`, which covers the window and gets the
 pointer, keys and text. One that throws is closed. For larger contents there
@@ -499,6 +505,7 @@ active metadata does not imply server negotiation or complete feature support.
 
 | Verified | Complementary Unbound r5.8.1 passes the populated diverse-world Apple OpenGL 4.1 gate twice across fresh client generations plus a five-minute soak. The adapter retains the exact managed fingerprint/options and empty fallback/rejection maps. Generic host fixes provide player-relative fullscreen matrices and program-scoped mipmap minification; the acceptance-only pass cutoff remains generation-scoped and resets with its Fabric owner. | `IrisCompatibilityAdapter`, `IrisFrameState`, `IrisOpenGlRenderTargets`, `IrisPassCutoff`, exact-pack/focused/real-GL tests, checked Iris scenarios, and [root-cause completion](../evidence/2026-08-03-recent-terrain-visual-root-cause.json). |
 | Verified | The separate DH foreground ownership failure is closed downstream of adapter activation and hydration. Three-state page coverage drives partial refinement, settled full masking, and conservative missing-child fallback; fixed-camera selection includes near-coverage revision. The adapter's same-pose scenario proves the foreground fix while requiring positive distant rendering, masked pages, zero missing pages, and zero terrain failures, then restores the null presentation override and configured enabled state. | `DistantHorizonsDebugProvider`, `TerrainCoverageMasking`, `DistantPageSelector`, `DistantHierarchicalTerrainRuntime`, `terrain-dh-near-mask-diverse-medium`, and [root-cause completion](../evidence/2026-08-03-recent-terrain-visual-root-cause.json). |
+| Verified | Mods of every loader declare their keys with `ModKeys` (mod, title, default). Settings show them with the mod, next to its simple options from `ModOptions`; screens and hints ask `ModKeys` for the key the player chose. Keys inside the JAR of a Fabric mod are not read. | `ModKeys`, `ModOptions`, `ModSettings`, `SchemaSettings`, `SettingsTest`, `KeyCombinationTest`. |
 
 ## Loader invariants
 

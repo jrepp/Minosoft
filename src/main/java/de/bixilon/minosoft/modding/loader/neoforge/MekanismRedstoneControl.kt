@@ -23,7 +23,7 @@ internal object MekanismRedstoneControl {
     }
 
     fun encode(session: PlaySession, position: BlockPosition, reverse: Boolean): ByteArray {
-        require(session.version.name == "1.20.4") { "Unsupported machine command protocol." }
+        NeoForgeRelease.requireSupported(session.version.name)
         return PlayOutByteBuffer(session).apply {
             writeVarInt(2)
             writeVarInt(if (reverse) 36 else 35)

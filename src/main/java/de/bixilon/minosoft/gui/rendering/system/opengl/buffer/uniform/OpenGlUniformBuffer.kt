@@ -44,8 +44,10 @@ abstract class OpenGlUniformBuffer(
         shader.use()
 
         shader.uniformTarget()[bufferName] = this
-        system.bindBufferBase(glType, bindingIndex, id)
+        bindIndexed()
     }
+
+    protected open fun bindIndexed() = system.bindBufferBase(glType, bindingIndex, id)
 
     override fun unload() {
         super.unload()

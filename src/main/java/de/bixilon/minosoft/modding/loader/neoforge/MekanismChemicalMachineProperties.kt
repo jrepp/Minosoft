@@ -18,7 +18,7 @@ import de.bixilon.minosoft.recipes.processing.ProcessEnergy
 
 /** Pinned Infuser/AdvancedElectricMachine: one chemical before energy, five errors, then progress. */
 internal class MekanismChemicalMachineProperties(registry: Map<Int,ResourceLocation>, private val gas: Boolean = false) : MekanismMachineProperties {
-    private val state = MekanismMachinePropertyState(listOf(Kind.ACCESS,Kind.INTEGER,Kind.INTEGER,if (gas) Kind.GAS else Kind.INFUSION)+
+    private val state = MekanismMachinePropertyState(listOf(Kind.ACCESS,Kind.INTEGER,Kind.REDSTONE,if (gas) Kind.GAS else Kind.INFUSION)+
         List(4) { Kind.ENERGY }+List(5) { Kind.FLAG }+List(2) { Kind.INTEGER },infusionRegistry=if (gas) emptyMap() else registry,gasRegistry=if (gas) registry else emptyMap(),gasCapacity=if (gas) 210L else 0L)
 
     override fun trackEjection(definition: MekanismEjectionDefinition): Boolean = state.trackEjection(definition)

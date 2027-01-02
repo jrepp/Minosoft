@@ -19,7 +19,7 @@ import de.bixilon.minosoft.recipes.processing.ProcessEnergy
 /** Original powered gas conversion reports measured energy use, not a fabricated progress counter. */
 internal class MekanismCentrifugeProperties(gases: Map<Int,ResourceLocation>) : MekanismMachineProperties {
     private val errors=listOf("not_enough_energy","not_enough_energy_reduced_rate","not_enough_input","not_enough_output_space","input_does_not_produce_output")
-    private val state=MekanismMachinePropertyState(listOf(Kind.ACCESS,Kind.INTEGER,Kind.INTEGER,Kind.GAS,Kind.GAS)+List(4){Kind.ENERGY}+List(5){Kind.FLAG}+Kind.ENERGY,gasRegistry=gases,gasCapacity=10000L)
+    private val state=MekanismMachinePropertyState(listOf(Kind.ACCESS,Kind.INTEGER,Kind.REDSTONE,Kind.GAS,Kind.GAS)+List(4){Kind.ENERGY}+List(5){Kind.FLAG}+Kind.ENERGY,gasRegistry=gases,gasCapacity=10000L)
     override fun trackUpgrades(definition: MekanismUpgradeDefinition)=state.trackUpgrades(definition)
     override fun trackEjection(definition: MekanismEjectionDefinition)=state.trackEjection(definition)
     override fun update(buffer: PlayInByteBuffer): MachineScreenSnapshot? = state.update(buffer) { revision,values ->

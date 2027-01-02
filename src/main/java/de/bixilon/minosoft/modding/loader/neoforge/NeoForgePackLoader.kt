@@ -8,11 +8,11 @@
 package de.bixilon.minosoft.modding.loader.neoforge
 
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
+import de.bixilon.minosoft.modding.api.recipe.RecipeResourceColors
 
 import de.bixilon.minosoft.assets.ExternalAssetProviders
 import de.bixilon.minosoft.modding.loader.external.ExternalModAssetsManager
 import de.bixilon.minosoft.debug.ClientDebugChannel
-import de.bixilon.minosoft.modding.api.recipe.RecipeResourceColors
 import de.bixilon.minosoft.modding.api.ModRegistrationScope
 import de.bixilon.minosoft.modding.api.ModAvailability
 import de.bixilon.minosoft.modding.api.ModInventoryEntry
@@ -35,6 +35,7 @@ object NeoForgePackLoader {
     fun activate(root: Path): ModRegistrationScope {
         val activation = activations.activate { scope ->
             val target = NeoForgePackPreflight.inspect(root)
+            if (target.recovery || target.release != NeoForgeRelease.V20_4) { activateGeneric(scope, target); return@activate }
             val packId = target.packId
             val artifact = target.artifact
             val catalog = target.catalog
@@ -48,17 +49,8 @@ object NeoForgePackLoader {
                 val id = source.artifact.mods.single().id
                 scope.own(ExternalAssetProviders.register("$ADAPTER_ID:$id") { ExternalModAssetsManager(source.path) })
             }
-            val robitSkins=scope.own(MekanismRobitSkins.prepare(target.sources.single {it.artifact.mods.single().id=="mekanism"}.path))
-            scope.own(robitSkins.register(ADAPTER_ID))
-            scope.own(MekanismRobitModels.register(ADAPTER_ID,robitSkins))
-            scope.own(MekanismQIOModels.register(ADAPTER_ID))
-            scope.own(NeoForgeObjModels.register(ADAPTER_ID))
-            scope.own(MekanismTransmitterModels.register(ADAPTER_ID))
-            scope.own(MekanismTransmitterStates.register(ADAPTER_ID))
-            scope.own(NeoForgeElementLighting.register(ADAPTER_ID))
-            scope.own(NeoForgeCompositeModels.register(ADAPTER_ID))
-            // Pinned Meka-Tool declarations use enum-style names rather than the source loader's serialized hand names.
-            scope.own(NeoForgeItemViews.register(ADAPTER_ID,setOf(ResourceLocation.of("mekanism:models/item/meka_tool.json"))))
+            val mekanism = MekanismSupport(scope, ADAPTER_ID, target)
+            mekanism.registerModels()
             scope.own(RecipeResourceColors.register(ResourceLocation.of(ADAPTER_ID)) { key ->
                 val id = key.id.toString()
                 when {
@@ -68,20 +60,17 @@ object NeoForgePackLoader {
                     else -> null
                 }
             })
-            scope.own(NeoForgeFluidContainerModels.register(ADAPTER_ID) { fluid ->
-                if(fluid.substringBefore(':') in catalog.mods) MekanismFluidMaterials.all[fluid] ?: ImmersiveEngineeringFluidMaterials.all[fluid] else null
-            })
+            scope.own(MekanismJei.register(target.artifactPath, catalog))
             scope.own(ImmersiveEngineeringSideModels.register(ADAPTER_ID))
             scope.own(ImmersiveEngineeringSplitModels.register(ADAPTER_ID))
             if(catalog.mods.containsKey("immersiveengineering")) {
                 scope.own(ImmersiveEngineeringSideBlockEntity.register(ADAPTER_ID))
                 scope.own(ImmersiveEngineeringFragmentBlockEntity.register(ADAPTER_ID))
             }
-            scope.own(SessionContentBridge.register(ADAPTER_ID, content) { it.version.name == "1.20.4" })
+            scope.own(SessionContentBridge.register(ADAPTER_ID, content) { it.version.name == target.release.minecraft })
             scope.own(MekanismPlacement.register(ADAPTER_ID, catalog))
             scope.own(NeoForgeCommandArguments.register(ADAPTER_ID))
             scope.own(NeoForgeItemIngredients.register(ADAPTER_ID))
-            scope.own(MekanismJei.register(target.artifactPath, catalog))
             scope.own(MekanismRecipeDecoders(catalog).register(ADAPTER_ID))
             scope.own(MekanismFoodRecipeSync(catalog).register("$ADAPTER_ID:food"))
             val energyConversions = scope.own(MekanismEnergyConversionConfigurations())
@@ -94,46 +83,13 @@ object NeoForgePackLoader {
                 }.register("$ADAPTER_ID:immersive"))
                 scope.own(ImmersiveEngineeringStructures(catalog).register("$ADAPTER_ID:immersive"))
             } else null
-            val securityConfiguration = scope.own(MekanismSecurityConfigurations())
-            val cubeTiers = scope.own(MekanismEnergyCubeConfigurations())
-            scope.own(MekanismEnergyCubeModels.register(ADAPTER_ID,cubeTiers::capacityOrNull))
-            scope.own(MekanismGearModels.register(ADAPTER_ID))
-            scope.own(MekanismGlassGearModels.register(ADAPTER_ID))
-            scope.own(MekanismDisassemblerModels.register(ADAPTER_ID))
-            scope.own(MekanismEnergyCubeWorldModels.register(ADAPTER_ID))
-            scope.own(MekanismProcessorBlockEntity.register(ADAPTER_ID))
-            scope.own(MekanismBoundingBlockEntity.register(ADAPTER_ID))
-            scope.own(MekanismCableModels.register(ADAPTER_ID))
-            if (catalog.mods.containsKey("mekanismgenerators")) scope.own(MekanismWindWorldModels.register(ADAPTER_ID))
-            scope.own(MekanismTileUpdates.register(ADAPTER_ID))
-            val chemicalTiers = scope.own(MekanismChemicalTankConfigurations())
-            val fluidTiers = scope.own(MekanismFluidTankConfigurations())
-            scope.own(MekanismFluidTankModels.register(ADAPTER_ID, fluidTiers::capacityOrNull))
-            scope.own(MekanismFluidTankWorldModels.register(ADAPTER_ID))
-            val windConfigurations = scope.own(MekanismWindConfigurations())
-            val bioConfigurations = scope.own(MekanismBioGeneratorConfigurations())
-            val gasConfigurations = scope.own(MekanismGasGeneratorConfigurations())
-            val heatConfigurations = scope.own(MekanismHeatConfigurations())
-            val configurations = scope.own(MekanismGeneratorConfigurations())
-            if(catalog.mods.containsKey("mekanismgenerators")) scope.own(MekanismWindItemModels.register(ADAPTER_ID,configurations::windAllowed))
+            mekanism.registerBlocks()
             val handshake = NeoForgeHandshake(catalog, NeoForgeNetworkContract.offer(catalog, referenceDeclarations = declarations != null,referenceFood = true)) { session, config ->
-                securityConfiguration.accept(session, config)
+                mekanism.accept(session, config)
                 energyConversions.accept(session, config)
-                configurations.accept(session, config)
-                heatConfigurations.accept(session, config)
-                gasConfigurations.accept(session, config)
-                bioConfigurations.accept(session, config)
-                windConfigurations.accept(session, config)
-                chemicalTiers.accept(session, config)
-                fluidTiers.accept(session, config)
-                cubeTiers.accept(session, config)
             }
             scope.own(handshake.register(ADAPTER_ID))
-            scope.own(MekanismConfiguratorModes.register(ADAPTER_ID) { session ->
-                handshake.snapshot(session)?.let { it.negotiated && it.mappedStates>0 && it.failure==null }==true
-            })
-            val machines = NeoForgeMachineAdapter(catalog, NeoForgeMachineAdapter.GeneratorLimits(configurations::solarCapacity, heatConfigurations::limits, configurations::advancedSolarCapacity, bioConfigurations::limits, gasConfigurations::limits, windConfigurations::limits), securityConfiguration::enabled)
-            scope.own(machines.register(ADAPTER_ID, cubeTiers::tier, fluidTiers::capacity, chemicalTiers::capacity))
+            val machines = mekanism.registerControls(handshake)
             scope.own(ClientDebugChannel.register(NeoForgeDiagnosticDebugProvider(packId, catalog.fingerprint, handshake, machines)))
             scope.own(ModPackInventory.register(ModPackInventorySnapshot(
                 packId, if (immersive) "Mekanism and Immersive Engineering reference pack" else "Mekanism reference pack", "NeoForge", catalog.fingerprint,
@@ -144,5 +100,38 @@ object NeoForgePackLoader {
             }
         }
         return ModRegistrationScope().apply { own(activation) }
+    }
+
+    /** Generic activation for servers hosting our own recovery packs: registers
+     *  the exported registry content + jar assets and completes the FML join
+     *  with the framework-only contract. No upstream bytecode executes. */
+    private fun activateGeneric(scope: ModRegistrationScope, target: NeoForgePackPreflight.Target): ModRegistrationScope {
+        val owner = "minosoft:${if (target.recovery) "recovery" else "generic"}-neoforge-${target.release.loader}"
+        val catalog = target.catalog
+        target.loaderAssets?.let { path ->
+            scope.own(ExternalAssetProviders.register("$owner:loader-assets") { NeoForgeLoaderAssets.manager(path) })
+        }
+        for (source in target.sources) {
+            val id = source.artifact.mods.single().id
+            scope.own(ExternalAssetProviders.register("$owner:$id") { ExternalModAssetsManager(source.path) })
+        }
+        val mekanism = if ("mekanism" in catalog.mods) MekanismSupport(scope, owner, target) else null
+        if (mekanism != null) mekanism.registerModels() else scope.own(NeoForgeElementLighting.register(owner))
+        scope.own(SessionContentBridge.register(owner, target.content) { it.version.name == target.release.minecraft })
+        mekanism?.registerBlocks()
+        val handshake = NeoForgeHandshake(catalog, target.channels ?: NeoForgeNetworkContract.offer(catalog), target.release.wire) { session, config -> mekanism?.accept(session, config) }
+        scope.own(handshake.register(owner))
+        scope.own(NeoForgeCommandArguments.register(owner))
+        if (mekanism != null) {
+            scope.own(MekanismPlacement.register(owner, catalog))
+            scope.own(MekanismItemComponents.register(owner))
+            scope.own(Mekanism21RecipeDecoders.register(owner))
+        }
+        val machines = mekanism?.registerControls(handshake)
+        val firstSource = target.sources.first()
+        val first = firstSource.artifact.mods.single()
+        scope.own(ClientDebugChannel.register(NeoForgeDiagnosticDebugProvider(target.packId, catalog.fingerprint, handshake, machines,
+            modId = first.id, version = first.version, release = null, adapterId = owner, artifactSha = firstSource.artifact.sha256)))
+        return scope
     }
 }

@@ -72,6 +72,8 @@ interface UiHost {
     /** The text that was copied last, or null. */
     fun clipboard(): String?
 
+    fun copy(text: String)
+
     /** On top of the current one, which comes back afterwards. */
     fun open(screen: UiScreen)
 

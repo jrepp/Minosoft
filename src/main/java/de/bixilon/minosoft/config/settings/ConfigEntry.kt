@@ -15,9 +15,14 @@ package de.bixilon.minosoft.config.settings
 
 sealed interface ConfigControl<T : Any> {
     fun validate(value: T): String? = null
+
+    /** The value for on or off, if this is a switch. */
+    fun ofSwitch(on: Boolean): T? = null
 }
 
-data object BooleanConfigControl : ConfigControl<Boolean>
+data object BooleanConfigControl : ConfigControl<Boolean> {
+    override fun ofSwitch(on: Boolean) = on
+}
 
 class TextConfigControl(
     val maxLength: Int = DEFAULT_MAX_LENGTH,
