@@ -18,7 +18,7 @@ internal object MekanismSecurityFrequencyCodec {
         require(length in 1..65_536 && length <= buffer.size - buffer.offset) { "Invalid security record length." }
         val reader = NeoForgePayloadReader(buffer.readByteArray(length))
         if (!reader.boolean()) { reader.finish(); return null }
-        require(reader.string(64) == "Security") { "Unexpected security frequency name." }
+        if (!Mekanism21.active(buffer.session)) require(reader.string(64) == "Security") { "Unexpected security frequency name." }
         val owner = if (reader.boolean()) reader.uuid() else null
         val name = reader.string(152)
         require(name.length <= 38) { "Owner name exceeds upstream limit." }

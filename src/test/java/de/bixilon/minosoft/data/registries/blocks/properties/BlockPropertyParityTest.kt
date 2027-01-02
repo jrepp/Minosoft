@@ -18,9 +18,8 @@ import java.util.zip.ZipFile
 
 /**
  * Validates Minosoft's block-property tables against Mojang's authored vanilla
- * blockstate definitions. Catches enum/property drift (e.g. PistonTypes missing
- * `default` while vanilla 1.20.4 wire states carry `type=default`) before a
- * live server join ever parses a full state palette.
+ * blockstate definitions. Catches enum/property drift (e.g. a missing stair
+ * shape) before a live server join ever parses a full state palette.
  *
  * Source of truth: the vanilla client jar's `assets/minecraft/blockstates/<name>.json`
  * (blocks are defined by Mojang; Minosoft's tables must accept every authored
@@ -131,9 +130,9 @@ class BlockPropertyParityTest {
     }
 
     @Test
-    fun `PistonTypes accepts both vanilla wire name and pixlyzer alias`() {
-        assertEquals(PistonTypes.DEFAULT, BlockProperties.PISTON_TYPE.parse("default"))
-        assertEquals(PistonTypes.DEFAULT, BlockProperties.PISTON_TYPE.parse("normal"))
+    fun `PistonTypes accepts the vanilla name and the one of older registry exports`() {
+        assertEquals(PistonTypes.NORMAL, BlockProperties.PISTON_TYPE.parse("normal"))
+        assertEquals(PistonTypes.NORMAL, BlockProperties.PISTON_TYPE.parse("default"))
         assertEquals(PistonTypes.STICKY, BlockProperties.PISTON_TYPE.parse("sticky"))
     }
 }

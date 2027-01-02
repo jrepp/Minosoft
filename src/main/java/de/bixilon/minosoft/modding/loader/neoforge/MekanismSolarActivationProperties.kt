@@ -15,7 +15,7 @@ import de.bixilon.minosoft.protocol.protocol.buffers.play.PlayInByteBuffer
 
 /** Eight original chemical/access/error trackers plus independently replicated block activity; no electrical or upgrade state. */
 internal class MekanismSolarActivationProperties(gases: Map<Int,ResourceLocation>, private val active: () -> Boolean) : MekanismMachineProperties {
-    private val state = MekanismMachinePropertyState(listOf(Kind.ACCESS,Kind.INTEGER,Kind.INTEGER,Kind.GAS,Kind.GAS,Kind.FLAG,Kind.FLAG,Kind.FLAG),gasRegistry=gases,gasCapacity=10000L)
+    private val state = MekanismMachinePropertyState(listOf(Kind.ACCESS,Kind.INTEGER,Kind.REDSTONE,Kind.GAS,Kind.GAS,Kind.FLAG,Kind.FLAG,Kind.FLAG),gasRegistry=gases,gasCapacity=10000L)
     private var lastActive: Boolean? = null
     override fun trackEjection(definition: MekanismEjectionDefinition): Boolean = state.trackEjection(definition)
     override fun update(buffer: PlayInByteBuffer): MachineScreenSnapshot? = state.update(buffer,::build)

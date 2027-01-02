@@ -19,7 +19,7 @@ import de.bixilon.minosoft.recipes.processing.ProcessEnergy
 /** Separate original fuel and electric heaters; neither has configurable resource sides. */
 internal class MekanismHeaterProperties(private val electric: Boolean) : MekanismMachineProperties {
     private val state = MekanismMachinePropertyState(if (electric)
-        listOf(Kind.ACCESS, Kind.INTEGER, Kind.INTEGER, Kind.REAL, Kind.REAL, Kind.ENERGY, Kind.ENERGY, Kind.ENERGY, Kind.ENERGY, Kind.REAL, Kind.REAL, Kind.ENERGY)
+        listOf(Kind.ACCESS, Kind.INTEGER, Kind.REDSTONE, Kind.REAL, Kind.REAL, Kind.ENERGY, Kind.ENERGY, Kind.ENERGY, Kind.ENERGY, Kind.REAL, Kind.REAL, Kind.ENERGY)
         else listOf(Kind.ACCESS, Kind.INTEGER, Kind.REAL, Kind.REAL, Kind.INTEGER, Kind.INTEGER, Kind.REAL, Kind.REAL))
     override fun trackUpgrades(definition: MekanismUpgradeDefinition): Boolean = electric && state.trackUpgrades(definition)
     override fun update(buffer: PlayInByteBuffer): MachineScreenSnapshot? = state.update(buffer) { revision, values ->

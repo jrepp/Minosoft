@@ -56,6 +56,12 @@ class MekanismEnergyCubeConfigurations : AutoCloseable {
             val root = mapper.readTree(bytes)
             require(root != null && root.isObject)
             val cubes = root.path("tier").path("energy_cubes")
+            val whole = root.path("energy_cubes") // 10.7
+            fun whole(key: String): BigInteger {
+                val node = whole.path(key)
+                require(node.isIntegralNumber && node.bigIntegerValue().signum() > 0) { "Invalid energy cube $key" }
+                return node.bigIntegerValue() * BigInteger.valueOf(10_000L)
+            }
             fun quantity(key: String): BigInteger {
                 val node = cubes.path(key)
                 require(node.isTextual && pattern.matches(node.textValue())) { "Invalid energy cube $key" }
@@ -64,7 +70,7 @@ class MekanismEnergyCubeConfigurations : AutoCloseable {
                 return decimal.movePointRight(4).toBigIntegerExact()
             }
             return java.util.Map.copyOf(listOf("basic", "advanced", "elite", "ultimate", "creative").associateWith {
-                Tier(quantity("${it}Storage"), quantity("${it}Output"))
+                if (whole.isObject) Tier(whole("${it}Capacity"), whole("${it}Output")) else Tier(quantity("${it}Storage"), quantity("${it}Output"))
             })
         }
     }

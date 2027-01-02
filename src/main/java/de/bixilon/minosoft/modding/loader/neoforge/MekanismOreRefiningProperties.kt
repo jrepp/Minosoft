@@ -20,8 +20,13 @@ import de.bixilon.minosoft.recipes.processing.ProcessEnergy
 /** Pinned refining tracker families normalize here, including mutually exclusive merged stores. */
 internal class MekanismOreRefiningProperties(private val process: Process,registries: Map<String,Map<Int,ResourceLocation>>) : MekanismMachineProperties {
     enum class Process { DISSOLUTION, WASHING, CRYSTALLIZING }
-    private val families=listOf("mekanism:gas","mekanism:infuse_type","mekanism:pigment","mekanism:slurry")
-    private val resources=when(process) {
+    private val merged="mekanism:chemical" in registries
+    private val families=if(merged) listOf("mekanism:chemical") else listOf("mekanism:gas","mekanism:infuse_type","mekanism:pigment","mekanism:slurry")
+    private val resources=if(merged) when(process) {
+        Process.DISSOLUTION -> listOf(Kind.CHEMICAL,Kind.CHEMICAL)
+        Process.WASHING -> listOf(Kind.CHEMICAL,Kind.CHEMICAL,Kind.FLUID)
+        Process.CRYSTALLIZING -> listOf(Kind.CHEMICAL)
+    } else when(process) {
         Process.DISSOLUTION -> listOf(Kind.GAS,Kind.GAS,Kind.INFUSION,Kind.PIGMENT,Kind.SLURRY)
         Process.WASHING -> listOf(Kind.SLURRY,Kind.SLURRY,Kind.FLUID)
         Process.CRYSTALLIZING -> listOf(Kind.GAS,Kind.INFUSION,Kind.PIGMENT,Kind.SLURRY)
@@ -30,9 +35,9 @@ internal class MekanismOreRefiningProperties(private val process: Process,regist
         else listOf("not_enough_energy","not_enough_energy_reduced_rate","not_enough_input","not_enough_secondary_input","not_enough_output_space","input_does_not_produce_output")
     private val energyIndex=3+resources.size
     private val extraIndex=energyIndex+4+errors.size
-    private val state=MekanismMachinePropertyState(listOf(Kind.ACCESS,Kind.INTEGER,Kind.INTEGER)+resources+List(4){Kind.ENERGY}+List(errors.size){Kind.FLAG}+
+    private val state=MekanismMachinePropertyState(listOf(Kind.ACCESS,Kind.INTEGER,Kind.REDSTONE)+resources+List(4){Kind.ENERGY}+List(errors.size){Kind.FLAG}+
         if(process==Process.WASHING)listOf(Kind.ENERGY) else List(2){Kind.INTEGER},
-        gasRegistry=registries.getValue(families[0]),infusionRegistry=registries.getValue(families[1]),pigmentRegistry=registries.getValue(families[2]),slurryRegistry=registries.getValue(families[3]),
+        gasRegistry=registries.getValue(families[0]),infusionRegistry=registries[families.getOrNull(1)].orEmpty(),pigmentRegistry=registries[families.getOrNull(2)].orEmpty(),slurryRegistry=registries[families.getOrNull(3)].orEmpty(),
         fluidRegistry=registries.getValue("minecraft:fluid"),gasCapacity=10000L,infusionCapacity=10000L,pigmentCapacity=10000L,slurryCapacity=10000L)
     override fun trackUpgrades(definition: MekanismUpgradeDefinition)=state.trackUpgrades(definition)
     override fun trackEjection(definition: MekanismEjectionDefinition)=state.trackEjection(definition)
@@ -41,7 +46,7 @@ internal class MekanismOreRefiningProperties(private val process: Process,regist
         val properties=linkedMapOf("security_mode" to values.number(1),"redstone_mode" to values.number(2),"last_energy_received" to values.energy(energyIndex),"energy_per_tick" to values.energy(energyIndex+2))
         for((index,name) in errors.withIndex())properties[name]=if(values.flag(energyIndex+4+index))1L else 0L
         if(process==Process.WASHING)properties["energy_used"]=values.energy(extraIndex)
-        val chemicals=if(process==Process.WASHING) listOf("input_slurry","output_slurry").mapIndexed {index,id -> chemical(values,3+index,id,families[3])}
+        val chemicals=if(process==Process.WASHING) listOf("input_slurry","output_slurry").mapIndexed {index,id -> chemical(values,3+index,id,families.last())}
             else families.mapIndexed {index,domain ->chemical(values,3+index+(if(process==Process.DISSOLUTION)1 else 0),(if(process==Process.DISSOLUTION)"output_" else "input_")+domain.substringAfter(':'),domain)}.also {merged ->
                 require(merged.count {it.amount>0L}<=1){"Incompatible chemical families in merged refining store"}
             }.let {merged ->if(process==Process.DISSOLUTION)listOf(chemical(values,3,"input_gas",families[0]))+merged else merged}

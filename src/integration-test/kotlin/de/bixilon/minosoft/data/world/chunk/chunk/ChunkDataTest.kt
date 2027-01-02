@@ -17,9 +17,18 @@ import de.bixilon.kutil.cast.CastUtil.unsafeCast
 import de.bixilon.kutil.json.JsonObject
 import de.bixilon.kutil.observer.DataObserver
 import de.bixilon.kutil.reflection.ReflectionUtil.forceSet
+import de.bixilon.minosoft.data.entities.block.BlockEntity
 import de.bixilon.minosoft.data.entities.block.TestBlockEntities
 import de.bixilon.minosoft.data.registries.biomes.TestBiomes
 import de.bixilon.minosoft.data.registries.blocks.state.TestBlockStates
+import de.bixilon.minosoft.data.registries.blocks.state.BlockState
+import de.bixilon.minosoft.data.registries.blocks.state.BlockStateFlags
+import de.bixilon.minosoft.data.registries.blocks.settings.BlockSettings
+import de.bixilon.minosoft.data.registries.blocks.types.Block
+import de.bixilon.minosoft.data.registries.blocks.types.entity.BlockWithEntity
+import de.bixilon.minosoft.data.registries.identified.Namespaces.minosoft
+import de.bixilon.minosoft.data.world.positions.BlockPosition
+import de.bixilon.minosoft.protocol.versions.TestVersions
 import de.bixilon.minosoft.data.registries.dimension.DimensionProperties
 import de.bixilon.minosoft.data.world.World
 import de.bixilon.minosoft.data.world.biome.WorldBiomes
@@ -61,6 +70,24 @@ class ChunkDataTest {
         assertEquals(existing.blocks!!.size, 1)
     }
 
+
+    fun `unreadable block entity keeps the rest of the chunk`() {
+        val chunk = create()
+        val block = object : Block(minosoft("unreadable"), BlockSettings(TestVersions.TEST, null, null)), BlockWithEntity<BlockEntity> {
+            override val hardness get() = 0.0f
+            override fun createBlockEntity(session: PlaySession, position: BlockPosition, state: BlockState) = object : BlockEntity(session, position, state) {
+                override fun updateNBT(nbt: JsonObject) = throw IllegalArgumentException("Unsupported data")
+            }
+        }
+        val position = InChunkPosition(4, 3, 5)
+        val blocks = arrayOfNulls<BlockState>(ChunkSize.BLOCKS_PER_SECTION).apply { this[position.inSectionPosition.index] = BlockState(block, emptyMap(), BlockStateFlags.of(block)) }
+        val biomes = DummyBiomeSource(null)
+
+        ChunkData(blocks = Array(16) { if (it == 0) blocks.unsafeCast() else null }, entities = Int2ObjectOpenHashMap<JsonObject>().apply { put(position.raw, emptyMap()) }, biomeSource = biomes).update(chunk, true)
+
+        assertNotNull(chunk.getBlockEntity(position))
+        assertSame(chunk.biomeSource, biomes)
+    }
 
     fun `update blocks without replace`() {
         val chunk = create()

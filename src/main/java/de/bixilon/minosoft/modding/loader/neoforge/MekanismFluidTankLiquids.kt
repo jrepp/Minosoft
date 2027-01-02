@@ -39,7 +39,7 @@ object MekanismFluidTankLiquids {
         return { stack ->
             // The packet decoder bounds NBT. Invalid/unsupported render attachments
             // retain the explicitly partial shell rather than breaking every draw.
-            val contents = try { MekanismFluidTankContents.read(stack.nbt.nbt) } catch (_: IllegalArgumentException) { null }
+            val contents = try { MekanismFluidTankContents.read(Mekanism21.itemData(stack)) } catch (_: IllegalArgumentException) { null }
             contents?.let { filled ->
                 val split = filled.fluid.split(':', limit = 2)
                 val id = "${split[0]}:${split[1].removePrefix("flowing_")}"

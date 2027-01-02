@@ -16,6 +16,8 @@ package de.bixilon.minosoft.data.container.stack.components
 
 import de.bixilon.kutil.json.JsonObject
 import de.bixilon.minosoft.data.container.stack.ItemStack
+import de.bixilon.minosoft.data.registries.identified.Namespaces
+import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.data.registries.item.items.DurableItem
 import de.bixilon.minosoft.data.registries.item.items.Item
 import de.bixilon.minosoft.protocol.protocol.buffers.play.PlayInByteBuffer
@@ -32,18 +34,21 @@ class ItemComponents private constructor(
     private val removed: Set<ItemComponentTypes>,
     private val decoded: ItemStack?,
     private val customData: JsonObject,
+    /** Components of mods by their name */
+    val external: Map<ResourceLocation, ExternalItemComponents.Component> = emptyMap(),
+    private val removedExternal: Map<ResourceLocation, Int> = emptyMap(),
 ) {
     operator fun contains(type: ItemComponentTypes) = type in added
 
-    override fun hashCode() = removed.hashCode() + added.entries.sumOf { (type, data) -> if (type in PROPERTIES) 0 else type.hashCode() xor data.contentHashCode() }
+    override fun hashCode() = removed.hashCode() + external.hashCode() + removedExternal.hashCode() + added.entries.sumOf { (type, data) -> if (type in PROPERTIES) 0 else type.hashCode() xor data.contentHashCode() }
 
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
-        if (other !is ItemComponents || removed != other.removed) return false
+        if (other !is ItemComponents || removed != other.removed || external != other.external || removedExternal != other.removedExternal) return false
         return ItemComponentTypes.entries.all { it in PROPERTIES || added[it].contentEquals(other.added[it]) }
     }
 
-    override fun toString() = "ItemComponents(added=${added.keys}, removed=$removed)"
+    override fun toString() = "ItemComponents(added=${added.keys + external.keys}, removed=${removed + removedExternal.keys})"
 
 
     private fun write(buffer: PlayOutByteBuffer, stack: ItemStack) {
@@ -84,15 +89,22 @@ class ItemComponents private constructor(
             update(ItemComponentTypes.CUSTOM_DATA, null, data, emptyMap()) { writeNBT(data) }
         }
 
-        buffer.writeVarInt(added.size)
-        buffer.writeVarInt(removed.size)
+        val external = if (same) external else emptyMap()
+        val removedExternal = if (same) removedExternal else emptyMap()
+        buffer.writeVarInt(added.size + external.size)
+        buffer.writeVarInt(removed.size + removedExternal.size)
         for ((type, data) in added) {
             buffer.writeVarInt(type.ordinal)
             buffer.writeBareByteArray(data)
         }
+        for (component in external.values) {
+            buffer.writeVarInt(component.id)
+            buffer.writeBareByteArray(component.data)
+        }
         for (type in removed) {
             buffer.writeVarInt(type.ordinal)
         }
+        for (id in removedExternal.values) buffer.writeVarInt(id)
     }
 
     companion object {
@@ -113,19 +125,29 @@ class ItemComponents private constructor(
             require(added in 0..MAX_COMPONENTS && removed in 0..MAX_COMPONENTS) { "Invalid component count: $added, $removed" }
 
             val components: MutableMap<ItemComponentTypes, ByteArray> = LinkedHashMap()
+            val external: MutableMap<ResourceLocation, ExternalItemComponents.Component> = LinkedHashMap()
+            val names = buffer.session.registries.remoteRegistryIds?.resources?.get(ExternalItemComponents.COMPONENTS)
+            /** The name if the type belongs to a mod. Those come after the ones of the game. */
+            fun mod(id: Int) = names?.get(id)?.takeIf { it.namespace != Namespaces.MINECRAFT }
+
             for (i in 0 until added) {
-                val type = ItemComponentTypes[buffer.readVarInt()]
+                val id = buffer.readVarInt()
                 val start = buffer.offset
-                type.skip(buffer)
+                val name = mod(id)
+                val value = if (name == null) ItemComponentTypes[id].skip(buffer) else ExternalItemComponents.registry.decode(name, buffer) ?: throw IllegalArgumentException("Unsupported item component: $name")
                 val length = buffer.offset - start
                 buffer.offset = start
-                components[type] = buffer.readByteArray(length)
+                val data = buffer.readByteArray(length)
+                if (name == null) components[ItemComponentTypes[id]] = data else external[name] = ExternalItemComponents.Component(id, data, value)
             }
             val without: MutableSet<ItemComponentTypes> = LinkedHashSet()
+            val withoutExternal: MutableMap<ResourceLocation, Int> = LinkedHashMap()
             for (i in 0 until removed) {
-                without += ItemComponentTypes[buffer.readVarInt()]
+                val id = buffer.readVarInt()
+                val name = mod(id)
+                if (name == null) without += ItemComponentTypes[id] else withoutExternal[name] = id
             }
-            return ItemComponentDecoder(components, buffer.session).decode(item, count) { stack, data -> ItemComponents(components, without, stack, data) }
+            return ItemComponentDecoder(components, buffer.session).decode(item, count) { stack, data -> ItemComponents(components, without, stack, data, external, withoutExternal) }
         }
 
         private const val MAX_COMPONENTS = 1024

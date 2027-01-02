@@ -34,7 +34,7 @@ class MekanismSecurityConfigurations : AutoCloseable {
         fun decode(bytes: ByteArray): Boolean {
             require(bytes.size <= 65_536)
             val root = mapper.readTree(bytes)
-            val value = root?.path("general")?.path("security")?.path("allowProtection")
+            val value = root?.let { if (it.path("general").isObject) it.path("general") else it }?.path("security")?.path("allowProtection")
             require(value != null && value.isBoolean) { "Missing or invalid source protection setting" }
             return value.booleanValue()
         }

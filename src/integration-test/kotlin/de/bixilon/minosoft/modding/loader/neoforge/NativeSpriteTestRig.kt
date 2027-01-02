@@ -9,8 +9,10 @@ package de.bixilon.minosoft.modding.loader.neoforge
 
 import de.bixilon.kutil.reflection.ReflectionUtil.forceSet
 import de.bixilon.minosoft.assets.AssetsManager
+import de.bixilon.minosoft.assets.IntegratedAssets
 import de.bixilon.minosoft.assets.TestAssetsManager.box
 import de.bixilon.minosoft.assets.audit.ContentAssetAudit
+import de.bixilon.minosoft.assets.multi.PriorityAssetsManager
 import de.bixilon.minosoft.gui.rendering.gui.test.GuiRenderTestUtil
 import de.bixilon.minosoft.gui.rendering.models.ModelTestUtil.createLoader
 import de.bixilon.minosoft.gui.rendering.models.loader.ItemLoader
@@ -26,7 +28,8 @@ internal class NativeSpriteTestRig(assets: AssetsManager, worldSize: Int=0) {
     val loader=createLoader()
     val items: ItemLoader
     init {
-        session::assets.forceSet(assets.box())
+        // As in a real session, the assets of the client itself are always there.
+        session::assets.forceSet(PriorityAssetsManager(assets,IntegratedAssets.DEFAULT).box())
         gui.context::session.forceSet(session);gui.context::contentAssetAudit.forceSet(ContentAssetAudit())
         loader::context.forceSet(gui.context);gui.context::models.forceSet(loader)
         loader.block.javaClass.getDeclaredField("loader").apply { isAccessible=true }.set(loader.block,loader)

@@ -183,9 +183,43 @@ class ItemLoader(private val loader: ModelLoader) {
             .map { it.identifier }
             .sortedBy { it.toString() }
 
-        if (missing.isEmpty()) return
-        Log.log(LogMessageType.LOADING, LogLevels.WARN) {
-            "BLOCK_ITEM_RENDER_MISSING count=${missing.size} items=${missing.joinToString(",")}"
+        if (missing.isNotEmpty()) {
+            Log.log(LogMessageType.LOADING, LogLevels.WARN) {
+                "BLOCK_ITEM_RENDER_MISSING count=${missing.size} items=${missing.joinToString(",")}"
+            }
+        }
+        auditExternalNamespaces(precise, fallback, unresolved)
+    }
+
+    /** Per-namespace model coverage for every non-minecraft namespace: entity
+     *  item fallbacks/unresolved PLUS registered items with no model at all.
+     *  Makes modded render health measurable in logs on every load. */
+    private fun auditExternalNamespaces(
+        precise: Collection<ResourceLocation>,
+        fallback: Collection<ResourceLocation>,
+        unresolved: Collection<ResourceLocation>,
+    ) {
+        val missing = loader.context.session.registries.item
+            .filter { it.identifier.namespace != "minecraft" && it.model == null }
+            .map { it.identifier }
+        val namespaces = (precise.asSequence() + fallback.asSequence() + unresolved.asSequence() + missing.asSequence())
+            .map { it.namespace }
+            .filter { it != "minecraft" }
+            .distinct()
+            .sorted()
+            .toList()
+        for (namespace in namespaces) {
+            val p = precise.count { it.namespace == namespace }
+            val f = fallback.filter { it.namespace == namespace }
+            val u = unresolved.filter { it.namespace == namespace }
+            val m = missing.filter { it.namespace == namespace }
+            val level = if (f.isEmpty() && u.isEmpty() && m.isEmpty()) LogLevels.INFO else LogLevels.WARN
+            Log.log(LogMessageType.LOADING, level) {
+                "EXTERNAL_ITEM_RENDER_AUDIT namespace=$namespace precise=$p fallback=${f.size} unresolved=${u.size} missingModel=${m.size}" +
+                    (if (f.isEmpty()) "" else " fallbackItems=${f.joinToString(",")}") +
+                    (if (u.isEmpty()) "" else " unresolvedItems=${u.joinToString(",")}") +
+                    (if (m.isEmpty()) "" else " missingSample=${m.take(12).joinToString(",")}")
+            }
         }
     }
 

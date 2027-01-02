@@ -16,7 +16,7 @@ import de.bixilon.minosoft.recipes.processing.ProcessEnergy
 
 /** No upgrade slots or machine-rate trackers: security, redstone, input and stored energy only. */
 internal class MekanismEnergyCubeProperties(private val tier: MekanismEnergyCubeConfigurations.Tier) : MekanismMachineProperties {
-    private val state = MekanismMachinePropertyState(listOf(Kind.ACCESS, Kind.INTEGER, Kind.INTEGER, Kind.ENERGY, Kind.ENERGY))
+    private val state = MekanismMachinePropertyState(listOf(Kind.ACCESS, Kind.INTEGER, Kind.REDSTONE, Kind.ENERGY, Kind.ENERGY))
 
     override fun trackUpgrades(definition: MekanismUpgradeDefinition): Boolean = state.trackUpgrades(definition)
 

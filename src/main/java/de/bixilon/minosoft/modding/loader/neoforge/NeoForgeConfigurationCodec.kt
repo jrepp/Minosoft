@@ -9,7 +9,12 @@ package de.bixilon.minosoft.modding.loader.neoforge
 
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 
-data class NeoForgeRegistryPayload(val id: String, val entries: Map<String, Int>, val aliases: Map<String, String>)
+data class NeoForgeRegistryPayload(val id: String, val entries: Map<String, Int>, val aliases: Map<String, String>) {
+    /** Packets carry numbers, so an old name is never looked up. It only has to lead to an entry that exists. */
+    fun requireValidAliases() {
+        for ((old, name) in aliases) require(old !in entries && (name in entries || name in aliases)) { "NeoForge registry $id has an invalid alias: $old to $name" }
+    }
+}
 data class NeoForgeConfigPayload(val fileName: String, val contents: ByteArray)
 
 internal object NeoForgeConfigurationCodec {
@@ -46,8 +51,12 @@ internal object NeoForgeConfigurationCodec {
         NeoForgeConfigPayload(name, contents)
     }
 
-    /** No data-map implementation is advertised; mandatory maps fail explicitly. */
-    fun validateOptionalDataMaps(bytes: ByteArray) = NeoForgePayloadReader(bytes).run {
+    /**
+     * No data-map implementation is advertised, so the server sends none. Mandatory maps fail explicitly,
+     * except for those in [unused]. Returns the mandatory maps that this client goes without.
+     */
+    fun mandatoryDataMaps(bytes: ByteArray, unused: Set<String> = emptySet()): Set<String> = NeoForgePayloadReader(bytes).run {
+        val mandatory = linkedSetOf<String>()
         val registries = HashSet<ResourceLocation>()
         var total = 0
         repeat(count(256)) {
@@ -58,9 +67,12 @@ internal object NeoForgeConfigurationCodec {
             repeat(entries) {
                 val id = identifier()
                 require(maps.add(id)) { "Duplicate NeoForge data-map identity." }
-                require(!boolean()) { "Unsupported mandatory NeoForge data map: $id" }
+                if (!boolean()) return@repeat
+                require(id.toString() in unused) { "Unsupported mandatory NeoForge data map: $id" }
+                mandatory += id.toString()
             }
         }
         finish()
+        mandatory
     }
 }

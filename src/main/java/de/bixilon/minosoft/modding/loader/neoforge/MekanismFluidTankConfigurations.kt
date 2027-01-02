@@ -47,7 +47,7 @@ class MekanismFluidTankConfigurations : AutoCloseable {
             require(root != null && root.isObject)
             val tanks = root.path("tier").path("fluid_tanks")
             val values = listOf("basic", "advanced", "elite", "ultimate", "creative").associateWith { tier ->
-                val value = tanks.path("${tier}Storage")
+                val value = if (tanks.isObject) tanks.path("${tier}Storage") else root.path("fluid_tanks").path("${tier}Capacity") // 10.7
                 require(value.isIntegralNumber && value.canConvertToInt() && value.intValue() > 0) { "Invalid $tier tank capacity." }
                 value.intValue()
             }

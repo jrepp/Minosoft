@@ -18,18 +18,23 @@ class NeoForgeDiagnosticDebugProvider(
     private val packId: String,
     private val registryFingerprint: String,
     private val handshake: NeoForgeHandshake,
-    private val machines: NeoForgeMachineAdapter,
+    private val machines: NeoForgeMachineAdapter?,
+    private val modId: String = "mekanism",
+    private val version: String = "10.5.20",
+    private val release: String? = "10.5.20.41",
+    private val adapterId: String = NeoForgePackLoader.ADAPTER_ID,
+    private val artifactSha: String = NeoForgePackLoader.ARTIFACT_SHA256,
 ) : ModDebugProvider {
-    override fun modId() = "mekanism"
+    override fun modId() = modId
     override fun providerVersion() = "neoforge-adapter-v1"
 
     override fun register(registrar: ModDebugRegistrar) {
         registrar.operation("summary") { _, _ ->
-            val result = DebugJson.MAPPER.createObjectNode().put("id", "mekanism").put("version", "10.5.20")
-                .put("release", "10.5.20.41").put("pack", packId).put("adapterId", NeoForgePackLoader.ADAPTER_ID)
+            val result = DebugJson.MAPPER.createObjectNode().put("id", modId).put("version", version)
+                .put("release", release).put("pack", packId).put("adapterId", adapterId)
                 .put("status", "partial").put("trajectory", ModOptions.trajectory).put("generation", ModOptions.hotReloadGeneration)
-                .put("artifactSha256", NeoForgePackLoader.ARTIFACT_SHA256).put("registryFingerprint", registryFingerprint)
-            result.set<com.fasterxml.jackson.databind.JsonNode>("machine", DebugJson.MAPPER.valueToTree(machines.snapshot()))
+                .put("artifactSha256", artifactSha).put("registryFingerprint", registryFingerprint)
+            machines?.let { result.set<com.fasterxml.jackson.databind.JsonNode>("machine", DebugJson.MAPPER.valueToTree(it.snapshot())) }
             val sessions = result.putArray("sessions")
             for (snapshot in handshake.snapshot()) sessions.addObject()
                 .put("negotiated", snapshot.negotiated).put("mappedStates", snapshot.mappedStates)

@@ -12,7 +12,13 @@ import de.bixilon.minosoft.modding.api.content.RemoteRegistryCatalog
 /** Compose the exact installed source modules; optional helper transport is explicitly selected. */
 object NeoForgeNetworkContract {
     fun offer(catalog: RemoteRegistryCatalog,referenceDeclarations: Boolean = false,referenceFood: Boolean = false): NeoForgeNetworkOffer {
-        require(catalog.minecraft=="1.20.4" && catalog.loader=="neoforge" && catalog.loaderVersion=="20.4.253" && catalog.mods["mekanism"]=="10.5.20")
+        require(catalog.minecraft=="1.20.4" && catalog.loader=="neoforge" && catalog.loaderVersion=="20.4.253")
+        if ("mekanism" !in catalog.mods) {
+            val content = catalog.mods.keys - setOf("minecraft", "neoforge", "javafml")
+            require(content.isNotEmpty() && content.all { it.startsWith("forge_") }) { "Unsupported NeoForge server contents: $content" }
+            return NeoForgeRecoveryNetworkContract.offer()
+        }
+        require(catalog.mods["mekanism"]=="10.5.20")
         require(catalog.mods["mekanismgenerators"].let { it==null || it=="10.5.20" })
         require(catalog.mods["immersiveengineering"].let { it==null || it=="11.7.0-184" })
         var offer=MekanismNetworkContract.offer("mekanismgenerators" in catalog.mods)
