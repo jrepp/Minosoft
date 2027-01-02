@@ -23,8 +23,8 @@ getRecipeClass and addRecipes. The type key includes both the resource
 identifier and record class. The adapter accepts up to 1,024 synchronous
 calls and 16,384 records per registration, including skipped records.
 
-Minecraft constructors, getUid, createFromVanilla, helpers and ingredient
-information are unsupported. Keep these classes in Minosoft's shared
+Mapped resource identifiers support the RecipeType constructor and getUid.
+createFromVanilla and ingredient information remain unsupported. Keep these classes in Minosoft's shared
 loader. Never inject them into a Minecraft or JEI installation. See
 JeiPluginContractIntegrationTest for a plugin compiled against the original jar.
 
@@ -36,23 +36,37 @@ setShapeless, setSlotName and the three generic ingredient methods.
 Plugins can check isEmpty and getAllFocuses. Their class loader must
 delegate these types to Minosoft. Compile plugins against the actual JEI API.
 
-The browser sorts slot coordinates into distinct rows and columns, preserving
-holes at their intersections. It compacts shapeless inputs and records
-catalysts as retained inputs. Absolute spacing, slot names, decorations
-and render-only ingredients have no native presentation. Missing mappings,
-overlaps in shaped inputs, unsupported dimensions and output alternatives
-skip the page so ordinary recipe display remains available. Missing API
-calls abort registration. addItemStacks forwards the erased list to the
-untyped adapter. An optional JeiLayouts.ResourceAdapter maps quantities
-for native fluid and chemical slots. setFluidRenderer validates dimensions
-and capacity without changing the recipe amount. Direct addItemStack,
-addFluidStack and Minecraft Ingredient overloads, GUI helpers,
-custom drawables and focus links are outside this subset.
+The browser sorts coordinates into a compact native grid, preserving holes
+at row and column intersections and recording catalysts as retained inputs.
+Missing mappings, overlapping inputs, unsupported dimensions and ambiguous
+outputs skip the page. Item lists and mapped addItemStack and addFluidStack
+calls use the owning adapter. The fluid helper uses millibuckets. Owners
+using other units must convert at their platform boundary.
 
-setCustomRenderer accepts the JEI renderer type and reads getWidth and
-getHeight once during layout construction. Both default to 16 and must
-be in 1..4096. The native browser displays the mapped item or resource.
-Minecraft render, getTooltip and getFontRenderer calls remain unsupported.
+## Opt-in GUI mapping
+
+Trusted integrations pass a map of jar entry paths to ArchiveSource.
+Use JeiGuiMappings.FABRIC_1204 for intermediary names and NEOFORGE_1204
+for Mojang names. Include every participating nested class. GUI references
+are mapped to JeiMinecraft and JeiGraphics. No mapping happens by default.
+Only the listed methods are available. Registry boot, NBT, arbitrary game
+objects, GL calls and other platform services remain outside this bridge.
+
+setCustomRenderer accepts dimensions from 1 through 4096. During drawing,
+the renderer records up to 512 commands per layer with clipped rectangles,
+texture regions, text and items. The pose supports translation and positive
+axis scaling. When a category background fits and its slots do not overlap, the browser
+uses plugin positions, renderer dimensions and local mouse coordinates.
+Other layouts use the compact grid with 16 pixel cells. GUI helpers
+support static images, sprite masks and tick animations.
+Textures must already be present in the active resource generation.
+
+Hover runs getTooltip and then the slot callbacks in order, using the
+displayed choice and a mutable list. Shift requests advanced details.
+At most 16 callbacks per slot and 64 lines with 8192 characters in total
+are supported. Faults disable the affected callback group until reload.
+Unloading retires callbacks held by stale recipe cards. This is a trusted
+in-process API. Command bounds cannot preempt arbitrary plugin code.
 
 A registration accepts 256 categories and 262,144 ingredient values total.
 A page accepts 48 slots with up to 4,096 choices per slot. Native page

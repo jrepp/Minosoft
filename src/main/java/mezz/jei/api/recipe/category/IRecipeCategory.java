@@ -7,6 +7,10 @@
 
 package mezz.jei.api.recipe.category;
 
+import de.bixilon.minosoft.modding.api.recipe.gui.JeiGraphics;
+import mezz.jei.api.gui.drawable.IDrawable;
+import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
+
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeType;
@@ -15,4 +19,6 @@ public interface IRecipeCategory<T> {
     RecipeType<T> getRecipeType();
     void setRecipe(IRecipeLayoutBuilder builder, T recipe, IFocusGroup focuses);
     default boolean isHandled(T recipe) { return true; }
+    default IDrawable getBackground() { return null; }
+    default void draw(T recipe, IRecipeSlotsView slots, JeiGraphics graphics, double mouseX, double mouseY) {}
 }

@@ -7,8 +7,15 @@
 
 package mezz.jei.api.ingredients;
 
-/** Portable JEI dimensions. The native browser never invokes Minecraft drawing or tooltip callbacks. */
+import java.util.List;
+import de.bixilon.minosoft.modding.api.recipe.gui.JeiGraphics;
+import de.bixilon.minosoft.modding.api.recipe.gui.JeiMinecraft.*;
+
+/** Mapped GUI callbacks receive a bounded command buffer and host text values. */
 public interface IIngredientRenderer<T> {
     default int getWidth() { return 16; }
     default int getHeight() { return 16; }
+    default void render(JeiGraphics graphics, T ingredient) { throw new UnsupportedOperationException("Unmapped JEI renderer"); }
+    default List<Component> getTooltip(T ingredient, Flag flag) { return List.of(); }
+    default Font getFontRenderer(Client client, T ingredient) { return client.font; }
 }

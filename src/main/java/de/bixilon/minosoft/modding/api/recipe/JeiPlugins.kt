@@ -66,7 +66,7 @@ object JeiPlugins {
             registration.close()
         }
         if (pages.isEmpty()) return AutoCloseable {}
-        return RecipePages.register(owner) { id, recipe ->
+        return RecipePages.register(owner, { pages.values.forEach { it.page.presentation?.retire() } }) { id, recipe ->
             val binding = pages[id]
             if (binding != null && binding.recipe === recipe) listOf(binding.page) else emptyList()
         }

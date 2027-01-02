@@ -54,6 +54,7 @@ internal data class RecipeDisplay(
         else -> alternatives.size.coerceAtLeast(1)
     }
 
+    val presentation get() = page?.presentation
     val resourcesIn = page?.resourceInputs.orEmpty()
     val resourcesOut = page?.resourceOutputs.orEmpty()
 

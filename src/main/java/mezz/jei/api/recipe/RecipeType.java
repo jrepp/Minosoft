@@ -7,6 +7,8 @@
 
 package mezz.jei.api.recipe;
 
+import de.bixilon.minosoft.modding.api.recipe.gui.JeiMinecraft.Id;
+
 import java.util.Objects;
 import java.util.regex.Pattern;
 
@@ -44,4 +46,6 @@ public final class RecipeType<T> {
 
     @Override
     public int hashCode() { return Objects.hash(namespace, path, recipeClass); }
+    public RecipeType(Id id, Class<? extends T> recipeClass) { this(id.namespace(), id.path(), recipeClass); }
+    public Id getUid() { return new Id(namespace, path); }
 }

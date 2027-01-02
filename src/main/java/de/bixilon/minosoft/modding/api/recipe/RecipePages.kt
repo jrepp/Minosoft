@@ -32,6 +32,8 @@ class RecipePage(
         require(description.length <= 2048 && description.none { it.isISOControl() || it == '§' })
     }
 
+    var presentation: JeiPresentation? = null
+        internal set
     val inputs: List<Ingredient> = Collections.unmodifiableList(inputs.map { it.copy(stacks = it.stacks.copyOf()) })
     val resourceInputs: List<ResourceSlot> = Collections.unmodifiableList(ArrayList(resourceInputs))
     val resourceOutputs: List<ResourceSlot> = Collections.unmodifiableList(ArrayList(resourceOutputs))
@@ -47,7 +49,9 @@ object RecipePages {
 
     private val providers = PublishedCallbacks<ResourceLocation, Provider>("recipe-pages", ResourceLocation::class.java, 32)
 
-    fun register(owner: ResourceLocation, provider: Provider): AutoCloseable {
+    fun register(owner: ResourceLocation, provider: Provider): AutoCloseable = register(owner, {}, provider)
+
+    internal fun register(owner: ResourceLocation, retired: () -> Unit, provider: Provider): AutoCloseable {
         require(owner.toString().length <= 256)
         val callback = RecipeCallback("pages/$owner")
         return providers.register(owner, Provider { id, recipe ->
@@ -56,7 +60,7 @@ object RecipePages {
                 require(result.size <= 2) { "At most two directions per recipe" }
                 result.toList()
             }
-        })
+        }, retired)
     }
 
     fun snapshot(): Provider {

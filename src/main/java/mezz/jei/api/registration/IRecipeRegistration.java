@@ -7,10 +7,13 @@
 
 package mezz.jei.api.registration;
 
+import mezz.jei.api.helpers.IJeiHelpers;
+
 import java.util.List;
 import mezz.jei.api.recipe.RecipeType;
 
 /** Portable registration surface. Minecraft-dependent descriptors intentionally stay absent. */
 public interface IRecipeRegistration {
+    default IJeiHelpers getJeiHelpers() { return IJeiHelpers.INSTANCE; }
     <T> void addRecipes(RecipeType<T> type, List<T> recipes);
 }

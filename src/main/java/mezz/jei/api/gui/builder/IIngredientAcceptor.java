@@ -7,6 +7,8 @@
 
 package mezz.jei.api.gui.builder;
 
+import de.bixilon.minosoft.modding.api.recipe.gui.JeiMinecraft.*;
+
 import java.util.List;
 import mezz.jei.api.ingredients.IIngredientType;
 
@@ -15,4 +17,9 @@ public interface IIngredientAcceptor<S extends IIngredientAcceptor<S>> {
     <T> S addIngredients(IIngredientType<T> type, List<T> ingredients);
     default S addItemStacks(List<?> stacks) { return addIngredientsUnsafe(stacks); }
     S addIngredientsUnsafe(List<?> ingredients);
+    default S addItemStack(Stack stack) { return addItemStacks(List.of(stack)); }
+    default S addFluidStack(Fluid fluid, long amount) {
+        if (amount <= 0) throw new IllegalArgumentException();
+        return addIngredientsUnsafe(List.of(new FluidStack(fluid, Math.toIntExact(amount))));
+    }
 }

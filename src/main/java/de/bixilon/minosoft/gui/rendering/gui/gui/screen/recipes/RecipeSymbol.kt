@@ -34,9 +34,11 @@ internal sealed interface RecipeTarget {
 
 /** Symbols identify material kind. Recipe amounts have no tank capacity or fill fraction. */
 internal class RecipeSymbol(val quantity: ResourceQuantity, private val slot: ResourceSlot) {
+    val choiceIndex get() = slot.choices.indexOfFirst { it === quantity }.coerceAtLeast(0)
+
     fun next(): RecipeSymbol {
         if (slot.choices.size == 1) return this
-        val index = slot.choices.indexOf(quantity)
+        val index = choiceIndex
         return RecipeSymbol(slot.choices[(index + 1) % slot.choices.size], slot)
     }
 

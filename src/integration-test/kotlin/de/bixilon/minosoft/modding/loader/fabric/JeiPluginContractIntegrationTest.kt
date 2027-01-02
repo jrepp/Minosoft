@@ -9,6 +9,17 @@ package de.bixilon.minosoft.modding.loader.fabric
 
 import de.bixilon.minosoft.data.registries.identified.Namespaces.minecraft
 import de.bixilon.minosoft.modding.api.recipe.JeiPlugins
+import de.bixilon.minosoft.modding.api.recipe.JeiPresentation
+import de.bixilon.kmath.vec.vec2.f.Vec2f
+import de.bixilon.minosoft.gui.rendering.gui.gui.screen.recipes.JeiReplay
+import de.bixilon.minosoft.gui.rendering.gui.mesh.GuiMeshCache
+import de.bixilon.minosoft.gui.rendering.gui.test.GuiRenderTestUtil
+import de.bixilon.minosoft.gui.rendering.system.dummy.texture.DummyTextureLoader
+import de.bixilon.minosoft.gui.rendering.system.dummy.texture.DummyTextureRenderData
+import de.bixilon.minosoft.modding.api.recipe.gui.JeiGraphics
+import de.bixilon.minosoft.modding.api.recipe.gui.JeiGuiMappings
+import de.bixilon.minosoft.modding.api.recipe.gui.JeiMinecraft
+import de.bixilon.minosoft.modding.api.recipe.gui.MekanismGui
 import de.bixilon.minosoft.modding.api.recipe.JeiLayouts
 import de.bixilon.minosoft.data.container.stack.ItemStack
 import de.bixilon.minosoft.data.registries.item.items.Item
@@ -53,7 +64,8 @@ class JeiPluginContractIntegrationTest {
         val guava = Path.of(System.getenv("MINOSOFT_JEI_GUAVA") ?: throw SkipException("Provide Guava 32.1.2-jre for Mekanism"))
         verifyJar(jar, 16 * 1024 * 1024, "f2a02e3c57dc22f3cbbdb9cd437ac168d23b5d673d61a0555c97f44a4e64da32")
         verifyJar(guava, 4 * 1024 * 1024, "bc65dea7cfd9e4dacf8419d8af0e741655857d27885bb35d943d7187fc3a8fce")
-        URLClassLoader(arrayOf(jar.toUri().toURL(), guava.toUri().toURL()), javaClass.classLoader).use { loader ->
+        val urls = arrayOf(jar.toUri().toURL(), guava.toUri().toURL())
+        URLClassLoader(urls, javaClass.classLoader).use { loader ->
             val rendererClass = loader.loadClass("mekanism.client.recipe_viewer.jei.ChemicalStackRenderer")
             assertTrue(rendererClass.classLoader === loader)
             val constructor = rendererClass.getConstructor(Long::class.javaPrimitiveType, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
@@ -61,12 +73,49 @@ class JeiPluginContractIntegrationTest {
             assertEquals(renderer.width, 18)
             assertEquals(renderer.height, 48)
         }
+        val name = "mekanism.client.recipe_viewer.jei.ChemicalStackRenderer"
+        object : URLClassLoader(urls, javaClass.classLoader) {
+            override fun findClass(className: String): Class<*> {
+                if (!className.startsWith(name)) return super.findClass(className)
+                val resource = requireNotNull(findResource(className.replace('.', '/') + ".class"))
+                val data = resource.openStream().use { it.readNBytes(4194305) }
+                val mapped = JeiGuiMappings.MEKANISM_CHEMICAL_105.adapt(data)
+                return defineClass(className, mapped, 0, mapped.size)
+            }
+        }.use { loader ->
+            val renderer = loader.loadClass(name).getConstructor(Long::class.javaPrimitiveType,
+                Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).newInstance(1000L, 18, 48)
+            val gas = MekanismGui.Chemical(JeiMinecraft.Id("mekanism:oxygen"), JeiMinecraft.Id("mekanism:gas/oxygen"), 0x2288dd, "Oxygen")
+            val sample = MekanismGui.Quantity(gas, 500L)
+            val graphics = JeiGraphics(18, 48)
+            renderer.javaClass.getMethod("render", JeiGraphics::class.java, Any::class.java).invoke(renderer, graphics, sample)
+            val tiles = graphics.finish()
+            assertEquals(tiles.size, 4)
+            assertEquals(tiles.minOf { it.y }, 24f)
+            assertEquals(tiles.maxOf { it.right }, 18f)
+            assertTrue(tiles.all { it.argb == 0xff2288dd.toInt() && it.texture == gas.icon })
+            val gui = GuiRenderTestUtil.create()
+            val mesh = GuiMeshCache(gui.context, Vec2f(100f))
+            val replay = JeiReplay(gui, mesh, null)
+            val frame = JeiPresentation.Frame(18, 48, tiles)
+            assertFalse(replay.paint(frame, Vec2f.EMPTY, Vec2f(16f)))
+            assertEquals(mesh.data.size, 0)
+            val texture = gui.context.textures.static.create(ResourceLocation("mekanism", "textures/gas/oxygen.png"), false, DummyTextureLoader)
+            texture.load(gui.context)
+            texture.renderData = DummyTextureRenderData
+            assertTrue(replay.paint(frame, Vec2f.EMPTY, Vec2f(16f)))
+            assertTrue(mesh.data.size > 0)
+            val tooltip = renderer.javaClass.getMethod("getTooltip", Any::class.java, JeiMinecraft.Flag::class.java)
+            val lines = tooltip.invoke(renderer, sample, JeiMinecraft.Flag.ADVANCED) as List<*>
+            assertEquals(lines.map { (it as JeiMinecraft.Component).string }, listOf("Oxygen", "§7500 mB§r", "§8mekanism:oxygen§r"))
+        }
     }
 
     @Test
     fun originalCallbackLinksWithoutMinecraftAtRuntime() {
         val jei = Path.of(System.getenv("MINOSOFT_JEI_REFERENCE") ?: throw SkipException("Provide JEI Fabric 17.3.1.5"))
         val intermediary = System.getenv("MINOSOFT_INTERMEDIARY_REFERENCE") ?: throw SkipException("Provide Loom 1.20.4 intermediary for javac")
+        val classpath = listOfNotNull(jei.toString(), intermediary, System.getenv("MINOSOFT_JEI_BRIGADIER")).joinToString(File.pathSeparator)
         verifyJar(jei, 8 * 1024 * 1024, "cf30903c1014c4782aa9ffbe4ac21491ab307f57de5a7b160272eca8856ae274")
         val directory = Files.createTempDirectory("jei-abi")
         try {
@@ -93,7 +142,13 @@ class JeiPluginContractIntegrationTest {
                         IRecipeCategory<String> press = new IRecipeCategory<>() {
                             public RecipeType<String> getRecipeType() { return TYPE; }
                             public net.minecraft.class_2561 getTitle() { throw new AssertionError(); }
-                            public IDrawable getBackground() { throw new AssertionError(); }
+                            public IDrawable getBackground() {
+                                return registration.getJeiHelpers().getGuiHelper().createBlankDrawable(140, 54);
+                            }
+                            public void draw(String value, mezz.jei.api.gui.ingredient.IRecipeSlotsView slots,
+                                             net.minecraft.class_332 graphics, double x, double y) {
+                                if (slots.findSlotByName("tank").isPresent()) graphics.method_25294(2, 3, 8, 9, -1);
+                            }
                             public IDrawable getIcon() { throw new AssertionError(); }
                             public boolean isHandled(String record) { return record.equals("plate"); }
                             public void setRecipe(IRecipeLayoutBuilder layout, String value, IFocusGroup focuses) {
@@ -109,12 +164,21 @@ class JeiPluginContractIntegrationTest {
                                 }
                                 layout.addSlot(RENDER_ONLY, 2, 2).addItemStacks(java.util.List.of());
                                 layout.addSlot(INPUT, 120, 5).setFluidRenderer(1000L, true, 16, 48)
-                                    .addIngredient(material, "water")
+                                    .addIngredient(material, "water").setSlotName("tank")
+                                    .setOverlay(registration.getJeiHelpers().getGuiHelper().getSlotDrawable(), 0, 0)
+                                    .addTooltipCallback((view, lines) -> lines.add(net.minecraft.class_2561.method_43470(
+                                        view.getSlotName().orElseThrow() + ":" + view.getDisplayedIngredient(material).orElseThrow())))
                                     .setCustomRenderer(material, new IIngredientRenderer<String>() {
                                         public int getHeight() { return mode == 10 ? 0 : 48; }
-                                        public void render(net.minecraft.class_332 context, String value) { throw new AssertionError(); }
+                                        public void render(net.minecraft.class_332 context, String value) {
+                                            context.method_51448().method_22903();
+                                            context.method_51448().method_22904(2.0, 4.0, 0.0);
+                                            context.method_25294(0, 0, 14, 16, 0xff00aaff);
+                                            context.method_51448().method_22909();
+                                        }
                                         public java.util.List<net.minecraft.class_2561> getTooltip(String value, net.minecraft.class_1836 flag) {
-                                            throw new AssertionError();
+                                            return java.util.List.<net.minecraft.class_2561>of(net.minecraft.class_2561.method_43470(
+                                                flag.method_8035() ? "Advanced" : "Normal"));
                                         }
                                     });
                                 if (mode == 7) layout.setShapeless(3, 5);
@@ -138,7 +202,7 @@ class JeiPluginContractIntegrationTest {
                             case 2 -> recipes.addRecipes(TYPE, java.util.List.of("plate"));
                             case 3 -> recipes.addRecipes(TYPE, (java.util.List) java.util.List.of(7));
                             case 4 -> recipes.addRecipes(TYPE, java.util.Collections.nCopies(16385, "unknown"));
-                            case 5 -> recipes.getJeiHelpers();
+                            case 5 -> recipes.getJeiHelpers().getIngredientManager();
                         }
                     }
                     public class_2960 getPluginUid() { return new class_2960("example", "plugin"); }
@@ -150,7 +214,7 @@ class JeiPluginContractIntegrationTest {
             """.trimIndent())
             val compiler = ToolProvider.getSystemJavaCompiler()
             assertEquals(compiler.run(null, null, null, "-proc:none", "--release", "17", "-classpath",
-                jei.toString() + File.pathSeparator + intermediary, source.toString()), 0)
+                classpath, source.toString()), 0)
             verifyLoadedMod(directory)
             // Keep the original interface path covered independently of the host subset.
             val urls = arrayOf(directory.toUri().toURL(), jei.toUri().toURL())
@@ -178,16 +242,18 @@ class JeiPluginContractIntegrationTest {
 
     private fun verifyLoadedMod(directory: Path) {
         val archive = Files.createFile(directory.resolve("plugin.jar"))
+        val mappings = mutableMapOf<String, JeiGuiMappings>()
         JarOutputStream(Files.newOutputStream(archive)).use { jar ->
             Files.newDirectoryStream(directory, "*.class").use { files ->
                 for (file in files) {
+                    mappings[file.fileName.toString()] = JeiGuiMappings.FABRIC_1204
                     jar.putNextEntry(JarEntry(file.fileName.toString()))
                     Files.copy(file, jar)
                     jar.closeEntry()
                 }
             }
         }
-        val mod = MinosoftMod(ArchiveSource(archive.toFile()), DefaultModPhases.PRE, SimpleLatch(0))
+        val mod = MinosoftMod(ArchiveSource(archive.toFile(), mappings), DefaultModPhases.PRE, SimpleLatch(0))
         val owner = minecraft("loaded_plugin")
         val id = minecraft("loaded_plate")
         val recipe = object : Recipe { override val category = null }
@@ -210,14 +276,32 @@ class JeiPluginContractIntegrationTest {
             }
         }
         mod.main = main
+        lateinit var hooks: JeiPresentation
         val pages = try {
             mod.source.process(mod)
             main.init()
             assertTrue(RecipeAliases.searchTokens("example").contains("@demo"))
-            RecipePages.snapshot().also { assertEquals(it.describe(id, recipe).single().inputs.size, 9) }
+            RecipePages.snapshot().also {
+                val page = it.describe(id, recipe).single()
+                assertEquals(page.inputs.size, 9)
+                hooks = requireNotNull(page.presentation)
+                assertTrue(hooks.canvas(80) == null)
+                assertEquals(requireNotNull(hooks.canvas(300)).slots[9], JeiPresentation.Box(120, 5, 16, 48))
+                val layers = requireNotNull(hooks.draw(9, 0))
+                val rect = requireNotNull(layers.content).commands.single()
+                assertEquals(rect.x, 2f)
+                assertEquals(rect.bottom, 20f)
+                assertEquals(requireNotNull(layers.overlay).commands.size, 2)
+                assertEquals(hooks.tooltip(9, 0, true, ""), listOf("Advanced", "tank:water"))
+                assertEquals(hooks.tooltip(9, 0, false, ""), listOf("Normal", "tank:water"))
+                assertEquals(requireNotNull(hooks.category(emptyList(), 140, 54)).commands.single().x, 2f)
+            }
         } finally {
             mod.unload()
         }
+        assertFalse(hooks.active)
+        assertTrue(hooks.draw(9, 0) == null)
+        assertTrue(hooks.tooltip(9, 0, true, "") == null)
         assertFalse(RecipeAliases.searchTokens("example").contains("@demo"))
         assertTrue(pages.describe(id, recipe).isEmpty())
     }

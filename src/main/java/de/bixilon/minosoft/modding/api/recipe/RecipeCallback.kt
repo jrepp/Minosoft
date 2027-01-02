@@ -25,6 +25,8 @@ internal class RecipeCallback(private val owner: String) {
             throw cancel
         } catch (failure: RuntimeException) {
             failure
+        } catch (failure: AssertionError) {
+            failure
         } catch (failure: LinkageError) {
             failure
         }

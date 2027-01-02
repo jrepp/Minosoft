@@ -9,6 +9,9 @@ package de.bixilon.minosoft.gui.rendering.gui.gui.screen.recipes
 
 import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.minosoft.config.key.KeyCodes
+import de.bixilon.minosoft.modding.api.recipe.JeiPresentation
+import de.bixilon.minosoft.modding.api.recipe.gui.JeiMinecraft
+import de.bixilon.minosoft.gui.rendering.gui.input.ModifierKeys
 import de.bixilon.minosoft.modding.api.recipe.RecipePages
 import de.bixilon.minosoft.modding.api.recipe.ResourceSlot
 import de.bixilon.minosoft.gui.rendering.gui.gui.popper.Popper
@@ -304,19 +307,49 @@ private class RecipeCard(
     )
     private val inputs = recipe.alternatives.size + recipe.resourcesIn.size
     private val stacks = buildList<RecipeCell?> {
-        fun addStack(stack: ItemStack?) {
-            add(stack?.let { RecipeCell(guiRenderer, browse, stack = it) })
+        fun addStack(stack: ItemStack?, choice: Int) {
+            val index = size
+            add(stack?.let { RecipeCell(guiRenderer, browse, recipe.presentation, index, choice, stack = it) })
         }
         fun addResource(slot: ResourceSlot) {
             val resource = slot.displayed((preferred as? RecipeTarget.Material)?.key)
-            add(RecipeCell(guiRenderer, browse, material = RecipeSymbol(resource, slot)))
+            add(RecipeCell(guiRenderer, browse, recipe.presentation, size, 0, material = RecipeSymbol(resource, slot)))
         }
-        recipe.cells((preferred as? RecipeTarget.Stack)?.item?.identifier).forEach(::addStack)
+        recipe.cells((preferred as? RecipeTarget.Stack)?.item?.identifier).forEachIndexed { index, stack ->
+            addStack(stack, recipe.alternatives[index].stacks.indexOfFirst { it === stack }.coerceAtLeast(0))
+        }
         recipe.resourcesIn.forEach(::addResource)
-        recipe.outputs.forEach(::addStack)
+        recipe.outputs.forEach { addStack(it, 0) }
         recipe.resourcesOut.forEach(::addResource)
     }.onEach { it?.parent = this }
     private var positions = emptyList<Vec2f>()
+    private var animated = recipe.presentation != null
+    private var canvas: JeiPresentation.Canvas? = null
+    private var origin = Vec2f.EMPTY
+    private var pointer: Vec2f? = null
+
+    override fun onMouseEnter(position: Vec2f, absolute: Vec2f): Boolean {
+        pointer = position
+        return super<AbstractLayout>.onMouseEnter(position, absolute)
+    }
+
+    override fun onMouseMove(position: Vec2f, absolute: Vec2f): Boolean {
+        pointer = position
+        return super<AbstractLayout>.onMouseMove(position, absolute)
+    }
+
+    override fun onMouseLeave(): Boolean {
+        pointer = null
+        return super<AbstractLayout>.onMouseLeave()
+    }
+
+    override fun tick() {
+        super.tick()
+        if (!animated) return
+        animated = recipe.presentation?.active == true
+        cacheUpToDate = false
+        stacks.forEach { it?.cacheUpToDate = false }
+    }
 
     override var activeElement: RecipeCell? = null
     override var activeDragElement: RecipeCell? = null
@@ -330,8 +363,23 @@ private class RecipeCard(
         painter.fill(offset, size, GuiTheme.ROW)
         if (selected) painter.fill(offset, Vec2f(2f, size.y), GuiTheme.ACCENT)
         title.render(offset + Vec2f(PADDING + 2f, 4f), consumer, options)
+        recipe.presentation?.let { hooks ->
+            val room = canvas?.let { Vec2f(it.width, it.height) } ?: Vec2f(size.x - 8f, size.y - origin.y)
+            val local = pointer?.minus(origin)
+            if (room.x >= 1 && room.y >= 1) {
+                val frame = JeiMinecraft.with(guiRenderer.jeiContext()) {
+                    hooks.category(stacks.map { it?.choiceIndex ?: 0 }, room.x.toInt(), room.y.toInt(),
+                        local?.x?.toDouble() ?: -1.0, local?.y?.toDouble() ?: -1.0)
+                }
+                JeiReplay(guiRenderer, consumer, options).paint(frame, offset + origin, room)
+            }
+        }
         for ((index, position) in positions.withIndex()) {
             val start = offset + position
+            if (canvas != null) {
+                stacks[index]?.render(start, consumer, options)
+                continue
+            }
             if (index >= inputs) {
                 painter.fill(start - 1f, Vec2f(20f), GuiTheme.ACCENT_BOTTOM)
             }
@@ -350,12 +398,21 @@ private class RecipeCard(
         val width = minOf(WIDTH, maxSize.x)
         title.prefMaxSize = Vec2f((width - PADDING * 2 - 2f).coerceAtLeast(1.0f), -1.0f)
         title.forceSilentApply()
-        positions = recipeIconPositions(width, title.size.y, inputs, stacks.size - inputs, recipe.columns)
+        val layout = recipe.presentation?.let { hooks ->
+            JeiMinecraft.with(guiRenderer.jeiContext()) { hooks.canvas(width.toInt() - 8) }
+        }
+        canvas = layout
+        origin = Vec2f(if (layout == null) 4f else (width - layout.width) / 2f, title.size.y + 6f)
+        positions = layout?.slots?.map { box ->
+            if (box == null) origin else origin + Vec2f(box.x - 1, box.y - 1)
+        } ?: recipeIconPositions(width, title.size.y, inputs, stacks.size - inputs, recipe.columns)
         stacks.forEachIndexed { index, stack ->
+            stack?.fit(layout?.slots?.get(index))
             stack?.offset = positions[index]
             stack?.silentApply()
         }
-        _size = Vec2f(width, (positions.maxOfOrNull { it.y } ?: title.size.y) + CELL_SIZE + 7f)
+        val bottom = if (layout != null) origin.y + layout.height else (positions.maxOfOrNull { it.y } ?: title.size.y) + CELL_SIZE
+        _size = Vec2f(width, bottom + 7f)
         cacheUpToDate = false
     }
 
@@ -363,7 +420,7 @@ private class RecipeCard(
         for (stack in stacks) {
             if (stack == null) continue
             val inner = position - stack.offset
-            if (inner.x >= 0.0f && inner.y >= 0.0f && inner.x < CELL_SIZE && inner.y < CELL_SIZE) return stack to inner
+            if (inner.x >= 0.0f && inner.y >= 0.0f && inner.x < stack.size.x && inner.y < stack.size.y) return stack to inner
         }
         return null
     }
@@ -391,9 +448,17 @@ private class RecipeCard(
 private class RecipeCell(
     guiRenderer: GUIRenderer,
     private val browse: (RecipeTarget, RecipeLookup) -> Unit,
+    private val hooks: JeiPresentation?,
+    private val index: Int,
+    private val itemChoice: Int,
     private val stack: ItemStack? = null,
     private var material: RecipeSymbol? = null,
 ) : Element(guiRenderer) {
+    fun fit(box: JeiPresentation.Box?) {
+        _size = if (box == null) Vec2f(18f) else Vec2f(box.width + 2, box.height + 2)
+    }
+
+    val choiceIndex get() = material?.choiceIndex ?: itemChoice
     private val raw = stack?.let { RawItemElement(guiRenderer, RawItemElement.DEFAULT_SIZE, it, this) }
     private val target get() = stack?.let { RecipeTarget.Stack(it.item) } ?: RecipeTarget.Material(requireNotNull(material).quantity.resource)
     private var pointer: Vec2f? = null
@@ -405,8 +470,15 @@ private class RecipeCell(
     }
 
     override fun forceRender(offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
-        raw?.render(offset + 1.0f, consumer, options)
-        material?.draw(ThemePainter(consumer, options), offset)
+        val layers = hooks?.let { JeiMinecraft.with(guiRenderer.jeiContext()) { it.draw(index, choiceIndex) } }
+        val replay = layers?.let { JeiReplay(guiRenderer, consumer, options) }
+        val origin = offset + 1f
+        replay?.paint(layers.background, origin, size - 2f)
+        if (replay?.paint(layers.content, origin, size - 2f) != true) {
+            raw?.render(origin, consumer, options)
+            material?.draw(ThemePainter(consumer, options), offset)
+        }
+        replay?.paint(layers.overlay, origin, size - 2f)
     }
 
     override fun forceSilentApply() {
@@ -418,8 +490,17 @@ private class RecipeCell(
         pointer = absolute
         context.window.cursorShape = CursorShapes.HAND
         if (RecipeOptions.tooltipsEnabled()) {
-            popper = if (stack != null) ItemInfoPopper(guiRenderer, absolute, stack)
-                else TextPopper(guiRenderer, absolute, requireNotNull(material).tooltip())
+            val base = stack?.getDisplayName(guiRenderer.session.language)?.message ?: material?.tooltip().orEmpty()
+            val lines = hooks?.let {
+                JeiMinecraft.with(guiRenderer.jeiContext()) {
+                    it.tooltip(index, choiceIndex, guiRenderer.isKeyDown(ModifierKeys.SHIFT), base)
+                }
+            }
+            popper = when {
+                lines != null -> if (lines.isEmpty()) null else TextPopper(guiRenderer, absolute, lines.joinToString("\n"))
+                stack != null -> ItemInfoPopper(guiRenderer, absolute, stack)
+                else -> TextPopper(guiRenderer, absolute, base)
+            }
             popper?.show()
         }
         return true

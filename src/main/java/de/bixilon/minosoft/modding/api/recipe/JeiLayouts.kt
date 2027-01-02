@@ -11,6 +11,11 @@ import de.bixilon.minosoft.data.container.stack.ItemStack
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.recipes.Ingredient
 import de.bixilon.minosoft.recipes.Recipe
+import mezz.jei.api.constants.VanillaTypes
+import mezz.jei.api.helpers.IPlatformFluidHelper
+import de.bixilon.minosoft.modding.api.recipe.gui.JeiMinecraft
+import mezz.jei.api.gui.drawable.IDrawable
+import mezz.jei.api.gui.ingredient.IRecipeSlotTooltipCallback
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder
 import mezz.jei.api.gui.builder.IRecipeSlotBuilder
 import mezz.jei.api.ingredients.IIngredientRenderer
@@ -21,7 +26,7 @@ import mezz.jei.api.recipe.RecipeType
 import mezz.jei.api.recipe.category.IRecipeCategory
 import mezz.jei.api.registration.IRecipeCategoryRegistration
 
-/** Session-local translator. Only native pages survive publication. */
+/** Session-local translator. Presentation callbacks retire with their owning provider. */
 class JeiLayouts internal constructor() : IRecipeCategoryRegistration {
     class Target(val id: ResourceLocation, val recipe: Recipe)
 
@@ -35,9 +40,25 @@ class JeiLayouts internal constructor() : IRecipeCategoryRegistration {
         fun resource(type: IIngredientType<*>?, value: Any): ResourceQuantity?
     }
 
+    /** The owning session supplies item lookup and the unit used by its platform. */
+    abstract class PlatformAdapter(private val unit: ResourceLocation, private val lookup: (ResourceLocation) -> ItemStack?) : ResourceAdapter {
+        override fun resource(type: IIngredientType<*>?, value: Any): ResourceQuantity? {
+            if (value !is JeiMinecraft.FluidStack || value.isEmpty) return null
+            val id = value.fluid.id
+            val fluid = RecipeResource(ResourceLocation("minecraft", "fluid"), ResourceLocation(id.namespace, id.path))
+            return ResourceQuantity(fluid, value.amount.toLong(), unit)
+        }
+
+        override fun stack(type: IIngredientType<*>?, value: Any): ItemStack? {
+            if (value !is JeiMinecraft.Stack || value.count !in 1..9999) return null
+            val item = lookup(ResourceLocation(value.id.namespace, value.id.path)) ?: return null
+            return ItemStack(item.item, value.count)
+        }
+    }
+
     private val thread = Thread.currentThread().threadId()
     private fun interface Category {
-        fun render(value: Any, layout: IRecipeLayoutBuilder): Boolean
+        fun render(value: Any, layout: IRecipeLayoutBuilder): JeiCategory?
     }
 
     private val categories = HashMap<RecipeType<*>, Category>()
@@ -60,9 +81,9 @@ class JeiLayouts internal constructor() : IRecipeCategoryRegistration {
         val type = entry.recipeType
         val renderer = Category { value, layout ->
             val record = type.recipeClass.cast(value)
-            if (!entry.isHandled(record)) return@Category false
+            if (!entry.isHandled(record)) return@Category null
             entry.setRecipe(layout, record, EmptyFocus)
-            true
+            JeiPresentation.category(entry, record)
         }
         require(categories.putIfAbsent(type, renderer) == null) { "Duplicate JEI category" }
     }
@@ -82,8 +103,8 @@ class JeiLayouts internal constructor() : IRecipeCategoryRegistration {
         val target = adapter.resolve(id, value) ?: return null
         val layout = Layout(adapter)
         try {
-            if (!category.render(value, layout)) return null
-            val page = layout.page(id) ?: return null
+            val draw = category.render(value, layout) ?: return null
+            val page = layout.page(id, draw) ?: return null
             return JeiPlugins.Binding(target.id, target.recipe, page)
         } finally {
             layout.close()
@@ -125,14 +146,32 @@ class JeiLayouts internal constructor() : IRecipeCategoryRegistration {
         }
 
         private inner class Slot(val role: RecipeIngredientRole, val x: Int, val y: Int) : IRecipeSlotBuilder {
+            val presentation = JeiSlot(role, x, y)
             val values = mutableListOf<ItemStack>()
-
             val resources = mutableListOf<ResourceQuantity>()
 
             override fun <T> setCustomRenderer(type: IIngredientType<T>, renderer: IIngredientRenderer<T>): IRecipeSlotBuilder {
                 active()
-                // Validate during registration. Native pages retain neither renderer nor plugin type.
-                require(renderer.width in 1..4096 && renderer.height in 1..4096)
+                presentation.renderer(type, renderer)
+                return this
+            }
+
+            override fun addTooltipCallback(callback: IRecipeSlotTooltipCallback): IRecipeSlotBuilder {
+                active()
+                require(presentation.callbacks.size < 16)
+                presentation.callbacks.add(callback)
+                return this
+            }
+
+            override fun setBackground(drawable: IDrawable, x: Int, y: Int): IRecipeSlotBuilder {
+                active()
+                presentation.background = JeiSlot.Layer(drawable, x, y)
+                return this
+            }
+
+            override fun setOverlay(drawable: IDrawable, x: Int, y: Int): IRecipeSlotBuilder {
+                active()
+                presentation.overlay = JeiSlot.Layer(drawable, x, y)
                 return this
             }
 
@@ -146,6 +185,7 @@ class JeiLayouts internal constructor() : IRecipeCategoryRegistration {
             override fun setSlotName(name: String): IRecipeSlotBuilder {
                 active()
                 require(name.length <= 256)
+                presentation.name = name
                 return this
             }
 
@@ -173,6 +213,12 @@ class JeiLayouts internal constructor() : IRecipeCategoryRegistration {
                 require(--choices >= 0 && values.size + resources.size < 4096)
                 require(value != null && (type == null || type.ingredientClass.isInstance(value)))
                 if (role == RecipeIngredientRole.RENDER_ONLY) return
+                val kind = type ?: when (value) {
+                    is JeiMinecraft.Stack -> VanillaTypes.ITEM_STACK
+                    is JeiMinecraft.FluidStack -> IPlatformFluidHelper.FLUID
+                    else -> IIngredientType { value.javaClass }
+                }
+                presentation.choices.add(choice(kind, value))
                 val resolver = checkNotNull(adapter)
                 val quantity = (resolver as? ResourceAdapter)?.resource(type, value)
                 if (quantity != null) {
@@ -184,14 +230,18 @@ class JeiLayouts internal constructor() : IRecipeCategoryRegistration {
             }
         }
 
-        fun page(category: ResourceLocation): RecipePage? {
+        private fun <T> choice(kind: IIngredientType<T>, value: Any) = JeiChoice(kind, kind.ingredientClass.cast(value))
+
+        fun page(category: ResourceLocation, draw: JeiCategory): RecipePage? {
             if (unmapped) return null
             val ordered = slots.sortedWith(compareBy({ it.y }, { it.x }))
             if (ordered.any { it.values.isNotEmpty() && it.resources.isNotEmpty() }) return null
             val materials = ordered.filter { it.resources.isNotEmpty() }
-            val resourceInputs = materials.filter { it.role != RecipeIngredientRole.OUTPUT }
+            val sources = materials.filter { it.role != RecipeIngredientRole.OUTPUT }
+            val products = materials.filter { it.role == RecipeIngredientRole.OUTPUT }
+            val resourceInputs = sources
                 .map { ResourceSlot(it.resources, retained = it.role == RecipeIngredientRole.CATALYST) }
-            val resourceOutputs = materials.filter { it.role == RecipeIngredientRole.OUTPUT }
+            val resourceOutputs = products
                 .map { ResourceSlot(it.resources) }
             val items = ordered.filter { it.resources.isEmpty() && it.role != RecipeIngredientRole.RENDER_ONLY }
             val inputs = items.filter { it.role == RecipeIngredientRole.INPUT || it.role == RecipeIngredientRole.CATALYST }
@@ -219,7 +269,10 @@ class JeiLayouts internal constructor() : IRecipeCategoryRegistration {
                 Ingredient(slot?.values.orEmpty().toTypedArray())
             }
             return RecipePage(category, ingredients, outputs.map { it.values.single() }, columns,
-                notes.joinToString(", "), resourceInputs, resourceOutputs)
+                notes.joinToString(", "), resourceInputs, resourceOutputs).also { page ->
+                val display = cells + sources + outputs + products
+                page.presentation = JeiPresentation(display.map { it?.presentation }, draw)
+            }
         }
     }
 }

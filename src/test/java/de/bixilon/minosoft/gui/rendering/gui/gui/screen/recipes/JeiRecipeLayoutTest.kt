@@ -18,6 +18,11 @@ import de.bixilon.minosoft.modding.api.recipe.RecipePages
 import de.bixilon.minosoft.modding.api.recipe.RecipeResource
 import de.bixilon.minosoft.modding.api.recipe.ResourceQuantity
 import de.bixilon.minosoft.recipes.Recipe
+import de.bixilon.minosoft.modding.api.recipe.gui.JeiGraphics
+import de.bixilon.minosoft.modding.api.recipe.gui.JeiMinecraft
+import mezz.jei.api.gui.ITickTimer
+import mezz.jei.api.gui.drawable.IDrawableAnimated
+import mezz.jei.api.helpers.IGuiHelper
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder
 import mezz.jei.api.gui.builder.IRecipeSlotBuilder
 import mezz.jei.api.ingredients.IIngredientRenderer
@@ -120,6 +125,73 @@ class JeiRecipeLayoutTest {
         val page = requireNotNull(layouts.bind(type, kind, "press", adapter)).page
         assertEquals(id, page.outputs.single().item.identifier)
         assertFailsWith<IllegalStateException> { slot.setCustomRenderer(material, renderer) }
+    }
+
+    @Test
+    fun croppedAnimatedSpritesPreserveUvsAndRejectExcessWork() {
+        val image = IGuiHelper.INSTANCE.drawableBuilder(JeiMinecraft.Id("example:machine"), 8, 0, 16, 16)
+            .setTextureSize(32, 16)
+        val timer = object : ITickTimer {
+            override fun getValue() = 1
+            override fun getMaxValue() = 2
+        }
+        val graphics = JeiGraphics(16, 16)
+        graphics.enableScissor(2, 0, 16, 16)
+        image.buildAnimated(timer, IDrawableAnimated.StartDirection.LEFT).draw(graphics)
+        graphics.disableScissor()
+        val draw = graphics.finish().single()
+        assertEquals(2f, draw.x)
+        assertEquals(8f, draw.right)
+        assertEquals(10f / 32, draw.u)
+        assertEquals(0.5f, draw.u2)
+        val overflow = JeiGraphics(16, 16)
+        assertFailsWith<IllegalArgumentException> { repeat(513) { overflow.fill(0, 0, 1, 1, -1) } }
+        assertFailsWith<IllegalArgumentException> { overflow.pose().scale(Float.NaN, 1f, 1f) }
+        assertFailsWith<IllegalStateException> { overflow.disableScissor() }
+    }
+
+    @Test
+    fun platformStackAndFluidCallbacksFollowDisplayedChoice() {
+        val platform = object : JeiLayouts.PlatformAdapter(minecraft("mb"), { ItemStack(object : Item(it) {}, 1) }) {
+            override fun resolve(category: ResourceLocation, record: Any) = JeiLayouts.Target(id, recipe)
+        }
+        val layouts = layouts { builder ->
+            val slot = builder.addSlot(RecipeIngredientRole.INPUT, 0, 0)
+            slot.addFluidStack(JeiMinecraft.Fluid(JeiMinecraft.Id("water")), 500L)
+            slot.addFluidStack(JeiMinecraft.Fluid(JeiMinecraft.Id("lava")), 250L)
+            slot.addTooltipCallback { view, lines ->
+                val choice = view.displayedIngredient.orElseThrow().ingredient as JeiMinecraft.FluidStack
+                lines.add(JeiMinecraft.Component.literal(choice.fluid.id.path))
+            }
+            builder.addSlot(RecipeIngredientRole.OUTPUT, 30, 0).addItemStack(JeiMinecraft.Stack(JeiMinecraft.Id("plate"), 3))
+        }
+        val page = requireNotNull(layouts.bind(type, kind, "press", platform)).page
+        assertEquals(3, page.outputs.single().count)
+        assertEquals(250L, page.resourceInputs.single().choices[1].amount)
+        val hooks = requireNotNull(page.presentation)
+        assertEquals(listOf("fluid", "lava"), hooks.tooltip(0, 1, false, "fluid"))
+        assertEquals(listOf("fluid", "water"), hooks.tooltip(0, 0, false, "fluid"))
+    }
+
+    @Test
+    fun failedRendererDiscardsPartialDrawAndKeepsTooltipWorking() {
+        var calls = 0
+        val material = IIngredientType { String::class.java }
+        val layouts = layouts { builder ->
+            builder.addSlot(RecipeIngredientRole.OUTPUT, 0, 0).addIngredient(material, "plate")
+                .setCustomRenderer(material, object : IIngredientRenderer<String> {
+                    override fun render(graphics: JeiGraphics, ingredient: String) {
+                        calls++
+                        graphics.fill(0, 0, 10, 10, -1)
+                        throw NoSuchMethodError("unsupported method")
+                    }
+                    override fun getTooltip(ingredient: String, flag: JeiMinecraft.Flag) = listOf(JeiMinecraft.Component.literal(ingredient))
+                })
+        }
+        val hooks = requireNotNull(layouts.bind(type, kind, "press", adapter)?.page?.presentation)
+        repeat(2) { assertNull(hooks.draw(0, 0)) }
+        assertEquals(1, calls)
+        assertEquals(listOf("plate"), hooks.tooltip(0, 0, false, "native"))
     }
 
     @Test

@@ -1710,6 +1710,7 @@ fun DependencyHandler.lwjgl(name: String? = null, classpath: Boolean = true) {
 }
 
 dependencies {
+    implementation("org.ow2.asm:asm-commons:9.9.1")
     // The optional upstream Gecko reference is loaded reflectively in tests.
     testRuntimeOnly("com.google.code.gson:gson:2.10.1")
     implementation(project(":render-contracts"))

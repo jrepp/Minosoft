@@ -811,31 +811,40 @@ the live recipe registry and stack against the native item registry. The
 adapter receives a null ingredient type for addIngredientsUnsafe and
 addItemStacks. Implement JeiLayouts.ResourceAdapter to map fluids and
 chemicals to ResourceQuantity before item resolution. A null resource
-falls through to stack. A null stack then skips the page. setFluidRenderer
-accepts tank dimensions but the browser uses native symbols and quantities.
-Resource alternatives must occupy separate slots from items. Resource-only
-outputs support Recipe and Uses navigation. Direct Minecraft addFluidStack
-and addItemStack signatures still require a platform bridge.
+falls through to stack. A null stack then skips the page. setFluidRenderer validates tank dimensions.
+PlatformAdapter resolves mapped item and fluid snapshots against session
+items and the owner's chosen fluid unit. Only matching category keys and
+record classes reach isHandled and setRecipe with empty focus.
 
-For M4, setCustomRenderer accepts the shared IIngredientRenderer and
-checks width and height during registration. The native browser keeps
-its own symbols and never retains the renderer or invokes Minecraft
-draw, tooltip or font methods. The JEI contract fixture checks this path
-through the mod loader. Set MINOSOFT_MEKANISM_REFERENCE to Mekanism
-1.20.4 10.5.20.41 and MINOSOFT_JEI_GUAVA to Guava 32.1.2-jre for the
-separate ChemicalStackRenderer constructor and dimension test. Both
-artifacts are hash checked. The full MekanismJEI entry point still needs
-other dependencies including IIngredientHelper and NeoForge.
+## M4 JEI drawing and hover callbacks
 
-Only matching category keys and record classes reach
-isHandled and setRecipe. The latter receives empty focus during registration.
-No plugin code runs when the browser later filters these pages.
+Pass ArchiveSource an explicit map from trusted jar entry names (including
+nested classes) to JeiGuiMappings.FABRIC_1204 or NEOFORGE_1204. Only these
+classes receive ASM descriptor and member mapping. Use the same profile
+across a GUI class boundary. Ordinary mods keep their original bytecode.
+Never load a Minecraft installation into the host to satisfy a missing call.
+
+RecipePage.presentation owns quiescent callbacks through the recipe
+registration. Provider retirement clears them even for a card left open.
+The browser replays bounded graphics commands against prepared textures.
+Missing resources defer to native symbols. Visible cards tick for animation.
+Hover passes the displayed choice to the renderer and slot callbacks.
+Shift selects advanced details. Layout and transfer authority stay native.
+
+Run JeiPluginContractIntegrationTest with MINOSOFT_JEI_REFERENCE and
+MINOSOFT_INTERMEDIARY_REFERENCE. Include Brigadier 1.2.9 on the javac
+classpath using MINOSOFT_JEI_BRIGADIER for Minecraft text components.
+Set MINOSOFT_MEKANISM_REFERENCE to
+Mekanism 1.20.4 10.5.20.41 and MINOSOFT_JEI_GUAVA to Guava 32.1.2-jre
+for the isolated ChemicalStackRenderer exercise. MEKANISM_CHEMICAL_105
+maps only that class and its TooltipMode and supplies host chemical data
+and drawing utilities. This does not initialize the full NeoForge mod.
 
 JeiRecipeLayoutTest covers native browsing without an external jar.
 JeiPluginContractIntegrationTest also compiles a category against the pinned
 jar and verifies sparse and shapeless layouts, type mapping, catalysts,
 rollback and unload. Neither fixture qualifies a production mod.
-Arbitrary entrypoint loading, custom draw and runtime callbacks,
+Arbitrary entrypoint loading, unrestricted Minecraft rendering,
 resource tag expansion and machine-specific transfers
 remain open. GeckoLib supplies the exact 1.20.4 content
 contract used by Naturalist's adapter. The ported Naturalist `5.0.0-pre.4`
