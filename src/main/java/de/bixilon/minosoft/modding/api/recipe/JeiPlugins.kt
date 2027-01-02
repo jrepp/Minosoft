@@ -12,6 +12,7 @@ import de.bixilon.minosoft.recipes.Recipe
 import java.lang.invoke.MethodHandle
 import mezz.jei.api.recipe.RecipeType
 import mezz.jei.api.registration.IRecipeRegistration
+import mezz.jei.api.registration.IRecipeCategoryRegistration
 import java.lang.invoke.MethodHandles
 import java.lang.invoke.MethodType
 import mezz.jei.api.registration.IModInfoRegistration
@@ -34,12 +35,30 @@ object JeiPlugins {
     /** Publish only after the entire callback succeeds. Pages expire with the matching recipe instance. */
     @JvmStatic
     fun registerRecipes(owner: ResourceLocation, plugin: Any, adapter: Adapter): AutoCloseable {
+        return publish(owner, plugin) { _, id, value -> adapter.resolve(id, value) }
+    }
+
+    /** Resolve the live recipe before executing a category's portable layout callback. */
+    @JvmStatic
+    fun registerLayouts(owner: ResourceLocation, plugin: Any, adapter: JeiLayouts.Adapter): AutoCloseable {
+        val categories = JeiLayouts()
+        val callback = callback(plugin, "registerCategories", IRecipeCategoryRegistration::class.java)
+        try {
+            invokeRegistration(callback, categories)
+            categories.freeze()
+            return publish(owner, plugin) { type, id, value -> categories.bind(type, id, value, adapter) }
+        } finally {
+            categories.close()
+        }
+    }
+
+    private fun publish(owner: ResourceLocation, plugin: Any, resolve: (RecipeType<*>, ResourceLocation, Any) -> Binding?): AutoCloseable {
         val callback = callback(plugin, "registerRecipes", IRecipeRegistration::class.java)
         val type = RecipeType::class.java
         require(Class.forName(type.name, false, plugin.javaClass.classLoader) === type) {
             "JEI plugin must share the host recipe type"
         }
-        val registration = Registration(adapter)
+        val registration = Registration(resolve)
         val pages = try {
             invokeRegistration(callback, registration)
             registration.finish()
@@ -53,7 +72,7 @@ object JeiPlugins {
         }
     }
 
-    private class Registration(private var adapter: Adapter?) : IRecipeRegistration {
+    private class Registration(private var adapter: ((RecipeType<*>, ResourceLocation, Any) -> Binding?)?) : IRecipeRegistration {
         private val threadId = Thread.currentThread().threadId()
         private val entries = HashMap<ResourceLocation, Binding>()
         private var remaining = 16384
@@ -68,7 +87,7 @@ object JeiPlugins {
             val category = ResourceLocation(type.namespace(), type.path())
             for (value in recipes) {
                 require(--remaining >= 0 && value != null && type.recipeClass.isInstance(value))
-                val binding = resolver.resolve(category, value) ?: continue
+                val binding = resolver(type, category, value) ?: continue
                 require(binding.page.category == category && binding.id.toString().length <= 256)
                 require(entries.putIfAbsent(binding.id, binding) == null) { "Duplicate JEI recipe binding" }
             }

@@ -784,8 +784,22 @@ checks atomic failure on duplicate IDs, wrong record types, oversized
 lists, a thrown exception and an unsupported helper call. It checks
 unload, stale recipe replacement and delayed use of the registration.
 Plugins are trusted in-process code. No pack is automatically opted in.
-Arbitrary entrypoint loading, JEI category and
-runtime callbacks, resource tag expansion and machine-specific transfers
+
+For M4 categories, use `scope.own(JeiPlugins.registerLayouts(ownerId, plugin, adapter))`
+instead of calling registerRecipes separately. This invokes registerCategories
+and registerRecipes in order. Implement JeiLayouts.Adapter.resolve against
+the live recipe registry and stack against the native item registry. The
+adapter receives a null ingredient type for addIngredientsUnsafe. Return null
+for unknown values. Only matching category keys and record classes reach
+isHandled and setRecipe. The latter receives empty focus during registration.
+No plugin code runs when the browser later filters these pages.
+
+JeiRecipeLayoutTest covers native browsing without an external jar.
+JeiPluginContractIntegrationTest also compiles a category against the pinned
+jar and verifies sparse and shapeless layouts, type mapping, catalysts,
+rollback and unload. Neither fixture qualifies a production mod.
+Arbitrary entrypoint loading, custom draw and runtime callbacks,
+resource tag expansion and machine-specific transfers
 remain open. GeckoLib supplies the exact 1.20.4 content
 contract used by Naturalist's adapter. The ported Naturalist `5.0.0-pre.4`
 artifact targets 1.20.4 and is hash-pinned through the portable cache. The

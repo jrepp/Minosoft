@@ -9,6 +9,11 @@ package de.bixilon.minosoft.modding.loader.fabric
 
 import de.bixilon.minosoft.data.registries.identified.Namespaces.minecraft
 import de.bixilon.minosoft.modding.api.recipe.JeiPlugins
+import de.bixilon.minosoft.modding.api.recipe.JeiLayouts
+import de.bixilon.minosoft.data.container.stack.ItemStack
+import de.bixilon.minosoft.data.registries.item.items.Item
+import de.bixilon.minosoft.data.registries.identified.ResourceLocation
+import mezz.jei.api.ingredients.IIngredientType
 import de.bixilon.minosoft.modding.api.recipe.RecipePage
 import de.bixilon.minosoft.modding.api.recipe.RecipePages
 import de.bixilon.minosoft.recipes.Recipe
@@ -41,11 +46,44 @@ class JeiPluginContractIntegrationTest {
                 import mezz.jei.api.registration.IModInfoRegistration;
                 import mezz.jei.api.registration.IRecipeRegistration;
                 import mezz.jei.api.recipe.RecipeType;
+                import mezz.jei.api.registration.IRecipeCategoryRegistration;
+                import mezz.jei.api.recipe.category.IRecipeCategory;
+                import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
+                import mezz.jei.api.gui.drawable.IDrawable;
+                import mezz.jei.api.ingredients.IIngredientType;
+                import mezz.jei.api.recipe.IFocusGroup;
+                import static mezz.jei.api.recipe.RecipeIngredientRole.*;
                 import net.minecraft.class_2960;
                 @JeiPlugin
                 public final class Example implements IModPlugin, Runnable {
                     private static final RecipeType<String> TYPE = RecipeType.create("example", "press", String.class);
                     private IRecipeRegistration retained;
+                    public void registerCategories(IRecipeCategoryRegistration registration) {
+                        IRecipeCategory<String> press = new IRecipeCategory<>() {
+                            public RecipeType<String> getRecipeType() { return TYPE; }
+                            public net.minecraft.class_2561 getTitle() { throw new AssertionError(); }
+                            public IDrawable getBackground() { throw new AssertionError(); }
+                            public IDrawable getIcon() { throw new AssertionError(); }
+                            public boolean isHandled(String record) { return record.equals("plate"); }
+                            public void setRecipe(IRecipeLayoutBuilder layout, String value, IFocusGroup focuses) {
+                                if (!focuses.isEmpty() || !focuses.getAllFocuses().isEmpty()) throw new AssertionError();
+                                IIngredientType<String> material = () -> String.class;
+                                layout.addSlot(OUTPUT, 90, 18).addIngredient(material, "plate");
+                                for (int i = 8; i >= 0; i--) {
+                                    if (i == 4) continue;
+                                    var slot = layout.addSlot(i == 8 ? CATALYST : INPUT, i % 3 * 18, i / 3 * 18);
+                                    slot.setSlotName("input_" + i);
+                                    if (i == 0) slot.addIngredients(material, java.util.List.of("iron", "copper"));
+                                    else slot.addIngredientsUnsafe(java.util.List.of("part" + i));
+                                }
+                                if (mode == 7) layout.setShapeless(3, 5);
+                                if (mode == 8) layout.addSlot(INPUT, 0, 0);
+                                if (mode == 9) throw new IllegalStateException("layout failed");
+                            }
+                        };
+                        registration.addRecipeCategories(press);
+                        if (mode == 6) registration.addRecipeCategories(press);
+                    }
                     private final int mode;
                     public Example() { this(0); }
                     public Example(int mode) { this.mode = mode; }
@@ -76,6 +114,7 @@ class JeiPluginContractIntegrationTest {
                 assertTrue(runCatching { loader.loadClass("net.minecraft.class_2960") }.exceptionOrNull() is ClassNotFoundException)
                 val plugin = loader.loadClass("Example").getConstructor().newInstance()
                 verifyRecipes(plugin)
+                verifyLayouts(plugin)
                 val owner = minecraft("jei_test")
                 JeiPlugins.registerModInfo(owner, plugin).use {
                     assertEquals(de.bixilon.minosoft.modding.api.recipe.RecipeAliases.searchTokens("example"), " @demo @factory")
@@ -117,5 +156,47 @@ class JeiPluginContractIntegrationTest {
             assertTrue(runCatching { (plugin as Runnable).run() }.exceptionOrNull() is IllegalStateException)
         }
         assertTrue(pages.describe(id, recipe).isEmpty())
+    }
+
+    private fun verifyLayouts(plugin: Any) {
+        val owner = minecraft("jei_category")
+        val id = minecraft("test_plate")
+        val recipe = object : Recipe { override val category = null }
+        val constructor = plugin.javaClass.getConstructor(Int::class.javaPrimitiveType)
+        var missing = false
+        val adapter = object : JeiLayouts.Adapter {
+            override fun resolve(category: ResourceLocation, record: Any) = JeiLayouts.Target(id, recipe)
+            override fun stack(type: IIngredientType<*>?, value: Any): ItemStack? {
+                if (missing && value == "copper") return null
+                return ItemStack(object : Item(minecraft(value as String)) {}, 1)
+            }
+        }
+        fun pages() = RecipePages.snapshot().describe(id, recipe)
+        fun register(mode: Int) = JeiPlugins.registerLayouts(owner, constructor.newInstance(mode), adapter)
+        for (mode in listOf(6, 9)) {
+            val failure = runCatching { register(mode) }.exceptionOrNull()
+            if (mode == 6) assertTrue(failure is IllegalArgumentException) else assertTrue(failure is IllegalStateException)
+            assertTrue(pages().isEmpty())
+        }
+        register(8).use { assertTrue(pages().isEmpty()) }
+        missing = true
+        register(0).use { assertTrue(pages().isEmpty()) }
+        missing = false
+        register(0).use {
+            val page = pages().single()
+            assertEquals(page.columns, 3)
+            assertEquals(page.inputs.size, 9)
+            assertTrue(page.inputs[4].stacks.isEmpty())
+            assertEquals(page.inputs.first().stacks.map { it!!.item.identifier.path }, listOf("iron", "copper"))
+            assertEquals(page.inputs[8].stacks.single()!!.item.identifier.path, "part8")
+            assertEquals(page.description, "Keep slot 9")
+            assertEquals(page.outputs.single().item.identifier.path, "plate")
+        }
+        assertTrue(pages().isEmpty())
+        register(7).use {
+            val page = pages().single()
+            assertEquals(page.inputs.size, 8)
+            assertEquals(page.description, "Shapeless, Keep slot 8")
+        }
     }
 }

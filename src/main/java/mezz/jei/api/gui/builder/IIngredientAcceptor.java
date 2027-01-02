@@ -1,0 +1,17 @@
+/*
+ * Minosoft
+ * Copyright (C) 2026 Jacob Repp
+ *
+ * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+ */
+
+package mezz.jei.api.gui.builder;
+
+import java.util.List;
+import mezz.jei.api.ingredients.IIngredientType;
+
+public interface IIngredientAcceptor<S extends IIngredientAcceptor<S>> {
+    <T> S addIngredient(IIngredientType<T> type, T ingredient);
+    <T> S addIngredients(IIngredientType<T> type, List<T> ingredients);
+    S addIngredientsUnsafe(List<?> ingredients);
+}

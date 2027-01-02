@@ -27,3 +27,25 @@ Minecraft constructors, getUid, createFromVanilla, helpers and ingredient
 information are unsupported. Keep these classes in Minosoft's shared
 loader. Never inject them into a Minecraft or JEI installation. See
 JeiPluginContractIntegrationTest for a plugin compiled against the original jar.
+
+## Portable category layouts
+
+The native category interfaces use the JEI Fabric 17.3.1.5 JVM signatures
+for addRecipeCategories, getRecipeType, isHandled, setRecipe, addSlot,
+setShapeless, setSlotName and the three generic ingredient methods.
+Plugins can check isEmpty and getAllFocuses. Their class loader must
+delegate these types to Minosoft. Compile plugins against the actual JEI API.
+
+The browser sorts slot coordinates into distinct rows and columns, preserving
+holes at their intersections. It compacts shapeless inputs and records
+catalysts as retained inputs. Absolute spacing, slot names, decorations
+and render-only ingredients have no native presentation. Missing mappings,
+overlaps in shaped inputs, unsupported dimensions and output alternatives
+skip the page so ordinary recipe display remains available. Missing API
+calls abort registration. Minecraft item and fluid methods, GUI helpers,
+custom drawables and focus links are outside this subset.
+
+A registration accepts 256 categories and 262,144 ingredient values total.
+A page accepts 48 slots with up to 4,096 choices per slot. Native page
+limits still apply. Resolution and layout execution are synchronous and
+intended for trusted code. No plugin discovery or transfer rights are added.
