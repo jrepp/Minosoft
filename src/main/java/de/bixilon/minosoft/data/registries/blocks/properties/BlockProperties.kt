@@ -21,6 +21,7 @@ import de.bixilon.minosoft.data.registries.blocks.properties.primitives.IntPrope
 import de.bixilon.minosoft.data.registries.blocks.state.BlockState
 import de.bixilon.minosoft.data.registries.blocks.types.Block
 import de.bixilon.minosoft.data.registries.blocks.types.building.SlabBlock
+import de.bixilon.minosoft.data.registries.blocks.types.building.StairsBlock
 import de.bixilon.minosoft.data.registries.blocks.types.building.dirt.SnowyBlock
 import de.bixilon.minosoft.data.registries.blocks.types.building.snow.SnowLayerBlock
 import de.bixilon.minosoft.data.registries.blocks.types.fluid.FluidBlock
@@ -43,6 +44,7 @@ object BlockProperties {
     val PISTON_TYPE = EnumProperty("type", PistonTypes).register()
     val PISTON_SHORT = BooleanProperty("short").register()
     val RAILS_SHAPE = EnumProperty("shape", Shapes).register()
+    val STAIRS_SHAPE = StairsBlock.SHAPE.register()
     val SNOWY = SnowyBlock.SNOWY.register()
     val STAGE = IntProperty("stage").register()
     val DISTANCE = IntProperty("distance").register()
