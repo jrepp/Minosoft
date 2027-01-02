@@ -43,6 +43,7 @@ object BlockProperties {
     val PISTON_TYPE = EnumProperty("type", PistonTypes).register()
     val PISTON_SHORT = BooleanProperty("short").register()
     val RAILS_SHAPE = EnumProperty("shape", Shapes).register()
+    val STAIRS_SHAPE = EnumProperty("shape", StairShapes).register()
     val SNOWY = SnowyBlock.SNOWY.register()
     val STAGE = IntProperty("stage").register()
     val DISTANCE = IntProperty("distance").register()
