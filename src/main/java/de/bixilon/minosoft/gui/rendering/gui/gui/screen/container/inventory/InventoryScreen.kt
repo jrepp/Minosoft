@@ -43,7 +43,10 @@ open class InventoryScreen(
     private val craftLabel = TextElement(guiRenderer, "Crafting", background = null)
     private val skinArea = atlasElement?.areas?.get("skin")
     private val skin = skinArea?.let { PlayerSkinElement(guiRenderer, it.size).apply { parent = this@InventoryScreen } }
-    private val creativeExtensionTabs = extensions().mapNotNull { binding ->
+    override val recipeTab: Boolean get() = creative
+    private val creativeExtensionTabs = listOfNotNull(
+        recipePanel?.let { CreativeInventoryExternalCatalogTab("Recipes", it) }
+    ) + extensions().mapNotNull { binding ->
         binding.extension.creativeTabLabel?.let { label ->
             CreativeInventoryExternalCatalogTab(label, binding.extension.element)
         }

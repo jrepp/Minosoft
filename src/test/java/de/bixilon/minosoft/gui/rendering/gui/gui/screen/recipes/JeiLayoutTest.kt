@@ -7,13 +7,14 @@
  * This software is not affiliated with Mojang AB, the original developer of Minecraft.
  */
 
-package de.bixilon.minosoft.modding.loader.fabric
+package de.bixilon.minosoft.gui.rendering.gui.gui.screen.recipes
 
 import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.minosoft.config.key.KeyCodes
 import de.bixilon.minosoft.data.container.stack.ItemStack
 import de.bixilon.minosoft.data.registries.identified.Namespaces.minecraft
 import de.bixilon.minosoft.data.registries.item.items.Item
+import de.bixilon.minosoft.modding.api.recipe.CraftingGridTransfer
 import de.bixilon.minosoft.recipes.Ingredient
 import de.bixilon.minosoft.recipes.RecipeRegistry
 import de.bixilon.minosoft.recipes.crafting.ShapedRecipe
@@ -97,13 +98,13 @@ class JeiLayoutTest {
         val out = stack("stick")
         val recipe = ShapelessRecipe("", null, arrayOf(Ingredient(arrayOf(a, b))), out)
         val row = RecipeDisplay.of(minecraft("stick"), recipe)
-        assertEquals(JeiLookup.RECIPES, lookupKey(KeyCodes.KEY_R))
-        assertEquals(JeiLookup.USES, lookupKey(KeyCodes.KEY_U))
+        assertEquals(RecipeLookup.RECIPES, lookupKey(KeyCodes.KEY_R))
+        assertEquals(RecipeLookup.USES, lookupKey(KeyCodes.KEY_U))
         assertNull(lookupKey(KeyCodes.KEY_Q))
-        assertTrue(row.matches(out.item.identifier, JeiLookup.RECIPES))
-        assertFalse(row.matches(out.item.identifier, JeiLookup.USES))
-        assertFalse(row.matches(b.item.identifier, JeiLookup.RECIPES))
-        assertTrue(row.matches(b.item.identifier, JeiLookup.USES))
+        assertTrue(row.matches(out.item.identifier, RecipeLookup.RECIPES))
+        assertFalse(row.matches(out.item.identifier, RecipeLookup.USES))
+        assertFalse(row.matches(b.item.identifier, RecipeLookup.RECIPES))
+        assertTrue(row.matches(b.item.identifier, RecipeLookup.USES))
         assertTrue("birch_planks" in row.searchText)
     }
 

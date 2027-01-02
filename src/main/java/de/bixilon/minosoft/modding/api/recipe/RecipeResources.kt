@@ -38,7 +38,10 @@ object RecipeResourceColors {
         "recipe-resource-colors", ResourceLocation::class.java, 32,
     )
 
-    fun register(owner: ResourceLocation, color: (RecipeResource) -> RGBAColor?) = sources.register(owner, color)
+    fun register(owner: ResourceLocation, color: (RecipeResource) -> RGBAColor?): AutoCloseable {
+        val callback = RecipeCallback("colors/$owner")
+        return sources.register(owner, { resource -> callback.run(null) { color(resource) } })
+    }
 
     internal fun resolve(resource: RecipeResource): RGBAColor? {
         if (resource.tag) return null

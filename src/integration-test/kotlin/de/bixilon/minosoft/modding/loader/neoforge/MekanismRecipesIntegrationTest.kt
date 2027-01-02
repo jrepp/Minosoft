@@ -27,6 +27,12 @@ import de.bixilon.minosoft.recipes.processing.ProcessEnergy
 import de.bixilon.minosoft.recipes.heat.SmeltingRecipe
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.test.IT
+import de.bixilon.kmath.vec.vec2.f.Vec2f
+import de.bixilon.kutil.concurrent.queue.Queue
+import de.bixilon.kutil.reflection.ReflectionUtil.forceSet
+import de.bixilon.minosoft.gui.rendering.gui.test.GuiRenderTestUtil
+import de.bixilon.minosoft.gui.rendering.gui.gui.elements.input.TextInputElement
+import de.bixilon.minosoft.gui.rendering.gui.elements.scroll.ClippedScrollPanelElement
 import org.testng.Assert.assertEquals
 import org.testng.Assert.assertTrue
 import org.testng.SkipException
@@ -116,6 +122,10 @@ class MekanismRecipesIntegrationTest {
                     assertEquals(fuel.id.toString(), "mekanismgenerators:fusion_fuel")
                     assertEquals(fuel.amount, 2L)
                 }
+                if (System.getenv("MINOSOFT_JEI_BENCH") == "1") {
+                    packet.handle(session)
+                    measureBrowser(session)
+                }
                 malformedAndBoundaryRecipes(session)
                 println("ORIGINAL_RECIPES_DECODED total=${packet.recipes.size} processing=${processing.size} serializers=${processing.map { it.serializer }.toSet().size}")
             }
@@ -136,4 +146,53 @@ class MekanismRecipesIntegrationTest {
         }
     }
 
+
+    private fun measureBrowser(session: PlaySession) {
+        val gui = GuiRenderTestUtil.create(Vec2f(482f, 279.5f))
+        gui::session.forceSet(session)
+        gui.context::session.forceSet(session)
+        gui.context::queue.forceSet(Queue())
+        gui::atlas.forceSet(de.bixilon.minosoft.gui.rendering.gui.atlas.AtlasManager(gui.context).apply { load() })
+        gui.resolutionUpdate = false
+        val type = Class.forName("de.bixilon.minosoft.gui.rendering.gui.gui.screen.recipes.RecipeBrowser")
+        val constructor = type.constructors.single { it.parameterCount == 4 }
+        val mode = constructor.parameterTypes.last().enumConstants.first()
+        val start = System.nanoTime()
+        val browser = constructor.newInstance(gui, "", null, mode)
+        val open = (System.nanoTime() - start) / 1000000
+        val search = type.getDeclaredField("search").apply { isAccessible = true }.get(browser) as TextInputElement
+        val panel = type.getDeclaredField("panel").apply { isAccessible = true }.get(browser) as ClippedScrollPanelElement
+        val rows = ClippedScrollPanelElement::class.java.getDeclaredField("rows").apply { isAccessible = true }
+        fun count() = (rows.get(panel) as List<*>).size
+        assertTrue(search.size.y >= 12f && search.size.x > 100f, "Empty field must remain clickable")
+        val initial = count()
+        val total = type.getDeclaredField("resultCount").apply { isAccessible = true }.getInt(browser)
+        val offset = type.getDeclaredField("resultOffset").apply { isAccessible = true }
+        val turnPage = type.getDeclaredMethod("turnPage", Int::class.javaPrimitiveType).apply { isAccessible = true }
+        assertTrue(total >= session.registries.recipes.namedSnapshot().size)
+        assertTrue(initial in 2..14)
+        turnPage.invoke(browser, 1)
+        assertEquals(offset.getInt(browser), 12)
+        assertTrue(count() <= 14)
+        turnPage.invoke(browser, -1)
+        assertEquals(offset.getInt(browser), 0)
+        turnPage.invoke(browser, -1)
+        assertEquals(offset.getInt(browser), 0)
+        val queries = listOf("iron", "mekanism", "water", "no_matches_abc123", "")
+        val samples = mutableListOf<Long>()
+        repeat(5) { round ->
+            for (term in queries) {
+                val before = System.nanoTime()
+                search.value = term
+                val micros = (System.nanoTime() - before) / 1000
+                assertEquals(offset.getInt(browser), 0)
+                assertTrue(count() <= 14)
+                if (term.isEmpty()) assertEquals(type.getDeclaredField("resultCount").apply { isAccessible = true }.getInt(browser), total)
+                if (round > 0) samples += micros
+                if (term.startsWith("no_matches")) assertEquals(count(), 0) else assertTrue(count() > 0, term)
+            }
+        }
+        samples.sort()
+        println("JEI_BROWSER openMs=$open rows=$initial total=$total samples=${samples.size} p50us=${samples[9]} p95us=${samples[18]} maxUs=${samples.last()}")
+    }
 }

@@ -47,7 +47,7 @@ object InventoryActions {
         return actions.register(id, Action(key, label, applies, run))
     }
 
-    internal fun hints(slot: InventorySlot): List<String> {
+    internal fun hints(slot: InventorySlot, defaults: Map<KeyCodes, String> = emptyMap()): List<String> {
         val hints = linkedMapOf<KeyCodes, String>()
         for (handle in actions.snapshot()) {
             handle.invoke { action ->
@@ -56,6 +56,10 @@ object InventoryActions {
                 }
             }
             if (hints.size == 6) break
+        }
+        for ((key, label) in defaults) {
+            if (hints.size == 6) break
+            hints.putIfAbsent(key, key.name.removePrefix("KEY_") + " · " + label)
         }
         return hints.values.toList()
     }

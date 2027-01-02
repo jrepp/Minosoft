@@ -49,18 +49,21 @@ object RecipePages {
 
     fun register(owner: ResourceLocation, provider: Provider): AutoCloseable {
         require(owner.toString().length <= 256)
-        return providers.register(owner, provider)
+        val callback = RecipeCallback("pages/$owner")
+        return providers.register(owner, Provider { id, recipe ->
+            callback.run(emptyList()) {
+                val result = provider.describe(id, recipe)
+                require(result.size <= 2) { "At most two directions per recipe" }
+                result.toList()
+            }
+        })
     }
 
     fun snapshot(): Provider {
         val handles = providers.snapshot()
         return Provider { id, recipe ->
             for (handle in handles) {
-                val pages = handle.invoke { provider ->
-                    val result = provider.describe(id, recipe)
-                    require(result.size <= 2) { "At most two directions per recipe" }
-                    result.toList()
-                }
+                val pages = handle.invoke { it.describe(id, recipe) }
                 if (!pages.isNullOrEmpty()) return@Provider pages
             }
             ProcessingPages.describe(recipe)

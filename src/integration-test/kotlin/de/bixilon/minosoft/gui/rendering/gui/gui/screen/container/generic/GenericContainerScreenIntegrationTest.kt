@@ -17,6 +17,7 @@ import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.gui.rendering.gui.atlas.AtlasManager
 import de.bixilon.minosoft.gui.rendering.gui.test.GuiRenderTestUtil
 import de.bixilon.minosoft.protocol.network.session.play.SessionTestUtil.createSession
+import de.bixilon.minosoft.recipes.crafting.ShapelessRecipe
 import de.bixilon.minosoft.test.IT
 import org.testng.Assert.assertEquals
 import org.testng.Assert.assertTrue
@@ -42,6 +43,7 @@ class GenericContainerScreenIntegrationTest {
         val header = requireNotNull(elements["header"])
         val row = requireNotNull(elements["row"])
         val footer = requireNotNull(elements["footer"])
+        session.registries.recipes.add(null, ResourceLocation.of("test:sample"), ShapelessRecipe("", null, emptyArray(), null))
         val type = ContainerType(ResourceLocation.of("test:storage"), Generic9x3Container)
         for (rows in listOf(1, 3, 6)) {
             val container = object : GenericContainer(rows, session, type, null, 120) {}
@@ -55,6 +57,9 @@ class GenericContainerScreenIntegrationTest {
                 }.map { i -> (1f - screen.cache.data[i + 1]) * gui.halfSize.y }
                 assertEquals(rowY.size, rows)
                 val top = (screen.size.y - header.size.y - row.size.y * rows - footer.size.y) / 2f + header.size.y
+                val left = (screen.size.x - header.size.x) / 2f
+                val recipes = screen.getAt(Vec2f(left - 60f, top - header.size.y + 10f))
+                assertEquals(recipes?.first?.javaClass?.simpleName, "IngredientOverlay", "No native recipe panel without JEI")
                 for (index in 0 until rows) assertTrue(kotlin.math.abs(rowY[index] - top - index * row.size.y) < 0.01f, "Row $index collapsed: $rowY")
             }
         }

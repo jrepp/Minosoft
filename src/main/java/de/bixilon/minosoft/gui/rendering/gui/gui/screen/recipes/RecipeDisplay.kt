@@ -5,11 +5,12 @@
  * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
  */
 
-package de.bixilon.minosoft.modding.loader.fabric
+package de.bixilon.minosoft.gui.rendering.gui.gui.screen.recipes
 
 import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.minosoft.data.container.stack.ItemStack
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
+import de.bixilon.minosoft.data.registries.identified.displayIdentifier
 import de.bixilon.minosoft.modding.api.recipe.RecipePages
 import de.bixilon.minosoft.modding.api.recipe.RecipePage
 import de.bixilon.minosoft.recipes.Ingredient
@@ -56,9 +57,9 @@ internal data class RecipeDisplay(
     val resourcesIn = page?.resourceInputs.orEmpty()
     val resourcesOut = page?.resourceOutputs.orEmpty()
 
-    fun matches(target: RecipeTarget, lookup: JeiLookup): Boolean = when (target) {
+    fun matches(target: RecipeTarget, lookup: RecipeLookup): Boolean = when (target) {
         is RecipeTarget.Stack -> matches(target.item.identifier, lookup)
-        is RecipeTarget.Material -> (if (lookup == JeiLookup.USES) resourcesIn else resourcesOut).any { it.contains(target.key) }
+        is RecipeTarget.Material -> (if (lookup == RecipeLookup.USES) resourcesIn else resourcesOut).any { it.contains(target.key) }
     }
 
     fun resourceSummary() = buildString {
@@ -79,9 +80,20 @@ internal data class RecipeDisplay(
         }
     }
 
-    fun matches(id: ResourceLocation, lookup: JeiLookup): Boolean = when (lookup) {
-        JeiLookup.RECIPES -> outputs.any { it.item.identifier == id }
-        JeiLookup.USES -> alternatives.any { ingredient -> ingredient.stacks.any { it?.item?.identifier == id } }
+    fun matches(id: ResourceLocation, lookup: RecipeLookup): Boolean = when (lookup) {
+        RecipeLookup.RECIPES -> outputs.any { it.item.identifier == id }
+        RecipeLookup.USES -> alternatives.any { ingredient -> ingredient.stacks.any { it?.item?.identifier == id } }
+    }
+
+    val namespaces by lazy {
+        buildSet {
+            add(identifier.namespace)
+            for (ingredient in alternatives) for (stack in ingredient.stacks) {
+                if (stack != null) add(stack.item.displayIdentifier.namespace)
+            }
+            for (output in outputs) add(output.item.displayIdentifier.namespace)
+            for (slot in resourcesIn + resourcesOut) for (choice in slot.choices) add(choice.resource.id.namespace)
+        }
     }
 
     val searchText by lazy { buildString {

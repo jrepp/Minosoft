@@ -7,7 +7,7 @@
  * This software is not affiliated with Mojang AB, the original developer of Minecraft.
  */
 
-package de.bixilon.minosoft.modding.loader.fabric
+package de.bixilon.minosoft.gui.rendering.gui.gui.screen.recipes
 
 import de.bixilon.minosoft.data.container.stack.ItemStack
 import de.bixilon.minosoft.data.registries.identified.Namespaces.minecraft
@@ -39,6 +39,40 @@ class RecipePagesTest {
     private val id = minecraft("test_process")
 
     @Test
+    fun brokenProviderIsCalledOnceAndDoesNotHideOtherProviders() {
+        val recipe = ShapelessRecipe("", null, arrayOf(Ingredient(arrayOf(ore))), dust)
+        var calls = 0
+        val bad = RecipePages.register(minecraft("broken")) { key, _ ->
+            if (key != id) return@register emptyList()
+            calls++
+            throw NoClassDefFoundError("test missing capability")
+        }
+        bad.use {
+            RecipePages.register(minecraft("good")) { key, _ ->
+                if (key == id) listOf(RecipePage(minecraft("press"), emptyList(), listOf(extra))) else emptyList()
+            }.use {
+                repeat(2) {
+                    val row = RecipeDisplay.pages(id, recipe, RecipePages.snapshot()).single()
+                    assertEquals(extra, row.outputs.single())
+                }
+                assertEquals(1, calls)
+            }
+        }
+        RecipePages.register(minecraft("broken")) { _, _ -> emptyList() }.close()
+    }
+
+    @Test
+    fun overBudgetProviderLeavesVanillaRecipeAvailable() {
+        val recipe = ShapelessRecipe("", null, arrayOf(Ingredient(arrayOf(ore))), dust)
+        RecipePages.register(minecraft("bad_count")) { _, _ ->
+            List(3) { RecipePage(minecraft("press"), emptyList(), listOf(extra)) }
+        }.use {
+            val row = RecipeDisplay.pages(id, recipe, RecipePages.snapshot()).single()
+            assertEquals(dust, row.outputs.single())
+        }
+    }
+
+    @Test
     fun resourceNavigationSeparatesRegistriesTagsAndDirections() {
         val steam = minecraft("steam")
         val liquid = RecipeResource(minecraft("fluid"), steam)
@@ -54,12 +88,12 @@ class RecipePagesTest {
         val inputSlot = row.resourcesIn.single()
         assertEquals(2, inputSlot.choices.size)
         assertEquals(50L, inputSlot.displayed(tag).amount)
-        assertTrue(row.matches(RecipeTarget.Material(liquid), JeiLookup.USES))
-        assertTrue(row.matches(RecipeTarget.Material(tag), JeiLookup.USES))
-        assertFalse(row.matches(RecipeTarget.Material(gas), JeiLookup.USES))
-        assertTrue(row.matches(RecipeTarget.Material(gas), JeiLookup.RECIPES))
-        assertFalse(row.matches(RecipeTarget.Material(liquid), JeiLookup.RECIPES))
-        assertFalse(row.matches(steam, JeiLookup.RECIPES))
+        assertTrue(row.matches(RecipeTarget.Material(liquid), RecipeLookup.USES))
+        assertTrue(row.matches(RecipeTarget.Material(tag), RecipeLookup.USES))
+        assertFalse(row.matches(RecipeTarget.Material(gas), RecipeLookup.USES))
+        assertTrue(row.matches(RecipeTarget.Material(gas), RecipeLookup.RECIPES))
+        assertFalse(row.matches(RecipeTarget.Material(liquid), RecipeLookup.RECIPES))
+        assertFalse(row.matches(steam, RecipeLookup.RECIPES))
         val symbol = RecipeSymbol(inputSlot.displayed(liquid), inputSlot)
         assertTrue("50 fluid #minecraft:steam" in symbol.next().tooltip())
         assertEquals(liquid, symbol.next().next().quantity.resource)
@@ -105,10 +139,10 @@ class RecipePagesTest {
         val (first, second) = rows
         assertEquals(2, first.cells(null).single()?.count)
         assertEquals(1, ore.count)
-        assertTrue(first.matches(extra.item.identifier, JeiLookup.RECIPES))
-        assertFalse(second.matches(extra.item.identifier, JeiLookup.RECIPES))
-        assertTrue(second.matches(dust.item.identifier, JeiLookup.USES))
-        assertFalse(first.matches(dust.item.identifier, JeiLookup.USES))
+        assertTrue(first.matches(extra.item.identifier, RecipeLookup.RECIPES))
+        assertFalse(second.matches(extra.item.identifier, RecipeLookup.RECIPES))
+        assertTrue(second.matches(dust.item.identifier, RecipeLookup.USES))
+        assertFalse(first.matches(dust.item.identifier, RecipeLookup.USES))
         for (text in listOf("250 fluid minecraft:water", "12.5%", "120 joule", "80 ticks", "crusher")) {
             assertTrue(text in first.searchText, text)
         }
@@ -124,7 +158,7 @@ class RecipePagesTest {
         val conversion = ProcessConversion(listOf(choices), listOf(ProcessOutput(ProcessProduct.Item(dust))))
         val recipe = ProcessingRecipe(minecraft("crusher"), listOf(conversion))
         val page = RecipeDisplay.pages(id, recipe, RecipePages.snapshot()).single()
-        assertTrue(page.matches(extra.item.identifier, JeiLookup.USES))
+        assertTrue(page.matches(extra.item.identifier, RecipeLookup.USES))
         assertEquals(2, page.cells(extra.item.identifier).single()?.count)
         assertEquals(3, page.cells(ore.item.identifier).single()?.count)
     }
@@ -140,12 +174,12 @@ class RecipePagesTest {
         try {
             val row = RecipeDisplay.pages(id, recipe, providers).single()
             assertEquals(extra, row.cells(null).single())
-            assertTrue(row.matches(ore.item.identifier, JeiLookup.RECIPES))
-            assertTrue(RecipeDisplay.pages(minecraft("other"), recipe, providers).single().matches(dust.item.identifier, JeiLookup.RECIPES))
+            assertTrue(row.matches(ore.item.identifier, RecipeLookup.RECIPES))
+            assertTrue(RecipeDisplay.pages(minecraft("other"), recipe, providers).single().matches(dust.item.identifier, RecipeLookup.RECIPES))
         } finally {
             handle.close()
         }
-        assertTrue(RecipeDisplay.pages(id, recipe, providers).single().matches(dust.item.identifier, JeiLookup.RECIPES))
+        assertTrue(RecipeDisplay.pages(id, recipe, providers).single().matches(dust.item.identifier, RecipeLookup.RECIPES))
     }
 
     @Test

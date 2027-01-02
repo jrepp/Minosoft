@@ -39,6 +39,18 @@ class FabricAdapterOptionStoreTest {
     }
 
     @Test
+    fun malformedOrOversizedPreferencesDoNotBlockInventory() {
+        val path = temporary.resolve("fabric-options/test_options.properties")
+        java.nio.file.Files.createDirectories(path.parent)
+        for (text in listOf("enabled=\\uZZZZ", "enabled=false\n#" + "x".repeat(1024 * 1024))) {
+            java.nio.file.Files.writeString(path, text)
+            val options = FabricAdapterOptionStore("test_options", mapOf("enabled" to "true"))
+            assertEquals(true, options.boolean("enabled"))
+            assertEquals(text, java.nio.file.Files.readString(path))
+        }
+    }
+
+    @Test
     fun `persists bounded adapter values outside repository state`() {
         val defaults = mapOf("enabled" to "true", "mode" to "fast")
         val first = FabricAdapterOptionStore("test_options", defaults)

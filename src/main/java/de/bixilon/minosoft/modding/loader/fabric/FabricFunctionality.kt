@@ -235,15 +235,15 @@ object FabricFunctionalityCatalog {
     )
 
     val JEI = listOf(
-        partial("ingredient-overlay", "Item and ingredient overlay", FabricFunctionalityArea.RENDERING, "The searchable grid opens recipes and uses by item ID, including alternate ingredients. Cheat mode and plugin-only ingredients remain unavailable.", "JeiIngredientOverlayElement / RecipeDisplay"),
-        mapped("recipe-viewer", "Recipe viewer", FabricFunctionalityArea.GAMEPLAY, "An owned container control opens a clipped searchable recipe-card view with categories, ghost ingredient/result slots, selection, and item tooltips.", "JeiRecipeMenu / JeiRecipeCardElement"),
+        partial("ingredient-overlay", "Item and ingredient overlay", FabricFunctionalityArea.RENDERING, "The searchable grid opens recipes and uses by item ID, including alternate ingredients. Cheat mode and plugin-only ingredients remain unavailable.", "IngredientOverlay / RecipeDisplay"),
+        mapped("recipe-viewer", "Recipe viewer", FabricFunctionalityArea.GAMEPLAY, "An owned container control opens a clipped searchable recipe-card view with categories, ghost ingredient/result slots, selection, and item tooltips.", "RecipeBrowser / RecipeCard"),
         partial("recipe-transfer", "Recipe transfer", FabricFunctionalityArea.GAMEPLAY, "On 1.20.4 the server handles fitting vanilla shaped and shapeless requests from the player or crafting table. Machine transfers need their own handlers.", "CraftingGridTransfer / CraftingRecipeC2SP"),
-        partial("bookmarks", "Bookmark ingredients", FabricFunctionalityArea.GAMEPLAY, "Persisted recipe bookmarks and bookmark-only filtering are available; a separate sticky ingredient overlay remains.", "JeiOptions"),
-        partial("search", "Search and filtering", FabricFunctionalityArea.OPTIONS, "Focused term search covers identifiers, categories, ingredients, and results; JEI's full prefix syntax remains.", "JeiRecipeMenu"),
+        partial("bookmarks", "Bookmark ingredients", FabricFunctionalityArea.GAMEPLAY, "Persisted recipe bookmarks and bookmark-only filtering are available; a separate sticky ingredient overlay remains.", "RecipeOptions"),
+        partial("search", "Search and filtering", FabricFunctionalityArea.OPTIONS, "Focused term search covers identifiers, categories, ingredients, and results; JEI's full prefix syntax remains.", "RecipeBrowser"),
         unmapped("ingredient-sync", "Ingredient sync", FabricFunctionalityArea.NETWORKING, "Server-to-client ingredient and recipe sync channels do not link."),
-        unmapped("recipe-plugin-api", "Recipe plugin API", FabricFunctionalityArea.API, "JEI's runtime plugin registration and recipe category API do not link."),
+        partial("recipe-plugin-api", "Recipe plugin API", FabricFunctionalityArea.API, "Explicit registerModInfo callbacks contribute search aliases. Automatic loading, category and runtime APIs remain unavailable.", "RecipeAliases / IModInfoRegistration"),
         mapped("container-screen-extensions", "Inventory screen integration", FabricFunctionalityArea.RENDERING, "An owned native extension supplies the Recipes tab in Creative inventories and a standalone control in Survival containers without applying Mojang mixins.", "FabricContainerScreenExtensions / CreativeInventoryCatalogElement"),
-        mapped("jei-config", "Configuration", FabricFunctionalityArea.OPTIONS, "An owned source-native form persists bookmark and tooltip policy.", "JeiOptions / FabricSettings"),
+        mapped("jei-config", "Configuration", FabricFunctionalityArea.OPTIONS, "An owned source-native form persists bookmark and tooltip policy.", "RecipeOptions / FabricSettings"),
         unmapped("jei-dev-tools", "Ingredient debug tools", FabricFunctionalityArea.DIAGNOSTICS, "JEI's ingredient tree and runtime debugging views are not mapped."),
     )
 
