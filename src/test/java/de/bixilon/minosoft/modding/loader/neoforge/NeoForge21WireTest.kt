@@ -12,6 +12,7 @@ import de.bixilon.minosoft.protocol.protocol.buffers.OutByteBuffer
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.util.UUID
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
@@ -75,10 +76,23 @@ class NeoForge21WireTest {
     fun `only known mandatory data maps may go unused`() {
         fun maps(id: String, mandatory: Boolean) = bytes { writeVarInt(1); writeString("mekanism:chemical"); writeVarInt(1); writeString(id); writeBoolean(mandatory) }
         val fuel = "mekanism:chemical_attribute_fuel"
-        assertEquals(setOf(fuel), NeoForgeConfigurationCodec.mandatoryDataMaps(maps(fuel, true), NeoForge21Wire.unusedDataMaps))
-        assertEquals(emptySet(), NeoForgeConfigurationCodec.mandatoryDataMaps(maps("other:map", false)))
-        assertThrows<IllegalArgumentException> { NeoForgeConfigurationCodec.mandatoryDataMaps(maps("other:map", true), NeoForge21Wire.unusedDataMaps) }
-        assertThrows<IllegalArgumentException> { NeoForgeConfigurationCodec.mandatoryDataMaps(maps(fuel, true), NeoForge20Wire.unusedDataMaps) }
+        assertEquals(setOf(fuel), NeoForgeConfigurationCodec.dataMaps(maps(fuel, true), NeoForge21Wire.unusedDataMaps).unused)
+        assertEquals(emptySet(), NeoForgeConfigurationCodec.dataMaps(maps("other:map", false)).unused)
+        assertThrows<IllegalArgumentException> { NeoForgeConfigurationCodec.dataMaps(maps("other:map", true), NeoForge21Wire.unusedDataMaps) }
+        assertThrows<IllegalArgumentException> { NeoForgeConfigurationCodec.dataMaps(maps(fuel, true), NeoForge20Wire.unusedDataMaps) }
+    }
+
+    @Test
+    fun `known data maps are asked for`() {
+        val offered = bytes {
+            writeVarInt(2)
+            writeString("minecraft:item"); writeVarInt(1); writeString("neoforge:furnace_fuels"); writeBoolean(false)
+            writeString("mekanism:chemical"); writeVarInt(2); writeString("mekanism:chemical_attribute_fuel"); writeBoolean(true); writeString("mekanism:chemical_solid_tag"); writeBoolean(true)
+        }
+        val maps = NeoForgeConfigurationCodec.dataMaps(offered, NeoForge21Wire.unusedDataMaps, setOf(Mekanism21Fuels.MAP))
+        assertEquals(setOf("mekanism:chemical_solid_tag"), maps.unused)
+        assertContentEquals(bytes { writeVarInt(1); writeString("mekanism:chemical"); writeVarInt(1); writeString("mekanism:chemical_attribute_fuel") }, maps.reply())
+        assertContentEquals(byteArrayOf(0), NeoForgeConfigurationCodec.dataMaps(offered, NeoForge21Wire.unusedDataMaps).reply())
     }
 
     @Test

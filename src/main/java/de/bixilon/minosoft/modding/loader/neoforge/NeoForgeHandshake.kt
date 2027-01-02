@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /** Exact-version edge protocol; the host receives validated registry contracts. */
 class NeoForgeHandshake(private val catalog: RemoteRegistryCatalog, private val offer: NeoForgeNetworkOffer,
-    private val wire: NeoForgeWire = NeoForge20Wire,
+    private val wire: NeoForgeWire = NeoForge20Wire, private val knownDataMaps: Set<ResourceLocation> = emptySet(),
     private val acceptConfig: (PlaySession, NeoForgeConfigPayload) -> Unit = { _, _ -> }) {
     data class Snapshot(val negotiated: Boolean, val mappedStates: Int, val registries: Int, val configs: Int, val securityOwners: Int, val failure: String?)
     private class State {
@@ -115,9 +115,9 @@ class NeoForgeHandshake(private val catalog: RemoteRegistryCatalog, private val 
                 }
                 "neoforge:known_registry_data_maps" -> {
                     require(state.negotiated)
-                    val unused = NeoForgeConfigurationCodec.mandatoryDataMaps(payload, wire.unusedDataMaps)
-                    if (unused.isNotEmpty()) log("NEOFORGE_DATA_MAPS_UNUSED $unused")
-                    send(session, "neoforge:known_registry_data_maps_reply", byteArrayOf(0))
+                    val maps = NeoForgeConfigurationCodec.dataMaps(payload, wire.unusedDataMaps, knownDataMaps)
+                    if (maps.unused.isNotEmpty()) log("NEOFORGE_DATA_MAPS_UNUSED ${maps.unused}")
+                    send(session, "neoforge:known_registry_data_maps_reply", maps.reply())
                 }
                 "mekanism:batch_security" -> {
                     require(state.negotiated)

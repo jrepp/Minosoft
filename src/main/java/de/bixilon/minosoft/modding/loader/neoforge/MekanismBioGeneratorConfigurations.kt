@@ -7,11 +7,7 @@
 
 package de.bixilon.minosoft.modding.loader.neoforge
 
-import com.fasterxml.jackson.core.StreamReadConstraints
-import com.fasterxml.jackson.core.StreamReadFeature
 import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.dataformat.toml.TomlFactory
-import com.fasterxml.jackson.dataformat.toml.TomlMapper
 import de.bixilon.minosoft.protocol.network.session.play.PlaySession
 import java.math.BigInteger
 import java.util.WeakHashMap
@@ -30,9 +26,9 @@ class MekanismBioGeneratorConfigurations : AutoCloseable {
 
     fun accept(session: PlaySession, payload: NeoForgeConfigPayload) {
         if (payload.fileName !in setOf(STORAGE, GENERATORS)) return
-        val root = root(payload.contents)
-        val storage = if (payload.fileName == STORAGE) root.path("storage").path("bioGenerator").takeUnless { it.isMissingNode }?.let(::energy)?.also { require(it.signum() > 0) { "Bio storage must be positive." } } else null
-        val settings = if (payload.fileName == GENERATORS) root.path("generators").path("bio_generator").takeUnless { it.isMissingNode }?.let(::settings) else null
+        val file = MekanismConfigFile.read(payload.contents, if (payload.fileName == STORAGE) "storage" else "generators")
+        val storage = if (payload.fileName == STORAGE) file["bioGenerator"]?.let(file::energy)?.also { require(it.signum() > 0) { "Bio storage must be positive." } } else null
+        val settings = if (payload.fileName == GENERATORS) file["bio_generator"]?.let { settings(file, it) } else null
         if (storage == null && settings == null) return
         synchronized(sessions) {
             val previous = sessions[session] ?: Parts()
@@ -53,23 +49,13 @@ class MekanismBioGeneratorConfigurations : AutoCloseable {
     companion object {
         const val STORAGE = "Mekanism/generator-storage.toml"
         const val GENERATORS = "Mekanism/generators.toml"
-        private val MAX = BigInteger("184467440737095516159999")
-        private val pattern = Regex("[0-9]{1,20}(\\.[0-9]{1,4})?")
-        private val mapper = TomlMapper(TomlFactory.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
-            .streamReadConstraints(StreamReadConstraints.builder().maxNestingDepth(8).maxStringLength(1024).maxNumberLength(32).build()).build())
-        private fun root(bytes: ByteArray): JsonNode {
-            require(bytes.size <= 65_536)
-            return requireNotNull(mapper.readTree(bytes)).also { require(it.isObject) }
-        }
-        private fun energy(node: JsonNode): BigInteger {
-            require(node.isTextual && pattern.matches(node.textValue())) { "Invalid synchronized bio energy value." }
-            return node.textValue().toBigDecimal().movePointRight(4).toBigIntegerExact().also { require(it.signum() >= 0 && it <= MAX) }
-        }
-        private fun settings(node: JsonNode): Settings {
+        private val MAX = MekanismConfigFile.MAX_ENERGY
+
+        private fun settings(file: MekanismConfigFile, node: JsonNode): Settings {
             require(node.isObject)
             val tank = node.path("tankCapacity")
             require(tank.isIntegralNumber && tank.canConvertToInt() && tank.intValue() > 0)
-            return Settings(tank.longValue(), energy(node.path("bioGeneration")))
+            return Settings(tank.longValue(), file.energy(node.path("bioGeneration")))
         }
     }
 }

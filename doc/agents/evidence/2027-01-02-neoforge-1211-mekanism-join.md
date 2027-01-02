@@ -55,7 +55,7 @@ values for them. `neoforge:split` is left out of the offer, as packet splitting 
 
 - Five Mekanism data maps are marked as mandatory: coolants, fuel, radioactivity and the solid form of chemicals.
   The client answers that it does not know them, which the server accepts. They are named in `NEOFORGE_DATA_MAPS_UNUSED`.
-- Mekanism Generators was not in the pack. Its machines are untested, and its item data and recipes may need more decoders.
+- Mekanism Generators was not in this pack. It [followed later](2027-01-02-neoforge-1211-generators.md), with the map of fuels.
 - The QIO dashboard, digital miner, formulaic assemblicator, teleporter and other machines without a screen on 1.20.4
   have none here either.
 - Blocks placed with `/setblock` have all sides off and no security record. Place them as a player to test them.

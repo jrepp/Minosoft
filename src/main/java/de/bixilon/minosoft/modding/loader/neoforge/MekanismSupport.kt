@@ -14,6 +14,10 @@ import de.bixilon.minosoft.protocol.network.session.play.PlaySession
 /** What is the same for all supported releases of Mekanism: models, block data, tool modes and machine screens. */
 internal class MekanismSupport(private val scope: ModRegistrationScope, private val owner: String, private val target: NeoForgePackPreflight.Target) {
     private val generators = "mekanismgenerators" in target.catalog.mods
+    private val fuels = generators && target.release == NeoForgeRelease.V21_1
+
+    /** Data maps that the server should send */
+    val knownDataMaps: Set<ResourceLocation> = if (fuels) setOf(Mekanism21Fuels.MAP) else emptySet()
     private val security = scope.own(MekanismSecurityConfigurations())
     private val cubeTiers = scope.own(MekanismEnergyCubeConfigurations())
     private val chemicalTiers = scope.own(MekanismChemicalTankConfigurations())
@@ -75,6 +79,7 @@ internal class MekanismSupport(private val scope: ModRegistrationScope, private 
 
     /** After the handshake is registered */
     fun registerControls(handshake: NeoForgeHandshake): NeoForgeMachineAdapter {
+        if (fuels) scope.own(Mekanism21Fuels.register(owner, gas::accept))
         for (tool in MekanismItemModes.of(target.release)) scope.own(tool.register(owner) { session ->
             handshake.snapshot(session)?.let { it.negotiated && it.mappedStates > 0 && it.failure == null } == true
         })

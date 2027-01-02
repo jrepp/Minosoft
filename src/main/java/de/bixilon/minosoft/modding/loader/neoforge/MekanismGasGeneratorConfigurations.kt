@@ -7,15 +7,12 @@
 
 package de.bixilon.minosoft.modding.loader.neoforge
 
-import com.fasterxml.jackson.core.StreamReadConstraints
-import com.fasterxml.jackson.core.StreamReadFeature
-import com.fasterxml.jackson.dataformat.toml.TomlFactory
-import com.fasterxml.jackson.dataformat.toml.TomlMapper
+import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.protocol.network.session.play.PlaySession
 import java.math.BigInteger
 import java.util.WeakHashMap
 
-/** Capacity is HydrogenEnergyDensity * 1000, independent of the generator-storage file. */
+/** Capacity is the energy of 1000 mB hydrogen, independent of the generator-storage file. 10.5 has it in the config, 10.7 in [Mekanism21Fuels]. */
 class MekanismGasGeneratorConfigurations : AutoCloseable {
     data class Limits(val energyCapacity: BigInteger, val fuelCapacity: Long) {
         init { require(energyCapacity in BigInteger.ONE..MAX_ENERGY && fuelCapacity in 1L..1_000_000_000L) }
@@ -33,6 +30,13 @@ class MekanismGasGeneratorConfigurations : AutoCloseable {
             sessions[session] = Parts(capacity ?: old.energy, fuel ?: old.fuel)
         }
     }
+    /** The server may send them again. */
+    fun accept(session: PlaySession, fuels: Map<ResourceLocation, BigInteger>) {
+        val hydrogen = requireNotNull(fuels[Mekanism21Fuels.HYDROGEN]) { "Hydrogen is no fuel on this server." }
+        val capacity = capacity(hydrogen * MekanismConfigFile.QUANTA)
+        synchronized(sessions) { sessions[session] = (sessions[session] ?: Parts()).copy(energy = capacity) }
+    }
+
     fun limits(session: PlaySession): Limits = synchronized(sessions) {
         val parts = requireNotNull(sessions[session]) { "Gas generator configuration is unavailable." }
         Limits(requireNotNull(parts.energy), requireNotNull(parts.fuel))
@@ -41,23 +45,24 @@ class MekanismGasGeneratorConfigurations : AutoCloseable {
     companion object {
         const val GENERAL = "Mekanism/general.toml"
         const val GENERATORS = "Mekanism/generators.toml"
-        internal val MAX_ENERGY = BigInteger("184467440737095516159999")
-        private val mapper = TomlMapper(TomlFactory.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
-            .streamReadConstraints(StreamReadConstraints.builder().maxNestingDepth(8).maxStringLength(1024).maxNumberLength(32).build()).build())
-        private fun root(bytes: ByteArray): com.fasterxml.jackson.databind.JsonNode {
-            require(bytes.size <= 65_536)
-            return requireNotNull(mapper.readTree(bytes)).also { require(it.isObject) }
+        internal val MAX_ENERGY = MekanismConfigFile.MAX_ENERGY
+
+        /** Null if it is in the data map */
+        internal fun energyCapacity(bytes: ByteArray): BigInteger? {
+            val file = MekanismConfigFile.read(bytes, "general")
+            val density = file["energy_conversion", "HydrogenEnergyDensity"]
+            if (file.whole && density == null && file["energy_conversion"] != null) return null
+            return capacity(file.energy(density))
         }
-        internal fun energyCapacity(bytes: ByteArray): BigInteger {
-            val value = root(bytes).path("general").path("energy_conversion").path("HydrogenEnergyDensity")
-            require(value.isTextual && value.textValue().matches(Regex("[0-9]{1,20}(\\.[0-9]{1,4})?"))) { "Invalid hydrogen energy density." }
-            val quantum = value.textValue().toBigDecimal().movePointRight(4).toBigIntegerExact()
-            require(quantum in BigInteger.ONE..MAX_ENERGY)
-            return quantum.multiply(BigInteger.valueOf(1000)).min(MAX_ENERGY)
+
+        private fun capacity(density: BigInteger): BigInteger {
+            require(density.signum() > 0) { "Hydrogen has no energy." }
+            return density.multiply(BigInteger.valueOf(1000)).min(MAX_ENERGY)
         }
+
         internal fun fuelCapacity(bytes: ByteArray): Long {
-            val value = root(bytes).path("generators").path("gas_generator").path("tankCapacity")
-            require(value.isIntegralNumber && value.canConvertToLong()) { "Invalid gas generator tank capacity." }
+            val value = MekanismConfigFile.read(bytes, "generators")["gas_generator", "tankCapacity"]
+            require(value != null && value.isIntegralNumber && value.canConvertToLong()) { "Invalid gas generator tank capacity." }
             return value.longValue().also { require(it in 1L..1_000_000_000L) }
         }
     }

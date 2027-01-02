@@ -27,6 +27,7 @@ import de.bixilon.minosoft.protocol.protocol.ProtocolVersions
 import de.bixilon.minosoft.protocol.protocol.buffers.play.PlayInByteBuffer
 import de.bixilon.minosoft.tags.MinecraftTagTypes.BLOCK
 import de.bixilon.minosoft.tags.MinecraftTagTypes.BIOME
+import de.bixilon.minosoft.tags.MinecraftTagTypes.DIMENSION_TYPE
 import de.bixilon.minosoft.tags.MinecraftTagTypes.ENTITY_TYPE
 import de.bixilon.minosoft.tags.MinecraftTagTypes.FLUID
 import de.bixilon.minosoft.tags.MinecraftTagTypes.GAME_EVENT
@@ -64,6 +65,7 @@ class TagsS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
                     ENTITY_TYPE -> buffer.readEntityTypeTags()
                     GAME_EVENT -> buffer.readGameEventTags()
                     BIOME -> buffer.readBiomeTags()
+                    DIMENSION_TYPE -> buffer.readDimensionTags()
                     else -> buffer.readTagList(Registry())
                 }
             }
@@ -89,6 +91,10 @@ class TagsS2CP(buffer: PlayInByteBuffer) : PlayS2CPacket {
 
     private fun PlayInByteBuffer.readBiomeTags(): TagList<Biome> {
         return readTagList(session.registries.biome)
+    }
+
+    private fun PlayInByteBuffer.readDimensionTags(): TagList<*> {
+        return readTagList(session.registries.dimension)
     }
 
     private fun PlayInByteBuffer.readGameEventTags(): TagList<*> {
