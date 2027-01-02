@@ -135,7 +135,7 @@ final class ManagedServerMods {
             safeName(name);
             require(names.add(name), "Duplicate managed server mod filename: " + name);
         }
-        return names;
+        return Set.copyOf(names);
     }
 
     private static void safeName(String name) {

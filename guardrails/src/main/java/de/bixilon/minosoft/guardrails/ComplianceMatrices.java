@@ -280,7 +280,7 @@ public final class ComplianceMatrices {
                     entries.add(entry);
                 }
             }
-            return entries;
+            return List.copyOf(entries);
         }
 
         private boolean isPack(String name) {

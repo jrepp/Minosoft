@@ -52,7 +52,8 @@ import java.util.stream.Collectors
 
 
 plugins {
-    kotlin("jvm") version "2.4.0"
+    // Not 2.5: kutil (up to 1.32) finds observed fields through a class of kotlin-reflect that 2.5 no longer uses.
+    kotlin("jvm") version "2.4.21"
     `jvm-test-suite`
     application
     id("com.github.ben-manes.versions") version "0.67.0"
@@ -88,7 +89,7 @@ allprojects {
 
 // Error Prone is the Java lint gate. It runs inside javac for the Java-only modules, so `-Werror` turns every enabled
 // check into a build failure; the pre-commit hook compiles whichever of these modules a commit touches.
-val errorProneVersion = "2.53.0"
+val errorProneVersion = "2.54.0"
 val javaLintProjects = setOf("debug-core", "play-util", "debug-server-fabric", "character-test-fabric", "reference-server-neoforge", "guardrails")
 
 // Checks that existing code violated when the gate was introduced (2026-12-03). They stay off only for the listed
@@ -248,7 +249,7 @@ testing {
             dependencies {
                 implementation(project())
                 implementation("de.bixilon:kutil:$kutilVersion")
-                implementation("org.jetbrains.kotlin:kotlin-test:2.4.0")
+                implementation("org.jetbrains.kotlin:kotlin-test:2.4.21")
                 implementation("com.github.ajalt.clikt:clikt:5.2.1")
                 runtimeOnly("org.slf4j:slf4j-nop:2.0.20")
             }
@@ -1721,7 +1722,7 @@ dependencies {
     implementation("org.jline:jline:4.7.1")
     implementation("org.l33tlabs.twl:pngdecoder:1.0")
     implementation("com.github.oshi:oshi-core:7.9.1")
-    implementation("com.github.luben:zstd-jni:1.5.7-29:$zstdNatives")
+    implementation("com.github.luben:zstd-jni:1.6.0-3:$zstdNatives")
     implementation("org.kamranzafar:jtar:2.3")
     implementation("it.unimi.dsi:fastutil-core:8.5.19")
     implementation("org.xeustechnologies:jcl-core:2.8")
@@ -1770,7 +1771,7 @@ dependencies {
     lwjgl("opengl", classpath = Rendering.OPENGL in renderings)
 
     // kotlin
-    implementation(kotlin("reflect", "2.4.0"))
+    implementation(kotlin("reflect", "2.4.21"))
 
 
     // platform specific

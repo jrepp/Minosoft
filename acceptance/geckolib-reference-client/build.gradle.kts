@@ -1,4 +1,4 @@
-plugins { id("fabric-loom") version "1.17.17" }
+plugins { id("fabric-loom") version "1.20.2" }
 
 group = "de.bixilon.minosoft"
 version = "0.1.0"

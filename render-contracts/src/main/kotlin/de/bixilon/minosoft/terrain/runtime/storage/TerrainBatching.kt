@@ -228,9 +228,7 @@ class TerrainBatchCache(private val maximumEntries: Int = 256) {
                     cache[key] = built
                     builds = saturatingIncrement(builds)
                     while (cache.size > maximumEntries) {
-                        val eldest = cache.entries.iterator()
-                        eldest.next()
-                        eldest.remove()
+                        cache.remove(cache.keys.first())
                         evictions = saturatingIncrement(evictions)
                     }
                 }
