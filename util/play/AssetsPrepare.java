@@ -96,8 +96,10 @@ public final class AssetsPrepare {
         if (!clientSha1.isEmpty() && !gotSha1.equals(clientSha1)) {
             throw new IllegalStateException("Client jar SHA-1 mismatch: got " + gotSha1 + ", want " + clientSha1);
         }
-        String storedClientHash = storeZstd(assets, "game", clientJar);
-        System.out.println("client jar: sha256=" + storedClientHash + " (" + clientJar.length + " bytes)");
+        // Minosoft pins the client jar and the index by Mojang's SHA-1.
+        String storedClientHash = gotSha1;
+        storeZstdNamed(assets, "game", storedClientHash, clientJar);
+        System.out.println("client jar: sha1=" + storedClientHash + " (" + clientJar.length + " bytes)");
 
         byte[] tar = buildJarAssetsTar(clientJar);
         String jarAssetsHash = storeZstd(assets, "game", tar);
@@ -110,10 +112,11 @@ public final class AssetsPrepare {
             String indexUrl = indexMeta.path("url").asText();
             String indexSha1 = indexMeta.path("sha1").asText();
             byte[] indexBytes = httpGet(indexUrl);
-            if (!indexSha1.isEmpty() && !sha1Hex(indexBytes).equals(indexSha1)) {
+            indexHash = sha1Hex(indexBytes);
+            if (!indexSha1.isEmpty() && !indexHash.equals(indexSha1)) {
                 throw new IllegalStateException("Asset index SHA-1 mismatch");
             }
-            indexHash = storeZstd(assets, "game", indexBytes);
+            storeZstdNamed(assets, "game", indexHash, indexBytes);
             JsonNode objects = JSON.readTree(indexBytes).path("objects");
             Map<String, String> seen = new LinkedHashMap<>();
             for (var entry : objects.properties()) {
@@ -123,7 +126,8 @@ public final class AssetsPrepare {
                 seen.put(objHash, entry.getKey());
                 // Minosoft stores indexed objects under their SHA-1 hash name
                 // (FileAssetsUtil reads them by the index's hash field directly).
-                String type = entry.getKey().startsWith("minecraft/sounds/") ? "sounds" : "game";
+                String name = entry.getKey();
+                String type = name.equals("minecraft/sounds.json") || name.startsWith("minecraft/sounds/") ? "sounds" : "game";
                 Path dest = objectPath(assets, type, objHash);
                 if (Files.exists(dest)) continue;
                 byte[] data = httpGet("https://resources.download.minecraft.net/" + objHash.substring(0, 2) + "/" + objHash);
@@ -133,7 +137,7 @@ public final class AssetsPrepare {
                 storeZstdNamed(assets, type, objHash, data);
                 objectCount++;
             }
-            System.out.println("asset index: sha256=" + indexHash + " (" + objectCount + " objects fetched)");
+            System.out.println("asset index: sha1=" + indexHash + " (" + objectCount + " objects fetched)");
         }
 
         Map<String, Object> out = new LinkedHashMap<>();
