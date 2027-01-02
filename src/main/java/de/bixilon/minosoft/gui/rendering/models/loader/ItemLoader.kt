@@ -15,6 +15,8 @@
 package de.bixilon.minosoft.gui.rendering.models.loader
 
 import de.bixilon.kutil.cast.CastUtil.nullCast
+import de.bixilon.kutil.concurrent.pool.DefaultThreadPool
+import de.bixilon.kutil.concurrent.pool.runnable.ThreadPoolRunnable
 import de.bixilon.kutil.latch.AbstractLatch
 import de.bixilon.kutil.reflection.ReflectionUtil.forceSet
 import de.bixilon.minosoft.assets.audit.ContentAssetAudit
@@ -243,11 +245,28 @@ class ItemLoader(private val loader: ModelLoader) {
     }
 
     fun bake(latch: AbstractLatch?) {
-        for (item in loader.context.session.registries.item) { // TODO: ConcurrentIterator
-            val prototype = item.model.nullCast<ItemModelPrototype>() ?: continue
-
-            item.model = prototype.bake()
+        val items = loader.context.session.registries.item
+            .mapNotNull { item -> (item.model as? ItemModelPrototype)?.let { item to it } }
+        if (items.isEmpty()) return
+        // Each prototype bake is self-contained (shared sub-models were baked during
+        // loadPrototype); run the independent bakes across the default pool.
+        val results = arrayOfNulls<kotlin.Any>(items.size)
+        val failure = java.util.concurrent.atomic.AtomicReference<Throwable>()
+        val done = java.util.concurrent.CountDownLatch(items.size)
+        for ((index, pair) in items.withIndex()) {
+            DefaultThreadPool += ThreadPoolRunnable(forcePool = true) {
+                try {
+                    results[index] = pair.second.bake()
+                } catch (error: Throwable) {
+                    failure.compareAndSet(null, error)
+                } finally {
+                    done.countDown()
+                }
+            }
         }
+        done.await()
+        failure.get()?.let { throw it }
+        for ((index, pair) in items.withIndex()) pair.first.model = results[index] as de.bixilon.minosoft.gui.rendering.models.item.ItemRender
     }
 
     fun cleanup() {

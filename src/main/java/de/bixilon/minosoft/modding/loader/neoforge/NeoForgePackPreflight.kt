@@ -16,7 +16,11 @@ import de.bixilon.minosoft.modding.loader.external.ExternalModDiscovery
 import de.bixilon.minosoft.modding.loader.external.ModIssueSeverity
 import de.bixilon.minosoft.modding.loader.external.RemoteRegistryCatalogReader
 import java.nio.file.Files
+import de.bixilon.kutil.concurrent.pool.DefaultThreadPool
+import de.bixilon.kutil.concurrent.pool.runnable.ThreadPoolRunnable
 import java.nio.file.Path
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.io.path.extension
 
 /** Pure artifact/catalog validation shared by inspection and activation; owns no runtime registrations. */
@@ -56,7 +60,25 @@ object NeoForgePackPreflight {
         val paths = Files.list(root.resolve("mods")).use { files ->
             files.filter { Files.isRegularFile(it) && it.extension == "jar" }.limit(65).sorted().toList()
         }
-        val sources = paths.map { path -> ArtifactSource(path, ExternalModDiscovery.inspect(path)) }
+        val inspected = arrayOfNulls<ArtifactSource>(paths.size)
+        val failure = AtomicReference<Throwable>()
+        val remaining = AtomicInteger(paths.size)
+        val done = java.util.concurrent.CountDownLatch(paths.size)
+        for ((index, path) in paths.withIndex()) {
+            DefaultThreadPool += ThreadPoolRunnable(forcePool = true) {
+                try {
+                    inspected[index] = ArtifactSource(path, ExternalModDiscovery.inspect(path))
+                } catch (error: Throwable) {
+                    failure.compareAndSet(null, error)
+                } finally {
+                    remaining.decrementAndGet()
+                    done.countDown()
+                }
+            }
+        }
+        done.await()
+        failure.get()?.let { throw it }
+        val sources = inspected.map { requireNotNull(it) }
         val byId = linkedMapOf<String, ArtifactSource>()
         for (source in sources) {
             val mod = source.artifact.mods.single()
