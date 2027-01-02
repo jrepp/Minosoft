@@ -17,29 +17,27 @@ servers hosting Content Forge's own GPL recovery packs can join:
   asset managers, element lighting, `SessionContentBridge`, handshake, command
   arguments, and a generalized `NeoForgeDiagnosticDebugProvider`. No upstream
   bytecode executes.
-- `PistonTypes`: vanilla 1.20.4's enum is `DEFAULT` + `STICKY`; Minosoft listed
-  `NORMAL` + `STICKY` and its pixlyzer data references `normal`. Enum now has
-  `DEFAULT` with `"normal"` aliased in `NAME_MAP` — without this, the live
-  26,747-state palette fails to map (`minecraft:piston_head`, `type=default`).
+- `PistonTypes`: the first exporter wrote the name of the Java constant (`default`)
+  instead of the property's name in the game (`normal`). The exporter is fixed; the
+  client still accepts `default` for packs that were exported before 0.2.0.
 
 Unit test: `NeoForgeRecoveryContractTest` (framework channels offered, no
 mekanism channels, unknown upstream mods rejected).
 
 ## Registry exporter (server-side, dev tooling)
 
-`tools/neoforge-registry-export/` — a small NeoForge 20.4.253 server mod that
+`tools/neoforge-registry-export/` — a small server mod for NeoForge 20.4 and 21.1 that
 writes `registry-snapshot.json` on `ServerStartedEvent`:
 
-- `mods`: `ModList` id → version (strip the exporter mod itself before packing).
+- `mods`: `ModList` id → version (without the exporter itself).
 - `registries`: exactly `RegistryManager.getRegistryNamesForSyncToClient()`
   (19 registries on a recovery server), raw IDs from the registries themselves
   (block raw IDs are registry IDs, **not** `Block.getId` state IDs).
 - `blocks`: every block with `defaultState` + all states (`networkId` =
-  `Block.getId(state)`, dense from 0, `properties` lowercase names).
+  `Block.getId(state)`, dense from 0, `properties` with their names in the game).
 
-Build against the provisioned NeoForge 20.4.253 compile classpath (see
-content-forge `scripts/neoforge-build.mjs`), `javac --release 17`, package with
-`META-INF/mods.toml` (`loaderVersion = "[2,)"`).
+Build it with `JAVA_HOME=<JDK 21 or newer> build.sh <installed server> <output jar>`.
+The output is the same on every run, so the hash of a pack only changes with its content.
 
 ## Steps to repeat the join
 
@@ -91,3 +89,12 @@ content-forge `scripts/neoforge-build.mjs`), `javac --release 17`, package with
 shared part + per-version adapters. The wire contract lives in
 `NeoForgeRecoveryNetworkContract` (20.4 framework channels); the environment
 check lives in `NeoForgePackPreflight` / `NeoForgeNetworkContract`.
+
+## Reference tests
+
+Most integration tests of this adapter need original packs and captures, which are not in Git. Without them they
+are skipped, so a green build says little about them. `dev/neoforge-reference-tests.sh` runs them with the files in
+the modpack cache: 253 tests, none skipped. The first run found four tests that had gone stale unnoticed:
+
+- The disassembler and wind generator tests expected faces in drawing order. Since #45 the GUI draws from back to front.
+- Two bucket tests had no access to the client's own debug texture.

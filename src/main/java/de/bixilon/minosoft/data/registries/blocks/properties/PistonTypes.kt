@@ -17,12 +17,12 @@ import de.bixilon.kutil.enums.EnumUtil
 import de.bixilon.kutil.enums.ValuesEnum
 
 enum class PistonTypes {
-    DEFAULT,
+    NORMAL,
     STICKY,
     ;
 
     companion object : ValuesEnum<PistonTypes> {
         override val VALUES = values()
-        override val NAME_MAP: Map<String, PistonTypes> = EnumUtil.getEnumValues(VALUES) + ("normal" to DEFAULT)
+        override val NAME_MAP: Map<String, PistonTypes> = EnumUtil.getEnumValues(VALUES) + ("default" to NORMAL) // name in registry exports before 0.2.0
     }
 }
