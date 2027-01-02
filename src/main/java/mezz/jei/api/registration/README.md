@@ -49,3 +49,13 @@ A registration accepts 256 categories and 262,144 ingredient values total.
 A page accepts 48 slots with up to 4,096 choices per slot. Native page
 limits still apply. Resolution and layout execution are synchronous and
 intended for trusted code. No plugin discovery or transfer rights are added.
+
+## Class loading
+
+The parent class loader provides a portable IModPlugin and a runtime
+JeiPlugin marker. The default methods cover mod info, categories and recipes.
+Use the original JEI API as a compile-only dependency. Do not bundle copies
+of the interfaces in the mod. A trusted owner explicitly supplies the plugin
+instance, identifier and adapter through ModRegistrationScope.registerJei.
+The host does not call getPluginUid or scan arbitrary jars. JEI 4 plugins
+use different packages and callbacks and require separate porting.

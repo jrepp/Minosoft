@@ -15,12 +15,18 @@ package de.bixilon.minosoft.modding.loader.mod
 
 import de.bixilon.kutil.cast.CastUtil.unsafeNull
 import de.bixilon.minosoft.assets.AssetsManager
+import de.bixilon.minosoft.modding.api.ModRegistrationScope
 import de.bixilon.minosoft.modding.loader.mod.logger.ModLogger
 import de.bixilon.minosoft.util.Initializable
 
 abstract class ModMain : Initializable {
     val assets: AssetsManager = unsafeNull()
     val logger: ModLogger = unsafeNull()
+
+    /** Registrations made during init or later are retired even if the mod's unload hook fails. */
+    protected val modRegistrations = ModRegistrationScope()
+
+    internal fun retireRegistrations() = modRegistrations.close()
 
     /**
      * Releases every listener, callback, screen, task, and resource owned by this

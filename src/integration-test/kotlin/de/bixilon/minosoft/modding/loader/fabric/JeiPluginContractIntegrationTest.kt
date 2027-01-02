@@ -17,6 +17,14 @@ import mezz.jei.api.ingredients.IIngredientType
 import de.bixilon.minosoft.modding.api.recipe.RecipePage
 import de.bixilon.minosoft.modding.api.recipe.RecipePages
 import de.bixilon.minosoft.recipes.Recipe
+import de.bixilon.kutil.latch.SimpleLatch
+import de.bixilon.minosoft.modding.api.recipe.RecipeAliases
+import java.util.jar.JarEntry
+import java.util.jar.JarOutputStream
+import de.bixilon.minosoft.modding.loader.mod.MinosoftMod
+import de.bixilon.minosoft.modding.loader.mod.ModMain
+import de.bixilon.minosoft.modding.loader.mod.source.ArchiveSource
+import de.bixilon.minosoft.modding.loader.phase.DefaultModPhases
 import org.testng.Assert.assertEquals
 import org.testng.Assert.assertFalse
 import org.testng.Assert.assertTrue
@@ -110,7 +118,16 @@ class JeiPluginContractIntegrationTest {
             val compiler = ToolProvider.getSystemJavaCompiler()
             assertEquals(compiler.run(null, null, null, "-proc:none", "--release", "17", "-classpath",
                 jei.toString() + File.pathSeparator + intermediary, source.toString()), 0)
-            URLClassLoader(arrayOf(directory.toUri().toURL(), jei.toUri().toURL()), javaClass.classLoader).use { loader ->
+            verifyLoadedMod(directory)
+            // Keep the original interface path covered independently of the host subset.
+            val urls = arrayOf(directory.toUri().toURL(), jei.toUri().toURL())
+            object : URLClassLoader(urls, javaClass.classLoader) {
+                override fun loadClass(name: String, resolve: Boolean): Class<*> {
+                    if (name != "mezz.jei.api.IModPlugin") return super.loadClass(name, resolve)
+                    return findLoadedClass(name) ?: findClass(name)
+                }
+            }.use { loader ->
+                assertTrue(loader.loadClass("mezz.jei.api.IModPlugin").classLoader === loader)
                 assertTrue(runCatching { loader.loadClass("net.minecraft.class_2960") }.exceptionOrNull() is ClassNotFoundException)
                 val plugin = loader.loadClass("Example").getConstructor().newInstance()
                 verifyRecipes(plugin)
@@ -124,6 +141,50 @@ class JeiPluginContractIntegrationTest {
         } finally {
             directory.toFile().deleteRecursively()
         }
+    }
+
+    private fun verifyLoadedMod(directory: Path) {
+        val archive = Files.createFile(directory.resolve("plugin.jar"))
+        JarOutputStream(Files.newOutputStream(archive)).use { jar ->
+            Files.newDirectoryStream(directory, "*.class").use { files ->
+                for (file in files) {
+                    jar.putNextEntry(JarEntry(file.fileName.toString()))
+                    Files.copy(file, jar)
+                    jar.closeEntry()
+                }
+            }
+        }
+        val mod = MinosoftMod(ArchiveSource(archive.toFile()), DefaultModPhases.PRE, SimpleLatch(0))
+        val owner = minecraft("loaded_plugin")
+        val id = minecraft("loaded_plate")
+        val recipe = object : Recipe { override val category = null }
+        val adapter = object : JeiLayouts.Adapter {
+            override fun resolve(category: ResourceLocation, record: Any) = JeiLayouts.Target(id, recipe)
+            override fun stack(type: IIngredientType<*>?, value: Any) = ItemStack(object : Item(minecraft(value as String)) {}, 1)
+        }
+        val main = object : ModMain() {
+            override fun init() {
+                val plugin = mod.classLoader.loadClass("Example")
+                assertTrue(plugin.classLoader === mod.classLoader)
+                assertTrue(plugin.interfaces.contains(mezz.jei.api.IModPlugin::class.java))
+                val invalid = plugin.getConstructor(Int::class.javaPrimitiveType).newInstance(9)
+                assertTrue(runCatching { modRegistrations.registerJei(owner, invalid, adapter) }.exceptionOrNull() is IllegalStateException)
+                assertFalse(RecipeAliases.searchTokens("example").contains("@demo"))
+                assertTrue(RecipePages.snapshot().describe(id, recipe).isEmpty())
+                modRegistrations.registerJei(owner, plugin.getConstructor().newInstance(), adapter)
+            }
+        }
+        mod.main = main
+        val pages = try {
+            mod.source.process(mod)
+            main.init()
+            assertTrue(RecipeAliases.searchTokens("example").contains("@demo"))
+            RecipePages.snapshot().also { assertEquals(it.describe(id, recipe).single().inputs.size, 9) }
+        } finally {
+            mod.unload()
+        }
+        assertFalse(RecipeAliases.searchTokens("example").contains("@demo"))
+        assertTrue(pages.describe(id, recipe).isEmpty())
     }
 
     private fun verifyRecipes(plugin: Any) {

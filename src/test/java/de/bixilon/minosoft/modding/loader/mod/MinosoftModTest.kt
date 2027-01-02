@@ -26,6 +26,12 @@ import java.io.FileOutputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.test.assertFailsWith
+import de.bixilon.minosoft.data.registries.identified.Namespaces.minecraft
+import de.bixilon.minosoft.modding.api.recipe.RecipeAliases
+import de.bixilon.minosoft.modding.api.recipe.JeiPlugins
+import mezz.jei.api.IModPlugin
+import mezz.jei.api.registration.IModInfoRegistration
 
 internal class MinosoftModTest {
 
@@ -172,5 +178,24 @@ internal class MinosoftModTest {
         assertTrue(firstMain.unloaded)
         assertTrue(secondMain.unloaded)
         assertTrue(list.none())
+    }
+
+    @Test
+    fun ownedJeiAliasesRetireEvenWhenModUnloadFails() {
+        val main = object : ModMain(), IModPlugin {
+            override fun registerModInfo(registration: IModInfoRegistration) {
+                registration.addModAliases("fixture", "Loaded")
+            }
+            override fun init() {
+                modRegistrations.own(JeiPlugins.registerModInfo(minecraft("owned_alias"), this))
+            }
+            override fun unload() = error("fixture unload")
+        }
+        val mod = createMod().also { it.main = main }
+        main.init()
+        assertTrue(RecipeAliases.searchTokens("fixture").contains("@loaded"))
+        assertFailsWith<IllegalStateException> { mod.unload() }
+        assertEquals("", RecipeAliases.searchTokens("fixture"))
+        mod.unload()
     }
 }

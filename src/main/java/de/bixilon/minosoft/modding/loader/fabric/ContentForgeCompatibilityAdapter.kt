@@ -11,6 +11,10 @@ import com.fasterxml.jackson.databind.JsonNode
 import de.bixilon.minosoft.assets.ExternalAssetProviders
 import de.bixilon.minosoft.assets.file.ZipAssetsManager
 import de.bixilon.minosoft.util.json.Jackson
+import de.bixilon.minosoft.data.registries.identified.ResourceLocation
+import de.bixilon.minosoft.modding.api.recipe.JeiPlugins
+import mezz.jei.api.IModPlugin
+import mezz.jei.api.registration.IModInfoRegistration
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
@@ -95,6 +99,13 @@ internal class ContentForgeCompatibilityAdapter(
         require(module in catalog.assetNamespaces && catalog.models.isNotEmpty())
         scope.own(FabricContentCatalogs.register(id, catalog))
         scope.own(ExternalAssetProviders.register(id) { ZipAssetsManager(probe.metadata.source) })
+        val search = object : IModPlugin {
+            override fun registerModInfo(registration: IModInfoRegistration) {
+                val title = module.replace('_', ' ')
+                registration.addModAliases(module, setOf(title, title.removePrefix("forge ")))
+            }
+        }
+        scope.own(JeiPlugins.registerModInfo(ResourceLocation(module, "search"), search))
         if (renderer) JarFile(probe.metadata.source).use { ContentForgeRenderers.install(module, id, it, scope) }
         if (module == "forge_utilities") ContentForgeJetpack.install(id, scope)
     }

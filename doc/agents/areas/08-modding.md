@@ -760,8 +760,9 @@ authority. For a trusted plugin already instantiated by its owner,
 standard JEI mod information phase. The caller supplies the owner ID.
 The callback can add aliases through either IModInfoRegistration overload.
 A new inventory or browser indexes aliases against original mod namespaces.
-The plugin class loader must share Minosoft’s registration interface and
-provide IModPlugin. Native callers can use RecipeAliases.registerModInfo
+The plugin class loader must share Minosoft’s registration interfaces.
+Minosoft supplies the portable IModPlugin subset and JeiPlugin annotation.
+Native callers can use RecipeAliases.registerModInfo
 without JEI. Registration does not scan jars or bypass pack preflight.
 JeiPluginContractIntegrationTest compiles an example against the pinned
 JEI Fabric 17.3.1.5 jar (MINOSOFT_JEI_REFERENCE) and the 1.20.4 Loom
@@ -784,6 +785,24 @@ checks atomic failure on duplicate IDs, wrong record types, oversized
 lists, a thrown exception and an unsupported helper call. It checks
 unload, stale recipe replacement and delayed use of the registration.
 Plugins are trusted in-process code. No pack is automatically opted in.
+
+For M4 loaded mods, prefer one scoped call after resolving the session's
+recipe registry. A Minosoft ModMain has a protected modRegistrations scope.
+Approved Fabric and NeoForge integrations can use their activation scope.
+
+```kotlin
+val handle = modRegistrations.registerJei(ownerId, plugin, adapter)
+```
+
+The host runs mod info, category and recipe callbacks synchronously.
+Only a successful group becomes visible. Close the handle when the session
+or recipe registry changes. Mod unload retires any remaining registrations
+before class unloading, including when the mod's own cleanup throws.
+This is explicit use by trusted code. A marker does not authorize execution.
+Content Forge's paired Fabric adapters register search aliases such as
+`@machinery` with the module scope, without executing any server jar code.
+JeiPluginContractIntegrationTest loads an example archive with the actual
+Minosoft class loader and separately verifies the original IModPlugin path.
 
 For M4 categories, use `scope.own(JeiPlugins.registerLayouts(ownerId, plugin, adapter))`
 instead of calling registerRecipes separately. This invokes registerCategories

@@ -8,6 +8,7 @@
 package de.bixilon.minosoft.modding.loader.fabric
 
 import de.bixilon.minosoft.util.json.Jackson
+import de.bixilon.minosoft.modding.api.recipe.RecipeAliases
 import java.nio.file.Files
 import java.security.MessageDigest
 import java.util.HexFormat
@@ -42,6 +43,8 @@ class ContentForgeCompatibilityAdapterTest {
             JarOutputStream(Files.newOutputStream(file)).use {
                 it.putNextEntry(JarEntry("fabric.mod.json"))
                 it.write(bytes)
+                it.putNextEntry(JarEntry("assets/forge_machinery/models/item/example.json"))
+                it.write("{}".toByteArray())
             }
             val metadata = FabricMetadataReader.read(bytes.inputStream(), file.toString())
             val hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file)))
@@ -51,6 +54,13 @@ class ContentForgeCompatibilityAdapterTest {
             assertFalse(adapter.supports(metadata.copy(mixins = 1)))
             assertFalse(adapter.supports(metadata.copy(entrypoints = setOf("main", "client"))))
             assertFalse(adapter.supports(metadata.copy(nestedJarPaths = listOf("extra.jar"))))
+            repeat(2) {
+                FabricRegistrationScope().use { scope ->
+                    adapter.activate(FabricModProbe(metadata, emptySet(), adapter), scope)
+                    assertTrue(RecipeAliases.searchTokens(metadata.id).contains("@machinery"))
+                }
+                assertFalse(RecipeAliases.searchTokens(metadata.id).contains("@machinery"))
+            }
             Files.write(file, byteArrayOf(1))
             assertFalse(adapter.supports(metadata))
         } finally {

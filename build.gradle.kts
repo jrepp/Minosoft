@@ -298,6 +298,7 @@ testing {
                 implementation(project())
                 implementation(project(":render-contracts"))
                 implementation(project(":debug-core"))
+                compileOnly("org.xeustechnologies:jcl-core:2.8")
 
                 implementation("org.objenesis:objenesis:3.5")
 

@@ -51,6 +51,7 @@ class MinosoftMod(
         val main = main
         this.main = null
         unloadResource { main?.unload() }
+        unloadResource { main?.retireRegistrations() }
         unloadResource { classLoader.unloadAll() }
 
         val assetsManager = assetsManager
