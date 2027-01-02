@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.TreeMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.Registry;
@@ -40,16 +41,17 @@ public final class RegistryExportMod {
         MinecraftServer server = event.getServer();
         Map<String, Object> root = new LinkedHashMap<>();
         root.put("schema", 1);
-        root.put("minecraft", "1.20.4");
-        root.put("loader", "neoforge");
-        root.put("loaderVersion", "20.4.253");
         Map<String, String> mods = new LinkedHashMap<>();
         for (var mod : net.neoforged.fml.ModList.get().getMods()) {
-            mods.put(mod.getModId(), mod.getVersion().toString());
+            // The client never installs this exporter.
+            if (!mod.getModId().equals("registry_export")) mods.put(mod.getModId(), mod.getVersion().toString());
         }
+        root.put("minecraft", mods.get("minecraft"));
+        root.put("loader", "neoforge");
+        root.put("loaderVersion", mods.get("neoforge"));
         root.put("mods", mods);
 
-        Map<String, Map<String, Integer>> registries = new LinkedHashMap<>();
+        Map<String, Map<String, Integer>> registries = new TreeMap<>();
         // Export exactly the registries the server advertises in its FML sync,
         // resolved from either vanilla or NeoForge's registry manager.
         // Vanilla built-ins (frozen registries tracked for sync by NeoForge)
@@ -74,7 +76,7 @@ public final class RegistryExportMod {
                 s.put("networkId", Block.getId(state));
                 Map<String, String> props = new LinkedHashMap<>();
                 for (Property<?> p : state.getProperties()) {
-                    props.put(p.getName(), propertyName(state.getValue(p)));
+                    props.put(p.getName(), propertyName(state, p));
                 }
                 s.put("properties", props);
                 states.add(s);
@@ -89,6 +91,7 @@ public final class RegistryExportMod {
             Files.writeString(out, GSON.toJson(root));
             System.out.println("[registry_export] wrote " + out.toAbsolutePath()
                 + " (" + blocks.size() + " blocks, " + mods.size() + " mods)");
+            NetworkExport.write(Path.of("network-channels.json"), GSON, mods);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
@@ -107,7 +110,8 @@ public final class RegistryExportMod {
         return map;
     }
 
-    private static String propertyName(Comparable<?> value) {
-        return value instanceof Enum<?> e ? e.name().toLowerCase(java.util.Locale.ROOT) : value.toString().toLowerCase(java.util.Locale.ROOT);
+    /** The name in block state files. It can differ from the enum constant: a piston's DEFAULT is "normal". */
+    private static <T extends Comparable<T>> String propertyName(BlockState state, Property<T> property) {
+        return property.getName(state.getValue(property));
     }
 }
