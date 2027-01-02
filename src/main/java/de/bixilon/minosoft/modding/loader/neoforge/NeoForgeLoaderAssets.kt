@@ -14,8 +14,8 @@ import java.security.MessageDigest
 
 /** Exact framework resource dependency, namespace-filtered before shared locale projection. */
 object NeoForgeLoaderAssets {
-    const val FILENAME="neoforge-20.4.253-universal.jar"
-    const val SHA256="fb939de1e6aa86bba29255a8734380a993e66986bd76aa38a723c0275cb1b975"
+    val FILENAME=NeoForgeRelease.V20_4.assets.version
+    val SHA256=NeoForgeRelease.V20_4.assets.sha256
     private const val MAX_BYTES=32*1024*1024
     fun resolve(root: Path, declared: String?): Path? {
         val directory=root.resolve("loader")
@@ -23,10 +23,10 @@ object NeoForgeLoaderAssets {
             require(!Files.exists(directory)) { "Undeclared NeoForge loader asset directory." }
             return null
         }
-        require(declared==SHA256) { "Unsupported NeoForge loader asset artifact." }
+        val assets=requireNotNull(NeoForgeRelease.entries.find { it.assets.sha256==declared }) { "Unsupported NeoForge loader asset artifact." }.assets
         require(Files.isDirectory(directory) && !Files.isSymbolicLink(directory))
         val files=Files.list(directory).use { it.limit(2).toList() }
-        val path=directory.resolve(FILENAME)
+        val path=directory.resolve(assets.version)
         require(files==listOf(path) && Files.isRegularFile(path) && !Files.isSymbolicLink(path) && Files.size(path)<=MAX_BYTES)
         val digest=MessageDigest.getInstance("SHA-256");var total=0
         Files.newInputStream(path).use { input ->
@@ -36,7 +36,7 @@ object NeoForgeLoaderAssets {
                 total+=count;require(total<=MAX_BYTES);digest.update(buffer,0,count)
             }
         }
-        require(digest.digest().joinToString("") { "%02x".format(it) }==SHA256) { "NeoForge loader asset hash mismatch." }
+        require(digest.digest().joinToString("") { "%02x".format(it) }==declared) { "NeoForge loader asset hash mismatch." }
         return path
     }
     fun manager(path: Path)=ExternalModAssetsManager(path,entryFilter={ it.startsWith("assets/neoforge/") })

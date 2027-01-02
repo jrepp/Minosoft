@@ -14,7 +14,7 @@ import de.bixilon.minosoft.protocol.protocol.buffers.play.PlayOutByteBuffer
 /** Original owner-only tile access-mode commands; the source authority acknowledges every change. */
 internal object MekanismSecurityControl {
     fun encode(session: PlaySession, position: BlockPosition, reverse: Boolean): ByteArray {
-        require(session.version.name == "1.20.4")
+        NeoForgeRelease.requireSupported(session.version.name)
         return PlayOutByteBuffer(session).apply {
             writeVarInt(2);writeVarInt(if(reverse) 31 else 30)
             writeBlockPosition(position);writeVarInt(0)

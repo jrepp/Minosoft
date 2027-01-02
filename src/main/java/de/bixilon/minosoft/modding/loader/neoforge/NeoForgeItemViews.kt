@@ -20,7 +20,7 @@ object NeoForgeItemViews {
         require(legacyNameResources.size<=64)
         val legacy=legacyNameResources.toSet()
         return BlockModelContributions.registerNormalizer(owner,FORMAT) { version,_,resource,data ->
-            require(version=="1.20.4");normalize(data,resource in legacy)
+            NeoForgeRelease.requireSupported(version);normalize(data,resource in legacy)
         }
     }
     fun normalize(data: JsonObject,legacyNames: Boolean=false): JsonObject {

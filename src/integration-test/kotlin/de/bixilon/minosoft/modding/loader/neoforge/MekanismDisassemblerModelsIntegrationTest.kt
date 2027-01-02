@@ -80,21 +80,22 @@ class MekanismDisassemblerModelsIntegrationTest {
                     assertEquals(colors.size,96)
                     assertEquals(colors.count { it.alpha==255 },66)
                     assertEquals(colors.count { it.alpha==191 },30)
-                    assertTrue(textures.take(66).none { it is PremultipliedTexture })
-                    assertTrue(textures.drop(66).all { it is PremultipliedTexture })
-                    val base=textures.first().shaderId
-                    for(texture in textures.drop(66)) assertEquals(texture.shaderId,base or PremultipliedTexture.FLAG,"Material flag leaves array/layer unchanged")
-                    expectThrows(IllegalArgumentException::class.java) { PremultipliedTexture(textures.last()) }
+                    // The GUI draws the faces from back to front, so the materials are mixed.
+                    for((color,texture) in colors zip textures) assertEquals(texture is PremultipliedTexture,color.alpha==191)
+                    val (blades,solid)=textures.partition { it is PremultipliedTexture }
+                    val base=solid.first().shaderId
+                    for(texture in blades) assertEquals(texture.shaderId,base or PremultipliedTexture.FLAG,"Material flag leaves array/layer unchanged")
+                    expectThrows(IllegalArgumentException::class.java) { PremultipliedTexture(blades.last()) }
                     val cache=GuiMeshCache(gui.context,Vec2f(100f))
                     try {
                         val color=RGBAColor(255,128,64,191)
-                        for(texture in listOf(textures.first(),textures.last())) cache.addQuad(0f,0f,10f,10f,texture,0f,0f,1f,1f,color,GUIVertexOptions(alpha=.5f))
+                        for(texture in listOf(solid.first(),blades.last())) cache.addQuad(0f,0f,10f,10f,texture,0f,0f,1f,1f,color,GUIVertexOptions(alpha=.5f))
                         assertEquals(cache.data.size,48,"Keep the existing six-float GUI vertex ABI")
                         val ordinary=RGBAColor(cache.data[5].toRawBits())
                         val premultiplied=RGBAColor(cache.data[29].toRawBits())
                         assertEquals(ordinary,RGBAColor(255,128,64,95))
                         assertEquals(premultiplied,RGBAColor(127,64,32,95),"GUI fading scales source-one RGB separately from the material's opacity")
-                        assertEquals(cache.data[28].toRawBits(),textures.last().shaderId)
+                        assertEquals(cache.data[28].toRawBits(),blades.last().shaderId)
                     } finally { cache.data.clear() }
 
                     val retained=RetainedItemParts(gui.context,model,stack,null)

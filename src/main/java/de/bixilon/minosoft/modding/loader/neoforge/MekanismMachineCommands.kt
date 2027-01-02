@@ -32,7 +32,7 @@ internal class MekanismMachineCommands(private val owns: (MachineContainer) -> B
         override fun open(container: MachineContainer): Boolean = gate.invoke {
             synchronized(tracking) {
                 if (portHost(container) == null) return@invoke false
-                val definition = MekanismEjectionDefinition.forBlock(container.blockIdentifier ?: return@invoke false) ?: return@invoke false
+                val definition = MekanismEjectionDefinition.forBlock(container.blockIdentifier ?: return@invoke false, Mekanism21.active(container.session)) ?: return@invoke false
                 if (!beginEjection(container, definition)) return@invoke false
                 val bytes = de.bixilon.minosoft.protocol.protocol.buffers.play.PlayOutByteBuffer(container.session).apply {
                     writeVarInt(2);writeVarInt(2) // Original CONTAINER_TRACK_SIDE_CONFIG interaction.
@@ -144,7 +144,7 @@ internal class MekanismMachineCommands(private val owns: (MachineContainer) -> B
     fun toggleSorting(container: MachineContainer): Boolean = gate.invoke {
         if (container.type.identifier != MekanismFactoryDefinition.MENU || !valid(container) || container.machineState.snapshot.sortingEnabled == null) return@invoke false
         val bytes = de.bixilon.minosoft.protocol.protocol.buffers.play.PlayOutByteBuffer(container.session).apply {
-            require(container.session.version.name == "1.20.4")
+            NeoForgeRelease.requireSupported(container.session.version.name)
             writeVarInt(2) // Original INT interaction envelope.
             writeVarInt(8) // Pinned GuiInteraction.AUTO_SORT_BUTTON.
             writeBlockPosition(requireNotNull(container.position))

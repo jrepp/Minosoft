@@ -119,6 +119,8 @@ class Registries(
     val catVariants: Registry<CatVariant> = register("cat_variant", Registry(codec = CatVariant))
     val frogVariants: Registry<FrogVariant> = register("frog_variant", Registry(codec = FrogVariant))
     val wolfVariants: ResourceLocationRegistry = register("wolf_variant", ResourceLocationRegistry())
+    val bannerPattern: ResourceLocationRegistry = register("banner_pattern", ResourceLocationRegistry())
+    val jukeboxSong: ResourceLocationRegistry = register("jukebox_song", ResourceLocationRegistry())
 
 
     val equipmentSlot: EnumRegistry<EquipmentSlots> = EnumRegistry(values = EquipmentSlots)

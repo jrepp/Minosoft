@@ -40,20 +40,20 @@ object MekanismEnergyCubeModels {
                     val coreTexture = capacity?.let { context.textures.static.create(MekanismEnergyCore.texture,mipmaps = false) }
                     ItemModelContribution(frame.decorated { base ->
                         val shellRender = VariantPartsItemRender(base, variants.map { group -> group.map { it.bake() } }) { stack ->
-                            try { MekanismEnergyCubeSides.read(stack.nbt.nbt, tier == "creative") }
+                            try { MekanismEnergyCubeSides.read(Mekanism21.itemData(stack), tier == "creative") }
                             catch (_: IllegalArgumentException) { IntArray(6) }
                         }
                         if (coreTexture == null) shellRender else {
                             val core = MekanismGearModels.bake(MekanismEnergyCore.faces.map { MekanismJavaBox.Face(it.positions,it.uv) },coreTexture,item)
                             val material = SampledMaterialItemRender(core,{ stack ->
                                 capacity(context.session,tier)?.let { limit ->
-                                    try { MekanismEnergyCore.color(tierColor,MekanismEnergyCubeContents.scale(stack.nbt.nbt,limit)) }
+                                    try { MekanismEnergyCore.color(tierColor,MekanismEnergyCubeContents.scale(Mekanism21.itemData(stack),limit)) }
                                     catch (_: IllegalArgumentException) { null }
                                 }
                             },fullBright = true)
                             AnimatedPartsItemRender(shellRender,listOf(material),poses = { listOf(MekanismEnergyCore.pose(RenderAnimationClock.ticks())) },
                                 revision = { (RenderAnimationClock.ticks()*4).toLong() },animated = { stack ->
-                                    try { MekanismEnergyCubeContents.stored(stack.nbt.nbt).signum() > 0 }
+                                    try { MekanismEnergyCubeContents.stored(Mekanism21.itemData(stack)).signum() > 0 }
                                     catch (_: IllegalArgumentException) { false }
                                 })
                         }

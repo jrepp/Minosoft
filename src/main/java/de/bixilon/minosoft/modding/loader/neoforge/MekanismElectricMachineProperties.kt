@@ -20,7 +20,7 @@ internal class MekanismElectricMachineProperties(secondaryOutput: Boolean = fals
         (if (secondaryInput) listOf("not_enough_secondary_input") else emptyList()) + "not_enough_output_space" +
         (if (secondaryOutput) listOf("not_enough_secondary_output_space") else emptyList()) + "input_does_not_produce_output"
     private val progressIndex = 7 + errors.size
-    private val state = MekanismMachinePropertyState(listOf(Kind.ACCESS, Kind.INTEGER, Kind.INTEGER) +
+    private val state = MekanismMachinePropertyState(listOf(Kind.ACCESS, Kind.INTEGER, Kind.REDSTONE) +
         List(4) { Kind.ENERGY } + List(errors.size) { Kind.FLAG } + List(2) { Kind.INTEGER })
 
     override fun trackEjection(definition: MekanismEjectionDefinition): Boolean = state.trackEjection(definition)

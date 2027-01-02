@@ -25,7 +25,7 @@ class MekanismRobitSkins private constructor(declarations: Map<ResourceLocation,
     private val sessions=WeakHashMap<PlaySession,Map<ResourceLocation,Int>>()
     @Volatile private var closed=false
     fun register(owner: String)=SyncedRegistryDataHandlers.register(owner,REGISTRY) { session,raw ->
-        require(session.version.name=="1.20.4")
+        NeoForgeRelease.requireSupported(session.version.name)
         val accepted=decode(raw)
         synchronized(sessions) {check(!closed);sessions[session]=accepted}
     }
@@ -36,7 +36,7 @@ class MekanismRobitSkins private constructor(declarations: Map<ResourceLocation,
         for(value in values) {
             require(value is Map<*,*> && value.keys==setOf("name","id","element"))
             val name=id(value["name"]);val number=value["id"];require(number is Int && number in 0..65535 && ids.add(number))
-            val element=value["element"];require(element is Map<*,*> && element.size in 1..2 && element.keys.all {it in setOf("textures","customModel")})
+            val element=value["element"];require(element is Map<*,*> && element.size in 1..2 && element.keys.all {it in setOf("textures","customModel","custom_model")})
             val definition=definition(element)
             val index=variants.indexOf(definition)
             require(index>=0) {"Robit skin $name requires assets outside the prepared model generation"}
@@ -62,7 +62,7 @@ class MekanismRobitSkins private constructor(declarations: Map<ResourceLocation,
         private fun definition(raw: Map<*,*>): Definition {
             val textures=raw["textures"];require(textures is List<*> && textures.size in 1..64)
             val ids=textures.map(::id)
-            return Definition(ids.first(),raw["customModel"]?.let(::id) ?: MODEL)
+            return Definition(ids.first(),(raw["customModel"] ?: raw["custom_model"])?.let(::id) ?: MODEL)
         }
         fun readStack(nbt: Map<String,Any>): ResourceLocation {
             val raw=nbt["neoforge:attachments"] ?: return BASE
@@ -79,7 +79,7 @@ class MekanismRobitSkins private constructor(declarations: Map<ResourceLocation,
                     require(result.size<64 && entry.size in 1..65536)
                     val key=id("mekanism:"+name.removePrefix(prefix).removeSuffix(".json"))
                     val raw=zip.getInputStream(entry).use { stream -> val bytes=stream.readNBytes(65537);require(bytes.size<=65536);ModelData.read(bytes.inputStream()) }
-                    require(raw.keys.all {it in setOf("type","textures","customModel","advancement")})
+                    require(raw.keys.all {it in setOf("type","textures","customModel","custom_model","advancement")})
                     require(raw["type"] in setOf("mekanism:basic","mekanism:advancement_based"))
                     require(result.put(key,definition(raw))==null)
                 }

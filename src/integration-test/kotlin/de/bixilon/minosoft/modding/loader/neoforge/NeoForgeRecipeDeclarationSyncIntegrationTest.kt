@@ -55,7 +55,7 @@ class NeoForgeRecipeDeclarationSyncIntegrationTest {
         val sync=NeoForgeRecipeDeclarationSync(catalog)
         val offer=NeoForgeNetworkContract.offer(catalog,true)
         val conversions=MekanismEnergyConversionConfigurations()
-        val handshake=NeoForgeHandshake(catalog,offer,conversions::accept)
+        val handshake=NeoForgeHandshake(catalog,offer,acceptConfig=conversions::accept)
         SessionContentBridge.register("test:ie-live-content",catalog.externalContent()) { it===session }.use {
             GlobalEventMaster.fire(PlaySessionCreateEvent(session))
             session.events.fire(RegistriesLoadEvent(session,session.registries,RegistriesLoadEvent.States.POST))

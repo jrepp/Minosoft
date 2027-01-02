@@ -23,7 +23,7 @@ object NeoForgeElementLighting {
             require(raw is Map<*,*>)
             val value = raw.asJsonObject()
             if(value.containsKey("neoforge_data") || (value["faces"] as? Map<*,*>)?.values?.any { it is Map<*,*> && it.containsKey("neoforge_data") } == true) {
-                require(version() == "1.20.4") { "Unsupported extra-face-data source version" }
+                NeoForgeRelease.requireSupported(version())
                 changed = true
                 element(value)
             } else value

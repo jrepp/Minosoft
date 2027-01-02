@@ -24,7 +24,7 @@ internal class MekanismChemicalProcessingProperties(gases: Map<Int,ResourceLocat
     private val energyIndex = 3 + tanks.size
     private val errorIndex = energyIndex + 4
     private val extraIndex = errorIndex + errors.size
-    private val state = MekanismMachinePropertyState(listOf(Kind.ACCESS,Kind.INTEGER,Kind.INTEGER) + List(tanks.size){Kind.GAS} +
+    private val state = MekanismMachinePropertyState(listOf(Kind.ACCESS,Kind.INTEGER,Kind.REDSTONE) + List(tanks.size){Kind.GAS} +
         List(4){Kind.ENERGY} + List(errors.size){Kind.FLAG} + if(mixing) listOf(Kind.ENERGY) else List(2){Kind.INTEGER}, gasRegistry=gases,gasCapacity=10_000L)
     override fun trackUpgrades(definition: MekanismUpgradeDefinition) = state.trackUpgrades(definition)
     override fun trackEjection(definition: MekanismEjectionDefinition) = state.trackEjection(definition)

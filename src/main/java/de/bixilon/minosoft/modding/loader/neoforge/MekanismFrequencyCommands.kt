@@ -47,7 +47,7 @@ internal class MekanismFrequencyCommands(private val valid: (MachineContainer)->
             writeVarInt(when(identity.mode){MachineAccessMode.PUBLIC ->0;MachineAccessMode.PRIVATE ->1;MachineAccessMode.TRUSTED ->2})
             writeBoolean(identity.owner!=null);identity.owner?.let(::writeUUID)
         }
-        fun encodeTile(session: PlaySession,position: BlockPosition,identity: MachineFrequencyIdentity,set: Boolean)=PlayOutByteBuffer(session).apply {require(session.version.name=="1.20.4");writeBoolean(set);identity(identity);writeBlockPosition(position)}.toArray()
-        fun encodeColor(session: PlaySession,identity: MachineFrequencyIdentity,next: Boolean)=PlayOutByteBuffer(session).apply {require(session.version.name=="1.20.4");writeBoolean(next);identity(identity)}.toArray()
+        fun encodeTile(session: PlaySession,position: BlockPosition,identity: MachineFrequencyIdentity,set: Boolean)=PlayOutByteBuffer(session).apply {NeoForgeRelease.requireSupported(session.version.name);writeBoolean(set);identity(identity);writeBlockPosition(position)}.toArray()
+        fun encodeColor(session: PlaySession,identity: MachineFrequencyIdentity,next: Boolean)=PlayOutByteBuffer(session).apply {NeoForgeRelease.requireSupported(session.version.name);writeBoolean(next);identity(identity)}.toArray()
     }
 }
