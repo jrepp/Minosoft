@@ -34,7 +34,7 @@ object NeoForgePackLoader {
     fun activate(root: Path): ModRegistrationScope {
         val activation = activations.activate { scope ->
             val target = NeoForgePackPreflight.inspect(root)
-            if (target.recovery) { activateRecovery(scope, target); return@activate }
+            if (target.recovery || target.release != NeoForgeRelease.V20_4) { activateGeneric(scope, target); return@activate }
             val packId = target.packId
             val artifact = target.artifact
             val catalog = target.catalog
@@ -139,8 +139,8 @@ object NeoForgePackLoader {
     /** Generic activation for servers hosting our own recovery packs: registers
      *  the exported registry content + jar assets and completes the FML join
      *  with the framework-only contract. No upstream bytecode executes. */
-    private fun activateRecovery(scope: ModRegistrationScope, target: NeoForgePackPreflight.Target): ModRegistrationScope {
-        val owner = "minosoft:recovery-neoforge-20.4.253"
+    private fun activateGeneric(scope: ModRegistrationScope, target: NeoForgePackPreflight.Target): ModRegistrationScope {
+        val owner = "minosoft:${if (target.recovery) "recovery" else "generic"}-neoforge-${target.release.loader}"
         val catalog = target.catalog
         target.loaderAssets?.let { path ->
             scope.own(ExternalAssetProviders.register("$owner:loader-assets") { NeoForgeLoaderAssets.manager(path) })
@@ -149,9 +149,9 @@ object NeoForgePackLoader {
             val id = source.artifact.mods.single().id
             scope.own(ExternalAssetProviders.register("$owner:$id") { ExternalModAssetsManager(source.path) })
         }
-        scope.own(NeoForgeElementLighting.register(owner))
-        scope.own(SessionContentBridge.register(owner, target.content) { it.version.name == "1.20.4" })
-        val handshake = NeoForgeHandshake(catalog, NeoForgeNetworkContract.offer(catalog))
+        if (target.release == NeoForgeRelease.V20_4) scope.own(NeoForgeElementLighting.register(owner))
+        scope.own(SessionContentBridge.register(owner, target.content) { it.version.name == target.release.minecraft })
+        val handshake = NeoForgeHandshake(catalog, target.channels ?: NeoForgeNetworkContract.offer(catalog), target.release.wire)
         scope.own(handshake.register(owner))
         scope.own(NeoForgeCommandArguments.register(owner))
         val firstSource = target.sources.first()
