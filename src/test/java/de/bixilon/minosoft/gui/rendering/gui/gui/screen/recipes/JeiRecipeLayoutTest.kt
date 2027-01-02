@@ -15,6 +15,8 @@ import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.data.registries.item.items.Item
 import de.bixilon.minosoft.modding.api.recipe.JeiLayouts
 import de.bixilon.minosoft.modding.api.recipe.RecipePages
+import de.bixilon.minosoft.modding.api.recipe.RecipeResource
+import de.bixilon.minosoft.modding.api.recipe.ResourceQuantity
 import de.bixilon.minosoft.recipes.Recipe
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder
 import mezz.jei.api.gui.builder.IRecipeSlotBuilder
@@ -37,6 +39,10 @@ class JeiRecipeLayoutTest {
     private val adapter = object : JeiLayouts.Adapter {
         override fun resolve(category: ResourceLocation, record: Any) = JeiLayouts.Target(id, recipe)
         override fun stack(type: IIngredientType<*>?, value: Any) = ItemStack(object : Item(minecraft(value as String)) {}, 1)
+    }
+
+    private val fluids = object : JeiLayouts.ResourceAdapter, JeiLayouts.Adapter by adapter {
+        override fun resource(type: IIngredientType<*>?, value: Any) = value as? ResourceQuantity
     }
 
     private fun layouts(build: (IRecipeLayoutBuilder) -> Unit) = JeiLayouts().apply {
@@ -66,6 +72,41 @@ class JeiRecipeLayoutTest {
         assertTrue(row.matches(minecraft("iron"), RecipeLookup.USES))
         assertTrue(row.matches(minecraft("copper"), RecipeLookup.USES))
         assertTrue(row.matches(id, RecipeLookup.RECIPES))
+    }
+
+    @Test
+    fun resourceOnlyOutputPreservesQuantitiesAlternativesAndDirection() {
+        val water = ResourceQuantity(RecipeResource(minecraft("fluid"), minecraft("water")), 250L, minecraft("mb"))
+        val lava = water.copy(resource = water.resource.copy(id = minecraft("lava")), amount = 500L)
+        val steam = water.copy(resource = water.resource.copy(id = minecraft("steam")))
+        val layouts = layouts { builder ->
+            builder.addSlot(RecipeIngredientRole.INPUT, 0, 0).addItemStacks(listOf("iron", "copper"))
+            builder.addSlot(RecipeIngredientRole.CATALYST, 18, 0).setFluidRenderer(1000L, true, 16, 48)
+                .addIngredientsUnsafe(listOf(water, lava))
+            builder.addSlot(RecipeIngredientRole.OUTPUT, 36, 0).addIngredientsUnsafe(listOf(steam))
+        }
+        val page = requireNotNull(layouts.bind(type, kind, "press", fluids)).page
+        layouts.close()
+        assertEquals(listOf(water, lava), page.resourceInputs.single().choices)
+        assertTrue(page.resourceInputs.single().retained)
+        assertEquals(steam, page.resourceOutputs.single().choices.single())
+        assertTrue(page.outputs.isEmpty())
+        assertEquals(1, page.columns)
+        val row = RecipeDisplay.pages(id, recipe, RecipePages.Provider { _, _ -> listOf(page) }).single()
+        assertTrue(row.matches(minecraft("copper"), RecipeLookup.USES))
+        assertTrue(row.matches(RecipeTarget.Material(lava.resource), RecipeLookup.USES))
+        assertTrue(row.matches(RecipeTarget.Material(steam.resource), RecipeLookup.RECIPES))
+    }
+
+    @Test
+    fun ambiguousResourcesSkipTheWholeLayout() {
+        val water = ResourceQuantity(RecipeResource(minecraft("fluid"), minecraft("water")), 250L)
+        for (choices in listOf(listOf(water, "bucket"), listOf(water, water))) {
+            val layouts = layouts { builder ->
+                builder.addSlot(RecipeIngredientRole.OUTPUT, 0, 0).addIngredientsUnsafe(choices)
+            }
+            assertNull(layouts.bind(type, kind, "press", fluids))
+        }
     }
 
     @Test

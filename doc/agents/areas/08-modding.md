@@ -808,8 +808,21 @@ For M4 categories, use `scope.own(JeiPlugins.registerLayouts(ownerId, plugin, ad
 instead of calling registerRecipes separately. This invokes registerCategories
 and registerRecipes in order. Implement JeiLayouts.Adapter.resolve against
 the live recipe registry and stack against the native item registry. The
-adapter receives a null ingredient type for addIngredientsUnsafe. Return null
-for unknown values. Only matching category keys and record classes reach
+adapter receives a null ingredient type for addIngredientsUnsafe and
+addItemStacks. Implement JeiLayouts.ResourceAdapter to map fluids and
+chemicals to ResourceQuantity before item resolution. A null resource
+falls through to stack. A null stack then skips the page. setFluidRenderer
+accepts tank dimensions but the browser uses native symbols and quantities.
+Resource alternatives must occupy separate slots from items. Resource-only
+outputs support Recipe and Uses navigation. Direct Minecraft addFluidStack
+and addItemStack signatures still require a platform bridge.
+
+A linkage probe against Mekanism 1.20.4 10.5.20.41 resolved MekanismJEI
+without initialization but failed constructor lookup on IIngredientRenderer.
+The BaseRecipeCategory calls to addItemStacks, setFluidRenderer and typed
+addIngredients match the supported descriptors. Full activation is unverified.
+
+Only matching category keys and record classes reach
 isHandled and setRecipe. The latter receives empty focus during registration.
 No plugin code runs when the browser later filters these pages.
 

@@ -29,6 +29,11 @@ class JeiLayouts internal constructor() : IRecipeCategoryRegistration {
         fun stack(type: IIngredientType<*>?, value: Any): ItemStack?
     }
 
+    interface ResourceAdapter : Adapter {
+        /** Resolve non-item values before falling back to stack. */
+        fun resource(type: IIngredientType<*>?, value: Any): ResourceQuantity?
+    }
+
     private val thread = Thread.currentThread().threadId()
     private fun interface Category {
         fun render(value: Any, layout: IRecipeLayoutBuilder): Boolean
@@ -96,7 +101,10 @@ class JeiLayouts internal constructor() : IRecipeCategoryRegistration {
 
         fun close() {
             adapter = null
-            slots.forEach { it.values.clear() }
+            slots.forEach {
+                it.values.clear()
+                it.resources.clear()
+            }
             slots.clear()
         }
 
@@ -117,6 +125,15 @@ class JeiLayouts internal constructor() : IRecipeCategoryRegistration {
 
         private inner class Slot(val role: RecipeIngredientRole, val x: Int, val y: Int) : IRecipeSlotBuilder {
             val values = mutableListOf<ItemStack>()
+
+            val resources = mutableListOf<ResourceQuantity>()
+
+            override fun setFluidRenderer(capacity: Long, showCapacity: Boolean, width: Int, height: Int): IRecipeSlotBuilder {
+                active()
+                // Native symbols use the ingredient amount, never the tank capacity.
+                require(capacity > 0 && width in 1..4096 && height in 1..4096)
+                return this
+            }
 
             override fun setSlotName(name: String): IRecipeSlotBuilder {
                 active()
@@ -145,10 +162,16 @@ class JeiLayouts internal constructor() : IRecipeCategoryRegistration {
 
             private fun append(type: IIngredientType<*>?, value: Any?) {
                 active()
-                require(--choices >= 0 && values.size < 4096)
+                require(--choices >= 0 && values.size + resources.size < 4096)
                 require(value != null && (type == null || type.ingredientClass.isInstance(value)))
                 if (role == RecipeIngredientRole.RENDER_ONLY) return
-                val stack = checkNotNull(adapter).stack(type, value)
+                val resolver = checkNotNull(adapter)
+                val quantity = (resolver as? ResourceAdapter)?.resource(type, value)
+                if (quantity != null) {
+                    resources.add(quantity)
+                    return
+                }
+                val stack = resolver.stack(type, value)
                 if (stack == null) unmapped = true else values.add(stack)
             }
         }
@@ -156,9 +179,17 @@ class JeiLayouts internal constructor() : IRecipeCategoryRegistration {
         fun page(category: ResourceLocation): RecipePage? {
             if (unmapped) return null
             val ordered = slots.sortedWith(compareBy({ it.y }, { it.x }))
-            val inputs = ordered.filter { it.role == RecipeIngredientRole.INPUT || it.role == RecipeIngredientRole.CATALYST }
-            val outputs = ordered.filter { it.role == RecipeIngredientRole.OUTPUT }
-            if (outputs.isEmpty() || outputs.any { it.values.size != 1 } || outputs.size > 16) return null
+            if (ordered.any { it.values.isNotEmpty() && it.resources.isNotEmpty() }) return null
+            val materials = ordered.filter { it.resources.isNotEmpty() }
+            val resourceInputs = materials.filter { it.role != RecipeIngredientRole.OUTPUT }
+                .map { ResourceSlot(it.resources, retained = it.role == RecipeIngredientRole.CATALYST) }
+            val resourceOutputs = materials.filter { it.role == RecipeIngredientRole.OUTPUT }
+                .map { ResourceSlot(it.resources) }
+            val items = ordered.filter { it.resources.isEmpty() && it.role != RecipeIngredientRole.RENDER_ONLY }
+            val inputs = items.filter { it.role == RecipeIngredientRole.INPUT || it.role == RecipeIngredientRole.CATALYST }
+            val outputs = items.filter { it.role == RecipeIngredientRole.OUTPUT }
+            if (outputs.size + resourceOutputs.size !in 1..16 || resourceInputs.size > 32) return null
+            if (outputs.any { it.values.size != 1 } || resourceOutputs.any { it.choices.size != 1 }) return null
             val notes = mutableListOf<String>()
             val cells: List<Slot?>
             val columns: Int
@@ -179,7 +210,8 @@ class JeiLayouts internal constructor() : IRecipeCategoryRegistration {
                 if (slot?.role == RecipeIngredientRole.CATALYST) notes.add("Keep slot ${index + 1}")
                 Ingredient(slot?.values.orEmpty().toTypedArray())
             }
-            return RecipePage(category, ingredients, outputs.map { it.values.single() }, columns, notes.joinToString(", "))
+            return RecipePage(category, ingredients, outputs.map { it.values.single() }, columns,
+                notes.joinToString(", "), resourceInputs, resourceOutputs)
         }
     }
 }

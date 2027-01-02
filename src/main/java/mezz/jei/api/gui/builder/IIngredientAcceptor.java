@@ -13,5 +13,6 @@ import mezz.jei.api.ingredients.IIngredientType;
 public interface IIngredientAcceptor<S extends IIngredientAcceptor<S>> {
     <T> S addIngredient(IIngredientType<T> type, T ingredient);
     <T> S addIngredients(IIngredientType<T> type, List<T> ingredients);
+    default S addItemStacks(List<?> stacks) { return addIngredientsUnsafe(stacks); }
     S addIngredientsUnsafe(List<?> ingredients);
 }

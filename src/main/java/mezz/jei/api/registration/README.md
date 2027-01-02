@@ -42,7 +42,11 @@ catalysts as retained inputs. Absolute spacing, slot names, decorations
 and render-only ingredients have no native presentation. Missing mappings,
 overlaps in shaped inputs, unsupported dimensions and output alternatives
 skip the page so ordinary recipe display remains available. Missing API
-calls abort registration. Minecraft item and fluid methods, GUI helpers,
+calls abort registration. addItemStacks forwards the erased list to the
+untyped adapter. An optional JeiLayouts.ResourceAdapter maps quantities
+for native fluid and chemical slots. setFluidRenderer validates dimensions
+and capacity without changing the recipe amount. Direct addItemStack,
+addFluidStack and Minecraft Ingredient overloads, GUI helpers,
 custom drawables and focus links are outside this subset.
 
 A registration accepts 256 categories and 262,144 ingredient values total.

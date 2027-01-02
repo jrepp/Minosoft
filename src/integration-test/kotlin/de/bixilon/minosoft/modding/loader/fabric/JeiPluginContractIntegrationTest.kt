@@ -15,6 +15,8 @@ import de.bixilon.minosoft.data.registries.item.items.Item
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import mezz.jei.api.ingredients.IIngredientType
 import de.bixilon.minosoft.modding.api.recipe.RecipePage
+import de.bixilon.minosoft.modding.api.recipe.RecipeResource
+import de.bixilon.minosoft.modding.api.recipe.ResourceQuantity
 import de.bixilon.minosoft.modding.api.recipe.RecipePages
 import de.bixilon.minosoft.recipes.Recipe
 import de.bixilon.kutil.latch.SimpleLatch
@@ -84,6 +86,9 @@ class JeiPluginContractIntegrationTest {
                                     if (i == 0) slot.addIngredients(material, java.util.List.of("iron", "copper"));
                                     else slot.addIngredientsUnsafe(java.util.List.of("part" + i));
                                 }
+                                layout.addSlot(RENDER_ONLY, 2, 2).addItemStacks(java.util.List.of());
+                                layout.addSlot(INPUT, 120, 5).setFluidRenderer(1000L, true, 16, 48)
+                                    .addIngredient(material, "water");
                                 if (mode == 7) layout.setShapeless(3, 5);
                                 if (mode == 8) layout.addSlot(INPUT, 0, 0);
                                 if (mode == 9) throw new IllegalStateException("layout failed");
@@ -158,7 +163,9 @@ class JeiPluginContractIntegrationTest {
         val owner = minecraft("loaded_plugin")
         val id = minecraft("loaded_plate")
         val recipe = object : Recipe { override val category = null }
-        val adapter = object : JeiLayouts.Adapter {
+        val adapter = object : JeiLayouts.ResourceAdapter {
+            override fun resource(type: IIngredientType<*>?, value: Any) =
+                if (value == "water") ResourceQuantity(RecipeResource(minecraft("fluid"), minecraft("water")), 250L) else null
             override fun resolve(category: ResourceLocation, record: Any) = JeiLayouts.Target(id, recipe)
             override fun stack(type: IIngredientType<*>?, value: Any) = ItemStack(object : Item(minecraft(value as String)) {}, 1)
         }
@@ -225,7 +232,9 @@ class JeiPluginContractIntegrationTest {
         val recipe = object : Recipe { override val category = null }
         val constructor = plugin.javaClass.getConstructor(Int::class.javaPrimitiveType)
         var missing = false
-        val adapter = object : JeiLayouts.Adapter {
+        val adapter = object : JeiLayouts.ResourceAdapter {
+            override fun resource(type: IIngredientType<*>?, value: Any) =
+                if (value == "water") ResourceQuantity(RecipeResource(minecraft("fluid"), minecraft("water")), 250L) else null
             override fun resolve(category: ResourceLocation, record: Any) = JeiLayouts.Target(id, recipe)
             override fun stack(type: IIngredientType<*>?, value: Any): ItemStack? {
                 if (missing && value == "copper") return null
@@ -245,6 +254,7 @@ class JeiPluginContractIntegrationTest {
         missing = false
         register(0).use {
             val page = pages().single()
+            assertEquals(page.resourceInputs.single().choices.single().amount, 250L)
             assertEquals(page.columns, 3)
             assertEquals(page.inputs.size, 9)
             assertTrue(page.inputs[4].stacks.isEmpty())
