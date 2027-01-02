@@ -23,11 +23,11 @@ repositories {
 }
 
 dependencies {
-    api("com.fasterxml.jackson.core:jackson-databind:2.22.0")
-    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.22.0")
-    implementation("net.java.dev.jna:jna-jpms:5.18.1")
-    implementation("net.java.dev.jna:jna-platform-jpms:5.18.1")
-    testImplementation(platform("org.junit:junit-bom:5.14.4"))
+    api("com.fasterxml.jackson.core:jackson-databind:2.23.1")
+    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.23.1")
+    implementation("net.java.dev.jna:jna-jpms:5.19.1")
+    implementation("net.java.dev.jna:jna-platform-jpms:5.19.1")
+    testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }

@@ -28,8 +28,8 @@ repositories {
 }
 
 dependencies {
-    testImplementation("org.jetbrains.kotlin:kotlin-test:2.4.0")
-    testImplementation(platform("org.junit:junit-bom:5.14.4"))
+    testImplementation("org.jetbrains.kotlin:kotlin-test:2.4.21")
+    testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }

@@ -2973,7 +2973,7 @@ public final class Play {
                 warnings.add("Could not start " + role.wireName() + " JFR: " + conciseError(error));
             }
         }
-        return captures;
+        return List.copyOf(captures);
     }
 
     private void finishJfr(List<JfrCapture> captures, boolean retain, Path directory, ArrayNode warnings) {
@@ -4349,7 +4349,7 @@ public final class Play {
             ? configured.split(Pattern.quote(System.getProperty("path.separator")))
             : new String[]{configured};
         for (String value : values) if (!value.isBlank()) paths.add(resolveProjectPath(value));
-        return paths;
+        return List.copyOf(paths);
     }
 
     private void stopClient() throws Exception {
