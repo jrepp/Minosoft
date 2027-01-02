@@ -251,37 +251,17 @@ public final class Play {
             AgentDebugMcp.serve(project, DebugPaths.system(), System.in, System.out);
             return;
         }
-        if (!arguments.isEmpty() && arguments.get(0).equals("probe")) {
-            runProbe(arguments.subList(1, arguments.size()));
-            return;
-        }
-        if (!arguments.isEmpty() && arguments.get(0).equals("debug")) {
-            runDebug(arguments.subList(1, arguments.size()));
-            return;
-        }
-        if (!arguments.isEmpty() && arguments.get(0).equals("modpack")) {
-            runModpack(arguments.subList(1, arguments.size()));
-            return;
-        }
-        if (!arguments.isEmpty() && arguments.get(0).equals("setup")) {
-            runSetup(arguments.subList(1, arguments.size()));
-            return;
-        }
-        if (!arguments.isEmpty() && arguments.get(0).equals("content")) {
-            runContent(arguments.subList(1, arguments.size()));
-            return;
-        }
-        if (!arguments.isEmpty() && arguments.get(0).equals("wait")) {
-            runWait(arguments.subList(1, arguments.size()));
-            return;
-        }
-        if (!arguments.isEmpty() && arguments.get(0).equals("scenario")) {
-            runScenario(arguments.subList(1, arguments.size()));
-            return;
-        }
-        if (!arguments.isEmpty() && arguments.get(0).equals("worldgen")) {
-            runWorldgen(arguments.subList(1, arguments.size()));
-            return;
+        switch (arguments.isEmpty() ? "" : arguments.get(0)) {
+            case "probe" -> { runProbe(arguments.subList(1, arguments.size())); return; }
+            case "debug" -> { runDebug(arguments.subList(1, arguments.size())); return; }
+            case "modpack" -> { runModpack(arguments.subList(1, arguments.size())); return; }
+            case "assets" -> { AssetsPrepare.run(arguments.subList(1, arguments.size())); return; }
+            case "setup" -> { runSetup(arguments.subList(1, arguments.size())); return; }
+            case "content" -> { runContent(arguments.subList(1, arguments.size())); return; }
+            case "wait" -> { runWait(arguments.subList(1, arguments.size())); return; }
+            case "scenario" -> { runScenario(arguments.subList(1, arguments.size())); return; }
+            case "worldgen" -> { runWorldgen(arguments.subList(1, arguments.size())); return; }
+            default -> { }
         }
         if (!arguments.isEmpty() && arguments.get(0).equals("screenshot")) {
             runScreenshot(arguments.subList(1, arguments.size()));
