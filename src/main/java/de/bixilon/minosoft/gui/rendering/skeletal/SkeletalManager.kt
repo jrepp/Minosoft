@@ -24,7 +24,7 @@ import org.lwjgl.system.MemoryUtil.memAllocFloat
 class SkeletalManager(
     val context: RenderContext,
 ) {
-    val buffer = context.system.createFloatUniformBuffer(memAllocFloat(MAX_TRANSFORMS * Mat4f.LENGTH))
+    val buffer = context.system.createStreamingUniformBuffer(memAllocFloat(MAX_TRANSFORMS * Mat4f.LENGTH))
     val geckoFaceNormals = context.system.createFloatUniformBuffer(memAllocFloat(MAX_GECKO_FACE_NORMALS * 4))
     val shader = context.system.shader.create(minosoft("skeletal/normal")) { SkeletalShader(it, buffer, geckoFaceNormals) }
     val lightmapShader = context.system.shader.create(minosoft("skeletal/lightmap")) { LightmapSkeletalShader(it, buffer, geckoFaceNormals) }

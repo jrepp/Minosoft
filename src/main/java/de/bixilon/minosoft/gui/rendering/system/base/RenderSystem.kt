@@ -116,6 +116,9 @@ interface RenderSystem {
     fun createVertexBuffer(struct: MeshStruct, data: FloatBuffer, primitive: PrimitiveTypes, index: IntBuffer? = null, reused: Boolean = false): VertexBuffer
 
     fun createFloatUniformBuffer(data: FloatBuffer): FloatUniformBuffer
+
+    /** For data that is uploaded again for every draw. An upload replaces everything. */
+    fun createStreamingUniformBuffer(data: FloatBuffer): FloatUniformBuffer = createFloatUniformBuffer(data)
     fun createFramebuffer(size: Vec2i, scale: Float, texture: TextureModes? = null, depth: DepthModes? = null, stencil: StencilModes? = null): Framebuffer
 
     fun createQuery(type: QueryTypes): RenderQuery

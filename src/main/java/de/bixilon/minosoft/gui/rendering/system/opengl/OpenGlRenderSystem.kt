@@ -36,6 +36,7 @@ import de.bixilon.minosoft.gui.rendering.system.opengl.OpenGlUtil.gl
 import de.bixilon.minosoft.gui.rendering.system.opengl.buffer.FloatOpenGlBuffer
 import de.bixilon.minosoft.gui.rendering.system.opengl.buffer.frame.OpenGlFramebuffer
 import de.bixilon.minosoft.gui.rendering.system.opengl.buffer.uniform.FloatOpenGlUniformBuffer
+import de.bixilon.minosoft.gui.rendering.system.opengl.buffer.uniform.StreamingOpenGlUniformBuffer
 import de.bixilon.minosoft.gui.rendering.system.opengl.buffer.vertex.OpenGlIndexBuffer
 import de.bixilon.minosoft.gui.rendering.system.opengl.buffer.vertex.OpenGlVertexBuffer
 import de.bixilon.minosoft.gui.rendering.system.opengl.error.OpenGlError
@@ -407,6 +408,8 @@ class OpenGlRenderSystem(
     override fun createFloatUniformBuffer(data: FloatBuffer): FloatOpenGlUniformBuffer {
         return FloatOpenGlUniformBuffer(this, nextUniformBufferIndex++, data)
     }
+
+    override fun createStreamingUniformBuffer(data: FloatBuffer) = StreamingOpenGlUniformBuffer(this, nextUniformBufferIndex++, data)
 
     override fun createFramebuffer(size: Vec2i, scale: Float, texture: TextureModes?, depth: DepthModes?, stencil: StencilModes?): OpenGlFramebuffer {
         return OpenGlFramebuffer(this, size, scale, texture, depth, stencil)
