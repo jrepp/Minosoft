@@ -45,7 +45,9 @@ abstract class BackgroundedContainerScreen<C : Container>(
         super.forceRender(centerOffset, consumer, options)
         containerBackground.render(centerOffset, consumer, options)
         val painter = ThemePainter(consumer, options)
-        painter.container(centerOffset, containerBackground.size)
+        if (container is de.bixilon.minosoft.data.container.types.PlayerInventory) {
+            painter.inventoryPanel(centerOffset, containerBackground.size, 4f)
+        } else painter.container(centerOffset, containerBackground.size)
         for (slot in containerElement.slots.values) painter.slot(centerOffset + slot.start, slot.size)
         forceRenderContainerScreen(centerOffset, consumer, options)
     }

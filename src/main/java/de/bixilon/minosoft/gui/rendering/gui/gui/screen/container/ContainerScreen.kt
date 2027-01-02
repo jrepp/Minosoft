@@ -30,6 +30,7 @@ import de.bixilon.minosoft.gui.rendering.util.vec.vec2.Vec2Util.isSmaller
 import de.bixilon.minosoft.modding.loader.fabric.FabricContainerScreenExtensionBinding
 import de.bixilon.minosoft.modding.loader.fabric.FabricContainerScreenExtensionContext
 import de.bixilon.minosoft.modding.loader.fabric.FabricContainerScreenExtensions
+import de.bixilon.minosoft.gui.rendering.gui.gui.screen.recipes.IngredientOverlay
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap
 
 abstract class ContainerScreen<C : Container>(
@@ -45,6 +46,19 @@ abstract class ContainerScreen<C : Container>(
     override var activeDragElement: Element? = null
     protected open val customRenderer: Boolean = false
     private var fabricExtensions: List<FabricContainerScreenExtensionBinding>? = null
+
+    private val recipeOffset = Vec2f(-106f, -4f)
+    private val overlay = lazy {
+        if (guiRenderer.session.registries.recipes.size == 0) null
+        else IngredientOverlay(guiRenderer).apply { parent = this@ContainerScreen }
+    }
+    protected val recipePanel: Element? get() = overlay.value
+    protected open val recipeTab: Boolean get() = false
+
+    private fun standaloneRecipes(): Element? {
+        if (recipeTab || size.x < containerElement.size.x + 2f * -recipeOffset.x) return null
+        return recipePanel
+    }
 
     protected fun extensions(): List<FabricContainerScreenExtensionBinding> {
         fabricExtensions?.let { return it }
@@ -65,6 +79,7 @@ abstract class ContainerScreen<C : Container>(
 
     protected open fun forceRenderContainerScreen(offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
         containerElement.render(offset, consumer, options)
+        standaloneRecipes()?.render(offset + recipeOffset, consumer, options)
         for (binding in extensions()) {
             if (!binding.active || !isExtensionStandalone(binding.extension)) continue
             binding.extension.element.render(offset + binding.extension.offset, consumer, options)
@@ -92,6 +107,10 @@ abstract class ContainerScreen<C : Container>(
             if (inner isGreater extension.element.size) continue
             return Pair(extension.element, inner)
         }
+        standaloneRecipes()?.let { panel ->
+            val inner = position - recipeOffset
+            if (inner.x >= 0f && inner.x < panel.size.x && inner.y >= 0f && inner.y < panel.size.y) return panel to inner
+        }
         if (position isSmaller Vec2f.EMPTY || position isGreater containerElement.size) {
             return null
         }
@@ -114,6 +133,11 @@ abstract class ContainerScreen<C : Container>(
             }
         }
         fabricExtensions = null
+        if (overlay.isInitialized()) try {
+            recipePanel?.onClose()
+        } catch (throwable: Throwable) {
+            failure?.addSuppressed(throwable) ?: run { failure = throwable }
+        }
         try {
             super.onClose()
         } catch (throwable: Throwable) {

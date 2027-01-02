@@ -298,6 +298,7 @@ testing {
                 implementation(project())
                 implementation(project(":render-contracts"))
                 implementation(project(":debug-core"))
+                compileOnly("org.xeustechnologies:jcl-core:2.8")
 
                 implementation("org.objenesis:objenesis:3.5")
 
@@ -333,7 +334,7 @@ testing {
                     testTask.configure {
                         maxHeapSize = "2G"
                         if (
-                            System.getenv("MINOSOFT_OPENGL_TESSELLATION_TEST") == "true" &&
+                            (System.getenv("MINOSOFT_OPENGL_TESSELLATION_TEST") == "true" || System.getenv("MINOSOFT_JEI_GPU") == "1") &&
                             System.getProperty("os.name").contains("mac", ignoreCase = true)
                         ) {
                             jvmArgs("-XstartOnFirstThread")
@@ -1709,6 +1710,7 @@ fun DependencyHandler.lwjgl(name: String? = null, classpath: Boolean = true) {
 }
 
 dependencies {
+    implementation("org.ow2.asm:asm-commons:9.9.1")
     // The optional upstream Gecko reference is loaded reflectively in tests.
     testRuntimeOnly("com.google.code.gson:gson:2.10.1")
     implementation(project(":render-contracts"))

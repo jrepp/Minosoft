@@ -30,8 +30,8 @@ import de.bixilon.minosoft.gui.rendering.gui.gui.screen.container.text.Container
 import de.bixilon.minosoft.gui.rendering.gui.mesh.GUIVertexOptions
 import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
 import de.bixilon.minosoft.gui.rendering.gui.theme.GuiTheme
+import de.bixilon.minosoft.gui.rendering.gui.elements.text.TextElement
 import de.bixilon.minosoft.gui.rendering.gui.theme.ThemePainter
-import de.bixilon.minosoft.gui.rendering.util.vec.vec2.Vec2Util.isSmaller
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap
 import kotlin.reflect.KClass
 
@@ -55,7 +55,9 @@ open class GenericContainerScreen(
     override val customRenderer: Boolean get() = true
     private val containerSize = Vec2f(maxOf(header.size.x, slotRow.size.x, footer.size.x), header.size.y + slotRow.size.y * container.rows + footer.size.y)
 
-    private val title = ContainerText.of(guiRenderer, headerAtlas?.areas?.get("text"), container.title)
+    private val title = TextElement(guiRenderer, container.title?.message?.takeIf { it.isNotBlank() } ?: "Storage", background = null).apply {
+        prefMaxSize = Vec2f(containerSize.x - 16f, 12f)
+    }
     private val inventoryTitle = ContainerText.createInventoryTitle(guiRenderer, footerAtlas?.areas?.get("text"))
 
 
@@ -74,9 +76,9 @@ open class GenericContainerScreen(
         footer.render(centerOffset.final(), consumer, options)
 
         val painter = ThemePainter(consumer, options)
-        painter.container(initialOffset, containerSize)
+        painter.inventoryPanel(initialOffset, containerSize, 4f)
         for (slot in containerElement.slots.values) painter.slot(initialOffset + slot.start, slot.size)
-        if (container.title != null) title?.render(initialOffset, consumer, options)
+        title.render(initialOffset + Vec2f(8f, 3f), consumer, options)
         inventoryTitle?.render(centerOffset.final(), consumer, options)
 
         forceRenderContainerScreen(initialOffset, consumer, options)
@@ -84,9 +86,7 @@ open class GenericContainerScreen(
 
     override fun getAt(position: Vec2f): Pair<Element, Vec2f>? {
         val centerOffset = (size - containerSize) / 2
-        if (position isSmaller centerOffset) {
-            return null
-        }
+        // Side panels can be outside the chest, including to its left.
         return super.getAt(position - centerOffset)
     }
 

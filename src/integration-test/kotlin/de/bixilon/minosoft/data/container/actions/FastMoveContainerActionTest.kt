@@ -44,6 +44,31 @@ class FastMoveContainerActionTest {
         session.assertNoPacket()
     }
 
+    fun fullChestKeepsHotbarAndBackpackSeparate() {
+        val container = createChest()
+        for (i in 0 until 27) container.items[i] = ItemStack(StackableTest2, 64)
+        container.items[54] = ItemStack(StackableTest1, 7)
+        container.items[27] = ItemStack(StackableTest1, 13)
+        container.execute(FastMoveContainerAction(54))
+        assertEquals(container.items[54]?.count, 7)
+        assertEquals(container.items[27]?.count, 13)
+        container.execute(FastMoveContainerAction(27))
+        assertEquals(container.items[54]?.count, 7)
+        assertEquals(container.items[27]?.count, 13)
+    }
+
+    fun partialChestMergeFillsStorageBeforePlayerSlots() {
+        val container = createChest()
+        container.items[27] = ItemStack(StackableTest1, 9)
+        container.items[54] = ItemStack(StackableTest1, 12)
+        container.items[0] = ItemStack(StackableTest1, 62)
+        container.execute(FastMoveContainerAction(27))
+        assertEquals(container.items[0]?.count, 64)
+        assertEquals(container.items[1]?.count, 7)
+        assertEquals(container.items[54]?.count, 12)
+        assertNull(container.items[27])
+    }
+
     fun hotbarToChest() {
         val session = createSession()
         val container = createChest(session)

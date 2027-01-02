@@ -8,6 +8,7 @@
 package de.bixilon.minosoft.modding.loader.neoforge
 
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
+import de.bixilon.minosoft.modding.api.recipe.RecipeResourceColors
 
 import de.bixilon.minosoft.assets.ExternalAssetProviders
 import de.bixilon.minosoft.modding.loader.external.ExternalModAssetsManager
@@ -50,6 +51,16 @@ object NeoForgePackLoader {
             }
             val mekanism = MekanismSupport(scope, ADAPTER_ID, target)
             mekanism.registerModels()
+            scope.own(RecipeResourceColors.register(ResourceLocation.of(ADAPTER_ID)) { key ->
+                val id = key.id.toString()
+                when {
+                    key.id.namespace !in catalog.mods -> null
+                    key.registry.toString() == "minecraft:fluid" -> (MekanismFluidMaterials.all[id] ?: ImmersiveEngineeringFluidMaterials.all[id])?.color
+                    key.registry.toString() == "mekanism:gas" -> MekanismFluidMaterials.all[id]?.color
+                    else -> null
+                }
+            })
+            scope.own(MekanismJei.register(target.artifactPath, catalog))
             scope.own(ImmersiveEngineeringSideModels.register(ADAPTER_ID))
             scope.own(ImmersiveEngineeringSplitModels.register(ADAPTER_ID))
             if(catalog.mods.containsKey("immersiveengineering")) {

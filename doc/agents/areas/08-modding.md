@@ -726,10 +726,153 @@ launcher-owned Fabric server. Iris selects an owned transactional shader
 generation and executes the project's bounded terrain/shadow/final reference
 pack. The official Iris example independently executes transformed
 terrain/cloud/sky/final roots, while its other scene ABIs still fall back and
-broader shader-pack compatibility remains gated. JEI maps an
-owned container control to a paged view of the current session's synchronized
-recipe registry. Its ingredient overlay, transfer, search, bookmarks, and plugin
-APIs remain explicitly unmapped. GeckoLib supplies the exact 1.20.4 content
+broader shader-pack compatibility remains gated. For M4, Minosoft owns RecipeBrowser,
+IngredientOverlay and the crafting transfer fallback. ContainerScreen hosts
+one overlay when recipes exist and there is space. InventoryScreen embeds it
+in a creative tab. ItemElement offers R/U over occupied slots with an empty
+cursor after registered inventory actions have had first refusal. The Fabric
+JEI adapter exposes its screen and settings through the same browser.
+ProfileOptionStore preserves existing bookmarks and settings.
+Exact item IDs distinguish recipe
+outputs from uses, including alternate ingredients. The recipe view preserves
+empty cells and the server’s row width. Left click or R follows ingredients
+to their recipes. Right click or U shows uses with the matching alternative
+in each applicable slot. Backspace restores filters, selection and scroll.
+Page Up and Page Down move through long lists. On 1.20.4 the owned
+CraftingGridTransfer sends CraftingRecipeC2SP for recipes that fit the active
+player grid or table. The server decides whether ingredients can be placed.
+Inventory Management owns storage controls independently of JEI. Check
+JeiLayoutTest and FastMoveContainerActionTest alongside server readback.
+See [M4 browser and callback validation](../evidence/2027-01-02-jei-validation.md) for measured scope and limitations.
+
+For M4, RecipePages is the shared presentation API for registered recipes.
+Register a namespaced provider with scope.own(RecipePages.register(...)).
+Return an empty list to defer, or one page per direction with a category ID,
+row width, ordered ingredients, outputs and optional description. Each menu
+takes a provider snapshot. Closing a registration retires its callback even
+for old snapshots. Existing pages remain readable until the menu closes.
+ProcessingPages adapts ProcessingRecipe and ProcessRequirementsRecipe
+when no provider handles them. R and U index every displayed item output
+and item alternative. RecipeResource keys include registry, ID and tag
+status. RecipeSymbol draws fluid, gas and material symbols. Scoped
+RecipeResourceColors providers can supply tints. R and U traverse exact
+resource references and middle click cycles alternatives. Quantities retain
+source units when supplied. Unresolved tags match only the same tag.
+MekanismRecipesIntegrationTest checks the reference packet against resource
+inputs and outputs. This verifies data independently of visual acceptance.
+RecipePagesTest covers dispatch, retirement, direction and byproducts.
+Transfer handlers still receive the original recipe and enforce their own
+authority. For a trusted plugin already instantiated by its owner,
+`scope.own(JeiPlugins.registerModInfo(ownerId, plugin))` runs only the
+standard JEI mod information phase. The caller supplies the owner ID.
+The callback can add aliases through either IModInfoRegistration overload.
+A new inventory or browser indexes aliases against original mod namespaces.
+The plugin class loader must share Minosoft’s registration interfaces.
+Minosoft supplies the portable IModPlugin subset and JeiPlugin annotation.
+Native callers can use RecipeAliases.registerModInfo
+without JEI. Registration does not scan jars or bypass pack preflight.
+JeiPluginContractIntegrationTest compiles an example against the pinned
+JEI Fabric 17.3.1.5 jar (MINOSOFT_JEI_REFERENCE) and the 1.20.4 Loom
+intermediary jar (MINOSOFT_INTERMEDIARY_REFERENCE). Minecraft is excluded
+from the fixture runtime.
+
+For M4, a trusted integration may also call
+`scope.own(JeiPlugins.registerRecipes(ownerId, plugin, adapter))` for
+a session. The plugin uses the string RecipeType.create factory and
+IRecipeRegistration.addRecipes. Its loader must share both host types.
+The adapter maps each supported record to a Binding with the exact
+registered ID, live recipe object and one native RecipePage for that type.
+Return null to skip unknown records. Close the registration on session
+teardown and register again after replacing recipes. Resolution runs once
+during registration. Browser lookups check both ID and object identity.
+The bridge grants no transfer rights and creates no server recipes.
+
+The contract test compiles the example against JEI Fabric 17.3.1.5 and
+checks atomic failure on duplicate IDs, wrong record types, oversized
+lists, a thrown exception and an unsupported helper call. It checks
+unload, stale recipe replacement and delayed use of the registration.
+Plugins are trusted in-process code. No pack is automatically opted in.
+
+For M4 loaded mods, prefer one scoped call after resolving the session's
+recipe registry. A Minosoft ModMain has a protected modRegistrations scope.
+Approved Fabric and NeoForge integrations can use their activation scope.
+
+```kotlin
+val handle = modRegistrations.registerJei(ownerId, plugin, adapter)
+```
+
+The host runs mod info, category and recipe callbacks synchronously.
+Only a successful group becomes visible. Close the handle when the session
+or recipe registry changes. Mod unload retires any remaining registrations
+before class unloading, including when the mod's own cleanup throws.
+This is explicit use by trusted code. A marker does not authorize execution.
+Content Forge's paired Fabric adapters register search aliases such as
+`@machinery` with the module scope, without executing any server jar code.
+JeiPluginContractIntegrationTest loads an example archive with the actual
+Minosoft class loader and separately verifies the original IModPlugin path.
+
+For M4 categories, use `scope.own(JeiPlugins.registerLayouts(ownerId, plugin, adapter))`
+instead of calling registerRecipes separately. This invokes registerCategories
+and registerRecipes in order. Implement JeiLayouts.Adapter.resolve against
+the live recipe registry and stack against the native item registry. The
+adapter receives a null ingredient type for addIngredientsUnsafe and
+addItemStacks. Implement JeiLayouts.ResourceAdapter to map fluids and
+chemicals to ResourceQuantity before item resolution. A null resource
+falls through to stack. A null stack then skips the page. setFluidRenderer validates tank dimensions.
+PlatformAdapter resolves mapped item and fluid snapshots against session
+items and the owner's chosen fluid unit. Only matching category keys and
+record classes reach isHandled and setRecipe with empty focus.
+
+## M4 JEI drawing and hover callbacks
+
+ArchiveSource scans loaded class metadata for modern and legacy JEI
+markers without class initialization. MinosoftMod.jei.plugins lists entries.
+Call mod.jei.register(modRegistrations, owner, adapter) from a trusted
+integration when the recipe registry is ready. Discovery selects Fabric
+intermediary, Mojang or JEI 4 descriptors for classes referencing JEI.
+Explicit per-entry mappings override inference. Unsupported lifecycle calls
+abort the group. No server jar is discovered or activated through this path.
+Never load a Minecraft installation into the host to satisfy a missing call.
+
+RecipePage.presentation owns quiescent callbacks through the recipe
+registration. Provider retirement clears them even for a card left open.
+The browser replays bounded graphics commands against prepared textures.
+Missing resources defer to native symbols. Visible cards tick for animation.
+Hover passes the displayed choice to the renderer and slot callbacks.
+Shift selects advanced details. Layout and transfer authority stay native.
+
+Run JeiPluginContractIntegrationTest with MINOSOFT_JEI_REFERENCE and
+MINOSOFT_INTERMEDIARY_REFERENCE. Include Brigadier 1.2.9 on the javac
+classpath using MINOSOFT_JEI_BRIGADIER for Minecraft text components.
+Set MINOSOFT_MEKANISM_REFERENCE to
+Mekanism 1.20.4 10.5.20.41 and MINOSOFT_JEI_GUAVA to Guava 32.1.2-jre
+for the isolated ChemicalStackRenderer exercise. MEKANISM_CHEMICAL_105
+maps only that class and its TooltipMode and supplies host chemical data
+and drawing utilities. NeoForgePackLoader also activates the pinned
+MekanismJEI ingredient phase against the catalog. MekanismIngredients
+retains the original registration methods and their two lambdas and
+substitutes snapshot registries and helper types for game boot. All other
+upstream phases remain outside the projected class. Machine recipes use
+the existing packet decoders. Unloading withdraws chemical rendering and
+tooltips with the pack. No arbitrary NeoForge initializer is called.
+
+Set MINOSOFT_JEI4_REFERENCE to JEI 4.16.1.302 to exercise the legacy API.
+Set MINOSOFT_JEI4_AUTOREGLIB to AutoRegLib-1.3-32.jar to run its original JEI plugin against session-supplied LegacyApi.MultiRecipe groups.
+Set MINOSOFT_JEI_LIBRARIES to a trusted 1.20.4 library tree to check the
+isolated runtime import against the original 17.x interfaces. The test
+supplies proxy lookup results. A production caller needs a real runtime.
+Use MINOSOFT_JEI_GPU=1 plus MINOSOFT_REFERENCE_CATALOG and the pinned
+Mekanism reference to run JeiGpuIntegrationTest. It creates an isolated
+OpenGL context and checks the native mesh against a texture frame. It
+does not measure a gameplay frame or qualify full plugin compatibility.
+
+JeiRecipeLayoutTest covers native browsing without an external jar.
+JeiPluginContractIntegrationTest also compiles a category against the pinned
+jar and verifies sparse and shapeless layouts, type mapping, catalysts,
+rollback and unload. Neither fixture qualifies a production mod.
+Arbitrary entrypoint loading, unrestricted Minecraft rendering,
+resource tag expansion and machine-specific transfers
+remain open. GeckoLib supplies the exact 1.20.4 content
 contract used by Naturalist's adapter. The ported Naturalist `5.0.0-pre.4`
 artifact targets 1.20.4 and is hash-pinned through the portable cache. The
 managed Fabric server executes its registry, AI, and spawning behavior beside
@@ -1038,3 +1181,36 @@ and property strings stay in the custom palette. The integration test in
 FabricRemoteRegistrySyncIntegrationTest compares collision, outline and light
 properties for 80 stair states and six slab states. It also checks collision and outline for all 16 screen masks. This covers state geometry
 only. Water flow, placement prediction and rendered pixels need separate checks.
+
+
+### Inventory item actions (M4)
+
+Use `modding.api.item.InventoryActions` for shortcuts on occupied player,
+storage and machine slots. Register once in a mod's registration scope.
+The same action supplies the tooltip hint and handles the key. For example,
+
+```kotlin
+scope.own(InventoryActions.register(
+    id = ResourceLocation("example", "inspect"),
+    key = KeyCodes.KEY_I,
+    label = "Inspect",
+    applies = { slot -> slot.item.namespace == "example" },
+) { renderer, slot ->
+    openInspector(renderer, slot.item, slot.count)
+})
+```
+
+The example's `openInspector` is supplied by the mod. The predicate receives
+a snapshot with the runtime item ID, count, container type, window ID and
+window-relative slot. Keep it cheap and side-effect free. The first matching
+registration owns the letter until it retires. The tooltip shows up to six
+shortcuts. E, Q, F, number keys and nonletters are reserved. The slot must
+still belong to the open container, show its current stack and have an empty
+cursor. Input travels through the active element, so typing in a search field
+does not invoke a hovered-slot command. No global keyboard listener is needed.
+
+Close registrations with the mod scope. Use server requests for mutations and
+revalidate the current window before delayed actions. Use the existing
+FabricContainerScreenExtensions for panels and FabricRecipeTransfers for
+supported recipe handlers. See InventoryActionsTest for collisions and unload,
+JeiLayoutTest for item lookup and FastMoveContainerActionTest for chest routing.

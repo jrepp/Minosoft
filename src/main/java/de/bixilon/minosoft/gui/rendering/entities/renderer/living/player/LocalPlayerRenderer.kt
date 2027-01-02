@@ -25,6 +25,9 @@ open class LocalPlayerRenderer(renderer: EntitiesRenderer, entity: LocalPlayerEn
         renderer.context.camera.view::view.observe(this, instant = true) {
             hitbox.enabled = it.renderSelf
             model?.mainViewEnabled = it.renderSelf
+            vanillaArmor.mainViewEnabled = it.renderSelf
+            vanillaArmorDecorations.mainViewEnabled = it.renderSelf
+            skeletalArmor.mainViewEnabled = it.renderSelf
         }
     }
 

@@ -51,7 +51,7 @@ class ArmAnimator(
     private fun apply(arm: Arms, walking: Float) {
         val transform = this[arm]
         val swinging = swinging[arm.ordinal]
-        transform.matrix.translateAssign(right.pivot)
+        transform.matrix.translateAssign(transform.pivot)
 
         if (swinging.isNaN()) {
             transform.recordRotation(Vec3f(walking, 0.0f, 0.0f))
@@ -73,7 +73,7 @@ class ArmAnimator(
             transform.matrix.rotateRadAssign(rotation)
         }
         transform.matrix
-            .translateAssign(right.nPivot)
+            .translateAssign(transform.nPivot)
 
     }
 

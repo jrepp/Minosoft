@@ -9,6 +9,8 @@
 
 package de.bixilon.minosoft.modding.loader.fabric
 
+import de.bixilon.minosoft.gui.rendering.gui.gui.screen.recipes.ingredientSearchText
+
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.util.json.Jackson
 import de.bixilon.minosoft.data.registries.identified.SourceIdentity

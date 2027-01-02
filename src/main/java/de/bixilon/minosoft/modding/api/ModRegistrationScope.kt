@@ -8,6 +8,9 @@
 package de.bixilon.minosoft.modding.api
 
 import de.bixilon.minosoft.modding.api.contribution.ContributionPublication
+import de.bixilon.minosoft.data.registries.identified.ResourceLocation
+import de.bixilon.minosoft.modding.api.recipe.JeiLayouts
+import de.bixilon.minosoft.modding.api.recipe.JeiPlugins
 
 /** Owns registrations in reverse acquisition order; cleanup runs outside locks. */
 open class ModRegistrationScope : ContributionPublication.Boundary {
@@ -15,6 +18,20 @@ open class ModRegistrationScope : ContributionPublication.Boundary {
     private val cleanup = ArrayDeque<AutoCloseable>()
     @Volatile var closed = false
         private set
+
+    /** The mod owns the plugin instance. Both phases publish together and retire with this scope. */
+    fun registerJei(owner: ResourceLocation, plugin: Any, adapter: JeiLayouts.Adapter): AutoCloseable {
+        check(!closed) { "Registration scope is closed" }
+        val group = ModRegistrationScope()
+        val publication = ContributionPublication.shared
+        publication.prepare {
+            group.own(JeiPlugins.registerModInfo(owner, plugin))
+            group.own(JeiPlugins.registerLayouts(owner, plugin, adapter))
+        }
+        return own(object : ContributionPublication.Boundary {
+            override fun close() = publication.withdraw { group.close() }
+        })
+    }
 
     fun <T : AutoCloseable> own(registration: T): T {
         val rejected = synchronized(lock) {

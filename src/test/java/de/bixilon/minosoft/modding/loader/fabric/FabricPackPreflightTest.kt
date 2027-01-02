@@ -88,7 +88,7 @@ class FabricPackPreflightTest {
     }
 
     @Test
-    fun `pinned JEI surface owns its recipe screen and container extension`() {
+    fun `pinned JEI surface links the native browser without duplicating its overlay`() {
         val metadata = FabricMetadata(
             id = "jei",
             version = "17.3.1.5",
@@ -107,7 +107,7 @@ class FabricPackPreflightTest {
         val scope = FabricRegistrationScope()
         try {
             adapter!!.activate(FabricModProbe(metadata, emptySet(), adapter), scope)
-            assertEquals(listOf(minosoft("jei_container")), FabricContainerScreenExtensions.registrations())
+            assertTrue(FabricContainerScreenExtensions.registrations().isEmpty())
             assertEquals(
                 listOf(minosoft("jei_recipes"), minosoft("jei_options")),
                 FabricScreens.registrations().map { it.id },

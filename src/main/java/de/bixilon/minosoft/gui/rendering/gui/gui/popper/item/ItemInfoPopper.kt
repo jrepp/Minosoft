@@ -30,10 +30,11 @@ import de.bixilon.minosoft.gui.rendering.gui.mesh.consumer.GuiVertexConsumer
 import de.bixilon.minosoft.gui.rendering.gui.theme.GuiTheme
 import de.bixilon.minosoft.modding.api.ModPackInventory
 
-class ItemInfoPopper(
+class ItemInfoPopper @JvmOverloads constructor(
     guiRenderer: GUIRenderer,
     position: Vec2f,
     val stack: ItemStack,
+    private val shortcuts: List<String> = emptyList(),
 ) : MouseTrackedPopper(guiRenderer, position) {
     private val textElement = TextElement(guiRenderer, "", background = null, parent = this)
 
@@ -82,6 +83,10 @@ class ItemInfoPopper(
         if (context.session.profiles.gui.hud.wawla.identifier) {
             text += "\n"
             text += TextComponent(stack.item.displayIdentifier, color = ChatColors.DARK_GRAY)
+        }
+        for (hint in shortcuts) {
+            text += "\n"
+            text += TextComponent(hint, color = GuiTheme.INFO)
         }
         textElement._chatComponent = text
         textElement.forceSilentApply()

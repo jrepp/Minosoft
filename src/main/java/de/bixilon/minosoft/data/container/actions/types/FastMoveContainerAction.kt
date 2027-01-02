@@ -20,6 +20,7 @@ import de.bixilon.minosoft.data.container.sections.ContainerSection
 import de.bixilon.minosoft.data.container.stack.ItemStack
 import de.bixilon.minosoft.data.container.transaction.ContainerTransaction
 import de.bixilon.minosoft.data.container.types.PlayerInventory
+import de.bixilon.minosoft.data.container.types.generic.GenericContainer
 import de.bixilon.minosoft.data.registries.item.stack.StackableItem
 import de.bixilon.minosoft.protocol.network.session.play.PlaySession
 import de.bixilon.minosoft.protocol.packets.c2s.play.container.ContainerClickC2SP
@@ -36,6 +37,10 @@ class FastMoveContainerAction(
         val targets: MutableMap<ContainerSection, IntArrayList> = mutableMapOf()
         for (section in container.sections) {
             if (section == sourceSection) continue // we don't want to swap into the same section, that is just useless
+            // Chest quick-move must cross the storage boundary. A full chest must
+            // never cause a shift-click to move items from the hotbar to the backpack.
+            if (container is GenericContainer && section !== container.sections.first() &&
+                sourceSection !== container.sections.first()) continue
             if (section.count == 0) continue
             val list = IntArrayList()
 

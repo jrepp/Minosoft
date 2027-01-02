@@ -14,6 +14,9 @@
 package de.bixilon.minosoft.modding.loader.fabric
 
 import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
+import de.bixilon.minosoft.modding.api.recipe.RecipeTransfers
+import de.bixilon.minosoft.modding.api.recipe.RecipeTransferContext
+import de.bixilon.minosoft.modding.api.recipe.RecipeTransferHandler
 import de.bixilon.minosoft.recipes.Recipe
 
 data class FabricRecipeTransferContext(
@@ -27,17 +30,15 @@ interface FabricRecipeTransferHandler {
 }
 
 object FabricRecipeTransfers {
-    private val handlers = FabricHookRegistry<FabricRecipeTransferHandler>("recipe-transfers")
+    fun register(owner: String, handler: FabricRecipeTransferHandler): AutoCloseable =
+        RecipeTransfers.register(owner, object : RecipeTransferHandler {
+            override fun supports(context: RecipeTransferContext) = handler.supports(context.fabric())
+            override fun transfer(context: RecipeTransferContext) = handler.transfer(context.fabric())
+        })
 
-    fun register(owner: String, handler: FabricRecipeTransferHandler): AutoCloseable = handlers.register(owner, handler)
+    fun supported(context: FabricRecipeTransferContext) = RecipeTransfers.supported(context.native())
+    fun transfer(context: FabricRecipeTransferContext) = RecipeTransfers.transfer(context.native())
 
-    fun supported(context: FabricRecipeTransferContext): Boolean =
-        handlers.snapshot().any { it.hook.supports(context) }
-
-    fun transfer(context: FabricRecipeTransferContext): Boolean {
-        for (handler in handlers.snapshot()) {
-            if (handler.hook.supports(context) && handler.hook.transfer(context)) return true
-        }
-        return false
-    }
+    private fun RecipeTransferContext.fabric() = FabricRecipeTransferContext(renderer, recipe)
+    private fun FabricRecipeTransferContext.native() = RecipeTransferContext(renderer, recipe)
 }

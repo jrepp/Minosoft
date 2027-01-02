@@ -11,7 +11,8 @@ import de.bixilon.kmath.vec.vec2.f.Vec2f
 import de.bixilon.minosoft.config.settings.BooleanConfigControl
 import de.bixilon.minosoft.config.settings.ConfigEntry
 import de.bixilon.minosoft.config.settings.SettingsSchema
-import de.bixilon.minosoft.data.container.types.PlayerInventory
+import de.bixilon.minosoft.data.container.types.generic.GenericContainer
+import de.bixilon.minosoft.gui.rendering.gui.theme.ThemePainter
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.data.registries.identified.Namespaces.minosoft
 import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
@@ -53,10 +54,10 @@ object InventoryManagementCompatibilityAdapter : FabricCompatibilityAdapter {
         scope.own(
             FabricContainerScreenExtensions.register(id, minosoft("inventory_management")) { context ->
                 FabricContainerScreenExtension(
-                    offset = Vec2f(context.contentSize.x + 7.0f, 8.0f),
+                    offset = Vec2f(context.contentSize.x + 21.0f, -4f),
                     element = InventoryManagementControlsElement(
                         context.renderer,
-                        context.container is PlayerInventory,
+                        context.container !is GenericContainer,
                         InventoryManagementOptions.sortButtons(),
                         InventoryManagementOptions.transferButtons(),
                         InventoryManagementOptions.stackButtons(),
@@ -151,17 +152,17 @@ internal class InventoryManagementControlsElement(
     init {
         if (sortButtons) add("Sort inventory", InventoryManagementOperation.SORT, true)
         if (!playerInventoryOnly) {
-            if (sortButtons) add("Sort container", InventoryManagementOperation.SORT, false)
-            if (transferButtons) {
-                add("Put all", InventoryManagementOperation.TRANSFER, true)
-                add("Take all", InventoryManagementOperation.TRANSFER, false)
-            }
+            if (sortButtons) add("Sort storage", InventoryManagementOperation.SORT, false)
             if (stackButtons) {
                 add("Stack in", InventoryManagementOperation.STACK, true)
                 add("Stack out", InventoryManagementOperation.STACK, false)
             }
+            if (transferButtons) {
+                add("Put all", InventoryManagementOperation.TRANSFER, true)
+                add("Take all", InventoryManagementOperation.TRANSFER, false)
+            }
         }
-        _size = Vec2f(BUTTON_WIDTH, maxOf(0.0f, buttons.size * (BUTTON_HEIGHT + SPACING) - SPACING))
+        _size = Vec2f(BUTTON_WIDTH + 2 * PAD, (buttons.lastOrNull()?.offset?.y ?: 0f) + BUTTON_HEIGHT + PAD)
     }
 
     private fun add(label: String, operation: InventoryManagementOperation, playerInventory: Boolean) {
@@ -171,10 +172,13 @@ internal class InventoryManagementControlsElement(
             size = Vec2f(BUTTON_WIDTH, BUTTON_HEIGHT)
             parent = this@InventoryManagementControlsElement
         }
-        buttons += PositionedButton(button, Vec2f(0.0f, buttons.size * (BUTTON_HEIGHT + SPACING)))
+        val y = buttons.lastOrNull()?.let { it.offset.y + BUTTON_HEIGHT + if (playerInventory) 10f else 4f } ?: PAD
+        buttons += PositionedButton(button, Vec2f(PAD, y))
     }
 
     override fun forceRender(offset: Vec2f, consumer: GuiVertexConsumer, options: GUIVertexOptions?) {
+        if (buttons.isEmpty()) return
+        ThemePainter(consumer, options).inventoryPanel(offset, size)
         for ((button, buttonOffset) in buttons) button.render(offset + buttonOffset, consumer, options)
     }
 
@@ -194,9 +198,9 @@ internal class InventoryManagementControlsElement(
     }
 
     private companion object {
-        const val BUTTON_WIDTH = 78.0f
-        const val BUTTON_HEIGHT = 16.0f
-        const val SPACING = 2.0f
+        const val BUTTON_WIDTH = 86.0f
+        const val BUTTON_HEIGHT = 18.0f
+        const val PAD = 7f
     }
 }
 

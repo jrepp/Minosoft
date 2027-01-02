@@ -107,6 +107,9 @@ open class SkeletalFeature(
         instance.update(this.rotation.unsafe, renderer.matrix.unsafe)
     }
 
+    // Local joints must be posed before the hierarchy bakes render matrices.
+    protected open fun poseJoints(delta: Duration) = Unit
+
     override fun update(delta: Duration) {
         super.update(delta)
         instance.transform.reset()
@@ -153,6 +156,7 @@ open class SkeletalFeature(
                 renderer.renderEffects.publish(this, instance.cemExpression.render)
             }
         }
+        poseJoints(delta)
         instance.transform.transform(instance.matrix.unsafe)
         if (instance.contentAnimation.active) {
             instance.contentAnimation.dispatchEvents()
