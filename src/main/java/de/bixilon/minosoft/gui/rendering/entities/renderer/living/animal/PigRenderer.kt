@@ -13,29 +13,32 @@
 
 package de.bixilon.minosoft.gui.rendering.entities.renderer.living.animal
 
+import de.bixilon.kmath.vec.vec3.f.Vec3f
 import de.bixilon.minosoft.data.entities.entities.animal.Pig
 import de.bixilon.minosoft.data.registries.identified.Identified
 import de.bixilon.minosoft.data.registries.identified.Namespaces.minecraft
 import de.bixilon.minosoft.gui.rendering.entities.EntitiesRenderer
 import de.bixilon.minosoft.gui.rendering.entities.factory.RegisteredEntityModelFactory
+import de.bixilon.minosoft.gui.rendering.entities.model.mob.MobModelFeature
+import de.bixilon.minosoft.gui.rendering.entities.model.mob.QuadrupedModelFeature
 import de.bixilon.minosoft.gui.rendering.models.loader.ModelLoader
 import de.bixilon.minosoft.gui.rendering.models.loader.SkeletalLoader.Companion.sModel
+import de.bixilon.minosoft.gui.rendering.skeletal.baked.BakedSkeletalModel
 
 class PigRenderer(renderer: EntitiesRenderer, entity: Pig) : AnimalRenderer<Pig>(renderer, entity) {
-    init {
-        entity.data.observe<Boolean>(Pig.SADDLED) { unloadModel = true }
-    }
-
     override fun getModel() = when {
         entity.isSaddled -> SADDLED
         else -> PIG
     }
 
+    override fun createFeature(model: BakedSkeletalModel, layers: List<MobModelFeature.Layer>) = QuadrupedModelFeature(this, model, babyHead = BABY_HEAD)
+
 
     companion object : RegisteredEntityModelFactory<Pig>, Identified {
         override val identifier get() = Pig.identifier
-        private val PIG = minecraft("entities/pig/pig").sModel()
-        private val SADDLED = minecraft("entities/pig/saddled").sModel()
+        val PIG = minecraft("entities/pig/pig").sModel()
+        val SADDLED = minecraft("entities/pig/saddled").sModel()
+        private val BABY_HEAD = Vec3f(0.0f, -4.0f, -4.0f)
 
         override fun create(renderer: EntitiesRenderer, entity: Pig) = PigRenderer(renderer, entity)
 

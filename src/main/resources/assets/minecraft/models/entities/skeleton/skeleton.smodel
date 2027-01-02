@@ -1,0 +1,100 @@
+{
+  "elements": {
+    "head": {
+      "from": [-4, 24, -4],
+      "to": [4, 32, 4],
+      "uv": [0, 0],
+      "faces": "all",
+      "texture": "minecraft:entity/skeleton/skeleton",
+      "transform": "head",
+      "children": {
+        "hat": {
+          "from": [-4, 24, -4],
+          "to": [4, 32, 4],
+          "uv": [32, 0],
+          "inflate": 0.5,
+          "faces": "all"
+        }
+      }
+    },
+    "body": {
+      "from": [-4, 12, -2],
+      "to": [4, 24, 2],
+      "uv": [16, 16],
+      "faces": "all",
+      "texture": "minecraft:entity/skeleton/skeleton",
+      "transform": "body"
+    },
+    "right_arm": {
+      "from": [-6, 12, -1],
+      "to": [-4, 24, 1],
+      "uv": [40, 16],
+      "faces": "all",
+      "texture": "minecraft:entity/skeleton/skeleton",
+      "transform": "right_arm"
+    },
+    "right_leg": {
+      "from": [-3, 0, -1],
+      "to": [-1, 12, 1],
+      "uv": [0, 16],
+      "faces": "all",
+      "texture": "minecraft:entity/skeleton/skeleton",
+      "transform": "right_leg"
+    },
+    "left_arm": {
+      "from": [4, 12, -1],
+      "to": [6, 24, 1],
+      "uv": [40, 16],
+      "faces": {
+        "down": {"uv": [46, 18, 44, 16]},
+        "up": {"uv": [44, 16, 42, 18]},
+        "north": {"uv": [48, 18, 46, 30]},
+        "south": {"uv": [44, 18, 42, 30]},
+        "east": {"uv": [42, 18, 40, 30]},
+        "west": {"uv": [46, 18, 44, 30]}
+      },
+      "texture": "minecraft:entity/skeleton/skeleton",
+      "transform": "left_arm"
+    },
+    "left_leg": {
+      "from": [1, 0, -1],
+      "to": [3, 12, 1],
+      "uv": [0, 16],
+      "faces": {
+        "down": {"uv": [6, 18, 4, 16]},
+        "up": {"uv": [4, 16, 2, 18]},
+        "north": {"uv": [8, 18, 6, 30]},
+        "south": {"uv": [4, 18, 2, 30]},
+        "east": {"uv": [2, 18, 0, 30]},
+        "west": {"uv": [6, 18, 4, 30]}
+      },
+      "texture": "minecraft:entity/skeleton/skeleton",
+      "transform": "left_leg"
+    }
+  },
+  "transforms": {
+    "head": {
+      "pivot": [0, 24, 0]
+    },
+    "body": {
+      "pivot": [0, 24, 0]
+    },
+    "right_arm": {
+      "pivot": [-5, 22, 0]
+    },
+    "right_leg": {
+      "pivot": [-2, 12, 0]
+    },
+    "left_arm": {
+      "pivot": [5, 22, 0]
+    },
+    "left_leg": {
+      "pivot": [2, 12, 0]
+    }
+  },
+  "textures": {
+    "minecraft:entity/skeleton/skeleton": {
+      "resolution": [64, 32]
+    }
+  }
+}

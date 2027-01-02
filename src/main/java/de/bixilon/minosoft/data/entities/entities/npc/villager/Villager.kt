@@ -31,7 +31,7 @@ class Villager(session: PlaySession, entityType: EntityType, data: EntityData, p
 
     companion object : EntityFactory<Villager> {
         override val identifier = minecraft("villager")
-        private val VILLAGER_DATA_DATA = EntityDataField("VILLAGER_VILLAGER_DATA")
+        val VILLAGER_DATA_DATA = EntityDataField("VILLAGER_VILLAGER_DATA")
 
         override fun build(session: PlaySession, entityType: EntityType, data: EntityData, position: Vec3d, rotation: EntityRotation): Villager {
             return Villager(session, entityType, data, position, rotation)

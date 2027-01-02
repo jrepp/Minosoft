@@ -1,90 +1,102 @@
 {
   "elements": {
     "body": {
-      "from": [-6, 0, 6],
-      "to": [6, 18, 16],
-      "texture": "minecraft:entity/cow/cow",
+      "from": [-6, 11, -5],
+      "to": [6, 29, 5],
       "uv": [18, 4],
       "rotation": {
         "value": [-90, 0, 0],
-        "origin": [0, 19, 9]
+        "origin": [0, 19, -2]
       },
-      "faces": "all"
+      "faces": "all",
+      "texture": "minecraft:entity/cow/cow",
+      "transform": "body",
+      "children": {
+        "udder": {
+          "from": [-2, 11, 5],
+          "to": [2, 17, 6],
+          "uv": [52, 0],
+          "rotation": {
+            "value": [-90, 0, 0],
+            "origin": [0, 19, -2]
+          },
+          "faces": "all"
+        }
+      }
     },
     "head": {
-      "from": [-4, 16, 7],
-      "to": [4, 24, 13],
+      "from": [-4, 16, 8],
+      "to": [4, 24, 14],
       "uv": [0, 0],
-      "texture": "minecraft:entity/cow/cow",
       "faces": "all",
+      "texture": "minecraft:entity/cow/cow",
       "transform": "head",
       "children": {
         "right_horn": {
-          "from": [-5, 22, 10],
-          "to": [-4, 25, 11],
+          "from": [-5, 22, 11],
+          "to": [-4, 25, 12],
           "uv": [22, 0],
           "faces": "all"
         },
         "left_horn": {
-          "from": [4, 22, 10],
-          "to": [5, 25, 11],
+          "from": [4, 22, 11],
+          "to": [5, 25, 12],
           "uv": [22, 0],
           "faces": "all"
         }
       }
     },
-    "front_right": {
-      "offset": [-4, 0, 6],
-      "from": [-2, 0, -2],
-      "to": [2, 12, 2],
+    "hind_right": {
+      "from": [-6, 0, -9],
+      "to": [-2, 12, -5],
       "uv": [0, 16],
+      "faces": "all",
       "texture": "minecraft:entity/cow/cow",
-      "faces": "-up",
+      "transform": "hind_right"
+    },
+    "hind_left": {
+      "from": [2, 0, -9],
+      "to": [6, 12, -5],
+      "uv": [0, 16],
+      "faces": "all",
+      "texture": "minecraft:entity/cow/cow",
+      "transform": "hind_left"
+    },
+    "front_right": {
+      "from": [-6, 0, 4],
+      "to": [-2, 12, 8],
+      "uv": [0, 16],
+      "faces": "all",
+      "texture": "minecraft:entity/cow/cow",
       "transform": "front_right"
     },
     "front_left": {
-      "offset": [4, 0, 6],
-      "from": [-2, 0, -2],
-      "to": [2, 12, 2],
+      "from": [2, 0, 4],
+      "to": [6, 12, 8],
       "uv": [0, 16],
+      "faces": "all",
       "texture": "minecraft:entity/cow/cow",
-      "faces": "-up",
       "transform": "front_left"
-    },
-    "hind_left": {
-      "offset": [4, 0, -7],
-      "from": [-2, 0, -2],
-      "to": [2, 12, 2],
-      "uv": [0, 16],
-      "texture": "minecraft:entity/cow/cow",
-      "faces": "-up",
-      "transform": "hind_left"
-    },
-    "hind_right": {
-      "offset": [-4, 0, -7],
-      "from": [-2, 0, -2],
-      "to": [2, 12, 2],
-      "uv": [0, 16],
-      "texture": "minecraft:entity/cow/cow",
-      "faces": "-up",
-      "transform": "hind_right"
     }
   },
   "transforms": {
-    "head": {
-      "pivot": [0, 20, 7]
+    "body": {
+      "pivot": [0, 19, -2]
     },
-    "hind_left": {
-      "pivot": [4, 0, -7]
+    "head": {
+      "pivot": [0, 20, 8]
     },
     "hind_right": {
-      "pivot": [-4, 0, -7]
+      "pivot": [-4, 12, -7]
     },
-    "front_left": {
-      "pivot": [4, 0, 6]
+    "hind_left": {
+      "pivot": [4, 12, -7]
     },
     "front_right": {
-      "pivot": [-4, 0, 6]
+      "pivot": [-4, 12, 6]
+    },
+    "front_left": {
+      "pivot": [4, 12, 6]
     }
   },
   "textures": {

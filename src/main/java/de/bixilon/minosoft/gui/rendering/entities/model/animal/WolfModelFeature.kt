@@ -15,88 +15,36 @@ package de.bixilon.minosoft.gui.rendering.entities.model.animal
 
 import de.bixilon.kmath.vec.vec3.f.Vec3f
 import de.bixilon.kutil.primitive.FloatUtil.rad
-import de.bixilon.minosoft.data.entities.entities.animal.Wolf
-import de.bixilon.minosoft.gui.rendering.entities.feature.skeletal.CemEntityExpressionMath
-import de.bixilon.minosoft.gui.rendering.entities.renderer.living.animal.AnimalRenderer
+import de.bixilon.minosoft.gui.rendering.entities.model.mob.QuadrupedModelFeature
 import de.bixilon.minosoft.gui.rendering.entities.renderer.living.animal.WolfRenderer
 import de.bixilon.minosoft.gui.rendering.models.block.element.ModelElement.Companion.BLOCK_SIZE
 import de.bixilon.minosoft.gui.rendering.skeletal.baked.BakedSkeletalModel
-import de.bixilon.minosoft.gui.rendering.skeletal.instance.TransformInstance
 import kotlin.math.PI
-import kotlin.math.cos
 
-/** Moves the parts of a wolf. The model is a standing adult, all offsets and angles are relative to that. */
 class WolfModelFeature(
-    private val wolf: WolfRenderer,
+    wolf: WolfRenderer,
     model: BakedSkeletalModel,
-    collar: BakedSkeletalModel? = null,
-) : AnimalModelFeature<AnimalRenderer<Wolf>>(wolf, model) {
-    private val headPart = instance.transform["head"]
-    private val body = instance.transform["body"]
+    layers: List<Layer>,
+) : QuadrupedModelFeature<WolfRenderer>(wolf, model, layers, BABY_HEAD) {
     private val upperBody = instance.transform["upper_body"]
     private val tail = instance.transform["tail"]
-    private val frontLeft = instance.transform["front_left"]
-    private val frontRight = instance.transform["front_right"]
-    private val hindLeft = instance.transform["hind_left"]
-    private val hindRight = instance.transform["hind_right"]
 
-    /** Only keeps the model loaded, it is drawn with the pose of the wolf */
-    val collar = collar?.createInstance(wolf.renderer.context)
+    override fun updatePose() {
+        val tailSwing = if (mob.angry) 0.0f else -legSwing()
+        val tailPitch = mob.tail - WILD_TAIL
 
-    override val headYaw get() = CemEntityExpressionMath.relativeHeadYaw(renderer.info.headYaw, renderer.info.bodyYaw).toFloat()
-
-    override fun updatePosition() {
-        val baby = wolf.entity.isBaby
-        if (baby) headPart?.matrix?.translateAssign(BABY_HEAD) // the head of a puppy is as big as the one of an adult
-        super.updatePosition()
-
-        val limb = wolf.limb
-        val swing = (cos(limb.swing * SWING_SPEED) * SWING_ANGLE * limb.speed).toFloat()
-        val tailSwing = if (wolf.angry) 0.0f else -swing
-        val tailPitch = wolf.tail - WILD_TAIL
-
-        if (wolf.sitting) {
-            body.pose(baby, SITTING_BODY, SITTING_BODY_PITCH)
-            upperBody.pose(baby, SITTING_UPPER_BODY, SITTING_UPPER_BODY_PITCH)
-            tail.pose(baby, SITTING_TAIL, tailPitch, tailSwing)
-            frontLeft.pose(baby, SITTING_FRONT, SITTING_FRONT_PITCH)
-            frontRight.pose(baby, SITTING_FRONT, SITTING_FRONT_PITCH)
-            hindLeft.pose(baby, SITTING_HIND, SITTING_HIND_PITCH)
-            hindRight.pose(baby, SITTING_HIND, SITTING_HIND_PITCH)
+        if (mob.sitting) {
+            body.pose(SITTING_BODY, SITTING_BODY_PITCH)
+            upperBody.pose(SITTING_UPPER_BODY, SITTING_UPPER_BODY_PITCH)
+            tail.pose(SITTING_TAIL, tailPitch, tailSwing)
+            frontLeft.pose(SITTING_FRONT, SITTING_FRONT_PITCH)
+            frontRight.pose(SITTING_FRONT, SITTING_FRONT_PITCH)
+            hindLeft.pose(SITTING_HIND, SITTING_HIND_PITCH)
+            hindRight.pose(SITTING_HIND, SITTING_HIND_PITCH)
         } else {
-            body.pose(baby)
-            upperBody.pose(baby)
-            tail.pose(baby, pitch = tailPitch, yaw = tailSwing)
-            // diagonal legs move together
-            frontLeft.pose(baby, pitch = swing)
-            frontRight.pose(baby, pitch = -swing)
-            hindLeft.pose(baby, pitch = -swing)
-            hindRight.pose(baby, pitch = swing)
-        }
-    }
-
-    override fun draw() {
-        super.draw()
-        val collar = this.collar ?: return
-        // same geometry, just dyed: shader and transforms of the wolf are still set
-        manager.shader.tint = modelTint(wolf.light.value) * wolf.collarColor
-        collar.model.mesh.draw()
-    }
-
-    override fun unload() {
-        super.unload()
-        collar?.drop()
-    }
-
-    private fun TransformInstance?.pose(baby: Boolean, offset: Vec3f = Vec3f.EMPTY, pitch: Float = 0.0f, yaw: Float = 0.0f) {
-        if (this == null) return
-        matrix.apply {
-            if (baby) scaleAssign(BABY_BODY_SCALE)
-            translateAssign(offset)
-            translateAssign(pivot)
-            rotateYAssign(yaw)
-            rotateXAssign(pitch)
-            translateAssign(nPivot)
+            super.updatePose()
+            upperBody.pose()
+            tail.pose(pitch = tailPitch, yaw = tailSwing)
         }
     }
 
@@ -104,11 +52,7 @@ class WolfModelFeature(
         val WILD_TAIL = (PI / 5.0).toFloat()
         const val ANGRY_TAIL = 1.5393804f
 
-        private const val SWING_SPEED = 0.6662
-        private const val SWING_ANGLE = 1.4
-
-        private const val BABY_BODY_SCALE = 0.5f
-        private val BABY_HEAD = Vec3f(0.0f, -5.0f, -2.0f) / BLOCK_SIZE
+        private val BABY_HEAD = Vec3f(0.0f, -5.0f, -2.0f)
 
         private val SITTING_BODY = Vec3f(0.0f, -4.0f, 2.0f) / BLOCK_SIZE
         private val SITTING_BODY_PITCH = (-45.0f).rad
