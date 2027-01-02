@@ -13,3 +13,17 @@ copy the upstream file, preserve the project notice and prepend LICENSE.txt as a
 the packaged notice and hashes, and run the plugin contract test.
 0c54f36f73222259a7320be60b189df6579d1982d07c6bedce11a6c0b2dccda5  src/main/java/mezz/jei/api/registration/IModInfoRegistration.java
 108c93a97f3011c196b8226f5019a9c09ade318fe3a802be2f7f5ddb2c3a0d04  src/main/resources/META-INF/licenses/JEI-MIT.txt
+
+## Portable recipe registration
+
+IRecipeRegistration.java and ../recipe/RecipeType.java are native
+implementations of a subset of the JEI Fabric 17.3.1.5 binary API.
+The supported path uses RecipeType.create(namespace, path, recipeClass),
+getRecipeClass and addRecipes. The type key includes both the resource
+identifier and record class. The adapter accepts up to 1,024 synchronous
+calls and 16,384 records per registration, including skipped records.
+
+Minecraft constructors, getUid, createFromVanilla, helpers and ingredient
+information are unsupported. Keep these classes in Minosoft's shared
+loader. Never inject them into a Minecraft or JEI installation. See
+JeiPluginContractIntegrationTest for a plugin compiled against the original jar.

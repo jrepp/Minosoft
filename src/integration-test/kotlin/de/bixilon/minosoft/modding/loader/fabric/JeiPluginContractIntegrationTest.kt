@@ -9,6 +9,9 @@ package de.bixilon.minosoft.modding.loader.fabric
 
 import de.bixilon.minosoft.data.registries.identified.Namespaces.minecraft
 import de.bixilon.minosoft.modding.api.recipe.JeiPlugins
+import de.bixilon.minosoft.modding.api.recipe.RecipePage
+import de.bixilon.minosoft.modding.api.recipe.RecipePages
+import de.bixilon.minosoft.recipes.Recipe
 import org.testng.Assert.assertEquals
 import org.testng.Assert.assertFalse
 import org.testng.Assert.assertTrue
@@ -36,9 +39,29 @@ class JeiPluginContractIntegrationTest {
                 import mezz.jei.api.IModPlugin;
                 import mezz.jei.api.JeiPlugin;
                 import mezz.jei.api.registration.IModInfoRegistration;
+                import mezz.jei.api.registration.IRecipeRegistration;
+                import mezz.jei.api.recipe.RecipeType;
                 import net.minecraft.class_2960;
                 @JeiPlugin
-                public final class Example implements IModPlugin {
+                public final class Example implements IModPlugin, Runnable {
+                    private static final RecipeType<String> TYPE = RecipeType.create("example", "press", String.class);
+                    private IRecipeRegistration retained;
+                    private final int mode;
+                    public Example() { this(0); }
+                    public Example(int mode) { this.mode = mode; }
+                    public void run() { retained.addRecipes(TYPE, java.util.List.of("late")); }
+                    @SuppressWarnings({"unchecked", "rawtypes"})
+                    public void registerRecipes(IRecipeRegistration recipes) {
+                        retained = recipes;
+                        recipes.addRecipes(TYPE, java.util.List.of("plate", "unknown"));
+                        switch (mode) {
+                            case 1 -> throw new IllegalStateException("fixture");
+                            case 2 -> recipes.addRecipes(TYPE, java.util.List.of("plate"));
+                            case 3 -> recipes.addRecipes(TYPE, (java.util.List) java.util.List.of(7));
+                            case 4 -> recipes.addRecipes(TYPE, java.util.Collections.nCopies(16385, "unknown"));
+                            case 5 -> recipes.getJeiHelpers();
+                        }
+                    }
                     public class_2960 getPluginUid() { return new class_2960("example", "plugin"); }
                     public void registerModInfo(IModInfoRegistration info) {
                         info.addModAliases("example", "Demo");
@@ -52,6 +75,7 @@ class JeiPluginContractIntegrationTest {
             URLClassLoader(arrayOf(directory.toUri().toURL(), jei.toUri().toURL()), javaClass.classLoader).use { loader ->
                 assertTrue(runCatching { loader.loadClass("net.minecraft.class_2960") }.exceptionOrNull() is ClassNotFoundException)
                 val plugin = loader.loadClass("Example").getConstructor().newInstance()
+                verifyRecipes(plugin)
                 val owner = minecraft("jei_test")
                 JeiPlugins.registerModInfo(owner, plugin).use {
                     assertEquals(de.bixilon.minosoft.modding.api.recipe.RecipeAliases.searchTokens("example"), " @demo @factory")
@@ -61,5 +85,37 @@ class JeiPluginContractIntegrationTest {
         } finally {
             directory.toFile().deleteRecursively()
         }
+    }
+
+    private fun verifyRecipes(plugin: Any) {
+        val owner = minecraft("jei_contract")
+        val id = minecraft("jei_plate")
+        fun nativeRecipe() = object : Recipe { override val category = null }
+        val recipe = nativeRecipe()
+        val adapter = JeiPlugins.Adapter { type, record ->
+            assertEquals(type.toString(), "example:press")
+            if (record == "plate") JeiPlugins.Binding(id, recipe, RecipePage(type, emptyList(), emptyList(), description = "Pressed plate"))
+            else null
+        }
+        val constructor = plugin.javaClass.getConstructor(Int::class.javaPrimitiveType)
+        for (mode in 1..5) {
+            val invalid = constructor.newInstance(mode)
+            val failure = runCatching { JeiPlugins.registerRecipes(owner, invalid, adapter) }.exceptionOrNull()
+            when (mode) {
+                1 -> assertTrue(failure is IllegalStateException)
+                5 -> assertTrue(failure is IllegalArgumentException && failure.cause is NoSuchMethodError)
+                else -> assertTrue(failure is IllegalArgumentException)
+            }
+            assertTrue(RecipePages.snapshot().describe(id, recipe).isEmpty())
+        }
+        val registration = JeiPlugins.registerRecipes(owner, plugin, adapter)
+        val pages = RecipePages.snapshot()
+        registration.use {
+            assertEquals(pages.describe(id, recipe).single().description, "Pressed plate")
+            assertTrue(pages.describe(id, nativeRecipe()).isEmpty())
+            assertTrue(pages.describe(owner, recipe).isEmpty())
+            assertTrue(runCatching { (plugin as Runnable).run() }.exceptionOrNull() is IllegalStateException)
+        }
+        assertTrue(pages.describe(id, recipe).isEmpty())
     }
 }

@@ -766,7 +766,25 @@ without JEI. Registration does not scan jars or bypass pack preflight.
 JeiPluginContractIntegrationTest compiles an example against the pinned
 JEI Fabric 17.3.1.5 jar (MINOSOFT_JEI_REFERENCE) and the 1.20.4 Loom
 intermediary jar (MINOSOFT_INTERMEDIARY_REFERENCE). Minecraft is excluded
-from the fixture runtime. Arbitrary entrypoint loading, JEI category and
+from the fixture runtime.
+
+For M4, a trusted integration may also call
+`scope.own(JeiPlugins.registerRecipes(ownerId, plugin, adapter))` for
+a session. The plugin uses the string RecipeType.create factory and
+IRecipeRegistration.addRecipes. Its loader must share both host types.
+The adapter maps each supported record to a Binding with the exact
+registered ID, live recipe object and one native RecipePage for that type.
+Return null to skip unknown records. Close the registration on session
+teardown and register again after replacing recipes. Resolution runs once
+during registration. Browser lookups check both ID and object identity.
+The bridge grants no transfer rights and creates no server recipes.
+
+The contract test compiles the example against JEI Fabric 17.3.1.5 and
+checks atomic failure on duplicate IDs, wrong record types, oversized
+lists, a thrown exception and an unsupported helper call. It checks
+unload, stale recipe replacement and delayed use of the registration.
+Plugins are trusted in-process code. No pack is automatically opted in.
+Arbitrary entrypoint loading, JEI category and
 runtime callbacks, resource tag expansion and machine-specific transfers
 remain open. GeckoLib supplies the exact 1.20.4 content
 contract used by Naturalist's adapter. The ported Naturalist `5.0.0-pre.4`
