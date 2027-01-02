@@ -55,7 +55,7 @@ class MekanismProcessorBlockEntity(session: PlaySession, position: BlockPosition
             }
             accepted?.let(candidate::add)
         }
-        ports = java.util.List.copyOf(candidate)
+        ports = java.util.List.copyOf(if (Mekanism21.active(session)) candidate.map { Mekanism21.ports(state.block.identifier, it) } else candidate)
     }
 
     override fun toNbt(nbt: MutableJsonObject) {

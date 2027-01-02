@@ -7,6 +7,7 @@
 
 package de.bixilon.minosoft.modding.loader.neoforge
 
+import de.bixilon.minosoft.data.container.machine.MachinePortSide
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -58,6 +59,13 @@ class Mekanism21Test {
         }
         assertEquals(listOf(MekanismMaterialPorts.FLUID), MekanismMaterialPorts.definitions(block("nutritional_liquifier"), true).map { it.domain })
         assertEquals(4, MekanismMaterialPorts.definitions(block("basic_chemical_tank"), false).size)
+    }
+
+    @Test
+    fun `top of the pigment mixer is fixed`() {
+        val ports = MekanismPortControl.configuration(intArrayOf(1, 1, 1, 1, 0, 1))!!
+        assertEquals(MachinePortSide.entries.toSet() - MachinePortSide.TOP, Mekanism21.ports(block("pigment_mixer"), ports).configurableSides)
+        assertSame(ports, Mekanism21.ports(block("crusher"), ports))
     }
 
     @Test
