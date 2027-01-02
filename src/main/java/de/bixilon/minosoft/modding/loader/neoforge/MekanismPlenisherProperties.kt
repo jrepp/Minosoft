@@ -19,7 +19,7 @@ import java.math.BigInteger
 
 /** Exact original ten-tracker plenisher schema; completed discovery does not imply idle maintenance. */
 internal class MekanismPlenisherProperties(fluids: Map<Int, ResourceLocation>) : MekanismMachineProperties {
-    private val state = MekanismMachinePropertyState(listOf(Kind.ACCESS, Kind.INTEGER, Kind.INTEGER,
+    private val state = MekanismMachinePropertyState(listOf(Kind.ACCESS, Kind.INTEGER, Kind.REDSTONE,
         Kind.FLUID, Kind.ENERGY, Kind.ENERGY, Kind.ENERGY, Kind.ENERGY, Kind.FLAG, Kind.FLAG), fluidRegistry = fluids)
     override fun trackUpgrades(definition: MekanismUpgradeDefinition): Boolean = state.trackUpgrades(definition)
     override fun update(buffer: PlayInByteBuffer): MachineScreenSnapshot? = state.update(buffer) { revision, values ->

@@ -7,6 +7,7 @@
 
 package de.bixilon.minosoft.modding.loader.neoforge
 
+import de.bixilon.minosoft.data.container.machine.MachineScreenSnapshot
 import de.bixilon.kutil.concurrent.lock.LockUtil.locked
 import de.bixilon.minosoft.data.container.machine.MachineContainer
 import de.bixilon.minosoft.data.container.machine.MachineLayout
@@ -42,8 +43,12 @@ class NeoForgeMachineAdapter(private val catalog: RemoteRegistryCatalog, private
         this(catalog, GeneratorLimits(solar = solarCapacity))
     private val generators = catalog.mods.containsKey("mekanismgenerators")
     private fun supports(menu: ResourceLocation) = menu in QIO_FREQUENCY_MENUS || menu == CENTRIFUGE || menu == SOLAR_ACTIVATOR || menu == PLENISHER || menu == PUMP || menu in HEATERS || menu == COMBINER || menu == LIQUIFIER || menu in PIGMENT_PROCESSORS || menu in CONVERSION_MACHINES || menu in ORE_PROCESSORS || menu in CHEMICAL_PROCESSORS || menu in ELECTRIC_MACHINES || menu in GAS_MACHINES || menu == SECURITY_DESK || menu == SEPARATOR || menu == SAWMILL || menu == INFUSER || menu == ENERGY_CUBE || menu == FLUID_TANK || menu == CHEMICAL_TANK || menu == MekanismFactoryDefinition.MENU || generators && (menu in SOLAR_MACHINES || menu == HEAT || menu == WIND || menu == GAS_GENERATOR || menu == BIO_GENERATOR)
-    private val infusionRegistry = catalog.registries.getValue("mekanism:infuse_type").entries.associate { it.value to ResourceLocation.of(it.key) }
-    private val gasRegistry = catalog.registries.getValue("mekanism:gas").entries.associate { it.value to ResourceLocation.of(it.key) }
+    /** In 10.7 all of them are in one registry. */
+    private val families = if ("mekanism:chemical" in catalog.registries) listOf("mekanism:chemical") else listOf("mekanism:gas", "mekanism:infuse_type", "mekanism:pigment", "mekanism:slurry")
+    private fun chemicals(family: String, ids: Map<String, Map<Int, ResourceLocation>>? = null): Map<Int, ResourceLocation> {
+        val name = if (family in catalog.registries) family else "mekanism:chemical"
+        return ids?.get(name) ?: catalog.registries.getValue(name).entries.associate { it.value to ResourceLocation.of(it.key) }
+    }
     private val fluids = catalog.registries["minecraft:fluid"].orEmpty().entries.associate { it.value to ResourceLocation.of(it.key) }
     private val menus = catalog.registries.getValue("minecraft:menu").entries.associate { it.value to ResourceLocation.of(it.key) }
     private val states = WeakHashMap<MachineContainer, MekanismMachineProperties>()
@@ -109,7 +114,7 @@ class NeoForgeMachineAdapter(private val catalog: RemoteRegistryCatalog, private
 
     private fun open(session: PlaySession, buffer: PlayInByteBuffer, cubeTier: (PlaySession, String) -> MekanismEnergyCubeConfigurations.Tier,
                      fluidCapacity: (PlaySession, String) -> Int, chemicalCapacity: (PlaySession, String) -> Long, commands: MekanismMachineCommands) {
-        require(session.version.name == "1.20.4") { "Unsupported machine protocol." }
+        NeoForgeRelease.requireSupported(session.version.name)
         val window = buffer.readVarInt()
         require(window in 1..255) { "Invalid machine window ID." }
         val ids=session.registries.remoteRegistryIds
@@ -124,28 +129,28 @@ class NeoForgeMachineAdapter(private val catalog: RemoteRegistryCatalog, private
         val block = session.world[position]?.block?.identifier
         val factory = if (menu == MekanismFactoryDefinition.MENU) MekanismFactoryDefinition.DEFINITIONS[block] else null
         require(if (menu == ENERGY_CUBE) block in CUBE_BLOCKS else if (menu == FLUID_TANK) block in FLUID_TANK_BLOCKS else if (menu == CHEMICAL_TANK) block in CHEMICAL_TANK_BLOCKS else if (menu == MekanismFactoryDefinition.MENU) factory != null else block == menu) { "Machine context does not identify the requested loaded machine." }
-        val layout = factory?.layout ?: when (menu) { in QIO_TRANSFER_MENUS -> QIO_TRANSFER_LAYOUT; QIO_DRIVE_ARRAY -> QIO_DRIVE_LAYOUT; CENTRIFUGE -> CENTRIFUGE_LAYOUT; SOLAR_ACTIVATOR -> SOLAR_ACTIVATOR_LAYOUT; PUMP, PLENISHER -> FLUID_DEVICE_LAYOUT; FUELWOOD_HEATER -> FUELWOOD_LAYOUT; RESISTIVE_HEATER -> RESISTIVE_LAYOUT; COMBINER -> GAS_LAYOUT; LIQUIFIER -> LIQUIFIER_LAYOUT; PIGMENT_EXTRACTOR -> OXIDIZER_LAYOUT; PIGMENT_MIXER -> CHEMICAL_INFUSER_LAYOUT; PAINTING -> PAINTING_LAYOUT; ROTARY -> ROTARY_LAYOUT; REACTION -> REACTION_LAYOUT; DISSOLUTION -> DISSOLUTION_LAYOUT; WASHER -> WASHER_LAYOUT; CRYSTALLIZER -> CRYSTALLIZER_LAYOUT; OXIDIZER -> OXIDIZER_LAYOUT; CHEMICAL_INFUSER -> CHEMICAL_INFUSER_LAYOUT; SECURITY_DESK -> SECURITY_DESK_LAYOUT; SEPARATOR -> SEPARATOR_LAYOUT; SAWMILL -> SAWMILL_LAYOUT; ENERGY_CUBE -> CUBE_LAYOUT; FLUID_TANK -> TANK_LAYOUT; CHEMICAL_TANK -> CHEMICAL_TANK_LAYOUT; in SOLAR_MACHINES, WIND -> SOLAR_LAYOUT; HEAT, GAS_GENERATOR, BIO_GENERATOR -> HEAT_LAYOUT; INFUSER -> CHEMICAL_LAYOUT; in GAS_MACHINES -> GAS_LAYOUT; else -> LAYOUT }
+        val layout = factory?.layout ?: when (menu) { in QIO_TRANSFER_MENUS -> QIO_TRANSFER_LAYOUT; QIO_DRIVE_ARRAY -> QIO_DRIVE_LAYOUT; CENTRIFUGE -> CENTRIFUGE_LAYOUT; SOLAR_ACTIVATOR -> SOLAR_ACTIVATOR_LAYOUT; PUMP, PLENISHER -> FLUID_DEVICE_LAYOUT; FUELWOOD_HEATER -> FUELWOOD_LAYOUT; RESISTIVE_HEATER -> RESISTIVE_LAYOUT; COMBINER -> GAS_LAYOUT; LIQUIFIER -> if (Mekanism21.active(session)) LIQUIFIER_21_LAYOUT else LIQUIFIER_LAYOUT; PIGMENT_EXTRACTOR -> OXIDIZER_LAYOUT; PIGMENT_MIXER -> CHEMICAL_INFUSER_LAYOUT; PAINTING -> PAINTING_LAYOUT; ROTARY -> ROTARY_LAYOUT; REACTION -> REACTION_LAYOUT; DISSOLUTION -> DISSOLUTION_LAYOUT; WASHER -> WASHER_LAYOUT; CRYSTALLIZER -> CRYSTALLIZER_LAYOUT; OXIDIZER -> OXIDIZER_LAYOUT; CHEMICAL_INFUSER -> CHEMICAL_INFUSER_LAYOUT; SECURITY_DESK -> SECURITY_DESK_LAYOUT; SEPARATOR -> SEPARATOR_LAYOUT; SAWMILL -> SAWMILL_LAYOUT; ENERGY_CUBE -> CUBE_LAYOUT; FLUID_TANK -> TANK_LAYOUT; CHEMICAL_TANK -> CHEMICAL_TANK_LAYOUT; in SOLAR_MACHINES, WIND -> SOLAR_LAYOUT; HEAT, GAS_GENERATOR, BIO_GENERATOR -> HEAT_LAYOUT; INFUSER -> CHEMICAL_LAYOUT; in GAS_MACHINES -> GAS_LAYOUT; else -> LAYOUT }
         val properties = if (factory != null) MekanismFactoryProperties(factory,
-            if (factory.gas) registryIds?.get("mekanism:gas") ?: gasRegistry else registryIds?.get("mekanism:infuse_type") ?: infusionRegistry) else when (menu) {
+            if (factory.gas) chemicals("mekanism:gas", registryIds) else chemicals("mekanism:infuse_type", registryIds)) else when (menu) {
             in QIO_TRANSFER_MENUS -> MekanismQIOTransferProperties(menu==QIO_EXPORTER)
             QIO_DRIVE_ARRAY -> MekanismQIODriveProperties()
-            CENTRIFUGE -> MekanismCentrifugeProperties(registryIds?.get("mekanism:gas") ?: gasRegistry)
-            SOLAR_ACTIVATOR -> MekanismSolarActivationProperties(registryIds?.get("mekanism:gas") ?: gasRegistry) {
+            CENTRIFUGE -> MekanismCentrifugeProperties(chemicals("mekanism:gas", registryIds))
+            SOLAR_ACTIVATOR -> MekanismSolarActivationProperties(chemicals("mekanism:gas", registryIds)) {
                 session.world[position]?.properties?.entries?.any { it.key.name == "active" && it.value.toString() == "true" } == true
             }
             PLENISHER -> MekanismPlenisherProperties(registryIds?.get("minecraft:fluid") ?: fluids)
             PUMP -> MekanismPumpProperties(registryIds?.get("minecraft:fluid") ?: fluids)
             in HEATERS -> MekanismHeaterProperties(menu == RESISTIVE_HEATER)
             COMBINER -> MekanismElectricMachineProperties(secondaryInput=true)
-            LIQUIFIER -> MekanismLiquifierProperties(registryIds?.get("minecraft:fluid") ?: fluids)
-            in PIGMENT_PROCESSORS -> MekanismPigmentProcessingProperties(registryIds?.get("mekanism:pigment") ?: catalog.registries.getValue("mekanism:pigment").entries.associate {it.value to ResourceLocation.of(it.key)},when(menu){PIGMENT_EXTRACTOR -> MekanismPigmentProcessingProperties.Process.EXTRACTING; PIGMENT_MIXER -> MekanismPigmentProcessingProperties.Process.MIXING; else -> MekanismPigmentProcessingProperties.Process.PAINTING})
-            in CONVERSION_MACHINES -> MekanismConversionReactionProperties(registryIds?.get("mekanism:gas") ?: gasRegistry,registryIds?.get("minecraft:fluid") ?: fluids,menu==ROTARY)
+            LIQUIFIER -> MekanismLiquifierProperties(registryIds?.get("minecraft:fluid") ?: fluids, Mekanism21.active(session))
+            in PIGMENT_PROCESSORS -> MekanismPigmentProcessingProperties(chemicals("mekanism:pigment", registryIds),when(menu){PIGMENT_EXTRACTOR -> MekanismPigmentProcessingProperties.Process.EXTRACTING; PIGMENT_MIXER -> MekanismPigmentProcessingProperties.Process.MIXING; else -> MekanismPigmentProcessingProperties.Process.PAINTING})
+            in CONVERSION_MACHINES -> MekanismConversionReactionProperties(chemicals("mekanism:gas", registryIds),registryIds?.get("minecraft:fluid") ?: fluids,menu==ROTARY)
             in ORE_PROCESSORS -> MekanismOreRefiningProperties(when(menu) {DISSOLUTION -> MekanismOreRefiningProperties.Process.DISSOLUTION; WASHER -> MekanismOreRefiningProperties.Process.WASHING; else -> MekanismOreRefiningProperties.Process.CRYSTALLIZING},
-                listOf("mekanism:gas","mekanism:infuse_type","mekanism:pigment","mekanism:slurry","minecraft:fluid").associateWith {name ->registryIds?.get(name) ?: catalog.registries.getValue(name).entries.associate {it.value to ResourceLocation.of(it.key)}})
-            in CHEMICAL_PROCESSORS -> MekanismChemicalProcessingProperties(registryIds?.get("mekanism:gas") ?: gasRegistry,menu == CHEMICAL_INFUSER)
+                (families+"minecraft:fluid").associateWith {name ->registryIds?.get(name) ?: catalog.registries.getValue(name).entries.associate {it.value to ResourceLocation.of(it.key)}})
+            in CHEMICAL_PROCESSORS -> MekanismChemicalProcessingProperties(chemicals("mekanism:gas", registryIds),menu == CHEMICAL_INFUSER)
             SECURITY_DESK -> MekanismSecurityDeskProperties()
             CHEMICAL_TANK -> MekanismChemicalTankProperties(chemicalCapacity(session,requireNotNull(block).path.removeSuffix("_chemical_tank")),
-                listOf("mekanism:gas","mekanism:infuse_type","mekanism:pigment","mekanism:slurry").associateWith { name ->
+                families.associateWith { name ->
                     registryIds?.get(name) ?: catalog.registries.getValue(name).entries.associate { it.value to ResourceLocation.of(it.key) }
                 },block.path == "creative_chemical_tank")
             FLUID_TANK -> MekanismFluidTankProperties(fluidCapacity(session, requireNotNull(block).path.removeSuffix("_fluid_tank")), registryIds?.get("minecraft:fluid") ?: fluids)
@@ -157,10 +162,10 @@ class NeoForgeMachineAdapter(private val catalog: RemoteRegistryCatalog, private
             BIO_GENERATOR -> MekanismBioGeneratorProperties(generatorLimits.bio(session), registryIds?.get("minecraft:fluid") ?: fluids) {
                 session.world[position]?.properties?.entries?.any { it.key.name == "active" && it.value.toString() == "true" } == true
             }
-            GAS_GENERATOR -> MekanismGasGeneratorProperties(generatorLimits.gas(session), registryIds?.get("mekanism:gas") ?: gasRegistry)
-            INFUSER -> MekanismChemicalMachineProperties(registryIds?.get("mekanism:infuse_type") ?: infusionRegistry)
-            in GAS_MACHINES -> MekanismChemicalMachineProperties(registryIds?.get("mekanism:gas") ?: gasRegistry,gas=true)
-            SEPARATOR -> MekanismSeparatorProperties(registryIds?.get("mekanism:gas") ?: gasRegistry, registryIds?.get("minecraft:fluid") ?: fluids)
+            GAS_GENERATOR -> MekanismGasGeneratorProperties(generatorLimits.gas(session), chemicals("mekanism:gas", registryIds))
+            INFUSER -> MekanismChemicalMachineProperties(chemicals("mekanism:infuse_type", registryIds))
+            in GAS_MACHINES -> MekanismChemicalMachineProperties(chemicals("mekanism:gas", registryIds),gas=true)
+            SEPARATOR -> MekanismSeparatorProperties(chemicals("mekanism:gas", registryIds), registryIds?.get("minecraft:fluid") ?: fluids)
             SAWMILL -> MekanismElectricMachineProperties(secondaryOutput = true)
             else -> MekanismElectricMachineProperties()
         }
@@ -183,13 +188,13 @@ class NeoForgeMachineAdapter(private val catalog: RemoteRegistryCatalog, private
     }
 
     private fun update(session: PlaySession, buffer: PlayInByteBuffer) {
-        require(session.version.name == "1.20.4") { "Unsupported machine update protocol." }
-        val window = buffer.readUnsignedByte()
+        NeoForgeRelease.requireSupported(session.version.name)
+        val window = if (Mekanism21.active(session)) buffer.readShort().toInt() else buffer.readUnsignedByte()
         val container = session.player.items.opened as? MachineContainer ?: return
         if (container.id != window || !supports(container.type.identifier)) return
         val state = synchronized(states) {
             val wire = states[container] ?: return
-            MekanismSecurityPolicy.normalize(wire.update(buffer) ?: return, protection(session)).also { container.machineState.update(it) }
+            MekanismSecurityPolicy.normalize(wire.update(buffer) ?: return, protection(session)).let { if (Mekanism21.active(session)) merged(it) else it }.also { container.machineState.update(it) }
         }
         latest.set(Observation(WeakReference(container), mapOf("menu" to container.type.identifier.toString(), "window" to window, "synchronized" to true,
             "revision" to state.revision, "energyJoules" to state.energy?.let { BigDecimal(it.value, 4).toPlainString() },
@@ -216,6 +221,8 @@ class NeoForgeMachineAdapter(private val catalog: RemoteRegistryCatalog, private
             "sortingEnabled" to state.sortingEnabled,
             "redstoneMode" to state.redstoneMode?.name, "progress" to state.progress?.value, "requiredTicks" to state.progress?.capacity, "properties" to state.properties)))
     }
+
+    private fun merged(state: MachineScreenSnapshot) = state.copy(chemicals = state.chemicals.map { it.copy(domain = Mekanism21.CHEMICAL) })
 
     companion object {
         val QIO_DRIVE_ARRAY = ResourceLocation.of("mekanism:qio_drive_array")
@@ -259,6 +266,8 @@ class NeoForgeMachineAdapter(private val catalog: RemoteRegistryCatalog, private
         internal val COMBINER = ResourceLocation.of("mekanism:combiner")
         internal val LIQUIFIER = ResourceLocation.of("mekanism:nutritional_liquifier")
         private val LIQUIFIER_LAYOUT = MachineLayout(6,listOf(MachineSlot(2,26,36),MachineSlot(3,146,39),MachineSlot(4,146,65,false),MachineSlot(5,146,18)),panelHeight=194,inventoryY=110)
+        /** 10.7 returns what is left of the food, such as a bowl. */
+        private val LIQUIFIER_21_LAYOUT = MachineLayout(7,listOf(MachineSlot(2,26,36),MachineSlot(3,110,36,false),MachineSlot(4,146,39),MachineSlot(5,146,65,false),MachineSlot(6,146,18)),panelHeight=194,inventoryY=110)
         internal val PIGMENT_EXTRACTOR = ResourceLocation.of("mekanism:pigment_extractor")
         internal val PIGMENT_MIXER = ResourceLocation.of("mekanism:pigment_mixer")
         internal val PAINTING = ResourceLocation.of("mekanism:painting_machine")

@@ -21,12 +21,14 @@ import de.bixilon.minosoft.modding.api.energy.EnergyUnits
 /** Replicated processor resource sides; source machines retain all simulation and routing ownership. */
 class MekanismProcessorBlockEntity(session: PlaySession, position: BlockPosition, state: BlockState) :
     BlockEntity(session,position,state), MekanismPortHost {
-    private val materials = MekanismMaterialPorts.definitions(state.block.identifier)
+    private val materials = MekanismMaterialPorts.definitions(state.block.identifier, Mekanism21.active(session))
     @Volatile private var ports: List<MachinePortConfiguration> = emptyList()
     override fun portConfiguration() = ports.firstOrNull { it.domain == EnergyUnits.ELECTRICAL }
     override fun portConfigurations() = ports
 
-    @Synchronized override fun updateNBT(nbt: JsonObject) {
+    @Synchronized override fun updateNBT(nbt: JsonObject) = update(if (Mekanism21.active(session)) Mekanism21.blockData(nbt) else nbt)
+
+    private fun update(nbt: JsonObject) {
         require(nbt.size <= 64)
         if (!nbt.containsKey("componentConfig")) return
         val config = nbt["componentConfig"];require(config is Map<*, *> && config.size <= 32)

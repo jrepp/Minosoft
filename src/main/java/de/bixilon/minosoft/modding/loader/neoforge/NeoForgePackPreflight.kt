@@ -27,7 +27,8 @@ object NeoForgePackPreflight {
     data class ArtifactSource(val path: Path, val artifact: ExternalModArtifact)
     data class Target(val packId: String, val sources: List<ArtifactSource>,
                       val catalog: RemoteRegistryCatalog, val content: WorldContent, val loaderAssets: Path? = null,
-                      val recovery: Boolean = false) {
+                      val recovery: Boolean = false, val release: NeoForgeRelease = NeoForgeRelease.V20_4,
+                      val channels: NeoForgeNetworkOffer? = null) {
         val artifact: ExternalModArtifact get() = sources.firstOrNull { it.artifact.mods.single().id == "mekanism" }?.artifact ?: sources.first().artifact
         val artifactPath: Path get() = sources.firstOrNull { it.artifact.mods.single().id == "mekanism" }?.path ?: sources.first().path
     }
@@ -46,7 +47,12 @@ object NeoForgePackPreflight {
         val loaderAssets=NeoForgeLoaderAssets.resolve(root,loaderPin?.textValue())
         val catalog = RemoteRegistryCatalogReader.read(root.resolve("metadata/registry-snapshot.json"))
         require(catalog.fingerprint == manifest.path("registrySha256").asText()) { "Authoritative registry catalog hash mismatch." }
-        require(catalog.minecraft == "1.20.4" && catalog.loader == "neoforge" && catalog.loaderVersion == "20.4.253") { "Unsupported NeoForge environment (expect 1.20.4 / neoforge 20.4.253)." }
+        require(catalog.loader == "neoforge") { "The registry catalog is not from a NeoForge server." }
+        val release = NeoForgeRelease.of(catalog.minecraft, catalog.loaderVersion)
+        require(loaderPin == null || loaderPin.textValue() == release.assets.sha256) { "The loader assets are from another release." }
+        // 20.4 servers do not expose their channels, so those contracts are part of the client.
+        val channels = if (release == NeoForgeRelease.V20_4) null else
+            NeoForgeChannelReader.read(root.resolve("metadata/network-channels.json"), release, manifest.path("channelsSha256").asText())
         val paths = Files.list(root.resolve("mods")).use { files ->
             files.filter { Files.isRegularFile(it) && it.extension == "jar" }.limit(65).sorted().toList()
         }
@@ -65,21 +71,14 @@ object NeoForgePackPreflight {
                 "Unsupported NeoForge pack contents (expect our forge_* recovery packs): ${byId.keys}"
             }
         } else {
-            val expected = linkedMapOf("mekanism" to ARTIFACT_SHA256)
-            if ("mekanismgenerators" in catalog.mods) {
-                require(catalog.mods["mekanismgenerators"] == "10.5.20") { "Unsupported Generators version." }
-                expected["mekanismgenerators"] = GENERATORS_SHA256
-            }
-            if ("immersiveengineering" in catalog.mods) {
-                require(catalog.mods["immersiveengineering"] == "11.7.0-184") { "Unsupported Immersive Engineering version." }
-                expected["immersiveengineering"] = IMMERSIVE_SHA256
-            }
+            val expected = release.artifacts.filterKeys { it in catalog.mods }
+            for ((id, pin) in expected) require(catalog.mods[id] == pin.version) { "Unsupported version of $id: ${catalog.mods[id]}" }
             require(byId.keys == expected.keys) { "This NeoForge target requires the exact catalog's pinned artifacts." }
-            for ((id, sha) in expected) require(byId[id]!!.artifact.sha256 == sha) {
+            for ((id, pin) in expected) require(byId.getValue(id).artifact.sha256 == pin.sha256) {
                 "Unsupported or duplicate NeoForge artifact; exact release bytes are required."
             }
         }
-        val issues = ExternalModDependencies.validate(sources.flatMap { it.artifact.descriptors() }, mapOf("minecraft" to "1.20.4", "neoforge" to "20.4.253", "javafml" to "2", "java" to "25"), ModSide.CLIENT)
+        val issues = ExternalModDependencies.validate(sources.flatMap { it.artifact.descriptors() }, mapOf("minecraft" to release.minecraft, "neoforge" to release.loader, "javafml" to release.languageLoader, "java" to "25"), ModSide.CLIENT)
         require(issues.none { it.severity == ModIssueSeverity.ERROR }) { "NeoForge pack dependency preflight failed: $issues" }
         val imported = catalog.externalContent()
         val content = if (recovery) imported else imported.copy(content = imported.content.map { definition ->
@@ -87,6 +86,6 @@ object NeoForgePackPreflight {
                 mining = MekanismBlockMining.properties(de.bixilon.minosoft.data.registries.identified.ResourceLocation.of(definition.id)))
         })
         require(content.content.all { it.id.substringBefore(':') in byId.keys }) { "The reference server contains unsupported additional content mods." }
-        return Target(packId, sources, catalog, content, loaderAssets, recovery)
+        return Target(packId, sources, catalog, content, loaderAssets, recovery, release, channels)
     }
 }

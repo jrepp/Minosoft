@@ -31,19 +31,19 @@ internal object MekanismPortControl {
         return MachinePortConfiguration(EnergyUnits.ELECTRICAL, modes, configurableSides=configurableSides)
     }
 
-    private fun transmission(domain: ResourceLocation): Int = when (domain) {
-        EnergyUnits.ELECTRICAL -> 0; MekanismItemPorts.DOMAIN -> 6
+    private fun transmission(session: PlaySession, domain: ResourceLocation): Int = when (domain) {
+        EnergyUnits.ELECTRICAL -> 0; MekanismItemPorts.DOMAIN -> if (Mekanism21.active(session)) 3 else 6
         else -> requireNotNull(MekanismMaterialPorts.transmission(domain)) { "Unsupported port domain" }
     }
 
     fun encodeEjection(session: PlaySession, position: BlockPosition, domain: ResourceLocation): ByteArray {
-        require(session.version.name == "1.20.4")
-        return PlayOutByteBuffer(session).apply { writeBlockPosition(position);writeVarInt(transmission(domain)) }.toArray()
+        NeoForgeRelease.requireSupported(session.version.name)
+        return PlayOutByteBuffer(session).apply { writeBlockPosition(position);writeVarInt(transmission(session, domain)) }.toArray()
     }
 
     fun encode(session: PlaySession, position: BlockPosition, side: MachinePortSide, action: MachinePortAction, domain: ResourceLocation = EnergyUnits.ELECTRICAL): ByteArray {
-        val transmission = transmission(domain)
-        require(session.version.name == "1.20.4") { "Unsupported port command protocol." }
+        val transmission = transmission(session, domain)
+        NeoForgeRelease.requireSupported(session.version.name)
         return PlayOutByteBuffer(session).apply {
             writeBlockPosition(position)
             writeVarInt(when (action) { MachinePortAction.NEXT -> 0; MachinePortAction.PREVIOUS -> 1; MachinePortAction.DISABLE -> 2 })

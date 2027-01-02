@@ -30,5 +30,6 @@ object RecipeSerializerIds {
         "smithing_transform", "smithing_trim", "crafting_decorated_pot",
     ).map { minecraft(it) }
 
-    operator fun get(id: Int): ResourceLocation = V_1_21_1.getOrNull(id) ?: throw IllegalArgumentException("Unknown recipe serializer: $id")
+    /** Servers with mods have sent the names of all ids before. */
+    operator fun get(id: Int, names: Map<Int, ResourceLocation>? = null): ResourceLocation = names?.get(id) ?: V_1_21_1.getOrNull(id) ?: throw IllegalArgumentException("Unknown recipe serializer: $id")
 }

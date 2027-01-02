@@ -17,7 +17,7 @@ import de.bixilon.minosoft.gui.rendering.models.block.element.ModelQuad
 object NeoForgeObjModels {
     val FORMAT=ResourceLocation.of("neoforge:obj")
     fun register(owner: String): AutoCloseable = BlockModelContributions.registerNormalizer(owner,FORMAT) { version,assets,_,data ->
-        require(version=="1.20.4")
+        NeoForgeRelease.requireSupported(version)
         normalize(assets,data)
     }
     fun normalize(assets: AssetsManager,data: JsonObject): JsonObject {

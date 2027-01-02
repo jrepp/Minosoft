@@ -24,7 +24,7 @@ object MekanismRobitModels {
     fun register(owner: String,skins: MekanismRobitSkins): AutoCloseable {
         val scope=ModRegistrationScope()
         try {
-            scope.own(BlockModelContributions.registerNormalizer(owner,FORMAT) { version,_,_,data ->require(version=="1.20.4");normalize(data)})
+            scope.own(BlockModelContributions.registerNormalizer(owner,FORMAT) { version,_,_,data ->NeoForgeRelease.requireSupported(version);normalize(data)})
             scope.own(ItemModelContributions.register(owner,CONTRIBUTION) { context,item ->
                 // Explicit resource bindings retain priority, matching the original missing-texture-only replacement.
                 if(item.contribution!=CONTRIBUTION || item.textures?.get("robit")!=ResourceLocation.of("mekanism:textures/entity/robit/robit.png"))return@register null
@@ -35,7 +35,7 @@ object MekanismRobitModels {
                     requireNotNull(context.models.item.prepare(selected))
                 }
                 ItemModelContribution(prototypes.first().decorated { base ->
-                    SelectedItemRender(prototypes.mapIndexed {index,prototype ->if(index==0)base else prototype.bake()}) {stack ->skins.select(context.session,stack.nbt.nbt)}
+                    SelectedItemRender(prototypes.mapIndexed {index,prototype ->if(index==0)base else prototype.bake()}) {stack ->skins.select(context.session,Mekanism21.itemData(stack))}
                 },complete=true)
             })
             return scope

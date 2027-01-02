@@ -26,7 +26,9 @@ import de.bixilon.minosoft.util.lifecycle.QuiescentCallback
 /** Replicated single-hop bounding references end here; native use still sends the ordinary target packet. */
 class MekanismBoundingBlockEntity private constructor(session: PlaySession,position: BlockPosition,state: BlockState,private val gate: QuiescentCallback<Unit>) : BlockEntity(session,position,state), InteractBlockHandler {
     @Volatile private var main: BlockPosition? = null
-    override fun updateNBT(nbt: JsonObject) {
+    override fun updateNBT(nbt: JsonObject) = update(if (Mekanism21.active(session)) Mekanism21.blockData(nbt) else nbt)
+
+    private fun update(nbt: JsonObject) {
         require(nbt.size<=64)
         if(!nbt.containsKey("main"))return
         val raw=nbt["main"];require(raw is Map<*,*> && raw.size<=3 && raw.keys.all {it in setOf("X","Y","Z")})

@@ -38,6 +38,15 @@ internal object MekanismMaterialPorts {
     private val gasBidirectional = Definition(GAS,2,MachinePortKind.CHEMICAL,setOf(0,1,4,7))
     private val gasOutputs = Definition(GAS,2,MachinePortKind.CHEMICAL,setOf(0,5,6))
     private val infusion = Definition(INFUSION,3,MachinePortKind.CHEMICAL,setOf(0,1,4,7))
+    /** @param merged if all chemicals are configured together, as since 10.7 */
+    fun definitions(block: ResourceLocation, merged: Boolean): List<Definition> {
+        val definitions = definitions(block)
+        val chemicals = definitions.filter { it.kind == MachinePortKind.CHEMICAL }
+        if (!merged || chemicals.isEmpty()) return definitions
+        val chemical = chemicals.first().copy(domain = Mekanism21.CHEMICAL, transmission = GAS_TRANSMISSION, allowed = chemicals.flatMapTo(hashSetOf()) { it.allowed })
+        return definitions.mapNotNull { if (it == chemicals.first()) chemical else it.takeIf { it.kind != MachinePortKind.CHEMICAL } }
+    }
+
     fun definitions(block: ResourceLocation): List<Definition> {
         val factory = MekanismFactoryDefinition.DEFINITIONS[block]
         return when {
@@ -63,7 +72,8 @@ internal object MekanismMaterialPorts {
             else -> emptyList()
         }
     }
-    fun transmission(domain: ResourceLocation): Int? = when(domain) { FLUID -> 1;GAS -> 2;INFUSION -> 3;PIGMENT -> 4;SLURRY -> 5;else -> null }
+    private const val GAS_TRANSMISSION = 2
+    fun transmission(domain: ResourceLocation): Int? = when(domain) { Mekanism21.CHEMICAL -> GAS_TRANSMISSION; FLUID -> 1;GAS -> 2;INFUSION -> 3;PIGMENT -> 4;SLURRY -> 5;else -> null }
     fun encode(config: MachinePortConfiguration): IntArray = config.roles.mapIndexed { index,role ->
         if(config.modes[index] == MachinePortMode.DISABLED) 0 else when(role) {
             MachinePortRole.INPUT -> 1;MachinePortRole.PRIMARY_INPUT -> 2;MachinePortRole.SECONDARY_INPUT -> 3;MachinePortRole.OUTPUT -> 4

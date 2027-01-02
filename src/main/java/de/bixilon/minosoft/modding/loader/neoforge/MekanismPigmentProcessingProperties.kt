@@ -29,7 +29,7 @@ internal class MekanismPigmentProcessingProperties(pigments: Map<Int,ResourceLoc
     }
     private val energyIndex=3+tanks.size
     private val extraIndex=energyIndex+4+errors.size
-    private val state=MekanismMachinePropertyState(listOf(Kind.ACCESS,Kind.INTEGER,Kind.INTEGER)+List(tanks.size){Kind.PIGMENT}+List(4){Kind.ENERGY}+List(errors.size){Kind.FLAG}+
+    private val state=MekanismMachinePropertyState(listOf(Kind.ACCESS,Kind.INTEGER,Kind.REDSTONE)+List(tanks.size){Kind.PIGMENT}+List(4){Kind.ENERGY}+List(errors.size){Kind.FLAG}+
         if(mixing)listOf(Kind.ENERGY) else List(2){Kind.INTEGER},pigmentRegistry=pigments,pigmentCapacity=capacities.max())
     override fun trackUpgrades(definition: MekanismUpgradeDefinition)=state.trackUpgrades(definition)
     override fun trackEjection(definition: MekanismEjectionDefinition)=state.trackEjection(definition)

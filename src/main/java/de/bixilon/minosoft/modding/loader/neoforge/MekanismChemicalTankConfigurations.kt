@@ -50,7 +50,7 @@ class MekanismChemicalTankConfigurations : AutoCloseable {
             // decoder truncates long decimal tokens, so retain the exact source parser's numbers.
             val exact = TomlParser().parse(bytes.toString(Charsets.UTF_8))
             val values = listOf("basic", "advanced", "elite", "ultimate", "creative").associateWith { tier ->
-                val value = exact.get<Any>(listOf("tier","chemical_tanks","${tier}Storage"))
+                val value = exact.get<Any>(listOf("tier","chemical_tanks","${tier}Storage")) ?: exact.get<Any>(listOf("chemical_tanks","${tier}Capacity"))
                 require(value is Long || value is Int) { "Invalid $tier tank capacity." }
                 (value as Number).toLong().also { require(it > 0L) { "Invalid $tier tank capacity." } }
             }

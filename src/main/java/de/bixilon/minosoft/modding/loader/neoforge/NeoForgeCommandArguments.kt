@@ -13,15 +13,20 @@ import de.bixilon.minosoft.commands.parser.minosoft.enums.ChoiceParser
 
 /** The pinned upstream ModIdArgument is an unquoted word with no wire properties. */
 object NeoForgeCommandArguments {
+    private val ENUMS = mapOf(
+        "net.neoforged.fml.config.ModConfig\$Type" to listOf("COMMON", "CLIENT", "SERVER"), // 20.4
+        "net.neoforged.neoforge.server.command.ConfigCommand\$ServerModConfigType" to listOf("COMMON", "SERVER"), // 21.1
+    )
+
     fun register(owner: String): AutoCloseable = ExternalArgumentDecoders.registry.register(owner) { type, buffer ->
         if (type.namespace != "neoforge") null else {
-            require(buffer.session.version.name == "1.20.4") { "Unsupported NeoForge argument protocol." }
+            require(NeoForgeRelease.entries.any { it.minecraft == buffer.session.version.name }) { "Unsupported NeoForge argument protocol." }
             when (type.toString()) {
                 "neoforge:modid" -> StringParser()
                 "neoforge:enum" -> {
                     val name = buffer.readString()
-                    require(name == "net.neoforged.fml.config.ModConfig\$Type") { "Unsupported NeoForge enum class: $name" }
-                    ChoiceParser(listOf("COMMON", "CLIENT", "SERVER"))
+                    val choices = requireNotNull(ENUMS[name]) { "Unsupported NeoForge enum class: $name" }
+                    ChoiceParser(choices)
                 }
                 else -> throw IllegalArgumentException("Unsupported NeoForge command argument: $type")
             }

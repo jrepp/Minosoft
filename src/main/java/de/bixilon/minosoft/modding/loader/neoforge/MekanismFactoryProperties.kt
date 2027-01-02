@@ -24,7 +24,7 @@ internal class MekanismFactoryProperties(private val definition: MekanismFactory
     private val errorStart = progressStart + definition.processes
     private val usageIndex = errorStart + definition.processes * definition.errors.size
     private val capacity = (if (definition.gas) 210L else 1000L) * definition.processes
-    private val state = MekanismMachinePropertyState(listOf(Kind.ACCESS, Kind.INTEGER, Kind.INTEGER) +
+    private val state = MekanismMachinePropertyState(listOf(Kind.ACCESS, Kind.INTEGER, Kind.REDSTONE) +
         (if (definition.chemical) listOf(if (definition.gas) Kind.GAS else Kind.INFUSION) else emptyList()) +
         List(4) { Kind.ENERGY } + List(definition.processes) { Kind.INTEGER } +
         List(definition.processes * definition.errors.size) { Kind.FLAG } + listOf(Kind.ENERGY, Kind.FLAG, Kind.INTEGER),

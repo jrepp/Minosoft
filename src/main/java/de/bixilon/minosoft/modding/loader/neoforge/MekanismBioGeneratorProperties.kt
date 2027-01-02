@@ -20,7 +20,7 @@ import java.math.BigInteger
 /** Six base trackers plus the independently replicated active block state; no source execution crosses this edge. */
 internal class MekanismBioGeneratorProperties(private val limits: MekanismBioGeneratorConfigurations.Limits,
     fluids: Map<Int, ResourceLocation>, private val active: () -> Boolean) : MekanismMachineProperties {
-    private val state = MekanismMachinePropertyState(listOf(Kind.ACCESS, Kind.INTEGER, Kind.INTEGER, Kind.FLUID, Kind.ENERGY, Kind.ENERGY), fluidRegistry = fluids)
+    private val state = MekanismMachinePropertyState(listOf(Kind.ACCESS, Kind.INTEGER, Kind.REDSTONE, Kind.FLUID, Kind.ENERGY, Kind.ENERGY), fluidRegistry = fluids)
     private var lastActive: Boolean? = null
     override fun trackUpgrades(definition: MekanismUpgradeDefinition): Boolean = state.trackUpgrades(definition)
     override fun update(buffer: PlayInByteBuffer): MachineScreenSnapshot? = state.update(buffer, ::build)

@@ -18,8 +18,9 @@ Minecraft 1.21.1 / [NeoForge 21.1.200](https://maven.neoforged.net/releases/net/
 The installer pin and both platform argument templates were verified against the
 published artifact. The published [Mekanism 10.7.20.86](https://modrinth.com/mod/mekanism/version/FySlQ9qE)
 JAR declares Minecraft 1.21.1 and NeoForge 21.1.194 or newer. Focused launcher
-tests cover release selection, version checks and process ownership. Native
-client adaptation and a live 1.21.1 join remain open.
+tests cover release selection, version checks and process ownership. Minosoft
+[joins that server](../evidence/2027-01-02-neoforge-1211-mekanism-join.md); its
+recipes, machine screens and models remain open.
 
 The [shared activation ownership checkpoint](../evidence/2026-12-10-mod-activation-ownership.md)
 uses the same lifecycle owner for Fabric, NeoForge and their external bootstrap

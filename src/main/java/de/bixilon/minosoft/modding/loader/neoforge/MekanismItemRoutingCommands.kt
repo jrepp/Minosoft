@@ -21,7 +21,7 @@ internal class MekanismItemRoutingCommands(private val valid: (MachineContainer)
     override fun acceptsPattern(kind: MachineItemRule.Pattern.Kind,value: String)=MekanismQIOFilterCodec.accepts(kind,value)
     override fun fromStack(container: MachineContainer,stack: ItemStack,fuzzy: Boolean)=MachineItemRule.Item(stack.item.identifier,ImmutableNbtCompound(stack.toNbt(container.session.version,container.session.registries)),fuzzy)
     private fun request(container: MachineContainer,channel: String,body: PlayOutByteBuffer.()->Unit): Boolean {
-        val buffer=PlayOutByteBuffer(container.session);require(container.session.version.name=="1.20.4");buffer.body();val bytes=buffer.toArray();require(bytes.size<=1048576)
+        val buffer=PlayOutByteBuffer(container.session);NeoForgeRelease.requireSupported(container.session.version.name);buffer.body();val bytes=buffer.toArray();require(bytes.size<=1048576)
         container.session.connection.send(ChannelC2SP(ResourceLocation.of("mekanism:$channel"),bytes,rawData=true));return true
     }
     override fun add(container: MachineContainer,filter: MachineItemFilter): Boolean=gate.invoke {

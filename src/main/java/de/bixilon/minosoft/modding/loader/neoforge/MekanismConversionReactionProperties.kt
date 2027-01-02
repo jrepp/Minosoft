@@ -24,7 +24,7 @@ internal class MekanismConversionReactionProperties(gases: Map<Int,ResourceLocat
         else listOf("not_enough_energy","not_enough_item_input","not_enough_fluid_input","not_enough_gas_input","not_enough_item_output_space","not_enough_gas_output_space","input_does_not_produce_output")
     private val energyIndex=if(rotary)5 else 6
     private val extraIndex=energyIndex+4+errors.size
-    private val state=MekanismMachinePropertyState(listOf(Kind.ACCESS,Kind.INTEGER,Kind.INTEGER,Kind.GAS)+(if(rotary)emptyList() else listOf(Kind.GAS))+Kind.FLUID+
+    private val state=MekanismMachinePropertyState(listOf(Kind.ACCESS,Kind.INTEGER,Kind.REDSTONE,Kind.GAS)+(if(rotary)emptyList() else listOf(Kind.GAS))+Kind.FLUID+
         List(4){Kind.ENERGY}+List(errors.size){Kind.FLAG}+if(rotary)listOf(Kind.FLAG,Kind.ENERGY) else List(2){Kind.INTEGER},gasRegistry=gases,gasCapacity=10000L,fluidRegistry=fluids)
     override fun trackUpgrades(definition: MekanismUpgradeDefinition)=state.trackUpgrades(definition)
     override fun trackEjection(definition: MekanismEjectionDefinition)=state.trackEjection(definition)

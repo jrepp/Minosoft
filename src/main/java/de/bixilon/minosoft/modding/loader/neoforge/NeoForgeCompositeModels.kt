@@ -18,7 +18,7 @@ import de.bixilon.minosoft.gui.rendering.models.block.element.ModelOrientation
 object NeoForgeCompositeModels {
     val FORMAT=ResourceLocation.of("neoforge:composite")
     fun register(owner: String): AutoCloseable = BlockModelContributions.registerNormalizer(owner,FORMAT) { version,_,_,data ->
-        require(version=="1.20.4");normalize(data)
+        NeoForgeRelease.requireSupported(version);normalize(data)
     }
     fun normalize(data: JsonObject): JsonObject {
         require(data["loader"]==FORMAT.toString())
