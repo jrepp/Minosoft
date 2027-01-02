@@ -1,137 +1,134 @@
 {
   "elements": {
     "body": {
-      "from": [-4, 0, -4],
-      "to": [4, 16, 2],
-      "texture": "minecraft:entity/sheep/sheep",
+      "from": [-4, 13, -1],
+      "to": [4, 29, 5],
       "uv": [28, 8],
       "rotation": {
         "value": [-90, 0, 0],
-        "origin": [0, 9, -1]
+        "origin": [0, 19, -2]
       },
-      "faces": "all"
+      "faces": "all",
+      "texture": "minecraft:entity/sheep/sheep",
+      "transform": "body"
     },
     "head": {
-      "from": [-3, 12, 7],
-      "to": [3, 18, 15],
+      "from": [-3, 16, 6],
+      "to": [3, 22, 14],
       "uv": [0, 0],
-      "texture": "minecraft:entity/sheep/sheep",
       "faces": "all",
+      "texture": "minecraft:entity/sheep/sheep",
       "transform": "head"
     },
-    "front_right": {
-      "offset": [-3, 0, 5],
-      "from": [-2, 0, -2],
-      "to": [2, 6, 2],
+    "hind_right": {
+      "from": [-5, 0, -9],
+      "to": [-1, 12, -5],
       "uv": [0, 16],
+      "faces": "all",
       "texture": "minecraft:entity/sheep/sheep",
-      "faces": "-up",
+      "transform": "hind_right"
+    },
+    "hind_left": {
+      "from": [1, 0, -9],
+      "to": [5, 12, -5],
+      "uv": [0, 16],
+      "faces": "all",
+      "texture": "minecraft:entity/sheep/sheep",
+      "transform": "hind_left"
+    },
+    "front_right": {
+      "from": [-5, 0, 3],
+      "to": [-1, 12, 7],
+      "uv": [0, 16],
+      "faces": "all",
+      "texture": "minecraft:entity/sheep/sheep",
       "transform": "front_right"
     },
     "front_left": {
-      "offset": [3, 0, 5],
-      "from": [-2, 0, -2],
-      "to": [2, 6, 2],
+      "from": [1, 0, 3],
+      "to": [5, 12, 7],
       "uv": [0, 16],
+      "faces": "all",
       "texture": "minecraft:entity/sheep/sheep",
-      "faces": "-up",
       "transform": "front_left"
     },
-    "hind_left": {
-      "offset": [3, 0, -6],
-      "from": [-2, 0, -2],
-      "to": [2, 6, 2],
-      "uv": [0, 16],
-      "texture": "minecraft:entity/sheep/sheep",
-      "faces": "all",
-      "transform": "hind_left"
-    },
-    "hind_right": {
-      "offset": [-3, 0, -6],
-      "from": [-2, 0, -2],
-      "to": [2, 6, 2],
-      "uv": [0, 16],
-      "texture": "minecraft:entity/sheep/sheep",
-      "faces": "all",
-      "transform": "hind_right"
-    },
     "wool_body": {
-      "from": [-4, 0, -4],
-      "to": [4, 16, 2],
-      "inflate": 1.75,
-      "texture": "minecraft:entity/sheep/sheep_fur",
+      "from": [-4, 13, -1],
+      "to": [4, 29, 5],
       "uv": [28, 8],
+      "inflate": 1.75,
       "rotation": {
         "value": [-90, 0, 0],
-        "origin": [0, 9, -1]
+        "origin": [0, 19, -2]
       },
-      "faces": "all"
+      "faces": "all",
+      "texture": "minecraft:entity/sheep/sheep_fur",
+      "transform": "body"
     },
     "wool_head": {
-      "from": [-3, 12, 9],
-      "to": [3, 18, 15],
-      "inflate": 0.6,
+      "from": [-3, 16, 6],
+      "to": [3, 22, 12],
       "uv": [0, 0],
-      "texture": "minecraft:entity/sheep/sheep_fur",
+      "inflate": 0.6,
       "faces": "all",
+      "texture": "minecraft:entity/sheep/sheep_fur",
       "transform": "head"
     },
-    "wool_front_right": {
-      "offset": [-3, 0, 5],
-      "from": [-2, 0, -2],
-      "to": [2, 6, 2],
-      "inflate": 0.5,
+    "wool_hind_right": {
+      "from": [-5, 6, -9],
+      "to": [-1, 12, -5],
       "uv": [0, 16],
-      "texture": "minecraft:entity/sheep/sheep_fur",
+      "inflate": 0.5,
       "faces": "all",
+      "texture": "minecraft:entity/sheep/sheep_fur",
+      "transform": "hind_right"
+    },
+    "wool_hind_left": {
+      "from": [1, 6, -9],
+      "to": [5, 12, -5],
+      "uv": [0, 16],
+      "inflate": 0.5,
+      "faces": "all",
+      "texture": "minecraft:entity/sheep/sheep_fur",
+      "transform": "hind_left"
+    },
+    "wool_front_right": {
+      "from": [-5, 6, 3],
+      "to": [-1, 12, 7],
+      "uv": [0, 16],
+      "inflate": 0.5,
+      "faces": "all",
+      "texture": "minecraft:entity/sheep/sheep_fur",
       "transform": "front_right"
     },
     "wool_front_left": {
-      "offset": [3, 0, 5],
-      "from": [-2, 0, -2],
-      "to": [2, 6, 2],
-      "inflate": 0.5,
+      "from": [1, 6, 3],
+      "to": [5, 12, 7],
       "uv": [0, 16],
-      "texture": "minecraft:entity/sheep/sheep_fur",
+      "inflate": 0.5,
       "faces": "all",
+      "texture": "minecraft:entity/sheep/sheep_fur",
       "transform": "front_left"
-    },
-    "wool_hind_left": {
-      "offset": [3, 0, -6],
-      "from": [-2, 0, -2],
-      "to": [2, 6, 2],
-      "inflate": 0.5,
-      "uv": [0, 16],
-      "texture": "minecraft:entity/sheep/sheep_fur",
-      "faces": "all",
-      "transform": "hind_left"
-    },
-    "wool_hind_right": {
-      "offset": [-3, 0, -6],
-      "from": [-2, 0, -2],
-      "to": [2, 6, 2],
-      "inflate": 0.5,
-      "uv": [0, 16],
-      "texture": "minecraft:entity/sheep/sheep_fur",
-      "faces": "all",
-      "transform": "hind_right"
     }
   },
   "transforms": {
-    "head": {
-      "pivot": [0, 14, 7]
+    "body": {
+      "pivot": [0, 19, -2]
     },
-    "hind_left": {
-      "pivot": [3, 0, -6]
+    "head": {
+      "pivot": [0, 18, 8]
     },
     "hind_right": {
-      "pivot": [-3, 0, -6]
+      "pivot": [-3, 12, -7]
     },
-    "front_left": {
-      "pivot": [3, 0, 5]
+    "hind_left": {
+      "pivot": [3, 12, -7]
     },
     "front_right": {
-      "pivot": [-3, 0, 5]
+      "pivot": [-3, 12, 5]
+    },
+    "front_left": {
+      "pivot": [3, 12, 5]
     }
   },
   "textures": {

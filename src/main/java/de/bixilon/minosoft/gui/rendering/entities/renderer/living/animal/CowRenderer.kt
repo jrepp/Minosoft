@@ -13,30 +13,55 @@
 
 package de.bixilon.minosoft.gui.rendering.entities.renderer.living.animal
 
+import de.bixilon.kmath.vec.vec3.f.Vec3f
 import de.bixilon.minosoft.data.entities.entities.animal.Cow
+import de.bixilon.minosoft.data.entities.entities.animal.Mooshroom
+import de.bixilon.minosoft.data.entities.entities.animal.Mooshroom.MooshroomVariants
 import de.bixilon.minosoft.data.registries.identified.Identified
 import de.bixilon.minosoft.data.registries.identified.Namespaces.minecraft
 import de.bixilon.minosoft.gui.rendering.entities.EntitiesRenderer
 import de.bixilon.minosoft.gui.rendering.entities.factory.RegisteredEntityModelFactory
-import de.bixilon.minosoft.gui.rendering.entities.model.animal.AnimalModelFeature
+import de.bixilon.minosoft.gui.rendering.entities.model.mob.MobModelFeature
+import de.bixilon.minosoft.gui.rendering.entities.model.mob.QuadrupedModelFeature
+import de.bixilon.minosoft.gui.rendering.entities.renderer.living.MobModels.readMobModel
+import de.bixilon.minosoft.gui.rendering.entities.renderer.living.MobModels.textured
 import de.bixilon.minosoft.gui.rendering.models.loader.ModelLoader
 import de.bixilon.minosoft.gui.rendering.models.loader.SkeletalLoader.Companion.sModel
+import de.bixilon.minosoft.gui.rendering.skeletal.baked.BakedSkeletalModel
 
-open class CowRenderer(renderer: EntitiesRenderer, entity: Cow) : AnimalRenderer<Cow>(renderer, entity) {
-    override var model: AnimalModelFeature<*>? = null
+class CowRenderer<E : Cow>(renderer: EntitiesRenderer, entity: E) : AnimalRenderer<E>(renderer, entity) {
+    override fun getModel() = when ((entity as? Mooshroom)?.variant) {
+        null -> COW
+        MooshroomVariants.RED -> MooshroomFactory.RED
+        MooshroomVariants.BROWN -> MooshroomFactory.BROWN
+    }
 
-    // A dedicated calf asset does not exist yet; adult geometry is a visible,
-    // deterministic fallback instead of silently omitting the model.
-    override fun getModel() = COW
+    override fun createFeature(model: BakedSkeletalModel, layers: List<MobModelFeature.Layer>) = QuadrupedModelFeature(this, model, babyHead = BABY_HEAD)
 
     companion object : RegisteredEntityModelFactory<Cow>, Identified {
         override val identifier get() = Cow.identifier
-        private val COW = minecraft("entities/cow/cow").sModel()
+        val COW = minecraft("entities/cow/cow").sModel()
+        private val BABY_HEAD = Vec3f(0.0f, -10.0f, -4.0f)
 
         override fun create(renderer: EntitiesRenderer, entity: Cow) = CowRenderer(renderer, entity)
 
         override fun register(loader: ModelLoader) {
             loader.skeletal.register(COW)
+        }
+    }
+
+    // TODO: the mushrooms on its back
+    object MooshroomFactory : RegisteredEntityModelFactory<Mooshroom>, Identified {
+        override val identifier get() = Mooshroom.identifier
+        val RED = minecraft("entities/mooshroom/mooshroom").sModel()
+        val BROWN = minecraft("entities/mooshroom/brown").sModel()
+
+        override fun create(renderer: EntitiesRenderer, entity: Mooshroom) = CowRenderer(renderer, entity)
+
+        override fun register(loader: ModelLoader) {
+            val model = loader.readMobModel(COW) ?: return
+            loader.skeletal.register(RED, model.textured(minecraft("entity/cow/red_mooshroom")))
+            loader.skeletal.register(BROWN, model.textured(minecraft("entity/cow/brown_mooshroom")))
         }
     }
 }

@@ -27,10 +27,10 @@ class SheepModelAlignmentTest {
             val root = requireNotNull(javaClass.getResourceAsStream(resource)).use(Jackson.MAPPER::readTree)
             for (body in bodies) {
                 val element = root.path("elements").path(body)
-                assertEquals(listOf(-4.0, 0.0, -4.0), element.path("from").map { it.asDouble() })
-                assertEquals(listOf(4.0, 16.0, 2.0), element.path("to").map { it.asDouble() })
+                assertEquals(listOf(-4.0, 13.0, -1.0), element.path("from").map { it.asDouble() })
+                assertEquals(listOf(4.0, 29.0, 5.0), element.path("to").map { it.asDouble() })
                 assertEquals(
-                    listOf(0.0, 9.0, -1.0),
+                    listOf(0.0, 19.0, -2.0),
                     element.path("rotation").path("origin").map { it.asDouble() },
                 )
             }

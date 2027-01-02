@@ -1,0 +1,140 @@
+{
+  "elements": {
+    "head": {
+      "from": [-4, 24, -4],
+      "to": [4, 34, 4],
+      "uv": [0, 0],
+      "faces": "all",
+      "texture": "minecraft:entity/villager/villager",
+      "transform": "head",
+      "children": {
+        "hat": {
+          "from": [-4, 24, -4],
+          "to": [4, 34, 4],
+          "uv": [32, 0],
+          "inflate": 0.51,
+          "faces": "all"
+        },
+        "hat_rim": {
+          "from": [-8, 16, 5],
+          "to": [8, 32, 6],
+          "uv": [30, 47],
+          "rotation": {
+            "value": [90, 0, 0],
+            "origin": [0, 24, 0]
+          },
+          "faces": "all"
+        },
+        "nose": {
+          "from": [-1, 23, 4],
+          "to": [1, 27, 6],
+          "uv": [24, 0],
+          "faces": "all"
+        }
+      }
+    },
+    "body": {
+      "from": [-4, 12, -3],
+      "to": [4, 24, 3],
+      "uv": [16, 20],
+      "faces": "all",
+      "texture": "minecraft:entity/villager/villager",
+      "transform": "body",
+      "children": {
+        "jacket": {
+          "from": [-4, 4, -3],
+          "to": [4, 24, 3],
+          "uv": [0, 38],
+          "inflate": 0.5,
+          "faces": "all"
+        }
+      }
+    },
+    "arms": {
+      "from": [-8, 15, -1],
+      "to": [-4, 23, 3],
+      "uv": [44, 22],
+      "rotation": {
+        "value": [42.9718, 0, 0],
+        "origin": [0, 21, 1]
+      },
+      "faces": "all",
+      "texture": "minecraft:entity/villager/villager",
+      "transform": "arms",
+      "children": {
+        "left": {
+          "from": [4, 15, -1],
+          "to": [8, 23, 3],
+          "uv": [44, 22],
+          "rotation": {
+            "value": [42.9718, 0, 0],
+            "origin": [0, 21, 1]
+          },
+          "faces": {
+            "down": {"uv": [56, 26, 52, 22]},
+            "up": {"uv": [52, 22, 48, 26]},
+            "north": {"uv": [60, 26, 56, 34]},
+            "south": {"uv": [52, 26, 48, 34]},
+            "east": {"uv": [48, 26, 44, 34]},
+            "west": {"uv": [56, 26, 52, 34]}
+          }
+        },
+        "hands": {
+          "from": [-4, 15, -1],
+          "to": [4, 19, 3],
+          "uv": [40, 38],
+          "rotation": {
+            "value": [42.9718, 0, 0],
+            "origin": [0, 21, 1]
+          },
+          "faces": "all"
+        }
+      }
+    },
+    "right_leg": {
+      "from": [-4, 0, -2],
+      "to": [0, 12, 2],
+      "uv": [0, 22],
+      "faces": "all",
+      "texture": "minecraft:entity/villager/villager",
+      "transform": "right_leg"
+    },
+    "left_leg": {
+      "from": [0, 0, -2],
+      "to": [4, 12, 2],
+      "uv": [0, 22],
+      "faces": {
+        "down": {"uv": [12, 26, 8, 22]},
+        "up": {"uv": [8, 22, 4, 26]},
+        "north": {"uv": [16, 26, 12, 38]},
+        "south": {"uv": [8, 26, 4, 38]},
+        "east": {"uv": [4, 26, 0, 38]},
+        "west": {"uv": [12, 26, 8, 38]}
+      },
+      "texture": "minecraft:entity/villager/villager",
+      "transform": "left_leg"
+    }
+  },
+  "transforms": {
+    "head": {
+      "pivot": [0, 24, 0]
+    },
+    "body": {
+      "pivot": [0, 24, 0]
+    },
+    "arms": {
+      "pivot": [0, 21, 1]
+    },
+    "right_leg": {
+      "pivot": [-2, 12, 0]
+    },
+    "left_leg": {
+      "pivot": [2, 12, 0]
+    }
+  },
+  "textures": {
+    "minecraft:entity/villager/villager": {
+      "resolution": [64, 64]
+    }
+  }
+}

@@ -16,7 +16,7 @@ package de.bixilon.minosoft.gui.rendering.entities
 
 import de.bixilon.minosoft.data.entities.entities.animal.Pig
 import de.bixilon.minosoft.data.entities.entities.animal.Wolf
-import de.bixilon.minosoft.data.entities.entities.monster.Spider
+import de.bixilon.minosoft.data.entities.entities.monster.Enderman
 import de.bixilon.minosoft.data.entities.entities.monster.Husk
 import de.bixilon.minosoft.data.entities.entities.monster.Zombie
 import de.bixilon.minosoft.gui.rendering.entities.EntityRendererTestUtil.createEntity
@@ -109,7 +109,7 @@ class EntityRendererManagerTest {
     }
 
     fun `unmapped living mob uses visible fallback`() {
-        val renderer = EntityRendererTestUtil.create().create(Spider)
+        val renderer = EntityRendererTestUtil.create().create(Enderman)
         assertTrue(renderer is FallbackLivingEntityRenderer)
     }
 

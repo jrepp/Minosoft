@@ -1,0 +1,95 @@
+{
+  "elements": {
+    "head": {
+      "from": [-2, 9, 3],
+      "to": [2, 15, 6],
+      "uv": [0, 0],
+      "faces": "all",
+      "texture": "minecraft:entity/chicken",
+      "transform": "head",
+      "children": {
+        "beak": {
+          "from": [-2, 11, 6],
+          "to": [2, 13, 8],
+          "uv": [14, 0],
+          "faces": "all"
+        },
+        "wattle": {
+          "from": [-1, 9, 5],
+          "to": [1, 11, 7],
+          "uv": [14, 4],
+          "faces": "all"
+        }
+      }
+    },
+    "body": {
+      "from": [-3, 4, -3],
+      "to": [3, 12, 3],
+      "uv": [0, 9],
+      "rotation": {
+        "value": [-90, 0, 0],
+        "origin": [0, 8, 0]
+      },
+      "faces": "all",
+      "texture": "minecraft:entity/chicken",
+      "transform": "body"
+    },
+    "right_leg": {
+      "from": [-3, 0, -1],
+      "to": [0, 5, 2],
+      "uv": [26, 0],
+      "faces": "all",
+      "texture": "minecraft:entity/chicken",
+      "transform": "right_leg"
+    },
+    "right_wing": {
+      "from": [-4, 7, -3],
+      "to": [-3, 11, 3],
+      "uv": [24, 13],
+      "faces": "all",
+      "texture": "minecraft:entity/chicken",
+      "transform": "right_wing"
+    },
+    "left_leg": {
+      "from": [0, 0, -1],
+      "to": [3, 5, 2],
+      "uv": [26, 0],
+      "faces": "all",
+      "texture": "minecraft:entity/chicken",
+      "transform": "left_leg"
+    },
+    "left_wing": {
+      "from": [3, 7, -3],
+      "to": [4, 11, 3],
+      "uv": [24, 13],
+      "faces": "all",
+      "texture": "minecraft:entity/chicken",
+      "transform": "left_wing"
+    }
+  },
+  "transforms": {
+    "head": {
+      "pivot": [0, 9, 4]
+    },
+    "body": {
+      "pivot": [0, 8, 0]
+    },
+    "right_leg": {
+      "pivot": [-2, 5, -1]
+    },
+    "right_wing": {
+      "pivot": [-4, 11, 0]
+    },
+    "left_leg": {
+      "pivot": [1, 5, -1]
+    },
+    "left_wing": {
+      "pivot": [4, 11, 0]
+    }
+  },
+  "textures": {
+    "minecraft:entity/chicken": {
+      "resolution": [64, 32]
+    }
+  }
+}

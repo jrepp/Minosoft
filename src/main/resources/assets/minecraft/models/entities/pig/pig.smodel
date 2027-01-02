@@ -1,84 +1,84 @@
 {
   "elements": {
     "body": {
-      "from": [-5, 0, 6],
-      "to": [5, 16, 14],
-      "texture": "minecraft:entity/pig/pig",
+      "from": [-5, 7, -3],
+      "to": [5, 23, 5],
       "uv": [28, 8],
       "rotation": {
         "value": [-90, 0, 0],
-        "origin": [0, 14, 6]
+        "origin": [0, 13, -2]
       },
-      "faces": "all"
+      "faces": "all",
+      "texture": "minecraft:entity/pig/pig",
+      "transform": "body"
     },
     "head": {
       "from": [-4, 8, 6],
       "to": [4, 16, 14],
       "uv": [0, 0],
-      "texture": "minecraft:entity/pig/pig",
       "faces": "all",
+      "texture": "minecraft:entity/pig/pig",
       "transform": "head",
       "children": {
         "nose": {
           "from": [-2, 9, 14],
           "to": [2, 12, 15],
           "uv": [16, 16],
-          "faces": "-north"
+          "faces": "all"
         }
       }
     },
-    "front_right": {
-      "offset": [-3, 0, 5],
-      "from": [-2, 0, -2],
-      "to": [2, 6, 2],
+    "hind_right": {
+      "from": [-5, 0, -9],
+      "to": [-1, 6, -5],
       "uv": [0, 16],
+      "faces": "all",
       "texture": "minecraft:entity/pig/pig",
-      "faces": "-up",
+      "transform": "hind_right"
+    },
+    "hind_left": {
+      "from": [1, 0, -9],
+      "to": [5, 6, -5],
+      "uv": [0, 16],
+      "faces": "all",
+      "texture": "minecraft:entity/pig/pig",
+      "transform": "hind_left"
+    },
+    "front_right": {
+      "from": [-5, 0, 3],
+      "to": [-1, 6, 7],
+      "uv": [0, 16],
+      "faces": "all",
+      "texture": "minecraft:entity/pig/pig",
       "transform": "front_right"
     },
     "front_left": {
-      "offset": [3, 0, 5],
-      "from": [-2, 0, -2],
-      "to": [2, 6, 2],
+      "from": [1, 0, 3],
+      "to": [5, 6, 7],
       "uv": [0, 16],
+      "faces": "all",
       "texture": "minecraft:entity/pig/pig",
-      "faces": "-up",
       "transform": "front_left"
-    },
-    "hind_left": {
-      "offset": [3, 0, -7],
-      "from": [-2, 0, -2],
-      "to": [2, 6, 2],
-      "uv": [0, 16],
-      "texture": "minecraft:entity/pig/pig",
-      "faces": "all",
-      "transform": "hind_left"
-    },
-    "hind_right": {
-      "offset": [-3, 0, -7],
-      "from": [-2, 0, -2],
-      "to": [2, 6, 2],
-      "uv": [0, 16],
-      "texture": "minecraft:entity/pig/pig",
-      "faces": "all",
-      "transform": "hind_right"
     }
   },
   "transforms": {
-    "head": {
-      "pivot": [0, 8, 6]
+    "body": {
+      "pivot": [0, 13, -2]
     },
-    "hind_left": {
-      "pivot": [3, 0, -7]
+    "head": {
+      "pivot": [0, 12, 6]
     },
     "hind_right": {
-      "pivot": [-3, 0, -7]
+      "pivot": [-3, 6, -7]
     },
-    "front_left": {
-      "pivot": [3, 0, 5]
+    "hind_left": {
+      "pivot": [3, 6, -7]
     },
     "front_right": {
-      "pivot": [-3, 0, 5]
+      "pivot": [-3, 6, 5]
+    },
+    "front_left": {
+      "pivot": [3, 6, 5]
     }
   },
   "textures": {

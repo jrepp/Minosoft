@@ -1,0 +1,160 @@
+{
+  "elements": {
+    "head": {
+      "from": [-4, 5, 3],
+      "to": [4, 13, 11],
+      "uv": [32, 4],
+      "faces": "all",
+      "texture": "minecraft:entity/spider/spider",
+      "transform": "head"
+    },
+    "neck": {
+      "from": [-3, 6, -3],
+      "to": [3, 12, 3],
+      "uv": [0, 0],
+      "faces": "all",
+      "texture": "minecraft:entity/spider/spider",
+      "transform": "neck"
+    },
+    "body": {
+      "from": [-5, 5, -15],
+      "to": [5, 13, -3],
+      "uv": [0, 12],
+      "faces": "all",
+      "texture": "minecraft:entity/spider/spider",
+      "transform": "body"
+    },
+    "hind_right": {
+      "from": [-19, 8, -3],
+      "to": [-3, 10, -1],
+      "uv": [18, 0],
+      "faces": "all",
+      "texture": "minecraft:entity/spider/spider",
+      "transform": "hind_right"
+    },
+    "hind_left": {
+      "from": [3, 8, -3],
+      "to": [19, 10, -1],
+      "uv": [18, 0],
+      "faces": {
+        "down": {"uv": [52, 2, 36, 0]},
+        "up": {"uv": [36, 0, 20, 2]},
+        "north": {"uv": [54, 2, 38, 4]},
+        "south": {"uv": [36, 2, 20, 4]},
+        "east": {"uv": [20, 2, 18, 4]},
+        "west": {"uv": [38, 2, 36, 4]}
+      },
+      "texture": "minecraft:entity/spider/spider",
+      "transform": "hind_left"
+    },
+    "middle_hind_right": {
+      "from": [-19, 8, -2],
+      "to": [-3, 10, 0],
+      "uv": [18, 0],
+      "faces": "all",
+      "texture": "minecraft:entity/spider/spider",
+      "transform": "middle_hind_right"
+    },
+    "middle_hind_left": {
+      "from": [3, 8, -2],
+      "to": [19, 10, 0],
+      "uv": [18, 0],
+      "faces": {
+        "down": {"uv": [52, 2, 36, 0]},
+        "up": {"uv": [36, 0, 20, 2]},
+        "north": {"uv": [54, 2, 38, 4]},
+        "south": {"uv": [36, 2, 20, 4]},
+        "east": {"uv": [20, 2, 18, 4]},
+        "west": {"uv": [38, 2, 36, 4]}
+      },
+      "texture": "minecraft:entity/spider/spider",
+      "transform": "middle_hind_left"
+    },
+    "middle_front_right": {
+      "from": [-19, 8, -1],
+      "to": [-3, 10, 1],
+      "uv": [18, 0],
+      "faces": "all",
+      "texture": "minecraft:entity/spider/spider",
+      "transform": "middle_front_right"
+    },
+    "middle_front_left": {
+      "from": [3, 8, -1],
+      "to": [19, 10, 1],
+      "uv": [18, 0],
+      "faces": {
+        "down": {"uv": [52, 2, 36, 0]},
+        "up": {"uv": [36, 0, 20, 2]},
+        "north": {"uv": [54, 2, 38, 4]},
+        "south": {"uv": [36, 2, 20, 4]},
+        "east": {"uv": [20, 2, 18, 4]},
+        "west": {"uv": [38, 2, 36, 4]}
+      },
+      "texture": "minecraft:entity/spider/spider",
+      "transform": "middle_front_left"
+    },
+    "front_right": {
+      "from": [-19, 8, 0],
+      "to": [-3, 10, 2],
+      "uv": [18, 0],
+      "faces": "all",
+      "texture": "minecraft:entity/spider/spider",
+      "transform": "front_right"
+    },
+    "front_left": {
+      "from": [3, 8, 0],
+      "to": [19, 10, 2],
+      "uv": [18, 0],
+      "faces": {
+        "down": {"uv": [52, 2, 36, 0]},
+        "up": {"uv": [36, 0, 20, 2]},
+        "north": {"uv": [54, 2, 38, 4]},
+        "south": {"uv": [36, 2, 20, 4]},
+        "east": {"uv": [20, 2, 18, 4]},
+        "west": {"uv": [38, 2, 36, 4]}
+      },
+      "texture": "minecraft:entity/spider/spider",
+      "transform": "front_left"
+    }
+  },
+  "transforms": {
+    "head": {
+      "pivot": [0, 9, 3]
+    },
+    "neck": {
+      "pivot": [0, 9, 0]
+    },
+    "body": {
+      "pivot": [0, 9, -9]
+    },
+    "hind_right": {
+      "pivot": [-4, 9, -2]
+    },
+    "hind_left": {
+      "pivot": [4, 9, -2]
+    },
+    "middle_hind_right": {
+      "pivot": [-4, 9, -1]
+    },
+    "middle_hind_left": {
+      "pivot": [4, 9, -1]
+    },
+    "middle_front_right": {
+      "pivot": [-4, 9, 0]
+    },
+    "middle_front_left": {
+      "pivot": [4, 9, 0]
+    },
+    "front_right": {
+      "pivot": [-4, 9, 1]
+    },
+    "front_left": {
+      "pivot": [4, 9, 1]
+    }
+  },
+  "textures": {
+    "minecraft:entity/spider/spider": {
+      "resolution": [64, 32]
+    }
+  }
+}
